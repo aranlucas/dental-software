@@ -1,0 +1,550 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::Request,
+};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use serde::Serialize;
+use serde_json::Value;
+use std::collections::BTreeMap;
+use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
+use tower::ServiceExt;
+
+#[derive(Serialize)]
+struct ApiReply {
+    status: u16,
+    headers: BTreeMap<String, String>,
+    body: Vec<u8>,
+}
+
+async fn dispatch(
+    router: Router,
+    method: &str,
+    path: &str,
+    body: Option<Value>,
+    session_token: Option<&str>,
+) -> Result<ApiReply, String> {
+    if !path.starts_with("/api/")
+        || path.contains("..")
+        || !matches!(method, "GET" | "POST" | "PUT")
+    {
+        return Err("Only local API requests are supported".into());
+    }
+    let bytes = match body {
+        Some(value) => serde_json::to_vec(&value).map_err(|e| e.to_string())?,
+        None => Vec::new(),
+    };
+    if bytes.len() > 8 * 1024 * 1024 {
+        return Err("Request exceeds 8 MiB".into());
+    }
+    let mut builder = Request::builder()
+        .method(method)
+        .uri(path)
+        .header("content-type", "application/json");
+    if let Some(token) = session_token {
+        builder = builder.header("authorization", format!("Bearer {token}"));
+    }
+    let request = builder.body(Body::from(bytes)).map_err(|e| e.to_string())?;
+    let response = router.oneshot(request).await.map_err(|e| e.to_string())?;
+    let status = response.status().as_u16();
+    let headers = response
+        .headers()
+        .iter()
+        .filter_map(|(key, value)| {
+            value
+                .to_str()
+                .ok()
+                .map(|value| (key.to_string(), value.to_string()))
+        })
+        .collect();
+    let body = to_bytes(response.into_body(), usize::MAX)
+        .await
+        .map_err(|e| e.to_string())?
+        .to_vec();
+    Ok(ApiReply {
+        status,
+        headers,
+        body,
+    })
+}
+
+#[tauri::command]
+async fn api_request(
+    method: String,
+    path: String,
+    body: Option<Value>,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<ApiReply, String> {
+    dispatch(
+        router.inner().clone(),
+        &method,
+        &path,
+        body,
+        session_token.as_deref(),
+    )
+    .await
+}
+
+async fn save_reply(
+    app: tauri::AppHandle,
+    reply: ApiReply,
+    filename: String,
+) -> Result<Option<String>, String> {
+    if !(200..300).contains(&reply.status) {
+        return Err(format!("Unable to export file (status {})", reply.status));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let selected = app
+            .dialog()
+            .file()
+            .set_file_name(&filename)
+            .blocking_save_file();
+        let Some(selected) = selected else {
+            return Ok(None);
+        };
+        let path = selected.into_path().map_err(|e| e.to_string())?;
+        std::fs::write(&path, reply.body).map_err(|e| e.to_string())?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn save_backup(
+    app: tauri::AppHandle,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = dispatch(
+        router.inner().clone(),
+        "GET",
+        "/api/backup",
+        None,
+        session_token.as_deref(),
+    )
+    .await?;
+    save_reply(app, reply, "enamel-backup.sqlite3".into()).await
+}
+
+#[tauri::command]
+async fn save_document(
+    app: tauri::AppHandle,
+    id: i64,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    if id <= 0 {
+        return Err("Document ID must be positive".into());
+    }
+    let reply = dispatch(
+        router.inner().clone(),
+        "GET",
+        &format!("/api/documents/{id}/file"),
+        None,
+        session_token.as_deref(),
+    )
+    .await?;
+    let extension = match reply.headers.get("content-type").map(String::as_str) {
+        Some("image/png") => "png",
+        Some("image/jpeg") => "jpg",
+        Some("application/pdf") => "pdf",
+        _ => "bin",
+    };
+    let name = format!("enamel-document-{id}.{extension}");
+    save_reply(app, reply, name).await
+}
+
+async fn rendered_reply(
+    router: Router,
+    id: i64,
+    session_token: Option<&str>,
+    content_base64: &str,
+) -> Result<ApiReply, String> {
+    if id <= 0 {
+        return Err("Document ID must be positive".into());
+    }
+    let source = dispatch(
+        router,
+        "GET",
+        &format!("/api/documents/{id}/file"),
+        None,
+        session_token,
+    )
+    .await?;
+    if source.status != 200 {
+        return Err(format!("Image access denied (status {})", source.status));
+    }
+    if !matches!(
+        source.headers.get("content-type").map(String::as_str),
+        Some("image/png" | "image/jpeg")
+    ) {
+        return Err("Only image documents can be rendered".into());
+    }
+    if content_base64.len() > 28 * 1024 * 1024 {
+        return Err("Rendered image exceeds 20 MiB".into());
+    }
+    let body = STANDARD
+        .decode(content_base64)
+        .map_err(|_| "Invalid image encoding".to_string())?;
+    if body.len() > 20 * 1024 * 1024 || !body.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err("Rendered image must be PNG and at most 20 MiB".into());
+    }
+    Ok(ApiReply {
+        status: 200,
+        headers: BTreeMap::from([("content-type".into(), "image/png".into())]),
+        body,
+    })
+}
+#[tauri::command]
+async fn save_rendered_image(
+    app: tauri::AppHandle,
+    id: i64,
+    content_base64: String,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = rendered_reply(
+        router.inner().clone(),
+        id,
+        session_token.as_deref(),
+        &content_base64,
+    )
+    .await?;
+    save_reply(app, reply, format!("enamel-image-{id}-rendered.png")).await
+}
+
+async fn chart_rendered_reply(router: Router, id: i64, token: Option<&str>, content_base64: &str) -> Result<ApiReply, String> {
+    if id <= 0 { return Err("Annotation ID must be positive".into()); }
+    let source = dispatch(router, "GET", &format!("/api/chart-annotations/{id}/export-context"), None, token).await?;
+    if source.status != 200 { return Err(format!("Chart access denied (status {})", source.status)); }
+    if content_base64.len() > 28 * 1024 * 1024 { return Err("Rendered chart exceeds 20 MiB".into()); }
+    let body = STANDARD.decode(content_base64).map_err(|_| "Invalid image encoding".to_string())?;
+    if body.len() > 20 * 1024 * 1024 || !body.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err("Rendered chart must be PNG and at most 20 MiB".into());
+    }
+    Ok(ApiReply { status:200, headers:BTreeMap::from([("content-type".into(),"image/png".into())]), body })
+}
+#[tauri::command]
+async fn save_rendered_chart(app: tauri::AppHandle, id: i64, content_base64: String, session_token: Option<String>, router: State<'_, Router>) -> Result<Option<String>, String> {
+    let reply = chart_rendered_reply(router.inner().clone(), id, session_token.as_deref(), &content_base64).await?;
+    save_reply(app, reply, format!("enamel-chart-{id}.png")).await
+}
+
+async fn report_reply(
+    router: Router,
+    name: &str,
+    query: &str,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    if !["production", "aging", "recalls", "payment-plans"].contains(&name)
+        || query.len() > 4096
+        || query.contains(['#', '?', '\r', '\n'])
+    {
+        return Err("Invalid report request".into());
+    }
+    // Format is owned by this export command, not a caller-selected response type.
+    let mut fields = Vec::new();
+    for field in query.split('&').filter(|field| !field.is_empty()) {
+        let key = field.split('=').next().unwrap_or("");
+        if ![
+            "date_from",
+            "date_to",
+            "as_of",
+            "provider",
+            "patient_id",
+            "offset",
+            "limit",
+        ]
+        .contains(&key)
+        {
+            return Err("Unsupported report parameter".into());
+        }
+        fields.push(field);
+    }
+    fields.push("format=csv");
+    let reply = dispatch(
+        router,
+        "GET",
+        &format!("/api/reports/{name}?{}", fields.join("&")),
+        None,
+        token,
+    )
+    .await?;
+    if reply.status != 200 {
+        return Err(format!("Report export failed (status {})", reply.status));
+    }
+    if !reply
+        .headers
+        .get("content-type")
+        .is_some_and(|value| value.starts_with("text/csv"))
+    {
+        return Err("Report did not return CSV".into());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_report(
+    app: tauri::AppHandle,
+    name: String,
+    query: String,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = report_reply(
+        router.inner().clone(),
+        &name,
+        &query,
+        session_token.as_deref(),
+    )
+    .await?;
+    save_reply(app, reply, format!("enamel-{name}.csv")).await
+}
+
+async fn form_reply(router: Router, id: i64, token: Option<&str>) -> Result<ApiReply, String> {
+    if id <= 0 {
+        return Err("Form ID must be positive".into());
+    }
+    let reply = dispatch(
+        router,
+        "GET",
+        &format!("/api/patient-forms/{id}/export"),
+        None,
+        token,
+    )
+    .await?;
+    if reply.status != 200 {
+        return Err(format!("Form export failed (status {})", reply.status));
+    }
+    if !reply
+        .headers
+        .get("content-type")
+        .is_some_and(|v| v.starts_with("application/json"))
+    {
+        return Err("Form export did not return JSON".into());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_form(
+    app: tauri::AppHandle,
+    id: i64,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = form_reply(router.inner().clone(), id, session_token.as_deref()).await?;
+    save_reply(app, reply, format!("enamel-finalized-form-{id}.json")).await
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let directory = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&directory)?;
+            let demo = std::env::args().any(|arg| arg == "--demo");
+            let router = enamel::open_app(&directory.join("enamel.sqlite3"), demo)
+                .map_err(std::io::Error::other)?;
+            app.manage(router);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            api_request,
+            save_backup,
+            save_document,
+            save_rendered_image,
+            save_rendered_chart,
+            save_report,
+            save_form
+        ])
+        .run(tauri::generate_context!())
+        .expect("Run Enamel desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn bridge_restricts_paths_methods_and_request_size() {
+        for (method, path) in [
+            ("DELETE", "/api/patients/1"),
+            ("GET", "/"),
+            ("GET", "https://example.com/api/state"),
+            ("GET", "/api/../state"),
+        ] {
+            assert!(
+                dispatch(Router::new(), method, path, None, None)
+                    .await
+                    .is_err()
+            );
+        }
+        assert!(
+            dispatch(
+                Router::new(),
+                "POST",
+                "/api/patients",
+                Some(Value::String("x".repeat(8 * 1024 * 1024))),
+                None
+            )
+            .await
+            .is_err()
+        );
+    }
+    #[tokio::test]
+    async fn bridge_runs_core_patient_workflow_without_http_server() {
+        let path = std::env::temp_dir().join(format!(
+            "enamel-desktop-test-{}.sqlite3",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        let router = enamel::open_app(&path, false).unwrap();
+        let denied = dispatch(router.clone(), "GET", "/api/state", None, None)
+            .await
+            .unwrap();
+        assert_eq!(denied.status, 401);
+        let setup = dispatch(router.clone(), "POST", "/api/auth/bootstrap", Some(serde_json::json!({"username":"desktop-test","display_name":"Desktop test admin","password":"Fictional-test-passphrase-937!"})), None).await.unwrap();
+        assert_eq!(setup.status, 200);
+        let auth: Value = serde_json::from_slice(&setup.body).unwrap();
+        let token = auth["token"].as_str().unwrap();
+        let created = dispatch(
+            router.clone(),
+            "POST",
+            "/api/patients",
+            Some(serde_json::json!({"name":"Desktop test"})),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(created.status, 201);
+        let response = dispatch(router.clone(), "GET", "/api/state", None, Some(token))
+            .await
+            .unwrap();
+        let state: Value = serde_json::from_slice(&response.body).unwrap();
+        assert!(
+            state["patients"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|p| p["name"] == "Desktop test")
+        );
+        let backup = dispatch(router.clone(), "GET", "/api/backup", None, Some(token))
+            .await
+            .unwrap();
+        assert_eq!(backup.status, 200);
+        assert!(backup.body.starts_with(b"SQLite format 3\0"));
+        let patient: Value = serde_json::from_slice(&created.body).unwrap();
+        let original = b"\x89PNG\r\n\x1a\noriginal-transport-fixture";
+        let uploaded = dispatch(router.clone(), "POST", "/api/documents", Some(serde_json::json!({"patient_id":patient["id"],"name":"Fixture","media_type":"image/png","content_base64":STANDARD.encode(original)})), Some(token)).await.unwrap();
+        assert_eq!(uploaded.status, 201);
+        let document: Value = serde_json::from_slice(&uploaded.body).unwrap();
+        let id = document["id"].as_i64().unwrap();
+        let rendered = STANDARD.encode(b"\x89PNG\r\n\x1a\nrendered-transport-fixture");
+        assert!(
+            rendered_reply(router.clone(), id, None, &rendered)
+                .await
+                .is_err()
+        );
+        assert!(
+            rendered_reply(
+                router.clone(),
+                id,
+                Some(token),
+                &STANDARD.encode(b"not a png")
+            )
+            .await
+            .is_err()
+        );
+        let export = rendered_reply(router.clone(), id, Some(token), &rendered)
+            .await
+            .unwrap();
+        assert_eq!(export.body, STANDARD.decode(&rendered).unwrap());
+        let download = dispatch(
+            router.clone(),
+            "GET",
+            &format!("/api/documents/{id}/file"),
+            None,
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(download.body, original);
+        assert!(
+            report_reply(router.clone(), "production", "", None)
+                .await
+                .is_err()
+        );
+        assert!(
+            report_reply(router.clone(), "../state", "", Some(token))
+                .await
+                .is_err()
+        );
+        assert!(
+            report_reply(router.clone(), "production", "format=json", Some(token))
+                .await
+                .is_err()
+        );
+        let csv = report_reply(router.clone(), "production", "", Some(token))
+            .await
+            .unwrap();
+        assert_eq!(csv.status, 200);
+        assert!(csv.headers["content-type"].starts_with("text/csv"));
+        assert!(!csv.body.is_empty());
+        let template_reply=dispatch(router.clone(),"POST","/api/form-templates/create",Some(serde_json::json!({"title":"Fictional native test","kind":"intake","body":"Software test content","fields":[]})),Some(token)).await.unwrap();
+        assert_eq!(template_reply.status, 201);
+        let template: Value = serde_json::from_slice(&template_reply.body).unwrap();
+        let draft_reply = dispatch(
+            router.clone(),
+            "POST",
+            "/api/patient-forms/create",
+            Some(serde_json::json!({"patient_id":patient["id"],"template_id":template["id"]})),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(draft_reply.status, 201);
+        let draft: Value = serde_json::from_slice(&draft_reply.body).unwrap();
+        let form_id = draft["id"].as_i64().unwrap();
+        assert!(
+            form_reply(router.clone(), form_id, Some(token))
+                .await
+                .is_err()
+        );
+        let signed=dispatch(router.clone(),"POST",&format!("/api/patient-forms/{form_id}/finalize"),Some(serde_json::json!({"revision":1,"signer_name":"Fictional declared signer","signer_role":"patient","signature_method":"typed","strokes":[],"acknowledged":true})),Some(token)).await.unwrap();
+        assert_eq!(signed.status, 200);
+        assert!(form_reply(router.clone(), form_id, None).await.is_err());
+        let exported = form_reply(router.clone(), form_id, Some(token))
+            .await
+            .unwrap();
+        let artifact: Value = serde_json::from_slice(&exported.body).unwrap();
+        assert_eq!(artifact["valid"], true);
+        assert_eq!(artifact["sha256"].as_str().unwrap().len(), 64);
+        assert!(
+            artifact["canonical_payload"]
+                .as_str()
+                .unwrap()
+                .contains("Fictional declared signer")
+        );
+
+        let patient_record: Value = serde_json::from_slice(&created.body).unwrap();
+        let captured = dispatch(router.clone(), "POST", "/api/chart-annotations/capture", Some(serde_json::json!({"frame":{"patient_id":patient_record["id"],"view":"mouth","dentition":"permanent","layers":[]}})), Some(token)).await.unwrap();
+        assert_eq!(captured.status,200);
+        let capture: Value=serde_json::from_slice(&captured.body).unwrap();
+        let saved=dispatch(router.clone(),"POST","/api/chart-annotations/save",Some(serde_json::json!({"frame":capture["snapshot"]["frame"],"fingerprint":capture["fingerprint"],"strokes":[],"labels":[{"x":0.1,"y":0.1,"color":"black","text":"Fixture"}],"note":"Chart export fixture"})),Some(token)).await.unwrap();
+        assert_eq!(saved.status,201);
+        let annotation: Value=serde_json::from_slice(&saved.body).unwrap();
+        let annotation_id=annotation["id"].as_i64().unwrap();
+        let png=STANDARD.encode(b"\x89PNG\r\n\x1a\nfixture");
+        assert!(chart_rendered_reply(router.clone(),annotation_id,None,&png).await.is_err());
+        assert!(chart_rendered_reply(router.clone(),99999,Some(token),&png).await.is_err());
+        assert!(chart_rendered_reply(router.clone(),annotation_id,Some(token),"invalid").await.is_err());
+        assert!(chart_rendered_reply(router.clone(),annotation_id,Some(token),&STANDARD.encode(b"<svg/>" )).await.is_err());
+        let reply=chart_rendered_reply(router.clone(),annotation_id,Some(token),&png).await.unwrap();
+        assert_eq!(reply.headers["content-type"],"image/png");
+        drop(router);
+        std::fs::remove_file(path).unwrap();
+    }
+}

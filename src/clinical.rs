@@ -1,0 +1,412 @@
+//! Clinical observations and immutable finalized periodontal measurements.
+use super::*;
+use std::collections::HashSet;
+
+pub(super) fn defaults(k: &str, v: &mut Value) {
+    let values = match k {
+        "tooth_findings" => json!({"surfaces":"","note":"","supersedes_id":null}),
+        "perio_exams" => json!({"notes":""}),
+        _ => json!({}),
+    };
+    if let Some(fields) = v.as_object_mut() {
+        for (key, value) in values.as_object().unwrap() {
+            fields.entry(key.clone()).or_insert(value.clone());
+        }
+    }
+}
+fn tooth(v: &Value, primary: bool) -> ApiResult<String> {
+    let value = text(v, "tooth")?;
+    let valid = if primary {
+        teeth::universal(value)
+    } else {
+        teeth::permanent(value)
+    };
+    if !valid {
+        return Err(bad("Invalid Universal tooth number for this record"));
+    }
+    Ok(value.into())
+}
+fn not_future(v: &Value, key: &str) -> ApiResult<()> {
+    if date(v, key)? > Local::now().date_naive() {
+        return Err(bad("Clinical date cannot be in the future"));
+    }
+    Ok(())
+}
+fn optional_measure(v: &Value, key: &str, min: i64, max: i64) -> ApiResult<()> {
+    match v.get(key) {
+        Some(Value::Null) => Ok(()),
+        Some(value) if value.as_i64().is_some_and(|n| (min..=max).contains(&n)) => Ok(()),
+        _ => Err(bad(&format!(
+            "{key} must be null or an integer {min}–{max}"
+        ))),
+    }
+}
+pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
+    reference(c, v, "patient_id", "patients")?;
+    match k {
+        "tooth_findings" => {
+            let number = tooth(v, true)?;
+            choice(
+                v,
+                "finding",
+                &[
+                    "present",
+                    "missing",
+                    "unerupted",
+                    "implant",
+                    "caries",
+                    "restoration",
+                    "fracture",
+                    "other",
+                ],
+            )?;
+            optional_text(v, "note")?;
+            let surfaces = v["surfaces"]
+                .as_str()
+                .ok_or_else(|| bad("Surfaces must be text"))?;
+            let mut seen = HashSet::new();
+            if !surfaces
+                .chars()
+                .all(|s| "MODBLFI".contains(s) && seen.insert(s))
+            {
+                return Err(bad("Surfaces must be unique MODBLFI values"));
+            }
+            not_future(v, "observed_date")?;
+            if !v["supersedes_id"].is_null() {
+                let prior_id = integer(v, "supersedes_id")?;
+                let prior = record(c, k, prior_id)?;
+                if prior["patient_id"] != v["patient_id"] || prior["tooth"] != number {
+                    return Err(bad(
+                        "Superseded finding must belong to the same patient and tooth",
+                    ));
+                }
+                if date(v, "observed_date")? < date(&prior, "observed_date")? {
+                    return Err(bad("Correction date cannot precede the prior finding"));
+                }
+                if list(c, k)?
+                    .iter()
+                    .any(|f| f["id"] != id && f["supersedes_id"] == prior_id)
+                {
+                    return Err(conflict("Finding already has a successor"));
+                }
+            }
+        }
+        "perio_exams" => {
+            text(v, "provider")?;
+            optional_text(v, "notes")?;
+            not_future(v, "exam_date")?;
+            choice(v, "status", &["draft", "final"])?;
+            if integer(v, "revision")? < 1 {
+                return Err(bad("Revision must be positive"));
+            }
+            let teeth = v["teeth"]
+                .as_array()
+                .filter(|t| t.len() <= 32)
+                .ok_or_else(|| bad("Teeth must be an array of at most 32 entries"))?;
+            let mut numbers = HashSet::new();
+            for t in teeth {
+                if !numbers.insert(tooth(t, false)?) {
+                    return Err(bad("Duplicate tooth in exam"));
+                }
+                let missing = t["missing"]
+                    .as_bool()
+                    .ok_or_else(|| bad("Missing must be boolean"))?;
+                optional_measure(t, "mobility", 0, 3)?;
+                optional_measure(t, "furcation", 0, 3)?;
+                let sites = t["sites"]
+                    .as_array()
+                    .ok_or_else(|| bad("Sites must be an array"))?;
+                if missing {
+                    if !sites.is_empty() || !t["mobility"].is_null() || !t["furcation"].is_null() {
+                        return Err(bad("Missing teeth have no sites, mobility or furcation"));
+                    }
+                    continue;
+                }
+                if sites.len() != 6 {
+                    return Err(bad("Present teeth require exactly six sites"));
+                }
+                let mut seen = HashSet::new();
+                for site in sites {
+                    choice(site, "site", &["MB", "B", "DB", "ML", "L", "DL"])?;
+                    if !seen.insert(text(site, "site")?) {
+                        return Err(bad("Duplicate periodontal site"));
+                    }
+                    optional_measure(site, "probing_depth_mm", 0, 20)?;
+                    optional_measure(site, "gingival_margin_mm", -20, 20)?;
+                    for key in ["bleeding", "suppuration"] {
+                        if !matches!(site.get(key), Some(Value::Null | Value::Bool(_))) {
+                            return Err(bad("Bleeding and suppuration must be null or boolean"));
+                        }
+                    }
+                }
+            }
+        }
+        _ => return Err(bad("Unknown clinical collection")),
+    }
+    Ok(())
+}
+pub(super) async fn create_exam(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(mut v): Json<Value>,
+) -> ApiResult<(StatusCode, Json<Value>)> {
+    origin(&headers)?;
+    normalize(&mut v);
+    let object = v.as_object_mut().ok_or_else(|| bad("Expected object"))?;
+    object.insert("status".into(), json!("draft"));
+    object.insert("revision".into(), json!(1));
+    object.remove("finalized_at");
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let item = insert(&tx, "perio_exams", v)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(item)))
+}
+fn editable(c: &Connection, id: i64, patch: &Value) -> ApiResult<Value> {
+    let current = record(c, "perio_exams", id)?;
+    if current["status"] != "draft" {
+        return Err(conflict("Finalized periodontal exams are immutable"));
+    }
+    if integer(patch, "revision")? != integer(&current, "revision")? {
+        return Err(conflict("Exam was changed; reload before saving"));
+    }
+    Ok(current)
+}
+pub(super) async fn update_exam(
+    State(db): State<Db>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    Json(mut patch): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    normalize(&mut patch);
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let mut exam = editable(&tx, id, &patch)?;
+    for key in ["teeth", "provider", "notes", "exam_date"] {
+        if let Some(value) = patch.get(key) {
+            exam[key] = value.clone();
+        }
+    }
+    exam["revision"] = json!(integer(&exam, "revision")? + 1);
+    validate(&tx, "perio_exams", &exam, id)?;
+    save(&tx, "perio_exams", id, &exam)?;
+    audit(&tx, "update", "perio_exams", id)?;
+    tx.commit()?;
+    Ok(Json(exam))
+}
+pub(super) async fn finalize_exam(
+    State(db): State<Db>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    Json(patch): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let mut exam = editable(&tx, id, &patch)?;
+    validate(&tx, "perio_exams", &exam, id)?;
+    let measured = exam["teeth"].as_array().unwrap().iter().any(|tooth| {
+        tooth["missing"] == false
+            && tooth["sites"].as_array().is_some_and(|sites| {
+                sites
+                    .iter()
+                    .any(|site| site["probing_depth_mm"].as_i64().is_some())
+            })
+    });
+    if !measured {
+        return Err(bad(
+            "At least one present tooth needs a measured probing depth before finalization",
+        ));
+    }
+    exam["status"] = json!("final");
+    exam["revision"] = json!(integer(&exam, "revision")? + 1);
+    exam["finalized_at"] = json!(Utc::now().to_rfc3339());
+    save(&tx, "perio_exams", id, &exam)?;
+    audit(&tx, "finalize", "perio_exams", id)?;
+    tx.commit()?;
+    Ok(Json(exam))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn ok<T>(v: ApiResult<T>) -> T {
+        v.unwrap_or_else(|e| panic!("{}", e.1))
+    }
+    fn setup() -> (Db, i64) {
+        let c = Connection::open_in_memory().unwrap();
+        ok(init(&c));
+        let p = ok(insert(&c, "patients", json!({"name":"Test"})));
+        (Arc::new(Mutex::new(c)), p["id"].as_i64().unwrap())
+    }
+    fn exam(p: i64) -> Value {
+        json!({"patient_id":p,"exam_date":Local::now().date_naive().to_string(),"provider":"Dr A","teeth":[]})
+    }
+    fn measured_tooth(depth: Value) -> Value {
+        let sites:Vec<_>=["MB","B","DB","ML","L","DL"].iter().map(|site|json!({"site":site,"probing_depth_mm":depth,"gingival_margin_mm":null,"bleeding":null,"suppuration":null})).collect();
+        json!({"tooth":"1","missing":false,"mobility":null,"furcation":null,"sites":sites})
+    }
+    #[test]
+    fn findings_validate_bounds_and_preserve_single_successor() {
+        let (db, p) = setup();
+        let c = ok(lock(&db));
+        let finding = json!({"patient_id":p,"tooth":"1","finding":"caries","observed_date":Local::now().date_naive().to_string()});
+        let prior = ok(insert(&c, "tooth_findings", finding.clone()));
+        for (key, value) in [
+            ("tooth", json!("33")),
+            ("surfaces", json!("MM")),
+            ("patient_id", json!(999)),
+            ("finding", json!("invalid")),
+        ] {
+            let mut invalid = finding.clone();
+            invalid[key] = value;
+            assert!(insert(&c, "tooth_findings", invalid).is_err());
+        }
+        let mut successor = finding;
+        successor["supersedes_id"] = prior["id"].clone();
+        successor["finding"] = json!("restoration");
+        let mut backdated = successor.clone();
+        backdated["observed_date"] =
+            json!((Local::now().date_naive() - chrono::Duration::days(1)).to_string());
+        assert!(insert(&c, "tooth_findings", backdated).is_err());
+        ok(insert(&c, "tooth_findings", successor.clone()));
+        assert!(insert(&c, "tooth_findings", successor).is_err());
+        assert_eq!(ok(list(&c, "tooth_findings")).len(), 2);
+    }
+    #[tokio::test]
+    async fn draft_nulls_stale_revisions_finalization_and_billing_are_safe() {
+        let (db, p) = setup();
+        let (_, Json(created)) =
+            ok(create_exam(State(db.clone()), HeaderMap::new(), Json(exam(p))).await);
+        let id = created["id"].as_i64().unwrap();
+        assert_eq!(created["revision"], 1);
+        assert!(
+            finalize_exam(
+                State(db.clone()),
+                Path(id),
+                HeaderMap::new(),
+                Json(json!({"revision":1}))
+            )
+            .await
+            .is_err()
+        );
+        let Json(updated) = ok(update_exam(
+            State(db.clone()),
+            Path(id),
+            HeaderMap::new(),
+            Json(json!({"revision":1,"teeth":[measured_tooth(Value::Null)]})),
+        )
+        .await);
+        assert!(updated["teeth"][0]["sites"][0]["probing_depth_mm"].is_null());
+        assert!(
+            finalize_exam(
+                State(db.clone()),
+                Path(id),
+                HeaderMap::new(),
+                Json(json!({"revision":2}))
+            )
+            .await
+            .is_err()
+        );
+        assert!(
+            update_exam(
+                State(db.clone()),
+                Path(id),
+                HeaderMap::new(),
+                Json(json!({"revision":1,"notes":"Stale"}))
+            )
+            .await
+            .is_err()
+        );
+        assert!(
+            update_exam(
+                State(db.clone()),
+                Path(id),
+                HeaderMap::new(),
+                Json(json!({"notes":"No revision"}))
+            )
+            .await
+            .is_err()
+        );
+        let _ = ok(update_exam(
+            State(db.clone()),
+            Path(id),
+            HeaderMap::new(),
+            Json(json!({"revision":2,"teeth":[measured_tooth(json!(0))]})),
+        )
+        .await);
+        let Json(finalized) = ok(finalize_exam(
+            State(db.clone()),
+            Path(id),
+            HeaderMap::new(),
+            Json(json!({"revision":3})),
+        )
+        .await);
+        assert_eq!(finalized["status"], "final");
+        assert_eq!(finalized["revision"], 4);
+        assert!(
+            update_exam(
+                State(db.clone()),
+                Path(id),
+                HeaderMap::new(),
+                Json(json!({"revision":4,"notes":"Alter final"}))
+            )
+            .await
+            .is_err()
+        );
+        assert!(
+            finalize_exam(
+                State(db.clone()),
+                Path(id),
+                HeaderMap::new(),
+                Json(json!({"revision":4}))
+            )
+            .await
+            .is_err()
+        );
+        let c = ok(lock(&db));
+        assert!(ok(list(&c, "ledger")).is_empty());
+    }
+    #[tokio::test]
+    async fn periodontal_sites_require_unique_complete_fields_and_missing_consistency() {
+        let (db, p) = setup();
+        let mut candidates = Vec::new();
+        let mut t = measured_tooth(Value::Null);
+        t["sites"][1]["site"] = json!("MB");
+        candidates.push(t);
+        let mut t = measured_tooth(Value::Null);
+        t["sites"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("probing_depth_mm");
+        candidates.push(t);
+        let mut t = measured_tooth(Value::Null);
+        t["sites"][0]["bleeding"] = json!(1);
+        candidates.push(t);
+        let mut t = measured_tooth(Value::Null);
+        t["sites"][0].as_object_mut().unwrap().remove("suppuration");
+        candidates.push(t);
+        let mut t = measured_tooth(json!(21));
+        candidates.push(t.clone());
+        t["missing"] = json!(true);
+        candidates.push(t);
+        for tooth in candidates {
+            let mut v = exam(p);
+            v["teeth"] = json!([tooth]);
+            assert!(
+                create_exam(State(db.clone()), HeaderMap::new(), Json(v))
+                    .await
+                    .is_err()
+            );
+        }
+        let mut v = exam(p);
+        v["teeth"] =
+            json!([{"tooth":"2","missing":true,"sites":[],"mobility":null,"furcation":null}]);
+        assert!(
+            create_exam(State(db), HeaderMap::new(), Json(v))
+                .await
+                .is_ok()
+        );
+    }
+}

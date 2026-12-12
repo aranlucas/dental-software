@@ -1,0 +1,14 @@
+{
+  "name": "enamel-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build",
+    "desktop:check": "cargo check --manifest-path src-tauri/Cargo.toml",
+    "desktop:demo": "tauri dev -- -- --demo"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

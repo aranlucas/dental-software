@@ -1,0 +1,165 @@
+//! Patient-isolated, date-filtered clinical timeline.
+use super::*;
+use axum::extract::Query;
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+pub(super) struct HistoryQuery {
+    date_from: Option<String>,
+    date_to: Option<String>,
+    kind: Option<String>,
+    q: Option<String>,
+    offset: Option<usize>,
+    limit: Option<usize>,
+}
+fn filter_date(value: &Option<String>) -> ApiResult<Option<NaiveDate>> {
+    value
+        .as_ref()
+        .map(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| bad("Invalid history date")))
+        .transpose()
+}
+pub(super) async fn history(
+    State(db): State<Db>,
+    Path(id): Path<i64>,
+    Query(q): Query<HistoryQuery>,
+) -> ApiResult<Json<Value>> {
+    let c = lock(&db)?;
+    let events = collect(&c, id, &q)?;
+    let total = events.len();
+    let offset = q.offset.unwrap_or(0);
+    let limit = q.limit.unwrap_or(100);
+    Ok(Json(
+        json!({"patient_id":id,"total":total,"offset":offset,"limit":limit,"events":events.into_iter().skip(offset).take(limit).collect::<Vec<_>>()}),
+    ))
+}
+
+fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
+    let from = filter_date(&q.date_from)?;
+    let to = filter_date(&q.date_to)?;
+    if from.zip(to).is_some_and(|(a, b)| a > b) {
+        return Err(bad("History start must not follow end"));
+    }
+    let kinds = ["procedures", "notes", "tooth_findings", "perio_exams"];
+    if q.kind
+        .as_ref()
+        .is_some_and(|k| !kinds.contains(&k.as_str()))
+    {
+        return Err(bad("Unknown clinical history kind"));
+    }
+    let limit = q.limit.unwrap_or(100);
+    if !(1..=200).contains(&limit) {
+        return Err(bad("History limit must be 1–200"));
+    }
+    let needle = q.q.as_deref().unwrap_or_default().trim().to_lowercase();
+    if needle.len() > 500 {
+        return Err(bad("History search must be at most 500 bytes"));
+    }
+    record(c, "patients", id)?;
+    let mut events = Vec::new();
+    for kind in kinds {
+        if q.kind.as_ref().is_some_and(|k| k != kind) {
+            continue;
+        }
+        for item in list(c, kind)? {
+            if item["patient_id"] != id {
+                continue;
+            }
+            let value = match kind {
+                "tooth_findings" => &item["observed_date"],
+                "perio_exams" => &item["exam_date"],
+                "procedures" if item["status"] == "completed" => &item["completed_at"],
+                _ => &item["created_at"],
+            };
+            let raw = value
+                .as_str()
+                .and_then(|s| s.get(..10))
+                .ok_or_else(|| bad("Stored clinical date is invalid"))?;
+            let day = NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+                .map_err(|_| bad("Stored clinical date is invalid"))?;
+            if from.is_some_and(|x| day < x) || to.is_some_and(|x| day > x) {
+                continue;
+            }
+            let search = [
+                "description",
+                "body",
+                "note",
+                "notes",
+                "provider",
+                "tooth",
+                "finding",
+                "code",
+            ]
+            .iter()
+            .filter_map(|key| item[*key].as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+            if !needle.is_empty() && !search.contains(&needle) {
+                continue;
+            }
+            events.push(json!({"kind":kind,"id":item["id"],"date":raw,"recorded_at":item["created_at"],"record":item}));
+        }
+    }
+    events.sort_by(|a, b| {
+        b["date"]
+            .as_str()
+            .cmp(&a["date"].as_str())
+            .then(b["id"].as_i64().cmp(&a["id"].as_i64()))
+    });
+    Ok(events)
+}
+
+/// One locked read, with no pagination or financial provenance in the print snapshot.
+pub(super) async fn print_snapshot(
+    State(db): State<Db>,
+    Path(id): Path<i64>,
+    Query(q): Query<HistoryQuery>,
+) -> ApiResult<Json<Value>> {
+    if q.offset.is_some() || q.limit.is_some() {
+        return Err(bad("Print snapshots do not accept pagination"));
+    }
+    let c = lock(&db)?;
+    let patient = record(&c, "patients", id)?;
+    let mut events = collect(&c, id, &q)?;
+    if events.len() > 10000 {
+        return Err(bad(
+            "More than 10000 matching records; narrow the print filters",
+        ));
+    }
+    for event in &mut events {
+        let item = &event["record"];
+        let fields: &[&str] = match event["kind"].as_str().unwrap_or_default() {
+            "procedures" => &[
+                "code",
+                "description",
+                "tooth",
+                "surfaces",
+                "provider",
+                "status",
+                "completed_at",
+            ],
+            "notes" => &["body"],
+            "tooth_findings" => &["tooth", "surfaces", "finding", "note", "supersedes_id"],
+            "perio_exams" => &[
+                "provider",
+                "status",
+                "revision",
+                "notes",
+                "teeth",
+                "finalized_at",
+            ],
+            _ => &[],
+        };
+        let projection = fields
+            .iter()
+            .filter_map(|key| item.get(*key).map(|v| ((*key).to_owned(), v.clone())))
+            .collect::<serde_json::Map<_, _>>();
+        event["record"] = Value::Object(projection);
+    }
+    Ok(Json(json!({
+        "patient":{"id":id,"name":patient["name"],"dob":patient["dob"]},
+        "generated_at":Utc::now().to_rfc3339(),
+        "filters":{"date_from":q.date_from,"date_to":q.date_to,"kind":q.kind,"q":q.q},
+        "total":events.len(),"events":events
+    })))
+}

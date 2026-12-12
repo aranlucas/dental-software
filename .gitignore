@@ -1,0 +1,8 @@
+/target/
+/.research/
+/data/
+*.sqlite3*
+/node_modules/
+/src-tauri/target/
+/src-tauri/gen/
+/.playwright-cli/

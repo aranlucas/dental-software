@@ -1,0 +1,1457 @@
+mod accounts;
+mod appointment_history;
+mod appointment_queue;
+mod attendance;
+mod auth;
+mod billed_fees;
+mod chart_annotations;
+mod claim_outcomes;
+mod claim_receipts;
+mod clinical;
+mod clinical_history;
+mod confirmations;
+mod coordination;
+mod enrollments;
+mod fee_schedules;
+mod finance;
+mod forms;
+mod imaging;
+mod insurance;
+mod insurance_benefits;
+mod insurance_exclusions;
+mod insurance_verification;
+mod labs;
+mod patient_matches;
+mod patients;
+mod payment_plans;
+mod pricing_preferences;
+mod procedure_catalog;
+mod procedure_timing;
+mod provider_timing;
+mod recalls;
+mod recurring;
+mod refunds;
+mod reports;
+mod scheduling;
+mod statements;
+mod storage;
+mod teeth;
+mod tooth_positions;
+mod tooth_visibility;
+use axum::{
+    Json, Router,
+    extract::{DefaultBodyLimit, Path, State},
+    http::{HeaderMap, StatusCode, header},
+    response::{Html, IntoResponse, Response},
+    routing::{get, post, put},
+};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use chrono::{Local, NaiveDate, NaiveDateTime, Utc};
+use rusqlite::{Connection, OptionalExtension, params};
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
+
+type Db = Arc<Mutex<Connection>>;
+type ApiResult<T> = Result<T, ApiError>;
+struct ApiError(StatusCode, String);
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (self.0, Json(json!({"error":self.1}))).into_response()
+    }
+}
+impl From<rusqlite::Error> for ApiError {
+    fn from(e: rusqlite::Error) -> Self {
+        eprintln!("Database error: {e}");
+        Self(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Database operation failed".into(),
+        )
+    }
+}
+fn bad(s: &str) -> ApiError {
+    ApiError(StatusCode::UNPROCESSABLE_ENTITY, s.into())
+}
+fn conflict(s: &str) -> ApiError {
+    ApiError(StatusCode::CONFLICT, s.into())
+}
+fn lock(db: &Db) -> ApiResult<std::sync::MutexGuard<'_, Connection>> {
+    db.lock().map_err(|_| {
+        ApiError(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Database unavailable".into(),
+        )
+    })
+}
+const KINDS: &[&str] = &[
+    "patients",
+    "appointments",
+    "attendance_events",
+    "confirmation_events",
+    "appointment_queue",
+    "procedures",
+    "notes",
+    "ledger",
+    "tasks",
+    "recalls",
+    "documents",
+    "insurance_benefit_versions",
+    "insurance_exclusion_versions",
+    "insurance_plan_classifications",
+    "procedure_catalog_versions",
+    "provider_timing_versions",
+    "pricing_preference_versions",
+    "claim_outcomes",
+    "claim_supplemental_receipts",
+    "fee_schedules",
+    "fee_schedule_versions",
+    "fee_schedule_assignments",
+    "billed_fee_assignments",
+    "billed_fee_refreshes",
+    "initial_fee_prices",
+    "clinics",
+    "insurance_verifications",
+    "insurance_plans",
+    "enrollments",
+    "enrollment_revisions",
+    "enrollment_priority_changes",
+    "claims",
+    "treatment_plans",
+    "providers",
+    "operatories",
+    "schedules",
+    "recurring_schedules",
+    "form_templates",
+    "form_template_versions",
+    "patient_forms",
+    "allocations",
+    "statements",
+    "tooth_findings",
+    "tooth_positions",
+    "tooth_visibility",
+    "chart_annotations",
+    "perio_exams",
+    "laboratories",
+    "lab_cases",
+    "refunds",
+    "image_edits",
+    "document_revisions",
+    "payment_plans",
+    "payment_plan_payments",
+];
+fn kind_ok(k: &str) -> ApiResult<()> {
+    if KINDS.contains(&k) {
+        Ok(())
+    } else {
+        Err(ApiError(StatusCode::NOT_FOUND, "Unknown collection".into()))
+    }
+}
+fn text<'a>(v: &'a Value, k: &str) -> ApiResult<&'a str> {
+    v[k].as_str()
+        .map(str::trim)
+        .filter(|x| !x.is_empty() && x.len() <= 20000)
+        .ok_or_else(|| bad(&format!("{k} is required (maximum 20,000 characters)")))
+}
+fn integer(v: &Value, k: &str) -> ApiResult<i64> {
+    v[k].as_i64()
+        .ok_or_else(|| bad(&format!("{k} must be an integer")))
+}
+fn choice(v: &Value, k: &str, options: &[&str]) -> ApiResult<()> {
+    if options.contains(&text(v, k)?) {
+        Ok(())
+    } else {
+        Err(bad(&format!("Invalid {k}")))
+    }
+}
+fn date(v: &Value, k: &str) -> ApiResult<NaiveDate> {
+    NaiveDate::parse_from_str(text(v, k)?, "%Y-%m-%d")
+        .map_err(|_| bad(&format!("{k} must be a valid YYYY-MM-DD date")))
+}
+fn timestamp(v: &Value, k: &str) -> ApiResult<NaiveDateTime> {
+    let s = text(v, k)?;
+    NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")
+        .or_else(|_| NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S"))
+        .map_err(|_| bad(&format!("{k} must be a local ISO date and time")))
+}
+fn record(c: &Connection, k: &str, id: i64) -> ApiResult<Value> {
+    let raw: Option<String> = c
+        .query_row(
+            "SELECT data FROM records WHERE kind=? AND id=?",
+            params![k, id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    raw.map(|s| serde_json::from_str(&s).map_err(|_| bad("Stored record is invalid")))
+        .unwrap_or_else(|| {
+            Err(ApiError(
+                StatusCode::NOT_FOUND,
+                format!("{k} record not found"),
+            ))
+        })
+}
+fn list(c: &Connection, k: &str) -> ApiResult<Vec<Value>> {
+    let mut q = c.prepare("SELECT data FROM records WHERE kind=? ORDER BY id")?;
+    let rows = q.query_map([k], |r| r.get::<_, String>(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(serde_json::from_str(&row?).map_err(|_| bad("Stored record is invalid"))?);
+    }
+    Ok(out)
+}
+fn reference(c: &Connection, v: &Value, k: &str, collection: &str) -> ApiResult<()> {
+    let id = integer(v, k)?;
+    record(c, collection, id).map_err(|_| {
+        bad(&format!(
+            "{k} does not reference an existing {collection} record"
+        ))
+    })?;
+    Ok(())
+}
+fn defaults(k: &str, v: &mut Value) {
+    finance::defaults(k, v);
+    clinical::defaults(k, v);
+    scheduling::defaults(k, v);
+    accounts::defaults(k, v);
+    labs::defaults(k, v);
+    imaging::defaults(k, v);
+    if k == "recalls" {
+        recalls::defaults(v);
+    }
+    if k == "patients" {
+        patients::defaults(v);
+        patients::normalize(v);
+    }
+    if k == "appointments" && v["status"] == "confirmed" {
+        v["status"] = json!("scheduled");
+        v["confirmation"] = json!("confirmed");
+    }
+    let fields = match k {
+        "patients" => {
+            json!({"dob":"","phone":"","email":"","guarantor_id":null,"medical_alerts":"","notes":""})
+        }
+        "appointments" => {
+            json!({"status":"scheduled","provider":"Dr. Morgan","operatory":"Room 1","reason":"Dental visit","procedure_ids":[],"confirmation":"unconfirmed","priority":"normal"})
+        }
+        "procedures" => {
+            json!({"status":"planned","priority":1,"tooth":"","surfaces":"","provider":"","medical_code":""})
+        }
+        "tasks" => json!({"status":"open","due_date":""}),
+        "ledger" => json!({"service_date": Local::now().date_naive().to_string(),"provider":""}),
+        _ => json!({}),
+    };
+    for (k, x) in fields.as_object().unwrap() {
+        if v.get(k).is_none() {
+            v[k] = x.clone();
+        }
+    }
+}
+fn normalize(v: &mut Value) {
+    if let Some(fields) = v.as_object_mut() {
+        for (key, value) in fields.iter_mut() {
+            if matches!(
+                key.as_str(),
+                "pattern" | "pattern_secondary" | "time_pattern"
+            ) {
+                continue;
+            }
+            if let Some(text) = value.as_str() {
+                *value = json!(text.trim());
+            }
+        }
+    }
+}
+fn optional_text(v: &Value, key: &str) -> ApiResult<()> {
+    if !v[key].as_str().is_some_and(|s| s.len() <= 20000) {
+        return Err(bad(&format!(
+            "{key} must be text (maximum 20,000 characters)"
+        )));
+    }
+    Ok(())
+}
+fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
+    if !v.is_object() {
+        return Err(bad("Expected a JSON object"));
+    }
+    if ![
+        "patients",
+        "tasks",
+        "insurance_benefit_versions",
+        "insurance_exclusion_versions",
+        "insurance_plan_classifications",
+        "procedure_catalog_versions",
+        "provider_timing_versions",
+        "pricing_preference_versions",
+        "insurance_verifications",
+        "fee_schedules",
+        "fee_schedule_versions",
+        "fee_schedule_assignments",
+        "billed_fee_assignments",
+        "clinics",
+        "insurance_plans",
+        "providers",
+        "operatories",
+        "schedules",
+        "recurring_schedules",
+        "form_templates",
+        "form_template_versions",
+        "laboratories",
+    ]
+    .contains(&k)
+    {
+        reference(c, v, "patient_id", "patients")?;
+    }
+    if matches!(k, "procedures" | "ledger") {
+        optional_text(v, "provider")?;
+        if !v["provider"].as_str().unwrap().is_empty() {
+            let providers = list(c, "providers")?;
+            if !providers.is_empty() && !providers.iter().any(|p| p["name"] == v["provider"]) {
+                return Err(bad("Provider must match an existing catalog name"));
+            }
+        }
+    }
+    match k {
+        "form_templates" | "form_template_versions" | "patient_forms" => {
+            forms::validate(c, k, v, id)?
+        }
+        "recurring_schedules" => recurring::validate(c, v, id)?,
+        "image_edits" | "document_revisions" => imaging::validate(c, k, v, id)?,
+        "refunds" => refunds::validate(c, k, v, id)?,
+        "billed_fee_assignments" | "billed_fee_refreshes" | "initial_fee_prices" => {
+            billed_fees::validate(c, k, v)?
+        }
+        "clinics" => {
+            text(v, "name")?;
+        }
+        "fee_schedules" | "fee_schedule_versions" | "fee_schedule_assignments" => {
+            fee_schedules::validate(c, k, v)?
+        }
+        "payment_plans" | "payment_plan_payments" => payment_plans::validate(c, k, v, id)?,
+        "laboratories" | "lab_cases" => labs::validate(c, k, v, id)?,
+        "tooth_findings" | "perio_exams" => clinical::validate(c, k, v, id)?,
+        "allocations" => accounts::validate(c, k, v, id)?,
+        "statements" => statements::validate(v)?,
+        "providers" | "operatories" | "schedules" => scheduling::validate(c, k, v, id)?,
+        "patients" => {
+            patients::validate(c, v, id)?;
+            text(v, "name")?;
+            for key in ["dob", "phone", "email", "medical_alerts", "notes"] {
+                optional_text(v, key)?;
+            }
+            if v["dob"].as_str().is_some_and(|x| !x.is_empty())
+                && date(v, "dob")? > Local::now().date_naive()
+            {
+                return Err(bad("Birth date cannot be in the future"));
+            }
+            if !v["guarantor_id"].is_null() {
+                reference(c, v, "guarantor_id", "patients")?;
+            }
+        }
+        "appointments" => {
+            appointment_queue::validate_link(c, v, id)?;
+            choice(v, "priority", &["normal", "asap"])?;
+            scheduling::validate_appointment(c, v, id)?;
+            if id > 0 && !v["recall_id"].is_null() {
+                let recall = record(c, "recalls", integer(v, "recall_id")?)?;
+                if active(v) && recall["appointment_id"] != id {
+                    return Err(conflict(
+                        "This appointment is no longer linked to the active recall",
+                    ));
+                }
+                if active(v)
+                    && recall["procedure_ids"].as_array().is_some_and(|ids| {
+                        ids.iter().any(|pid| {
+                            !v["procedure_ids"]
+                                .as_array()
+                                .is_some_and(|attached| attached.contains(pid))
+                        })
+                    })
+                {
+                    return Err(bad("Recall procedures must remain attached"));
+                }
+            }
+            let start = timestamp(v, "start")?;
+            let end = timestamp(v, "end")?;
+            if start >= end {
+                return Err(bad("Appointment end must follow start"));
+            }
+            text(v, "provider")?;
+            text(v, "operatory")?;
+            text(v, "reason")?;
+            choice(
+                v,
+                "status",
+                &[
+                    "scheduled",
+                    "arrived",
+                    "seated",
+                    "completed",
+                    "cancelled",
+                    "broken",
+                ],
+            )?;
+            choice(
+                v,
+                "confirmation",
+                &["unconfirmed", "contacted", "confirmed", "declined"],
+            )?;
+            let ids = v["procedure_ids"]
+                .as_array()
+                .ok_or_else(|| bad("procedure_ids must be an array"))?;
+            let mut unique = std::collections::HashSet::new();
+            for proc_id in ids {
+                let proc_id = proc_id
+                    .as_i64()
+                    .ok_or_else(|| bad("Procedure IDs must be integers"))?;
+                if !unique.insert(proc_id) {
+                    return Err(bad("Duplicate procedure attachment"));
+                }
+                let procedure = record(c, "procedures", proc_id)?;
+                if procedure["patient_id"] != v["patient_id"] {
+                    return Err(bad("Attached procedure belongs to another patient"));
+                }
+                if active(v) && matches!(procedure["status"].as_str(), Some("planned" | "accepted"))
+                {
+                    for other in list(c, "appointments")? {
+                        if other["id"] != id
+                            && active(&other)
+                            && other["procedure_ids"]
+                                .as_array()
+                                .is_some_and(|ids| ids.contains(&json!(proc_id)))
+                        {
+                            return Err(conflict(
+                                "Unfinished treatment is already attached to another active visit",
+                            ));
+                        }
+                    }
+                }
+                if !matches!(
+                    procedure["status"].as_str(),
+                    Some("planned" | "accepted" | "completed")
+                ) {
+                    return Err(bad(
+                        "Only planned, accepted or completed procedures may be attached",
+                    ));
+                }
+            }
+            if active(v) {
+                for other in list(c, k)? {
+                    if other["id"] == id || !active(&other) {
+                        continue;
+                    }
+                    if start < timestamp(&other, "end")?
+                        && end > timestamp(&other, "start")?
+                        && (scheduling::providers_overlap(v, &other)?
+                            || v["operatory"] == other["operatory"]
+                            || v["patient_id"] == other["patient_id"])
+                    {
+                        return Err(conflict(
+                            "Patient, provider, or operatory already booked during this time",
+                        ));
+                    }
+                }
+            }
+        }
+        "procedures" => {
+            if let Some(pattern) = v.get("time_pattern") {
+                procedure_timing::validate_pattern(pattern)?;
+            }
+            if v.get("is_hygiene").is_some_and(|value| !value.is_boolean()) {
+                return Err(bad("Procedure hygiene classification must be a boolean"));
+            }
+            text(v, "code")?;
+            if let Some(code) = v.get("medical_code") {
+                let code = code
+                    .as_str()
+                    .ok_or_else(|| bad("Medical code must be text"))?;
+                if code.len() > 24
+                    || !code
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+                {
+                    return Err(bad(
+                        "Medical code must be at most 24 letters, digits, dots or hyphens",
+                    ));
+                }
+            }
+            text(v, "description")?;
+            let fee = integer(v, "fee_cents")?;
+            if !(0..=100_000_000).contains(&fee) {
+                return Err(bad("Fee must be between 0 and 1,000,000 dollars"));
+            }
+            choice(
+                v,
+                "status",
+                &["planned", "accepted", "completed", "existing", "referred"],
+            )?;
+            let p = integer(v, "priority")?;
+            if !(1..=9).contains(&p) {
+                return Err(bad("Priority must be 1–9"));
+            }
+            let tooth = v["tooth"]
+                .as_str()
+                .ok_or_else(|| bad("Tooth must be text"))?;
+            if !tooth.is_empty() && !teeth::universal(tooth) {
+                return Err(bad(
+                    "Tooth must be empty or canonical Universal 1–32, 51–82, A–T, AS–TS",
+                ));
+            }
+            let surfaces = v["surfaces"]
+                .as_str()
+                .ok_or_else(|| bad("Surfaces must be text"))?;
+            if !surfaces.chars().all(|x| "MODBLFI".contains(x)) {
+                return Err(bad("Invalid tooth surface"));
+            }
+        }
+        "tooth_positions" => tooth_positions::validate(v)?,
+        "tooth_visibility" => tooth_visibility::validate(v)?,
+        "chart_annotations" => chart_annotations::validate(v)?,
+        "appointment_queue" => appointment_queue::validate(c, v)?,
+        "insurance_verifications" => insurance_verification::validate(v)?,
+        "insurance_benefit_versions" => insurance_benefits::validate(v)?,
+        "insurance_exclusion_versions" => insurance_exclusions::validate(v)?,
+        "pricing_preference_versions" => {
+            text(v, "fee_mode")?;
+        }
+        "procedure_catalog_versions" => {
+            text(v, "code")?;
+            text(v, "description")?;
+        }
+        "provider_timing_versions" => provider_timing::validate(c, v)?,
+        "insurance_plan_classifications" => {
+            reference(c, v, "plan_id", "insurance_plans")?;
+        }
+        "claim_outcomes" => claim_outcomes::validate(v)?,
+        "claim_supplemental_receipts" => claim_receipts::validate(c, v)?,
+        "enrollment_revisions" => enrollments::validate(v)?,
+        "enrollment_priority_changes" => enrollments::validate_priority_change(v)?,
+        "confirmation_events" | "attendance_events" => {
+            record(c, "appointments", integer(v, "appointment_id")?)?;
+            if integer(v, "revision")? < 1 {
+                return Err(bad("Invalid attendance revision"));
+            }
+        }
+        "notes" => {
+            text(v, "body")?;
+        }
+        "ledger" => {
+            if date(v, "service_date")? > Local::now().date_naive() {
+                return Err(bad("Ledger service date cannot be in the future"));
+            }
+            choice(v, "kind", &["payment", "charge", "adjustment", "refund"])?;
+            text(v, "description")?;
+            let n = integer(v, "amount_cents")?;
+            if n == 0 || !(-100_000_000..=100_000_000).contains(&n) {
+                return Err(bad("Amount must be nonzero and within 1,000,000 dollars"));
+            }
+            if matches!(v["kind"].as_str(), Some("charge" | "refund")) && n < 0 {
+                return Err(bad("Charge must be positive"));
+            }
+        }
+        "tasks" => {
+            text(v, "title")?;
+            optional_text(v, "due_date")?;
+            choice(v, "status", &["open", "done"])?;
+            if v["due_date"].as_str().is_some_and(|x| !x.is_empty()) {
+                date(v, "due_date")?;
+            }
+        }
+        "recalls" => recalls::validate(c, v, id)?,
+        "documents" => {
+            imaging::validate(c, k, v, id)?;
+            choice(
+                v,
+                "media_type",
+                &["image/png", "image/jpeg", "application/pdf"],
+            )?;
+        }
+        "insurance_plans" | "enrollments" | "claims" | "treatment_plans" => {
+            finance::validate(c, k, v, id)?
+        }
+        _ => return Err(bad("Unknown collection")),
+    }
+    Ok(())
+}
+fn active(v: &Value) -> bool {
+    !matches!(v["status"].as_str(), Some("cancelled" | "broken"))
+}
+fn audit(c: &Connection, action: &str, k: &str, id: i64) -> ApiResult<()> {
+    let actor = auth::current_actor();
+    c.execute(
+        "INSERT INTO audit(action,entity,entity_id,created_at,actor_id,actor_name) VALUES(?,?,?,?,?,?)",
+        params![action, k, id, Utc::now().to_rfc3339(), actor.as_ref().map(|a|a.id), actor.as_ref().map(|a|a.name.as_str())],
+    )?;
+    Ok(())
+}
+fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
+    if !v.is_object() {
+        return Err(bad("Expected JSON object"));
+    }
+    normalize(&mut v);
+    if k == "enrollments" {
+        v["revision"] = json!(0);
+        v.as_object_mut().unwrap().remove("updated_at");
+    }
+    defaults(k, &mut v);
+    for key in [
+        "id",
+        "arrived_at",
+        "seated_at",
+        "completed_at",
+        "confirmation_updated_at",
+        "confirmation_revision",
+        "dismissed_at",
+        "attendance_revision",
+    ] {
+        v.as_object_mut().unwrap().remove(key);
+    }
+    validate(c, k, &v, 0)?;
+    if k == "appointments"
+        && ["completed", "arrived", "seated"].contains(&v["status"].as_str().unwrap_or(""))
+    {
+        return Err(bad(
+            "Create a scheduled appointment before recording attendance or completing it",
+        ));
+    }
+    if k == "procedures" && v["status"] == "completed" {
+        return Err(bad(
+            "Create planned treatment, then complete it to post the charge",
+        ));
+    }
+    if k == "ledger" && v["kind"] == "payment" {
+        v["amount_cents"] = json!(-integer(&v, "amount_cents")?.abs());
+    }
+    v["created_at"] = json!(Utc::now().to_rfc3339());
+    c.execute(
+        "INSERT INTO records(kind,data) VALUES(?,?)",
+        params![k, v.to_string()],
+    )?;
+    let id = c.last_insert_rowid();
+    v["id"] = json!(id);
+    save(c, k, id, &v)?;
+    audit(c, "create", k, id)?;
+    Ok(v)
+}
+fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
+    if k == "appointments" {
+        appointment_history::record_change(c, id, &record(c, k, id)?, v)?;
+    }
+    c.execute(
+        "UPDATE records SET data=? WHERE kind=? AND id=?",
+        params![v.to_string(), k, id],
+    )?;
+    Ok(())
+}
+fn init(c: &Connection) -> ApiResult<()> {
+    storage::initialize(c)
+}
+
+async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
+    let c = lock(&db)?;
+    let mut v = json!({});
+    let actor = auth::current_actor();
+    for k in KINDS {
+        if actor
+            .as_ref()
+            .is_some_and(|a| !auth::can_read_kind(&a.role, k))
+        {
+            v[*k] = json!([]);
+            continue;
+        }
+        let mut records = list(&c, k)?;
+        for record in &mut records {
+            defaults(k, record);
+            if *k == "appointment_queue" {
+                record["treatment_progress"] = appointment_queue::progress(&c, record)?;
+            }
+            if *k == "patients"
+                && actor
+                    .as_ref()
+                    .is_some_and(|a| matches!(a.role.as_str(), "billing" | "receptionist"))
+            {
+                record.as_object_mut().unwrap().remove("medical_alerts");
+                record.as_object_mut().unwrap().remove("notes");
+            }
+        }
+        v[*k] = json!(records);
+    }
+    let mut q = c.prepare(
+        "SELECT id,action,entity,entity_id,created_at,actor_id,actor_name FROM audit ORDER BY id DESC LIMIT 200",
+    )?;
+    let rows=q.query_map([],|r|Ok(json!({"id":r.get::<_,i64>(0)?,"action":r.get::<_,String>(1)?,"entity":r.get::<_,String>(2)?,"entity_id":r.get::<_,i64>(3)?,"created_at":r.get::<_,String>(4)?,"actor_id":r.get::<_,Option<i64>>(5)?,"actor_name":r.get::<_,Option<String>>(6)?})))?;
+    v["schema_version"] = json!(storage::SCHEMA_VERSION);
+    v["audit"] = if actor.as_ref().is_some_and(|a| a.role != "admin") {
+        json!([])
+    } else {
+        json!(rows.collect::<Result<Vec<_>, _>>()?)
+    };
+    Ok(Json(v))
+}
+fn origin(headers: &HeaderMap) -> ApiResult<()> {
+    if let Some(value) = headers.get(header::ORIGIN) {
+        let origin = value.to_str().unwrap_or("");
+        if origin != "http://127.0.0.1:3000" && origin != "http://localhost:3000" {
+            return Err(ApiError(
+                StatusCode::FORBIDDEN,
+                "Cross-origin writes are disabled".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
+    if kind == "procedures"
+        && [
+            "billed_fee_source",
+            "catalog_source",
+            "time_pattern_source",
+            "timing_revision",
+            "timing_history",
+        ]
+        .iter()
+        .any(|key| value.get(*key).is_some())
+    {
+        return Err(bad("Fee provenance is assigned by billed fee refresh"));
+    }
+    if kind == "insurance_plans" && value.get("fee_schedule_version_id").is_some() {
+        return Err(bad("Use the fee schedule assignment workflow"));
+    }
+    if let Some(actor) = auth::current_actor() {
+        if kind == "patients"
+            && matches!(actor.role.as_str(), "billing" | "receptionist")
+            && ["medical_alerts", "notes"]
+                .iter()
+                .any(|key| value.get(*key).is_some())
+        {
+            return Err(ApiError(
+                StatusCode::FORBIDDEN,
+                "Clinical patient fields require clinical permission".into(),
+            ));
+        }
+        if kind == "appointments"
+            && actor.role == "receptionist"
+            && value["status"].as_str().map(str::trim) == Some("completed")
+        {
+            return Err(ApiError(
+                StatusCode::FORBIDDEN,
+                "Completing treatment requires clinical permission".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+fn redact_patient(value: &mut Value) {
+    if auth::current_actor().is_some_and(|a| matches!(a.role.as_str(), "billing" | "receptionist"))
+        && let Some(fields) = value.as_object_mut()
+    {
+        fields.remove("medical_alerts");
+        fields.remove("notes");
+    }
+}
+async fn create(
+    State(db): State<Db>,
+    Path(k): Path<String>,
+    headers: HeaderMap,
+    Json(mut v): Json<Value>,
+) -> ApiResult<(StatusCode, Json<Value>)> {
+    origin(&headers)?;
+    kind_ok(&k)?;
+    authorize_fields(&k, &v)?;
+    if k == "documents" && v.is_object() {
+        v["revision"] = json!(1);
+    }
+    if k == "recalls" {
+        recalls::prepare_create(&mut v);
+    }
+    if k == "appointments" && (v.get("recall_id").is_some() || v.get("queue_id").is_some()) {
+        return Err(bad(
+            "Use dedicated scheduling to link a recall or queued visit",
+        ));
+    }
+    if [
+        "tooth_positions",
+        "tooth_visibility",
+        "chart_annotations",
+        "attendance_events",
+        "confirmation_events",
+        "insurance_benefit_versions",
+        "insurance_exclusion_versions",
+        "insurance_plan_classifications",
+        "procedure_catalog_versions",
+        "provider_timing_versions",
+        "pricing_preference_versions",
+        "claim_outcomes",
+        "claim_supplemental_receipts",
+        "fee_schedules",
+        "fee_schedule_versions",
+        "fee_schedule_assignments",
+        "billed_fee_assignments",
+        "billed_fee_refreshes",
+        "initial_fee_prices",
+        "insurance_verifications",
+        "enrollment_revisions",
+        "enrollment_priority_changes",
+        "appointment_queue",
+        "claims",
+        "treatment_plans",
+        "allocations",
+        "statements",
+        "perio_exams",
+        "lab_cases",
+        "refunds",
+        "image_edits",
+        "document_revisions",
+        "payment_plans",
+        "payment_plan_payments",
+        "recurring_schedules",
+        "form_templates",
+        "form_template_versions",
+        "patient_forms",
+    ]
+    .contains(&k.as_str())
+    {
+        return Err(bad("Use the dedicated workflow for this collection"));
+    }
+    if k == "ledger"
+        && (v.get("procedure_id").is_some()
+            || v.get("claim_id").is_some()
+            || v.get("refund_payment_id").is_some()
+            || v["kind"].as_str().map(str::trim) == Some("refund"))
+    {
+        return Err(bad(
+            "Procedure charges may only be created by treatment completion",
+        ));
+    }
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    if k == "procedures"
+        && let Some(item) = billed_fees::replay_initial(&tx, &v)?
+    {
+        return Ok((StatusCode::CREATED, Json(item)));
+    }
+    let bytes = if k == "documents" {
+        let encoded = text(&v, "content_base64").or_else(|_| {
+            v["content_base64"]
+                .as_str()
+                .ok_or_else(|| bad("File content required"))
+        })?;
+        let bytes = STANDARD
+            .decode(encoded)
+            .map_err(|_| bad("Invalid base64 file"))?;
+        if bytes.is_empty() || bytes.len() > 5 * 1024 * 1024 {
+            return Err(bad("File must be 1 byte to 5 MB"));
+        }
+        let valid = match v["media_type"].as_str() {
+            Some("image/png") => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+            Some("image/jpeg") => bytes.starts_with(&[0xff, 0xd8, 0xff]),
+            Some("application/pdf") => bytes.starts_with(b"%PDF-"),
+            _ => false,
+        };
+        if !valid {
+            return Err(bad(
+                "Supported files: PNG, JPEG, PDF; content must match type",
+            ));
+        }
+        v.as_object_mut()
+            .ok_or_else(|| bad("Expected object"))?
+            .remove("content_base64");
+        Some(bytes)
+    } else {
+        None
+    };
+    let initial_price = if k == "procedures" {
+        billed_fees::prepare_initial(&tx, &mut v)?
+    } else {
+        None
+    };
+    if k == "procedures" && initial_price.is_none() {
+        procedure_catalog::prepare(&tx, &mut v)?;
+    }
+    if k == "appointments" {
+        if !v.is_object() {
+            return Err(bad("Expected JSON object"));
+        }
+        defaults(&k, &mut v);
+        procedure_timing::validate_save(&tx, &mut v, None)?;
+    }
+    let mut item = insert(&tx, &k, v)?;
+    if let Some(preview) = initial_price {
+        billed_fees::record_initial(&tx, &item, preview)?;
+    }
+    if let Some(bytes) = bytes {
+        let id = integer(&item, "id")?;
+        tx.execute(
+            "INSERT INTO files(id,media_type,content) VALUES(?,?,?)",
+            params![id, text(&item, "media_type")?, bytes],
+        )?;
+        item["url"] = json!(format!("/api/documents/{id}/file"));
+        save(&tx, &k, id, &item)?;
+    }
+    tx.commit()?;
+    if k == "patients" {
+        redact_patient(&mut item);
+    }
+    Ok((StatusCode::CREATED, Json(item)))
+}
+async fn edit_appointment(
+    State(db): State<Db>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    Json(patch): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    update(
+        State(db),
+        Path(("appointments".into(), id)),
+        headers,
+        Json(patch),
+    )
+    .await
+}
+async fn update(
+    State(db): State<Db>,
+    Path((k, id)): Path<(String, i64)>,
+    headers: HeaderMap,
+    Json(patch): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    authorize_fields(&k, &patch)?;
+    if k == "procedures"
+        && (patch.get("catalog_version_id").is_some()
+            || patch.get("pricing").is_some()
+            || patch.get("time_pattern").is_some()
+            || patch.get("is_hygiene").is_some())
+    {
+        return Err(bad(
+            "Use the dedicated timing editor; catalog and pricing selection are recorded at creation",
+        ));
+    }
+    if ![
+        "patients",
+        "appointments",
+        "procedures",
+        "tasks",
+        "providers",
+        "operatories",
+        "schedules",
+        "laboratories",
+    ]
+    .contains(&k.as_str())
+    {
+        return Err(bad("This collection is append-only"));
+    }
+    if k == "appointments"
+        && !patch
+            .get("expected_appointment")
+            .is_some_and(Value::is_object)
+    {
+        return Err(bad("Expected appointment snapshot is required"));
+    }
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let mut v = record(&tx, &k, id)?;
+    if k == "appointments" {
+        // Match the snapshot returned by /state, including defaults for older rows.
+        defaults(&k, &mut v);
+    }
+    if k == "appointments" && patch["expected_appointment"] != auth::visible_snapshot(&v) {
+        return Err(conflict(
+            "Appointment changed since it was opened. Reload the latest visit before saving.",
+        ));
+    }
+    let prior_appointment = (k == "appointments").then(|| v.clone());
+    if k == "procedures" && v["status"] == "completed" {
+        return Err(conflict(
+            "Completed treatment is immutable; add an adjustment to correct billing",
+        ));
+    }
+    if k == "appointments" && v["status"] == "completed" {
+        return Err(conflict("Completed appointments are immutable"));
+    }
+    if k == "appointments" && v.get("procedure_ids").is_none() {
+        v["procedure_ids"] = json!([]);
+    }
+    if k == "procedures"
+        && ["fee_cents", "code", "provider", "tooth", "medical_code"]
+            .iter()
+            .any(|key| patch.get(*key).is_some_and(|value| value != &v[*key]))
+    {
+        v["billed_fee_source"] = Value::Null;
+    }
+    if k == "procedures"
+        && ["code", "medical_code"]
+            .iter()
+            .any(|key| patch.get(*key).is_some_and(|value| value != &v[*key]))
+    {
+        v["catalog_source"] = Value::Null;
+    }
+    if k == "procedures" && patch.get("code").is_some_and(|code| code != &v["code"]) {
+        v["time_pattern_source"] = Value::Null;
+        v["is_hygiene"] = json!(false);
+    }
+    let prior_start = v["start"].clone();
+    let prior_status = v["status"].clone();
+    let prior_confirmation = v
+        .get("confirmation")
+        .cloned()
+        .unwrap_or(json!("unconfirmed"));
+    for (key, value) in patch.as_object().ok_or_else(|| bad("Expected object"))? {
+        if ![
+            "id",
+            "created_at",
+            "expected_appointment",
+            "patient_id",
+            "recall_id",
+            "queue_id",
+            "arrived_at",
+            "seated_at",
+            "completed_at",
+            "confirmation_updated_at",
+            "confirmation_revision",
+            "dismissed_at",
+            "attendance_revision",
+        ]
+        .contains(&key.as_str())
+        {
+            v[key] = value.clone();
+        }
+    }
+    normalize(&mut v);
+    defaults(&k, &mut v);
+    if k == "appointments" {
+        procedure_timing::validate_save(&tx, &mut v, prior_appointment.as_ref())?;
+    }
+    if k == "procedures" && v["status"] == "completed" {
+        return Err(bad("Use the complete action to post a charge atomically"));
+    }
+    validate(&tx, &k, &v, id)?;
+    if k == "appointments" {
+        let moved = v["start"] != prior_start;
+        if moved {
+            v["confirmation"] = json!("unconfirmed");
+        }
+        if moved || v["confirmation"] != prior_confirmation {
+            confirmations::record_change(
+                &tx,
+                &mut v,
+                &prior_confirmation,
+                "status_only",
+                if moved {
+                    "Appointment start changed; confirmation reset"
+                } else {
+                    "Changed through appointment editor"
+                },
+            )?;
+        }
+        if v["status"] == "completed" {
+            for proc_id in v["procedure_ids"].as_array().unwrap() {
+                complete_procedure(&tx, proc_id.as_i64().unwrap(), v["provider"].as_str())?;
+            }
+        }
+        if v["arrived_at"].is_string()
+            && prior_start.as_str().map(|s| &s[..10]) != v["start"].as_str().map(|s| &s[..10])
+        {
+            return Err(conflict(
+                "Clear attendance with a correction before moving this visit to another date",
+            ));
+        }
+        attendance::status_changed(&tx, &mut v, &prior_status)?;
+        if v["status"] == "completed" && v.get("completed_at").is_none() {
+            v["completed_at"] = json!(Utc::now().to_rfc3339());
+        }
+    }
+    save(&tx, &k, id, &v)?;
+    if k == "appointments" {
+        recalls::appointment_updated(&tx, &v)?;
+        appointment_queue::appointment_updated(&tx, &v)?;
+    }
+    audit(&tx, "update", &k, id)?;
+    tx.commit()?;
+    if k == "patients" {
+        redact_patient(&mut v);
+    }
+    Ok(Json(v))
+}
+async fn complete(
+    State(db): State<Db>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let v = complete_procedure(&tx, id, None)?;
+    tx.commit()?;
+    Ok(Json(v))
+}
+fn complete_procedure(
+    c: &Connection,
+    id: i64,
+    appointment_provider: Option<&str>,
+) -> ApiResult<Value> {
+    let mut v = record(c, "procedures", id)?;
+    if v["status"] == "completed" {
+        appointment_queue::treatment_completed(c, id)?;
+        return Ok(v);
+    }
+    if !matches!(v["status"].as_str(), Some("planned" | "accepted")) {
+        return Err(conflict(
+            "Only planned or accepted procedures may be completed",
+        ));
+    }
+    if v["provider"].as_str().is_none_or(str::is_empty) {
+        v["provider"] = json!(appointment_provider.unwrap_or(""));
+    }
+    v["status"] = json!("completed");
+    v["completed_at"] = json!(Utc::now().to_rfc3339());
+    save(c, "procedures", id, &v)?;
+    if integer(&v, "fee_cents")? > 0 {
+        insert(
+            c,
+            "ledger",
+            json!({"patient_id":v["patient_id"],"kind":"charge","amount_cents":v["fee_cents"],"description":v["description"],"procedure_id":id,"provider":v["provider"]}),
+        )?;
+    }
+    audit(c, "complete", "procedures", id)?;
+    appointment_queue::treatment_completed(c, id)?;
+    Ok(v)
+}
+
+async fn file(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Response> {
+    let c = lock(&db)?;
+    let item: Option<(String, Vec<u8>)> = c
+        .query_row(
+            "SELECT media_type,content FROM files WHERE id=?",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    let (mime, bytes) =
+        item.ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "File not found".into()))?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, mime),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
+            (header::CONTENT_SECURITY_POLICY, "sandbox".into()),
+            (header::CACHE_CONTROL, "no-store".into()),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+async fn backup(State(db): State<Db>) -> ApiResult<Response> {
+    let c = lock(&db)?;
+    let bytes = c.serialize("main")?.to_vec();
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/vnd.sqlite3"),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=enamel-backup.sqlite3",
+            ),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+fn app(db: Db) -> Router {
+    Router::new()
+        .route(
+            "/",
+            get(|| async { Html(include_str!("../static/index.html")) }),
+        )
+        .route(
+            "/app.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../static/app.js"),
+                )
+            }),
+        )
+        .route(
+            "/style.css",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/css")],
+                    include_str!("../static/style.css"),
+                )
+            }),
+        )
+        .route(
+            "/desktop.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../static/desktop.js"),
+                )
+            }),
+        )
+        .route(
+            "/auth.js",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/javascript")],
+                    include_str!("../static/auth.js"),
+                )
+            }),
+        )
+        .route("/api/state", get(state))
+        .route("/api/form-templates/create", post(forms::create_template))
+        .route(
+            "/api/form-templates/{id}/versions",
+            post(forms::version_template),
+        )
+        .route("/api/form-templates/{id}", put(forms::update_template))
+        .route("/api/patient-forms/create", post(forms::create_form))
+        .route("/api/patient-forms/{id}", put(forms::update_form))
+        .route(
+            "/api/patient-forms/{id}/finalize",
+            post(forms::finalize_form),
+        )
+        .route("/api/patient-forms/{id}/export", get(forms::export))
+        .route("/api/patient-forms/{id}/correct", post(forms::correct_form))
+        .route("/api/reports/{name}", get(reports::run))
+        .route(
+            "/api/documents/{id}/metadata",
+            put(imaging::update_metadata),
+        )
+        .route("/api/documents/{id}/image-edits", post(imaging::save_edit))
+        .route("/api/payment-plans/create", post(payment_plans::create))
+        .route("/api/payment-plans/{id}", get(payment_plans::detail))
+        .route(
+            "/api/payment-plans/{id}/payments",
+            post(payment_plans::apply_payment),
+        )
+        .route("/api/payment-plans/{id}/close", post(payment_plans::close))
+        .route("/api/refunds/create", post(refunds::create_refund))
+        .route(
+            "/api/insurance/billed-fees/assign",
+            post(billed_fees::assign),
+        )
+        .route(
+            "/api/insurance/billed-fees/preview",
+            post(billed_fees::preview),
+        )
+        .route(
+            "/api/procedures/pricing-context",
+            get(billed_fees::draft_catalog),
+        )
+        .route(
+            "/api/procedures/price-preview",
+            post(billed_fees::preview_draft),
+        )
+        .route(
+            "/api/pricing-preferences",
+            post(pricing_preferences::publish),
+        )
+        .route("/api/procedure-catalog", post(procedure_catalog::publish))
+        .route("/api/provider-timing", post(provider_timing::publish))
+        .route(
+            "/api/procedures/time-preview",
+            post(procedure_timing::preview),
+        )
+        .route("/api/procedures/{id}/timing", post(procedure_timing::edit))
+        .route("/api/insurance/billed-fees/apply", post(billed_fees::apply))
+        .route(
+            "/api/insurance/plan-classification",
+            post(billed_fees::classify_plan),
+        )
+        .route(
+            "/api/insurance/fee-schedules",
+            get(fee_schedules::catalog).post(fee_schedules::save_schedule),
+        )
+        .route(
+            "/api/insurance/fee-schedules/assign",
+            post(fee_schedules::assign),
+        )
+        .route("/api/recalls/{id}", put(recalls::update_recall))
+        .route("/api/recalls/{id}/schedule", post(recalls::schedule))
+        .route("/api/lab-cases/create", post(labs::create_case))
+        .route("/api/lab-cases/{id}", put(labs::update_case))
+        .route("/api/lab-cases/{id}/status", post(labs::case_status))
+        .route("/api/insurance/estimate", post(insurance::estimate))
+        .route(
+            "/api/insurance/coordination-context",
+            get(coordination::context),
+        )
+        .route(
+            "/api/insurance/coordinated-estimate",
+            post(coordination::estimate),
+        )
+        .route(
+            "/api/insurance/benefits",
+            get(insurance_benefits::detail).post(insurance_benefits::save_rules),
+        )
+        .route(
+            "/api/insurance/exclusions",
+            get(insurance_exclusions::detail).post(insurance_exclusions::save_rules),
+        )
+        .route("/api/enrollments/reorder", post(enrollments::reorder))
+        .route("/api/enrollments/{id}/revise", post(enrollments::revise))
+        .route("/api/enrollments/{id}/history", get(enrollments::history))
+        .route(
+            "/api/insurance-verification/queue",
+            get(insurance_verification::work_queue),
+        )
+        .route(
+            "/api/insurance-verification/history",
+            get(insurance_verification::history),
+        )
+        .route(
+            "/api/insurance-verification/review",
+            post(insurance_verification::review),
+        )
+        .route("/api/appointments/{id}/edit", post(edit_appointment))
+        .route(
+            "/api/patients/{patient_id}/appointment-history/{id}/changes",
+            get(appointment_history::changes),
+        )
+        .route(
+            "/api/patients/{id}/appointment-history",
+            get(appointment_history::history),
+        )
+        .route(
+            "/api/patients/{id}/clinical-history",
+            get(clinical_history::history),
+        )
+        .route(
+            "/api/patients/{id}/clinical-history/print",
+            get(clinical_history::print_snapshot),
+        )
+        .route("/api/perio-exams/create", post(clinical::create_exam))
+        .route("/api/perio-exams/{id}", put(clinical::update_exam))
+        .route(
+            "/api/perio-exams/{id}/finalize",
+            post(clinical::finalize_exam),
+        )
+        .route("/api/patients/{id}/account", get(accounts::account))
+        .route("/api/allocations/create", post(accounts::allocate))
+        .route("/api/allocations/{id}/reverse", post(accounts::reverse))
+        .route("/api/statements/create", post(statements::create))
+        .route("/api/recurring-schedules/create", post(recurring::create))
+        .route("/api/recurring-schedules/{id}", put(recurring::update))
+        .route("/api/scheduling/calendar", get(recurring::calendar))
+        .route("/api/scheduling/slots", get(scheduling::slots))
+        .route("/api/backup", get(backup))
+        .route("/api/patients/{id}/family", get(patients::family))
+        .route("/api/patients/matches", post(patient_matches::search))
+        .route("/api/tooth-positions/change", post(tooth_positions::change))
+        .route(
+            "/api/tooth-visibility/change",
+            post(tooth_visibility::change),
+        )
+        .route(
+            "/api/appointment-queue/{id}/slots",
+            get(appointment_queue::slots),
+        )
+        .route("/api/appointment-queue", post(appointment_queue::create))
+        .route(
+            "/api/appointment-queue/{id}",
+            axum::routing::put(appointment_queue::edit),
+        )
+        .route(
+            "/api/appointment-queue/{id}/book",
+            post(appointment_queue::book),
+        )
+        .route(
+            "/api/appointment-queue/{id}/close",
+            post(appointment_queue::close),
+        )
+        .route(
+            "/api/appointments/{id}/unschedule",
+            post(appointment_queue::unschedule),
+        )
+        .route(
+            "/api/appointments/{id}/confirmation",
+            post(confirmations::record_outcome),
+        )
+        .route(
+            "/api/appointments/{id}/attendance",
+            post(attendance::change),
+        )
+        .route(
+            "/api/chart-annotations/{id}/export-context",
+            get(chart_annotations::export_context),
+        )
+        .route(
+            "/api/chart-annotations/capture",
+            post(chart_annotations::capture),
+        )
+        .route(
+            "/api/chart-annotations/{id}/revise",
+            post(chart_annotations::revise),
+        )
+        .route(
+            "/api/chart-annotations/save",
+            post(chart_annotations::save_annotation),
+        )
+        .route("/api/claims/create", post(finance::create_claim))
+        .route("/api/claims/{id}/status", put(finance::claim_status))
+        .route("/api/claims/{id}/receive", post(finance::receive_claim))
+        .route(
+            "/api/claims/{id}/supplemental-receipt",
+            post(claim_receipts::supplemental),
+        )
+        .route(
+            "/api/claims/{id}/outcomes",
+            get(claim_outcomes::detail).post(claim_outcomes::record_outcome),
+        )
+        .route("/api/treatment-plans/save", post(finance::save_plan))
+        .route("/api/{kind}", post(create))
+        .route("/api/{kind}/{id}", put(update))
+        .route("/api/procedures/{id}/complete", post(complete))
+        .route("/api/documents/{id}/file", get(file))
+        .layer(DefaultBodyLimit::max(8 * 1024 * 1024))
+        .with_state(db)
+}
+fn seed(c: &Connection) -> ApiResult<()> {
+    if !list(c, "patients")?.is_empty() {
+        return Ok(());
+    }
+    let day = Local::now().date_naive();
+    for (i, name) in ["Alex Rivera", "Jamie Chen", "Sam Taylor", "Robin Patel"]
+        .iter()
+        .enumerate()
+    {
+        let p = insert(
+            c,
+            "patients",
+            json!({"name":name,"dob":format!("199{}-04-12",i),"phone":format!("202-555-01{:02}",10+i),"email":format!("demo{}@example.com",i),"medical_alerts":if i==0{"Demo allergy: penicillin"}else{""}}),
+        )?;
+        insert(
+            c,
+            "appointments",
+            json!({"patient_id":p["id"],"start":format!("{day}T{:02}:00",9+i),"end":format!("{day}T{:02}:45",9+i),"reason":(["New patient examination","Hygiene visit","Restorative consultation","Follow-up visit"][i]),"operatory":format!("Room {}",i%2+1)}),
+        )?;
+        insert(
+            c,
+            "procedures",
+            json!({"patient_id":p["id"],"code":"DEMO-EXAM","description":"Demonstration examination","fee_cents":8500,"tooth":""}),
+        )?;
+    }
+    insert(
+        c,
+        "tasks",
+        json!({"title":"Review tomorrow’s schedule","due_date":day.to_string()}),
+    )?;
+    Ok(())
+}
+/// Open a local practice database and return the shared HTTP/desktop application router.
+pub fn open_app(path: &std::path::Path, demo: bool) -> Result<Router, String> {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let mut c = Connection::open(path).map_err(|e| e.to_string())?;
+    c.busy_timeout(std::time::Duration::from_secs(5))
+        .map_err(|e| e.to_string())?;
+    init(&c).map_err(|e| e.1)?;
+    if demo {
+        let tx = c.transaction().map_err(|e| e.to_string())?;
+        seed(&tx).map_err(|e| e.1)?;
+        tx.commit().map_err(|e| e.to_string())?;
+    }
+    let db = Arc::new(Mutex::new(c));
+    Ok(auth::protect(app(db.clone()), db))
+}
+
+#[cfg(test)]
+mod tests;

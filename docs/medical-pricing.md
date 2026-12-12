@@ -1,0 +1,21 @@
+# Medical billed-fee pricing
+
+Medical fee preview is an explicit option under Account → Preview billed fees. It uses a procedure's manually entered `medical_code` (up to 24 ASCII letters, digits, dots or hyphens) and a medical plan's pinned billed schedule. Procedure creation and Treatment → Medical billing mappings expose the code; clinical roles can change it on uncompleted treatment. Code changes clear current fee provenance, while prior refresh evidence remains immutable.
+
+Insurance plans default to dental (`is_medical: false`). Staff can classify a new plan at creation, or use Manage → Fee schedules → Plan classification to correct it. Corrections use `POST /api/insurance/plan-classification`, with the expected full plan and a reason. The transaction stores before/after snapshots and the authenticated actor in `insurance_plan_classifications`, audits the change and rolls back both on failure. Generic creation or editing of this history is blocked. Admin/billing can correct classification; admin/billing/read-only can view history. Clinical responses do not receive financial collections or embedded billed pricing evidence.
+
+With medical pricing enabled and a nonempty mapping, the calculator selects the first medical plan among the first nine **active, dated coverage positions**, sorted by priority and record ID. These positions are Enamel's ordinal convention; sparse numeric priority values are not vendor ordinals. The chosen medical plan's latest billed assignment supplies the version. A missing assignment or dated entry stays missing. If no medical plan qualifies, the ordinary selected billed schedule is queried using the medical code. An unmapped procedure retains dental pricing.
+
+The initial medical candidate is computed before primary-plan PPO and exclusion rules. Those replacement rules still query provider UCR using the dental code. The preview retains initial code, candidate, medical plan/enrollment/assignment/version context and the final replacement decision; apply recomputes the entire preview before changing selected eligible procedures. Effective provenance points to the actual selected version/assignment, including when medical pricing survives the replacement rules. No fee refresh posts a ledger charge.
+
+The retained DLL's medical-selection evidence was reverified: nine method bodies, 89 branch targets and four decompiled artifact hashes, with the assembly hash verified. See [binary evidence](medical-exclusion-evidence.md). No vendor Windows process or database API was executed.
+
+Remaining parity work: practice preference and automatic pricing of newly created procedures, patient-primary-provider/first-provider fallback, exact vendor ordinal semantics, medical claim coding/transmission, and vendor runtime comparison. The current workflow uses the explicitly chosen pricing provider and a per-preview opt-in. These are implementation boundaries, not a claim of medical billing or vendor feature completeness.
+
+## Verification
+
+The full 185-test Rust suite, strict Clippy, seven chart tests, JavaScript syntax and two native IPC tests passed. An isolated admin browser fixture classified a plan as medical through the form, saved a MED1 mapping through Treatment, previewed $50 from secondary medical coverage instead of the primary dental $80 fee, and applied $100 → $50 with the correct effective medical version and zero ledger postings. Classification history and one fee refresh persisted.
+
+Claude reviewed the implementation. Its proposed generic-classification bypass was contradicted by the existing append-only generic update guard; a real boolean update regression now verifies rejection. The source-attribution concern was addressed: new compact provenance explicitly names `dental_selection_*` context, records `initial_kind` and `initial_code`, and keeps `effective_*` references for the actual billed source. Earlier persisted provenance retains its original shape; consumers should use effective references and immutable refresh previews to interpret it. The final targeted tests and desktop rebuild cover this clarification.
+
+A [versioned procedure catalog](procedure-catalog.md) now supplies descriptions and medical-code mappings when creating planned treatment. Existing procedures retain the selected mapping instead of changing when the catalog is revised.
