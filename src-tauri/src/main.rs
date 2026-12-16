@@ -107,7 +107,12 @@ async fn save_reply(
             return Ok(None);
         };
         let path = selected.into_path().map_err(|e| e.to_string())?;
-        std::fs::write(&path, reply.body).map_err(|e| e.to_string())?;
+        use std::io::Write;
+        // Stage privately beside the destination so replacement also drops old permissions.
+        let directory = path.parent().ok_or("Invalid export path")?;
+        let mut file = tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
+        file.write_all(&reply.body).map_err(|e| e.to_string())?;
+        file.persist(&path).map_err(|e| e.to_string())?;
         Ok(Some(path.to_string_lossy().into_owned()))
     })
     .await
