@@ -226,20 +226,56 @@ async fn save_rendered_image(
     save_reply(app, reply, format!("enamel-image-{id}-rendered.png")).await
 }
 
-async fn chart_rendered_reply(router: Router, id: i64, token: Option<&str>, content_base64: &str) -> Result<ApiReply, String> {
-    if id <= 0 { return Err("Annotation ID must be positive".into()); }
-    let source = dispatch(router, "GET", &format!("/api/chart-annotations/{id}/export-context"), None, token).await?;
-    if source.status != 200 { return Err(format!("Chart access denied (status {})", source.status)); }
-    if content_base64.len() > 28 * 1024 * 1024 { return Err("Rendered chart exceeds 20 MiB".into()); }
-    let body = STANDARD.decode(content_base64).map_err(|_| "Invalid image encoding".to_string())?;
+async fn chart_rendered_reply(
+    router: Router,
+    id: i64,
+    token: Option<&str>,
+    content_base64: &str,
+) -> Result<ApiReply, String> {
+    if id <= 0 {
+        return Err("Annotation ID must be positive".into());
+    }
+    let source = dispatch(
+        router,
+        "GET",
+        &format!("/api/chart-annotations/{id}/export-context"),
+        None,
+        token,
+    )
+    .await?;
+    if source.status != 200 {
+        return Err(format!("Chart access denied (status {})", source.status));
+    }
+    if content_base64.len() > 28 * 1024 * 1024 {
+        return Err("Rendered chart exceeds 20 MiB".into());
+    }
+    let body = STANDARD
+        .decode(content_base64)
+        .map_err(|_| "Invalid image encoding".to_string())?;
     if body.len() > 20 * 1024 * 1024 || !body.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("Rendered chart must be PNG and at most 20 MiB".into());
     }
-    Ok(ApiReply { status:200, headers:BTreeMap::from([("content-type".into(),"image/png".into())]), body })
+    Ok(ApiReply {
+        status: 200,
+        headers: BTreeMap::from([("content-type".into(), "image/png".into())]),
+        body,
+    })
 }
 #[tauri::command]
-async fn save_rendered_chart(app: tauri::AppHandle, id: i64, content_base64: String, session_token: Option<String>, router: State<'_, Router>) -> Result<Option<String>, String> {
-    let reply = chart_rendered_reply(router.inner().clone(), id, session_token.as_deref(), &content_base64).await?;
+async fn save_rendered_chart(
+    app: tauri::AppHandle,
+    id: i64,
+    content_base64: String,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = chart_rendered_reply(
+        router.inner().clone(),
+        id,
+        session_token.as_deref(),
+        &content_base64,
+    )
+    .await?;
     save_reply(app, reply, format!("enamel-chart-{id}.png")).await
 }
 
@@ -539,19 +575,42 @@ mod tests {
 
         let patient_record: Value = serde_json::from_slice(&created.body).unwrap();
         let captured = dispatch(router.clone(), "POST", "/api/chart-annotations/capture", Some(serde_json::json!({"frame":{"patient_id":patient_record["id"],"view":"mouth","dentition":"permanent","layers":[]}})), Some(token)).await.unwrap();
-        assert_eq!(captured.status,200);
-        let capture: Value=serde_json::from_slice(&captured.body).unwrap();
+        assert_eq!(captured.status, 200);
+        let capture: Value = serde_json::from_slice(&captured.body).unwrap();
         let saved=dispatch(router.clone(),"POST","/api/chart-annotations/save",Some(serde_json::json!({"frame":capture["snapshot"]["frame"],"fingerprint":capture["fingerprint"],"strokes":[],"labels":[{"x":0.1,"y":0.1,"color":"black","text":"Fixture"}],"note":"Chart export fixture"})),Some(token)).await.unwrap();
-        assert_eq!(saved.status,201);
-        let annotation: Value=serde_json::from_slice(&saved.body).unwrap();
-        let annotation_id=annotation["id"].as_i64().unwrap();
-        let png=STANDARD.encode(b"\x89PNG\r\n\x1a\nfixture");
-        assert!(chart_rendered_reply(router.clone(),annotation_id,None,&png).await.is_err());
-        assert!(chart_rendered_reply(router.clone(),99999,Some(token),&png).await.is_err());
-        assert!(chart_rendered_reply(router.clone(),annotation_id,Some(token),"invalid").await.is_err());
-        assert!(chart_rendered_reply(router.clone(),annotation_id,Some(token),&STANDARD.encode(b"<svg/>" )).await.is_err());
-        let reply=chart_rendered_reply(router.clone(),annotation_id,Some(token),&png).await.unwrap();
-        assert_eq!(reply.headers["content-type"],"image/png");
+        assert_eq!(saved.status, 201);
+        let annotation: Value = serde_json::from_slice(&saved.body).unwrap();
+        let annotation_id = annotation["id"].as_i64().unwrap();
+        let png = STANDARD.encode(b"\x89PNG\r\n\x1a\nfixture");
+        assert!(
+            chart_rendered_reply(router.clone(), annotation_id, None, &png)
+                .await
+                .is_err()
+        );
+        assert!(
+            chart_rendered_reply(router.clone(), 99999, Some(token), &png)
+                .await
+                .is_err()
+        );
+        assert!(
+            chart_rendered_reply(router.clone(), annotation_id, Some(token), "invalid")
+                .await
+                .is_err()
+        );
+        assert!(
+            chart_rendered_reply(
+                router.clone(),
+                annotation_id,
+                Some(token),
+                &STANDARD.encode(b"<svg/>")
+            )
+            .await
+            .is_err()
+        );
+        let reply = chart_rendered_reply(router.clone(), annotation_id, Some(token), &png)
+            .await
+            .unwrap();
+        assert_eq!(reply.headers["content-type"], "image/png");
         drop(router);
         std::fs::remove_file(path).unwrap();
     }

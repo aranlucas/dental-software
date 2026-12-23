@@ -685,10 +685,17 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     };
     Ok(Json(v))
 }
+/// Port of the browser development server when `ENAMEL_PORT` is not set.
+pub const DEFAULT_PORT: u16 = 3000;
+tokio::task_local! {static SERVER_PORT:u16;}
+/// Write requests from a browser must come from this server's own loopback origin.
 fn origin(headers: &HeaderMap) -> ApiResult<()> {
     if let Some(value) = headers.get(header::ORIGIN) {
         let origin = value.to_str().unwrap_or("");
-        if origin != "http://127.0.0.1:3000" && origin != "http://localhost:3000" {
+        let port = SERVER_PORT.try_with(|port| *port).unwrap_or(DEFAULT_PORT);
+        if origin != format!("http://127.0.0.1:{port}")
+            && origin != format!("http://localhost:{port}")
+        {
             return Err(ApiError(
                 StatusCode::FORBIDDEN,
                 "Cross-origin writes are disabled".into(),
@@ -1451,6 +1458,17 @@ pub fn open_app(path: &std::path::Path, demo: bool) -> Result<Router, String> {
     }
     let db = Arc::new(Mutex::new(c));
     Ok(auth::protect(app(db.clone()), db))
+}
+/// Open the application for an HTTP server on `port`, which becomes its only trusted browser origin.
+pub fn open_app_on_port(path: &std::path::Path, demo: bool, port: u16) -> Result<Router, String> {
+    Ok(trust_port(open_app(path, demo)?, port))
+}
+fn trust_port(router: Router, port: u16) -> Router {
+    router.layer(axum::middleware::from_fn(
+        move |request: axum::extract::Request, next: axum::middleware::Next| {
+            SERVER_PORT.scope(port, next.run(request))
+        },
+    ))
 }
 
 #[cfg(test)]
