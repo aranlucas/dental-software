@@ -22,13 +22,14 @@ cargo run -- --demo
 # Open http://127.0.0.1:3000
 ```
 
-`--demo` seeds four fictional patients only when no patients exist. Without it, a new database starts empty. SQLite persists to `data/enamel.sqlite3`; set `ENAMEL_DB` to select another file. The server binds to loopback only.
+`--demo` seeds four fictional patients only when no patients exist. Without it, a new database starts empty. SQLite persists to `data/enamel.sqlite3`; set `ENAMEL_DB` to select another file. The server binds to loopback only. It listens on port 3000; set `ENAMEL_PORT` to use another port, or `0` for any free one. Browser writes are accepted only from the port in use.
 
 Run the same checks as CI (see [AGENTS.md](AGENTS.md)):
 
 ```sh
 npm ci
-npm run verify          # server and JavaScript
+npx playwright install chromium  # once, for the browser test
+npm run verify          # server, JavaScript and browser
 npm run verify:desktop  # Tauri desktop app; CI runs this on macOS
 ```
 

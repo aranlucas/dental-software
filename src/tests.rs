@@ -357,6 +357,65 @@ async fn cross_origin_mutations_are_rejected() {
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
 }
 
+async fn patient_status_from_origin(app: &Router, origin: &str) -> StatusCode {
+    app.clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/patients")
+                .header("content-type", "application/json")
+                .header("origin", origin)
+                .body(Body::from(r#"{"name":"Origin check"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap()
+        .status()
+}
+
+#[tokio::test]
+async fn mutations_accept_only_the_configured_port_origin() {
+    for (app, port, other_port) in [
+        (test_app(), 3000, 3456),
+        (trust_port(test_app(), 3456), 3456, 3000),
+    ] {
+        for host in ["127.0.0.1", "localhost"] {
+            let trusted = format!("http://{host}:{port}");
+            assert_eq!(
+                patient_status_from_origin(&app, &trusted).await,
+                StatusCode::CREATED,
+                "{trusted}"
+            );
+            for refused in [
+                format!("http://{host}:{other_port}"),
+                format!("http://{host}:{port}0"),
+                format!("http://{host}:{port}/"),
+                format!("http://{host}:{port}.example.com"),
+                format!("https://{host}:{port}"),
+                format!("http://{host}"),
+            ] {
+                assert_eq!(
+                    patient_status_from_origin(&app, &refused).await,
+                    StatusCode::FORBIDDEN,
+                    "{refused}"
+                );
+            }
+        }
+        for refused in [
+            format!("http://example.com:{port}"),
+            format!("http://0.0.0.0:{port}"),
+            "null".into(),
+            String::new(),
+        ] {
+            assert_eq!(
+                patient_status_from_origin(&app, &refused).await,
+                StatusCode::FORBIDDEN,
+                "{refused}"
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn patient_optional_fields_require_strings_on_create_and_update() {
     let app = test_app();
