@@ -7,8 +7,8 @@ Enamel is a Rust server with SQLite (`src/`), a plain JavaScript interface (`sta
 ```sh
 npm ci
 npx playwright install chromium  # once, for the browser test
-npm run verify          # server, JavaScript and browser: about 30 seconds after the first build
-npm run verify:desktop  # desktop app: about 1 minute on a first build
+npm run verify          # server, JavaScript and browser: about 40 seconds on a first build, 10 after
+npm run verify:desktop  # desktop app: about 50 seconds on a first build
 ```
 
 CI runs these same two commands, `verify` on Linux and `verify:desktop` on macOS. Neither needs secrets.
