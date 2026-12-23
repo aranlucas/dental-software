@@ -105,18 +105,17 @@ pub(super) fn prepare(c: &Connection, v: &mut Value) -> ApiResult<()> {
         ));
     }
     for key in ["code", "medical_code"] {
-        if let Some(supplied) = v.get(key) {
-            if canonical(
+        if let Some(supplied) = v.get(key)
+            && canonical(
                 supplied
                     .as_str()
                     .ok_or_else(|| bad("Catalog codes must be text"))?,
                 key == "medical_code",
             )? != version[key]
-            {
-                return Err(conflict(
-                    "Procedure code or medical mapping differs from selected catalog entry",
-                ));
-            }
+        {
+            return Err(conflict(
+                "Procedure code or medical mapping differs from selected catalog entry",
+            ));
         }
         v[key] = version[key].clone();
     }
