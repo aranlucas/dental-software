@@ -1,7 +1,6 @@
 //! Immutable annotations on a captured chart context. Client SVG/HTML is never stored.
 use super::*;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -87,7 +86,7 @@ fn context(c: &Connection, mut frame: Frame) -> ApiResult<Value> {
     Ok(result)
 }
 fn fingerprint(v: &Value) -> String {
-    format!("{:x}", Sha256::digest(v.to_string().as_bytes()))
+    sha256_hex(&v.to_string())
 }
 pub(super) async fn capture(
     State(db): State<Db>,

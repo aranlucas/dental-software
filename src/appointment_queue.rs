@@ -540,10 +540,7 @@ pub(super) fn appointment_updated(c: &Connection, a: &Value) -> ApiResult<()> {
     Ok(())
 }
 pub(super) fn validate_link(c: &Connection, a: &Value, id: i64) -> ApiResult<()> {
-    if id > 0
-        && active(a)
-        && let Some(queue_id) = a["queue_id"].as_i64()
-    {
+    if let Some(queue_id) = a["queue_id"].as_i64().filter(|_| id > 0 && active(a)) {
         let item = record(c, "appointment_queue", queue_id)?;
         if item["appointment_id"] != id
             || !matches!(item["status"].as_str(), Some("scheduled" | "completed"))

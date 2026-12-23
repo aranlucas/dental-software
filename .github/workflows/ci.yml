@@ -9,10 +9,12 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 24
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npm exec --offline -- tauri --version
       - run: node --test tests/*.test.cjs
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
@@ -20,6 +22,6 @@ jobs:
   desktop:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v6
-      - run: cargo check --locked
+      - uses: actions/checkout@v7.0.1
+      - run: cargo test --locked
         working-directory: src-tauri
