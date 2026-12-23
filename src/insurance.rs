@@ -126,9 +126,7 @@ pub(super) fn calculate_with(
             None => (base, Value::Null),
         };
         let calculated_insurance = percent.map(|_| coordinated.min(annual_remaining));
-        if percent.is_none()
-            && let Some(object) = provenance.as_object_mut()
-        {
+        if let Some(object) = provenance.as_object_mut().filter(|_| percent.is_none()) {
             for key in [
                 "base_estimate_cents",
                 "ceiling_cents",

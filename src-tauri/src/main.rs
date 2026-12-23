@@ -48,7 +48,10 @@ async fn dispatch(
         builder = builder.header("authorization", format!("Bearer {token}"));
     }
     let request = builder.body(Body::from(bytes)).map_err(|e| e.to_string())?;
-    let response = router.oneshot(request).await.map_err(|e| e.to_string())?;
+    let response = match router.oneshot(request).await {
+        Ok(response) => response,
+        Err(never) => match never {},
+    };
     let status = response.status().as_u16();
     let headers = response
         .headers()

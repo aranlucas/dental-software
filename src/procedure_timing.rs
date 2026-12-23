@@ -1,7 +1,6 @@
 //! Procedure-derived draft timing, persisted recalculation locks and guarded saves.
 use super::*;
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 
 pub(super) fn validate_lock(v: &Value) -> ApiResult<()> {
     if v.get("time_locked")
@@ -210,10 +209,7 @@ fn quote(c: &Connection, q: &Preview) -> ApiResult<Value> {
     let pattern = combine(&patterns)?;
     let mut result = json!({"patient_id":q.patient_id,"procedure_ids":q.procedure_ids,"duration_minutes":pattern.len()*5,"pattern":pattern,"sources":sources});
     // A comparison token, not a credential. The complete quote is recomputed inside the save transaction.
-    result["expected_token"] = json!(format!(
-        "{:x}",
-        Sha256::digest(result.to_string().as_bytes())
-    ));
+    result["expected_token"] = json!(sha256_hex(&result.to_string()));
     Ok(result)
 }
 

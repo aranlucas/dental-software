@@ -383,9 +383,7 @@ fn quote_with_draft(c: &Connection, q: &Inputs, draft: Option<&Value>) -> ApiRes
     let claims = list(c, "claims")?;
     let mut lines = vec![];
     for id in &q.procedure_ids {
-        let p = if *id == 0
-            && let Some(draft) = draft
-        {
+        let p = if let Some(draft) = draft.filter(|_| *id == 0) {
             draft.clone()
         } else {
             record(c, "procedures", *id)?
@@ -535,7 +533,6 @@ fn draft_quote(
     mut procedure: Value,
     context: &DraftContext,
 ) -> ApiResult<(Value, Value, String)> {
-    use sha2::{Digest, Sha256};
     if !procedure.is_object() {
         return Err(bad("Procedure draft must be an object"));
     }
@@ -561,14 +558,7 @@ fn draft_quote(
         use_medical_fees: context.use_medical_fees,
     };
     let calculation = quote_with_draft(c, &inputs, Some(&procedure))?;
-    let token = format!(
-        "{:x}",
-        Sha256::digest(
-            json!({"draft":procedure,"calculation":calculation})
-                .to_string()
-                .as_bytes()
-        )
-    );
+    let token = sha256_hex(&json!({"draft":procedure,"calculation":calculation}).to_string());
     Ok((procedure, calculation, token))
 }
 #[derive(Deserialize)]
@@ -609,8 +599,7 @@ pub(super) async fn preview_draft(
     ))
 }
 fn request_hash(value: &Value) -> String {
-    use sha2::{Digest, Sha256};
-    format!("{:x}", Sha256::digest(value.to_string().as_bytes()))
+    sha256_hex(&value.to_string())
 }
 pub(super) fn replay_initial(c: &Connection, procedure: &Value) -> ApiResult<Option<Value>> {
     let Some(id) = procedure["pricing"]["request_id"].as_str() else {

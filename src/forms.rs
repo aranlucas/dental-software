@@ -1,6 +1,5 @@
 //! Versioned clinical forms and captured attestations, not verified signer identity.
 use super::*;
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashSet};
 fn bounded<'a>(v: &'a Value, key: &str, max: usize, required: bool) -> ApiResult<&'a str> {
     let value = v[key]
@@ -432,15 +431,9 @@ pub(super) fn canonical_payload(form: &Value) -> ApiResult<String> {
     }
     Ok(sorted(&payload).to_string())
 }
-fn checksum(payload: &str) -> String {
-    Sha256::digest(payload.as_bytes())
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
-}
 pub(super) fn verify(form: &Value) -> ApiResult<String> {
     let payload = canonical_payload(form)?;
-    if form["sha256"].as_str() != Some(&checksum(&payload)) {
+    if form["sha256"].as_str() != Some(&sha256_hex(&payload)) {
         return Err(conflict("Finalized form checksum mismatch"));
     }
     Ok(payload)
@@ -473,7 +466,7 @@ pub(super) async fn finalize_form(
     form["finalized_at"] = json!(Utc::now().to_rfc3339());
     let actor = auth::current_actor();
     form["captured_actor"] = json!(actor.map(|a| json!({"id":a.id,"name":a.name,"role":a.role})));
-    form["sha256"] = json!(checksum(&canonical_payload(&form)?));
+    form["sha256"] = json!(sha256_hex(&canonical_payload(&form)?));
     save(&tx, "patient_forms", id, &form)?;
     audit(&tx, "finalize", "patient_forms", id)?;
     tx.commit()?;

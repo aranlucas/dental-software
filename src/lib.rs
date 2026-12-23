@@ -740,10 +740,11 @@ fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
 }
 fn redact_patient(value: &mut Value) {
     if auth::current_actor().is_some_and(|a| matches!(a.role.as_str(), "billing" | "receptionist"))
-        && let Some(fields) = value.as_object_mut()
     {
-        fields.remove("medical_alerts");
-        fields.remove("notes");
+        if let Some(fields) = value.as_object_mut() {
+            fields.remove("medical_alerts");
+            fields.remove("notes");
+        }
     }
 }
 async fn create(
@@ -822,10 +823,10 @@ async fn create(
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    if k == "procedures"
-        && let Some(item) = billed_fees::replay_initial(&tx, &v)?
-    {
-        return Ok((StatusCode::CREATED, Json(item)));
+    if k == "procedures" {
+        if let Some(item) = billed_fees::replay_initial(&tx, &v)? {
+            return Ok((StatusCode::CREATED, Json(item)));
+        }
     }
     let bytes = if k == "documents" {
         let encoded = text(&v, "content_base64").or_else(|_| {
@@ -1455,3 +1456,11 @@ pub fn open_app(path: &std::path::Path, demo: bool) -> Result<Router, String> {
 
 #[cfg(test)]
 mod tests;
+
+fn sha256_hex(payload: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(payload.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}

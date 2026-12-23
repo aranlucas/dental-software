@@ -1982,3 +1982,37 @@ async fn mirrored_appointment_history_and_completion_use_one_canonical_visit() {
     assert_eq!(changes["events"][0]["after"]["secondary_provider"], "Hyg B");
     assert_eq!(changes["events"][0]["after"]["is_mirrored"], true);
 }
+
+// Compatibility fixtures for the dependency migration. All values are synthetic.
+#[test]
+fn sha256_hex_matches_fixed_vectors_and_legacy_lowercase_format() {
+    assert_eq!(
+        sha256_hex("abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(
+        sha256_hex(""),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+}
+
+#[test]
+fn argon2_hash_from_independent_reference_implementation_still_verifies() {
+    use argon2::{
+        Argon2,
+        password_hash::{PasswordVerifier, phc::PasswordHash},
+    };
+    // Produced by the reference C `argon2` tool with synthetic input, not by this crate.
+    let stored = "$argon2id$v=19$m=16384,t=2,p=1$c3ludGhldGljc2FsdDAx$ybapuruWpMmxpzGPl4NWzoP+JbqaOgtEd/nPNj/yx88";
+    let parsed = PasswordHash::new(stored).unwrap();
+    assert!(
+        Argon2::default()
+            .verify_password(b"synthetic-passphrase-1", &parsed)
+            .is_ok()
+    );
+    assert!(
+        Argon2::default()
+            .verify_password(b"synthetic-passphrase-2", &parsed)
+            .is_err()
+    );
+}

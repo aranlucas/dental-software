@@ -1,13 +1,13 @@
 use super::*;
 use argon2::{
-    Argon2, PasswordHasher, PasswordVerifier,
-    password_hash::{PasswordHash, SaltString},
+    Argon2,
+    password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 use axum::{
     extract::Request,
     middleware::{self, Next},
 };
-use rand::{RngCore, rngs::OsRng};
+use rand::{TryRng, rngs::SysRng};
 use sha2::{Digest, Sha256};
 
 #[derive(Clone, Debug)]
@@ -55,7 +55,7 @@ fn hash_password(v: &Value) -> ApiResult<String> {
         return Err(bad("Password must be 12–256 bytes"));
     }
     Argon2::default()
-        .hash_password(p.as_bytes(), &SaltString::generate(&mut OsRng))
+        .hash_password(p.as_bytes())
         .map(|h| h.to_string())
         .map_err(|_| bad("Unable to hash password"))
 }
@@ -75,7 +75,9 @@ fn token(headers: &HeaderMap) -> ApiResult<&str> {
 }
 fn session(c: &Connection, id: i64) -> ApiResult<Value> {
     let mut random = [0u8; 32];
-    OsRng.fill_bytes(&mut random);
+    SysRng
+        .try_fill_bytes(&mut random)
+        .map_err(|_| bad("Unable to generate session token"))?;
     let value = STANDARD.encode(random);
     let expiry = Utc::now().timestamp() + 8 * 3600;
     c.execute(
