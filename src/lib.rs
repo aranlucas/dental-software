@@ -740,11 +740,10 @@ fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
 }
 fn redact_patient(value: &mut Value) {
     if auth::current_actor().is_some_and(|a| matches!(a.role.as_str(), "billing" | "receptionist"))
+        && let Some(fields) = value.as_object_mut()
     {
-        if let Some(fields) = value.as_object_mut() {
-            fields.remove("medical_alerts");
-            fields.remove("notes");
-        }
+        fields.remove("medical_alerts");
+        fields.remove("notes");
     }
 }
 async fn create(
@@ -823,10 +822,10 @@ async fn create(
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    if k == "procedures" {
-        if let Some(item) = billed_fees::replay_initial(&tx, &v)? {
-            return Ok((StatusCode::CREATED, Json(item)));
-        }
+    if k == "procedures"
+        && let Some(item) = billed_fees::replay_initial(&tx, &v)?
+    {
+        return Ok((StatusCode::CREATED, Json(item)));
     }
     let bytes = if k == "documents" {
         let encoded = text(&v, "content_base64").or_else(|_| {
@@ -1138,7 +1137,7 @@ async fn file(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Response> 
         .into_response())
 }
 async fn backup(State(db): State<Db>) -> ApiResult<Response> {
-    let c = lock(&db)?;
+    let mut c = lock(&db)?;
     let bytes = c.serialize("main")?.to_vec();
     Ok((
         [

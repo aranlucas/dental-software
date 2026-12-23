@@ -38,10 +38,10 @@ pub(super) fn shares_provider(a: &Value, b: &Value) -> bool {
         .any(|provider| has_provider(b, provider))
 }
 fn treating_provider(v: &Value) -> &str {
-    if v["is_hygiene"] == true {
-        if let Some(provider) = v["secondary_provider"].as_str().filter(|p| !p.is_empty()) {
-            return provider;
-        }
+    if v["is_hygiene"] == true
+        && let Some(provider) = v["secondary_provider"].as_str().filter(|p| !p.is_empty())
+    {
+        return provider;
     }
     v["provider"].as_str().unwrap_or("")
 }
