@@ -24,9 +24,12 @@ cargo run -- --demo
 
 `--demo` seeds four fictional patients only when no patients exist. Without it, a new database starts empty. SQLite persists to `data/enamel.sqlite3`; set `ENAMEL_DB` to select another file. The server binds to loopback only.
 
+Run the same checks as CI (see [AGENTS.md](AGENTS.md)):
+
 ```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
+npm ci
+npm run verify          # server and JavaScript
+npm run verify:desktop  # Tauri desktop app; CI runs this on macOS
 ```
 
 ## Current workflows
