@@ -357,6 +357,132 @@ async fn cross_origin_mutations_are_rejected() {
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
 }
 
+async fn download(app: &Router, token: &str, uri: &str) -> Vec<u8> {
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(uri)
+                .header("authorization", format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK, "{uri}");
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    bytes.to_vec()
+}
+
+/// Every row of every table, so a comparison does not depend on which tables exist.
+fn all_rows(path: &std::path::Path) -> std::collections::BTreeMap<String, Vec<String>> {
+    let c = Connection::open(path).unwrap();
+    let mut q = c
+        .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+        .unwrap();
+    let tables = q
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    tables
+        .into_iter()
+        .map(|table| {
+            let mut q = c
+                .prepare(&format!("SELECT * FROM \"{table}\" ORDER BY rowid"))
+                .unwrap();
+            let columns = q.column_count();
+            let rows = q
+                .query_map([], |r| {
+                    (0..columns)
+                        .map(|i| r.get::<_, rusqlite::types::Value>(i))
+                        .collect::<Result<Vec<_>, _>>()
+                        .map(|row| format!("{row:?}"))
+                })
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            (table, rows)
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn exported_backup_opens_as_a_database_with_the_same_records() {
+    let directory =
+        std::env::temp_dir().join(format!("enamel-test-restore-{}", std::process::id()));
+    let source_path = directory.join("source.sqlite3");
+    let restored_path = directory.join("restored.sqlite3");
+    let credentials = json!({"username":"admin","display_name":"Admin","password":"Fictional-only-passphrase-903!"});
+    let source = open_app(&source_path, true).unwrap();
+    let (_, setup) = request(&source, "POST", "/api/auth/bootstrap", credentials.clone()).await;
+    let token = setup["token"].as_str().unwrap();
+
+    let document_bytes = b"%PDF-1.7\n\x00\xffbackup attachment";
+    let mut created = Vec::new();
+    for (uri, body) in [
+        ("/api/patients", json!({"name":"Restore patient"})),
+        (
+            "/api/documents",
+            json!({"name":"Restore.pdf","media_type":"application/pdf","content_base64":STANDARD.encode(document_bytes)}),
+        ),
+        (
+            "/api/ledger",
+            json!({"kind":"charge","amount_cents":12_500,"description":"Care"}),
+        ),
+        (
+            "/api/ledger",
+            json!({"kind":"payment","amount_cents":4_000,"description":"Paid"}),
+        ),
+    ] {
+        let mut body = body;
+        if let Some(patient) = created.first() {
+            let patient: &Value = patient;
+            body["patient_id"] = patient["id"].clone();
+        }
+        let (status, value) = authenticated_request(&source, token, "POST", uri, body).await;
+        assert_eq!(status, StatusCode::CREATED, "{value}");
+        created.push(value);
+    }
+    let account_uri = format!("/api/patients/{}/account", created[0]["id"]);
+    let document_uri = created[1]["url"].as_str().unwrap();
+    let (_, source_state) =
+        authenticated_request(&source, token, "GET", "/api/state", json!(null)).await;
+    let (_, source_account) =
+        authenticated_request(&source, token, "GET", &account_uri, json!(null)).await;
+    assert_eq!(source_account["balance_cents"], 8_500);
+
+    std::fs::write(
+        &restored_path,
+        download(&source, token, "/api/backup").await,
+    )
+    .unwrap();
+    let source_rows = all_rows(&source_path);
+    assert!(!source_rows["audit"].is_empty());
+    assert_eq!(all_rows(&restored_path), source_rows);
+
+    // Open it the way the server does, then sign in with the credentials it contains.
+    let restored = open_app(&restored_path, false).unwrap();
+    let (status, login) = request(&restored, "POST", "/api/auth/login", credentials).await;
+    assert_eq!(status, StatusCode::OK, "{login}");
+    let token = login["token"].as_str().unwrap();
+    let (_, state) =
+        authenticated_request(&restored, token, "GET", "/api/state", json!(null)).await;
+    for kind in KINDS {
+        assert_eq!(state[*kind], source_state[*kind], "{kind}");
+    }
+    let (_, account) =
+        authenticated_request(&restored, token, "GET", &account_uri, json!(null)).await;
+    assert_eq!(account, source_account);
+    assert_eq!(
+        download(&restored, token, document_uri).await,
+        document_bytes
+    );
+
+    drop((source, restored));
+    std::fs::remove_dir_all(directory).unwrap();
+}
+
 async fn patient_status_from_origin(app: &Router, origin: &str) -> StatusCode {
     app.clone()
         .oneshot(
