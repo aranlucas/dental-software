@@ -18,3 +18,14 @@ serde_json = "1"
 tower = { version = "0.5", features = ["util"] }
 tokio = { version = "1", features = ["fs"] }
 tempfile = "3"
+
+# Matches the server's dev profile; this is a separate workspace, so it does not inherit it.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# A path dependency here, but edited like our own code.
+[profile.dev.package.enamel]
+opt-level = 1

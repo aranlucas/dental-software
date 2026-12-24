@@ -19,3 +19,11 @@ tokio = { version = "1", features = ["full"] }
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
+
+# Unoptimized builds are about 7x slower to load a large practice. Unlike release,
+# this keeps overflow checks and quick rebuilds.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
