@@ -1,21 +1,9 @@
 # Agent guide
 
-Enamel is a Rust server with SQLite (`src/`), a plain JavaScript interface (`static/`) and a Tauri desktop app (`src-tauri/`). Use fictional data only. Never open or copy a real practice database.
+Use fictional data only. Never open or copy a real practice database.
 
-## Verify a change
-
-```sh
-npm ci
-npx playwright install chromium  # once, for the browser test
-npm run verify          # server, JavaScript and browser: about 40 seconds on a first build, 10 after
-npm run verify:desktop  # desktop app: about 50 seconds on a first build
-```
-
-CI runs these same two commands, `verify` on Linux and `verify:desktop` on macOS. Neither needs secrets.
-
-- `verify`: Tauri CLI check, Node tests, `cargo fmt`, `cargo clippy`, `cargo test`, and one Playwright test (`npm run test:e2e`) that signs in and opens a demo chart. Playwright starts the server on a free port with a temporary demo database and removes both afterwards.
-- `verify:desktop`: `cargo fmt`, `cargo clippy` and `cargo test` for `src-tauri`, which is a separate Cargo workspace.
-
-To run the app next to another instance, give it its own port and database: `ENAMEL_PORT=3100 ENAMEL_DB=/tmp/demo.sqlite3 cargo run -- --demo`.
-
-Not covered: other browsers, interface screens beyond that one path, the packaged desktop app (`npm run desktop:build`), its windows and native save dialogs.
+- Verify with `npm run verify` and, for the separate `src-tauri` Cargo workspace, `npm run verify:desktop`. Neither needs secrets. Install Chromium once with `npx playwright install chromium`. Not covered: other browsers, screens beyond sign-in and opening a demo chart, the packaged desktop app, its windows and native save dialogs.
+- To run the app next to another instance, give it its own port and database: `ENAMEL_PORT=3100 ENAMEL_DB=/tmp/demo.sqlite3 cargo run -- --demo`.
+- Money is integer cents. Appointment times are practice-local wall-clock time.
+- Completed treatments and ledger entries are immutable; correct them with an adjustment. SQLite writes and their audit entries share a transaction.
+- Keep raw vendor artifacts and generated analysis in ignored `.research/`; never redistribute them with the application.
