@@ -32,7 +32,7 @@ jobs:
       # Reuse compiled dependencies; only main saves them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          save-if: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: npm exec --offline -- playwright install --with-deps --only-shell chromium
       - run: npm run verify
@@ -57,5 +57,5 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
-          save-if: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm run verify:desktop
