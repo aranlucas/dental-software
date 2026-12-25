@@ -19,6 +19,20 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+      # Cargo.toml optimizes dev builds so the app is fast to use. CI compiles far more than it runs.
+      - name: Build without optimization
+        run: |
+          mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+          cat >> "${CARGO_HOME:-$HOME/.cargo}/config.toml" <<'TOML'
+          [profile.dev]
+          opt-level = 0
+          [profile.dev.package."*"]
+          opt-level = 0
+          TOML
+      # Reuse compiled dependencies; only main saves them.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: true
       - run: npm ci
       - run: npm exec --offline -- playwright install --with-deps --only-shell chromium
       - run: npm run verify
@@ -29,4 +43,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Cargo.toml optimizes dev builds so the app is fast to use. CI compiles far more than it runs.
+      - name: Build without optimization
+        run: |
+          mkdir -p "${CARGO_HOME:-$HOME/.cargo}"
+          cat >> "${CARGO_HOME:-$HOME/.cargo}/config.toml" <<'TOML'
+          [profile.dev]
+          opt-level = 0
+          [profile.dev.package."*"]
+          opt-level = 0
+          TOML
+      # Reuse compiled dependencies; only main saves them.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          save-if: true
       - run: npm run verify:desktop
