@@ -29,7 +29,7 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
 2. Open the patient's images. Expect `tooth.png` on the page. Fetch the file without a session. Expect `401`.
 
    ```sh
-   act 'await page.reload(); return "reloaded"'; login admin; pick 'Current patient' 'Sam Taylor'; tap 'Imaging'; screen; shot imaging
+   act 'await page.reload(); return "reloaded"'; sign_in admin; pick 'Current patient' 'Sam Taylor'; tap 'Imaging'; page_text; shot imaging
    DOC=$(state '.documents[0].id'); ready && curl -s -w ' %{http_code}\n' "$URL/api/documents/$DOC/file"
    ```
 

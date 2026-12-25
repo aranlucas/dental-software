@@ -11,12 +11,12 @@ Run every block from the repository root, in one bash or zsh shell. You need Rus
 
 ## Launch
 
-The run builds a copy of your working tree in a temporary folder, with a temporary home folder and an empty environment. Your checkout, its `.git`, `target` and `data` stay as they are. The database is a new file in that folder. The system picks a free port, so several runs can share the machine. The build downloads the crates again and takes about a minute.
+The run builds a copy of your working tree in a temporary folder, with a temporary home folder and an empty environment. `.env` files are left out. Your checkout, its `.git`, `target` and `data` stay as they are. The database is a new file in that folder. The system picks a free port, so several runs can share the machine. The build downloads the crates again and takes about a minute.
 
 ```sh
 inside() { cd "${1:?run Launch first}" && shift && exec env -i PATH="$NODE_BIN:$RUST_BIN:$PATH" HOME="$RUN/home" TMPDIR="${TMPDIR:-/tmp}" LANG=en_US.UTF-8 CARGO_HOME="$RUN/home/.cargo" CARGO_TARGET_DIR="$COPY/target" ENAMEL_DB="$RUN/demo.sqlite3" ENAMEL_PORT=0 "$@"; }
-at() { (inside "$@"); }
-sources() { (cd "${ROOT:?}" && git --no-optional-locks -c core.quotePath=false -c core.fsmonitor=false ls-files -co --exclude-standard | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done); }
+in_run() { (inside "$@"); }
+sources() { (cd "${ROOT:?}" && git --no-optional-locks -c core.quotePath=false -c core.fsmonitor=false ls-files -co --exclude-standard | while IFS= read -r f; do case ${f##*/} in .env.example | .env.schema) ;; .env | .env.* | .dev.vars*) continue ;; esac; [ -f "$f" ] && echo "$f"; done); }
 owner() { [ -n "$2" ] && [ "$(lsof -nP -t -iTCP:"$1" -sTCP:LISTEN | sort -u)" = "$2" ]; }
 kin() { local p; echo "$1"; for p in $(pgrep -P "$1"); do kin "$p"; done; }
 born() { echo $(ps -o lstart= -p "$1"); }
@@ -26,8 +26,8 @@ launch() {
   [ -z "${RUN:-}" ] || { echo "RUN is set: clean up the earlier run first"; return 1; }
   ROOT=$PWD LAUNCHED= CHECKED= APP= APP_PORT= NODE_BIN=$(dirname "$(node -p process.execPath)") RUST_BIN=$(rustc --print sysroot)/bin EVIDENCE=${VERIFY_EVIDENCE:-$(mktemp -d)}
   RUN=$(mktemp -d "$(cd "${TMPDIR:-/tmp}" && pwd)/verify-enamel.XXXXXX") && COPY=$RUN/app && : > "$RUN/groups" && mkdir -p "$COPY" "$RUN/home" "$EVIDENCE" || return 1
-  sources > "$RUN/sources" && tar -cf - -T "$RUN/sources" | tar -xf - -C "$COPY" || return 1
-  { at "$COPY" cargo --version && at "$COPY" cargo build --locked && at "$COPY" npm install --prefix "$RUN/cli" @playwright/cli@0.1.27; } > "$EVIDENCE/build.log" 2>&1 < /dev/null || { tail -20 "$EVIDENCE/build.log"; return 1; }
+  sources > "$RUN/sources" && tar -cf "$RUN/copy.tar" -T "$RUN/sources" && tar -xf "$RUN/copy.tar" -C "$COPY" || return 1
+  { in_run "$COPY" cargo --version && in_run "$COPY" cargo build --locked && in_run "$COPY" npm install --prefix "$RUN/cli" @playwright/cli@0.1.27; } > "$EVIDENCE/build.log" 2>&1 < /dev/null || { tail -20 "$EVIDENCE/build.log"; return 1; }
   serve && LAUNCHED=$RUN
 }
 serve() {
@@ -40,10 +40,10 @@ serve() {
   done
   cat "$RUN/started" | tee -a "$EVIDENCE/server.log"; return 1
 }
-launch; echo " launch $?"
+launch; echo " launch $?"; printf 'RUN=%q EVIDENCE=%q\n' "$RUN" "$EVIDENCE"
 ```
 
-`{"bootstrap_required":true} launch 0` means the server answers and the database is empty: no login exists yet. Anything else: read `build.log` and `server.log` in `$EVIDENCE`, clean up and stop.
+`{"bootstrap_required":true} launch 0` means the server answers and the database is empty: no login exists yet. Anything else: read `build.log` and `server.log` in `$EVIDENCE`, clean up and stop. Keep the `RUN=` line: Clean up needs it in a new shell.
 
 ## Doctor
 
@@ -82,13 +82,18 @@ Screenshots and logs go to `$EVIDENCE`, outside the repository. Open every scree
 
 ## Clean up
 
-Run this after every Launch, also a failed one. It stops the process groups this run recorded, so it works when the server or the browser has already died.
+Run this after every Launch, also a failed one. It stops the process groups this run recorded, so it works when the server or the browser has already died. In a new shell, first paste the `RUN=` line that Launch printed.
 
 ```sh
+kin() { local p; echo "$1"; for p in $(pgrep -P "$1"); do kin "$p"; done; }
+born() { echo $(ps -o lstart= -p "$1"); }
+track() { local p g; [ -n "$1" ] && for p in $(kin "$1"); do for g in $(ps -o pgid= -p "$p"); do [ "$g" = "$(echo $(ps -o pgid= -p $$))" ] || grep -q "^$g " "$RUN/groups" || echo "$g $(born "$g")" >> "$RUN/groups"; done; done; }
+living() { local g at; while read -r g at; do [ -n "$(born "$g")" ] && [ "$(born "$g")" != "$at" ] || { pgrep -g "$g" > /dev/null && echo "$g"; }; done < "${RUN:?}/groups"; }
 cleanup() {
-  local g s i; CHECKED=
+  local g p s i; CHECKED=
   [ -n "${RUN:-}" ] && [ -f "$RUN/groups" ] || { echo "nothing was launched"; return 0; }
-  [ -d "$RUN/cli" ] && cli close
+  [ -n "$(typeset -f cli)" ] && cli close
+  for p in $(pgrep -f "$RUN/"); do track "$p"; done
   for s in TERM KILL; do
     for g in $(living); do kill -$s "-$g"; done
     for i in $(seq 20); do [ -z "$(living)" ] && break; sleep 0.5; done
