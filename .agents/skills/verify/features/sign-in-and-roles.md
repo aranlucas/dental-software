@@ -20,7 +20,7 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
 1. Create the administrator, then reload. Expect `Schedule`, then `Sign in`: a session lives in the page only.
 
    ```sh
-   enter; act 'await page.reload(); return "reloaded"'; screen '#auth-title'
+   enter; act 'await page.reload(); return "reloaded"'; page_text '#auth-title'
    ```
 
 2. Sign in with a wrong password, then the right one. Expect an error text, then `Schedule`.
@@ -28,7 +28,7 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
    ```sh
    fill Username admin && fill Password 'wrong-passphrase-here' && tap 'Sign in'
    act 'const e = page.locator("#auth-error"); await e.filter({ hasText: /./ }).waitFor(); return await e.innerText()'
-   login admin
+   sign_in admin
    ```
 
 3. Try the administrator setup again, a request without a token, and one from another web page. Expect `409`, `401` and `403`, and no new task.

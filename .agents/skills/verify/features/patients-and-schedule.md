@@ -22,25 +22,25 @@ Preconditions: `doctor 0`, and the shared steps from [README.md](README.md).
    enter; tap 'Patients'; tap '+ Add patient'
    fill 'Full name' 'Casey <img src=x onerror=window.hacked=1>'; fill 'Date of birth' 1990-01-02; fill 'Medical alerts' '<b>Demo latex</b>'
    act "await page.getByRole('button', { name: 'Save changes' }).click(); await page.locator('#dialog').waitFor({ state: 'hidden' }); return 'saved'"
-   fill 'Search patients' Casey; screen
+   fill 'Search patients' Casey; page_text
    act 'return await page.evaluate(() => "hacked" in window)'; shot patients
    ```
 
-2. Book over Alex Rivera's 9:00 visit in Room 1. Expect `409`. The same provider in Room 2 at that time is also `409`. At 13:00 it fits: `201`. A visit that ends before it starts is `422`.
+2. Alex Rivera sees Dr. Morgan in Room 1 at 9:00. Book another provider in that room: expect `409`, the room rule. Book Dr. Morgan in Room 2: also `409`, the provider rule. At 13:00 it fits: `201`. A visit that ends before it starts is `422`.
 
    ```sh
    DAY=$(state '.appointments[0].start[0:10]' | tr -d '"'); ID=$(patient 'Robin Patel')
-   book() { api appointments -d "{\"patient_id\":$ID,\"start\":\"${DAY}T$1\",\"end\":\"${DAY}T$2\",\"provider\":\"Dr. Morgan\",\"operatory\":\"$3\",\"reason\":\"$4\"}"; }
-   book 09:15 09:30 'Room 1' Overlap
-   book 09:15 09:30 'Room 2' Double
-   book 13:00 13:30 'Room 2' Fits
-   book 14:30 14:00 'Room 2' Backwards
+   book() { api appointments -d "{\"patient_id\":$ID,\"start\":\"${DAY}T$1\",\"end\":\"${DAY}T$2\",\"provider\":\"$3\",\"operatory\":\"$4\",\"reason\":\"$5\"}"; }
+   book 09:15 09:30 'Dr. Vega' 'Room 1' Overlap
+   book 09:15 09:30 'Dr. Morgan' 'Room 2' Double
+   book 13:00 13:30 'Dr. Morgan' 'Room 2' Fits
+   book 14:30 14:00 'Dr. Morgan' 'Room 2' Backwards
    ```
 
 3. Look at the day. Expect the four demo visits and `Fits`, and none of the refused ones.
 
    ```sh
-   act 'await page.reload(); return "reloaded"'; login admin
+   act 'await page.reload(); return "reloaded"'; sign_in admin
    act "return (await page.getByRole('row').filter({ hasText: 'Reschedule' }).locator('td:nth-child(2)').allInnerTexts()).join(' | ').replace(/\\s+/g, ' ')"
    shot schedule
    ```
