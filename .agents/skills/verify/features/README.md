@@ -19,13 +19,13 @@ fill() { act "const f = page.getByLabel($(js "$1"), { exact: true }); await f.fi
 pick() { act "const f = page.getByLabel($(js "$1"), { exact: true }); await f.selectOption($(js "$2")); return await f.locator('option:checked').innerText()"; }
 page_text() { act "const c = page.locator($(js "${1:-#content}")); await c.waitFor(); return await c.innerText()"; }
 shot() { act "await page.screenshot({ path: $(js "$EVIDENCE/$1.png") }); return 'saved'"; }
-fresh() { local out; ready || return 1; cli close > /dev/null 2>&1; out=$(in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" -s="$(basename "$RUN")" open "$URL/" < /dev/null 2>&1); track "$(echo "$out" | sed -n 's/.*opened with pid \([0-9]*\).*/\1/p')"; page_text '#auth-title' || echo "$out"; }
+fresh() { local out daemon; ready || return 1; daemon=$(verify_run close) || return 1; if [ -n "$daemon" ]; then cli close > /dev/null || return 1; fi; out=$(in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" -s="$(basename "$RUN")" open "$URL/" < /dev/null 2>&1); verify_run browser "$(echo "$out" | sed -n 's/.*opened with pid \([0-9]*\).*/\1/p')" || return 1; page_text '#auth-title' || echo "$out"; }
 PASSWORD='Fictional-only-passphrase'
 sign_in() { fill Username "$1" && fill Password "$PASSWORD" && tap 'Sign in' && page_text '#title'; }
 api() { ready || return 1; curl -s -m 20 -w ' %{http_code}\n' -H "origin: $URL" -H 'content-type: application/json' -H "authorization: Bearer $TOKEN" "$URL/api/$1" "${@:2}"; }
 token() { ready || return 1; TOKEN=$(curl -s -H "origin: $URL" -H 'content-type: application/json' -d "{\"username\":\"$1\",\"password\":\"$PASSWORD\"}" "$URL/api/auth/login" | jq -r .token); [ ${#TOKEN} -gt 20 ] && echo "signed in as $1"; }
 state() { ready && curl -s -H "authorization: Bearer $TOKEN" "$URL/api/state" | jq -c "$1"; }
-restart() { ready || return 1; CHECKED=; kill "$APP"; while kill -0 "$APP" 2> /dev/null; do sleep 0.2; done; serve && echo && doctor; }
+restart() { ready || return 1; CHECKED=; [ "$COPY" = "$RUN/app" ] && verify_run restart || return 1; while kill -0 "$APP" 2> /dev/null; do sleep 0.2; done; serve && echo && doctor; }
 ```
 
 Every helper prints what the app shows. A `FAILED:` or `REFUSED:` line is a finding.
