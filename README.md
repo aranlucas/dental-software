@@ -1,8 +1,12 @@
 # Enamel — Rust dental practice software
 
+Explore scheduling, treatment records and billing in a fictional dental practice. Start with the [desktop demo](#desktop-tauri-2) for a local walkthrough.
+
 An independent implementation informed by the Open Dental evaluation package and public workflow documentation. This is a development application for fictional data, not a finished clinical system.
 
 It does not include insurance adjudication, electronic claims transmission, eRx, sensor integrations, eServices, complete accounting, or production access control. It has no database-at-rest encryption, MFA, or compliance certification.
+
+![A sunlit dental treatment room with a blue chair and curved reception desk.](docs/images/cover.jpg)
 
 ## Desktop (Tauri 2)
 
