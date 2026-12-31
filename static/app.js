@@ -325,7 +325,6 @@ const predecessorOf=n=>{const v=Number(n);return v>=4&&v<=13?String.fromCharCode
 // Keep all 52 identities accessible, including missing primary teeth and treated successors.
 function chartSlots(upper,mode=chartDentition){if(mode==='primary')return archSequence(true,upper).map(t=>({main:t,bud:''}));return archSequence(false,upper).map(n=>{const p=mode==='mixed'?predecessorOf(n):'';return p?{main:p,bud:n}:{main:n,bud:''}})}
 function shownTeeth(mode){return [true,false].flatMap(u=>chartSlots(u,mode).flatMap(s=>[s.main,s.bud].filter(Boolean)))}
-function yearsOld(dob){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dob||'');if(!m)return null;const now=new Date(),birthday=now.getMonth()+1>Number(m[2])||(now.getMonth()+1===Number(m[2])&&now.getDate()>=Number(m[3]));return now.getFullYear()-Number(m[1])-(birthday?0:1)}
 // Choose a display from recorded identities only; age does not establish tooth state.
 function defaultDentition(){return currentFindings().some(f=>/^[A-T]$/.test(f.tooth))||related('procedures').some(p=>/^[A-T]$/.test(String(p.tooth)))?'mixed':'permanent'}
 const n1=v=>(+v).toFixed(1),n2=v=>(+v).toFixed(2);
