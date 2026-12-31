@@ -167,6 +167,23 @@ async fn save_document(
     save_reply(app, reply, name).await
 }
 
+fn rendered_png(content_base64: &str, what: &str) -> Result<ApiReply, String> {
+    if content_base64.len() > 28 * 1024 * 1024 {
+        return Err(format!("Rendered {what} exceeds 20 MiB"));
+    }
+    let body = STANDARD
+        .decode(content_base64)
+        .map_err(|_| "Invalid image encoding".to_string())?;
+    if body.len() > 20 * 1024 * 1024 || !body.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return Err(format!("Rendered {what} must be PNG and at most 20 MiB"));
+    }
+    Ok(ApiReply {
+        status: 200,
+        headers: BTreeMap::from([("content-type".into(), "image/png".into())]),
+        body,
+    })
+}
+
 async fn rendered_reply(
     router: Router,
     id: i64,
@@ -193,20 +210,7 @@ async fn rendered_reply(
     ) {
         return Err("Only image documents can be rendered".into());
     }
-    if content_base64.len() > 28 * 1024 * 1024 {
-        return Err("Rendered image exceeds 20 MiB".into());
-    }
-    let body = STANDARD
-        .decode(content_base64)
-        .map_err(|_| "Invalid image encoding".to_string())?;
-    if body.len() > 20 * 1024 * 1024 || !body.starts_with(b"\x89PNG\r\n\x1a\n") {
-        return Err("Rendered image must be PNG and at most 20 MiB".into());
-    }
-    Ok(ApiReply {
-        status: 200,
-        headers: BTreeMap::from([("content-type".into(), "image/png".into())]),
-        body,
-    })
+    rendered_png(content_base64, "image")
 }
 #[tauri::command]
 async fn save_rendered_image(
@@ -246,20 +250,7 @@ async fn chart_rendered_reply(
     if source.status != 200 {
         return Err(format!("Chart access denied (status {})", source.status));
     }
-    if content_base64.len() > 28 * 1024 * 1024 {
-        return Err("Rendered chart exceeds 20 MiB".into());
-    }
-    let body = STANDARD
-        .decode(content_base64)
-        .map_err(|_| "Invalid image encoding".to_string())?;
-    if body.len() > 20 * 1024 * 1024 || !body.starts_with(b"\x89PNG\r\n\x1a\n") {
-        return Err("Rendered chart must be PNG and at most 20 MiB".into());
-    }
-    Ok(ApiReply {
-        status: 200,
-        headers: BTreeMap::from([("content-type".into(), "image/png".into())]),
-        body,
-    })
+    rendered_png(content_base64, "chart")
 }
 #[tauri::command]
 async fn save_rendered_chart(
