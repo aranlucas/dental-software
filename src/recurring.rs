@@ -431,10 +431,10 @@ mod tests {
         {
             let c = ok(lock(&db));
             for slot in slots["slots"].as_array().unwrap() {
-                assert!(scheduling::validate_appointment(&c, slot, 0).is_ok());
+                assert!(scheduling::validate_appointment(&c, slot).is_ok());
             }
             let after = day + Duration::days(1);
-            assert!(scheduling::validate_appointment(&c,&json!({"provider":"Dr A","operatory":"Room 1","start":format!("{after}T09:00"),"end":format!("{after}T09:30")}),0).is_err());
+            assert!(scheduling::validate_appointment(&c,&json!({"provider":"Dr A","operatory":"Room 1","start":format!("{after}T09:00"),"end":format!("{after}T09:30")})).is_err());
         }
         let Json(calendar) = ok(calendar(
             State(db),

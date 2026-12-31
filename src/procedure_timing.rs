@@ -281,13 +281,8 @@ pub(super) fn validate_request(c: &Connection, v: &mut Value) -> ApiResult<()> {
 pub(super) struct Edit {
     expected: Value,
     time_pattern: String,
-    #[serde(default, deserialize_with = "present_bool")]
+    #[serde(default, deserialize_with = "super::present_bool")]
     is_hygiene: Option<bool>,
-}
-fn present_bool<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<bool>, D::Error> {
-    bool::deserialize(deserializer).map(Some)
 }
 pub(super) async fn edit(
     State(db): State<Db>,
@@ -327,7 +322,7 @@ pub(super) async fn edit(
     if history.len() >= 1000 {
         return Err(bad("Timing history limit"));
     }
-    history.push(json!({"revision":revision,"before":before,"after":q.time_pattern,"before_is_hygiene":before_is_hygiene,"after_is_hygiene":is_hygiene,"previous_source":procedure["time_pattern_source"],"at":Utc::now().to_rfc3339(),"actor":auth::current_actor().map(|a|json!({"id":a.id,"name":a.name,"role":a.role}))}));
+    history.push(json!({"revision":revision,"before":before,"after":q.time_pattern,"before_is_hygiene":before_is_hygiene,"after_is_hygiene":is_hygiene,"previous_source":procedure["time_pattern_source"],"at":Utc::now().to_rfc3339(),"actor":auth::actor_snapshot()}));
     procedure["time_pattern"] = json!(q.time_pattern);
     procedure["is_hygiene"] = json!(is_hygiene);
     procedure["time_pattern_source"] = Value::Null;

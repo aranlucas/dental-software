@@ -20,6 +20,10 @@ tokio::task_local! {static ACTOR:Actor;}
 pub(super) fn current_actor() -> Option<Actor> {
     ACTOR.try_with(Clone::clone).ok()
 }
+/// The signed-in staff member as stored in history records.
+pub(super) fn actor_snapshot() -> Option<Value> {
+    current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}))
+}
 pub(super) fn schema(c: &Connection) -> ApiResult<()> {
     c.execute_batch("CREATE TABLE IF NOT EXISTS staff(id INTEGER PRIMARY KEY,username TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL,active INTEGER NOT NULL);CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,staff_id INTEGER NOT NULL REFERENCES staff(id),expires_at INTEGER NOT NULL);CREATE TABLE IF NOT EXISTS auth_attempts(username TEXT PRIMARY KEY,failures INTEGER NOT NULL,locked_until INTEGER NOT NULL);")?;
     Ok(())

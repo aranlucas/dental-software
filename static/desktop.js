@@ -19,19 +19,6 @@
       throw new Error(typeof error === 'string' ? error : error?.message || 'The desktop service could not complete this request.');
     }
   };
-  let imageUrls = [];
-  window.prepareDesktopDocuments = async function(state) {
-    imageUrls.forEach(url => URL.revokeObjectURL(url));
-    imageUrls = [];
-    await Promise.all((state.documents || []).map(async document => {
-      document.download_url = document.url;
-      if (!document.media_type?.startsWith('image/')) return;
-      const response = await fetch(document.url);
-      if (!response.ok) throw new Error('Unable to load patient image.');
-      document.url = URL.createObjectURL(await response.blob());
-      imageUrls.push(document.url);
-    }));
-  };
   document.addEventListener('click', async event => {
     const link = event.target.closest('a[data-document],a[href="/api/backup"]');
     if (!link) return;

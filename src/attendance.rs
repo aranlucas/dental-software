@@ -64,7 +64,7 @@ fn persist(
         .unwrap_or(0)
         .checked_add(1)
         .ok_or_else(|| bad("Attendance revision limit"))?;
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     insert(
         c,
         "attendance_events",

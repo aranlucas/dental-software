@@ -63,8 +63,7 @@ pub(super) async fn publish(
     next["previous_id"] = prior["id"].clone();
     next["revision"] = json!(prior["revision"].as_i64().unwrap_or(0) + 1);
     next["reason"] = json!(q.reason.trim());
-    next["actor"] =
-        json!(auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role})));
+    next["actor"] = json!(auth::actor_snapshot());
     let event = insert(&tx, "pricing_preference_versions", next)?;
     audit(
         &tx,

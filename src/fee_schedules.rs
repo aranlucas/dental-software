@@ -38,13 +38,6 @@ pub(super) struct Assign {
 fn allowed_purpose() -> String {
     "allowed".into()
 }
-fn day(raw: &str) -> ApiResult<NaiveDate> {
-    let d = date(&json!({"date":raw}), "date")?;
-    if d.to_string() != raw {
-        return Err(bad("Use canonical YYYY-MM-DD dates"));
-    }
-    Ok(d)
-}
 fn reason(s: &str) -> ApiResult<()> {
     if s.trim().is_empty() || s.len() > 2000 {
         return Err(bad("Source / reason required, up to 2000 bytes"));
@@ -115,8 +108,8 @@ pub(super) async fn save_schedule(
                 "Allowed or global schedules cannot contain provider/clinic overrides",
             ));
         }
-        let from = day(&fee.effective_from)?;
-        if !fee.effective_through.is_empty() && day(&fee.effective_through)? < from {
+        let from = canonical_day(&fee.effective_from)?;
+        if !fee.effective_through.is_empty() && canonical_day(&fee.effective_through)? < from {
             return Err(bad("Fee end date precedes start"));
         }
     }
@@ -178,7 +171,7 @@ pub(super) async fn save_schedule(
     }) {
         return Err(conflict("No schedule changes to save"));
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let result = insert(
         &tx,
         "fee_schedule_versions",
@@ -220,7 +213,7 @@ pub(super) async fn assign(
     let mut after = before.clone();
     after["fee_schedule_version_id"] = json!(q.version_id);
     after["updated_at"] = json!(Utc::now().to_rfc3339());
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let result = insert(
         &tx,
         "fee_schedule_assignments",
@@ -425,16 +418,22 @@ mod tests {
         let plan = pin(&db, &plan, v["id"].as_i64()).await;
         let c = ok(lock(&db));
         for d in ["2026-01-01", "2026-12-31"] {
-            let selected = ok(select(&c, &plan, "fix", ok(day(d)), 10000));
+            let selected = ok(select(&c, &plan, "fix", ok(canonical_day(d)), 10000));
             assert_eq!(selected["allowed_cents"], 0);
             assert_eq!(selected["source"], "fee_schedule");
         }
-        let capped = ok(select(&c, &plan, "FIX", ok(day("2027-01-01")), 10000));
+        let capped = ok(select(
+            &c,
+            &plan,
+            "FIX",
+            ok(canonical_day("2027-01-01")),
+            10000,
+        ));
         assert_eq!(capped["allowed_cents"], 10000);
         assert_eq!(capped["scheduled_cents"], 15000);
         assert_eq!(capped["capped_to_billed"], true);
         for (code, d) in [("OTHER", "2026-01-01"), ("FIX", "2025-12-31")] {
-            let missing = ok(select(&c, &plan, code, ok(day(d)), 10000));
+            let missing = ok(select(&c, &plan, code, ok(canonical_day(d)), 10000));
             assert_eq!(missing["source"], "billed_fee_missing_schedule_entry");
             assert_eq!(missing["allowed_cents"], 10000);
         }

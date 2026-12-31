@@ -90,7 +90,7 @@ fn settings(v: &Value) -> ApiResult<()> {
     }
     Ok(())
 }
-pub(super) fn validate(c: &Connection, k: &str, v: &Value, _id: i64) -> ApiResult<()> {
+pub(super) fn validate(c: &Connection, k: &str, v: &Value) -> ApiResult<()> {
     if k == "documents" {
         return validate_metadata(v);
     }

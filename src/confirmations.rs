@@ -22,7 +22,7 @@ pub(super) fn record_change(
         .unwrap_or(0)
         .checked_add(1)
         .ok_or_else(|| bad("Confirmation revision limit"))?;
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let event = insert(
         c,
         "confirmation_events",

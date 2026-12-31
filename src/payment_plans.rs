@@ -25,7 +25,7 @@ fn actor_fields(v: &mut Value) {
     v["actor_id"] = json!(actor.as_ref().map(|a| a.id));
     v["actor_name"] = json!(actor.as_ref().map(|a| a.name.clone()));
 }
-pub(super) fn validate(c: &Connection, k: &str, v: &Value, _id: i64) -> ApiResult<()> {
+pub(super) fn validate(c: &Connection, k: &str, v: &Value) -> ApiResult<()> {
     reference(c, v, "patient_id", "patients")?;
     match k {
         "payment_plans" => {

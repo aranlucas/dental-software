@@ -158,7 +158,7 @@ pub(super) async fn save_annotation(
             "Chart changed since capture; start a new annotation on the updated chart",
         ));
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let item = insert(
         &tx,
         "chart_annotations",
@@ -218,7 +218,7 @@ pub(super) async fn revise(
             "Annotation has already been corrected or voided; reload its history",
         ));
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let mut next = json!({"patient_id":q.patient_id,"snapshot":prior["snapshot"],"fingerprint":prior["fingerprint"],"strokes":prior["strokes"],"labels":prior["labels"],"note":prior["note"],"supersedes_id":id,"root_id":prior["root_id"].as_i64().unwrap_or(id),"operation":q.operation,"reason":q.reason.trim(),"actor":actor});
     if q.operation == "correct" {
         next["strokes"] = json!(q.strokes);

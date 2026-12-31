@@ -77,7 +77,7 @@ pub(super) async fn publish(
     let value = insert(
         &tx,
         "procedure_catalog_versions",
-        json!({"code":code,"description":q.description.trim(),"category":q.category.trim(),"medical_code":medical_code,"time_pattern":q.time_pattern,"is_hygiene":q.is_hygiene,"active":q.active,"revision":prior.and_then(|v|v["revision"].as_i64()).unwrap_or(0)+1,"previous_id":q.expected_version_id,"reason":q.reason.trim(),"actor":auth::current_actor().map(|a|json!({"id":a.id,"name":a.name,"role":a.role}))}),
+        json!({"code":code,"description":q.description.trim(),"category":q.category.trim(),"medical_code":medical_code,"time_pattern":q.time_pattern,"is_hygiene":q.is_hygiene,"active":q.active,"revision":prior.and_then(|v|v["revision"].as_i64()).unwrap_or(0)+1,"previous_id":q.expected_version_id,"reason":q.reason.trim(),"actor":auth::actor_snapshot()}),
     )?;
     audit(
         &tx,

@@ -37,10 +37,7 @@ pub(super) async fn revise(
     }
     for s in [&q.details.effective_date, &q.details.end_date] {
         if !s.is_empty() {
-            let d = date(&json!({"date":s}), "date")?;
-            if d.to_string() != *s {
-                return Err(bad("Use canonical YYYY-MM-DD dates"));
-            }
+            canonical_day(s)?;
         }
     }
     let mut c = lock(&db)?;
@@ -93,7 +90,7 @@ pub(super) async fn revise(
         .ok_or_else(|| bad("Revision limit"))?;
     next["revision"] = json!(revision);
     next["updated_at"] = json!(Utc::now().to_rfc3339());
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     insert(
         &tx,
         "enrollment_revisions",
@@ -211,7 +208,7 @@ pub(super) async fn reorder(
     for e in &result {
         finance::validate(&tx, "enrollments", e, integer(e, "id")?)?;
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let batch = insert(
         &tx,
         "enrollment_priority_changes",

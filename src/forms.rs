@@ -134,7 +134,7 @@ fn answers(snapshot: &Value, values: &Value, finalizing: bool) -> ApiResult<()> 
     }
     Ok(())
 }
-pub(super) fn validate(c: &Connection, k: &str, v: &Value, _id: i64) -> ApiResult<()> {
+pub(super) fn validate(c: &Connection, k: &str, v: &Value) -> ApiResult<()> {
     match k {
         "form_templates" => {
             bounded(v, "title", 200, true)?;
@@ -302,8 +302,7 @@ pub(super) async fn correct_form(
     {
         return Err(conflict("A correction already exists; open it to continue"));
     }
-    let actor = auth::current_actor();
-    let correction = json!({"source_id":id,"source_sha256":source["sha256"],"reason":reason,"created_at":Utc::now().to_rfc3339(),"actor":actor.map(|a|json!({"id":a.id,"name":a.name,"role":a.role}))});
+    let correction = json!({"source_id":id,"source_sha256":source["sha256"],"reason":reason,"created_at":Utc::now().to_rfc3339(),"actor":auth::actor_snapshot()});
     let form = insert(
         &tx,
         "patient_forms",
@@ -464,8 +463,7 @@ pub(super) async fn finalize_form(
     form["status"] = json!("final");
     form["revision"] = json!(next(&form, "revision")?);
     form["finalized_at"] = json!(Utc::now().to_rfc3339());
-    let actor = auth::current_actor();
-    form["captured_actor"] = json!(actor.map(|a| json!({"id":a.id,"name":a.name,"role":a.role})));
+    form["captured_actor"] = json!(auth::actor_snapshot());
     form["sha256"] = json!(sha256_hex(&canonical_payload(&form)?));
     save(&tx, "patient_forms", id, &form)?;
     audit(&tx, "finalize", "patient_forms", id)?;

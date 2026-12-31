@@ -20,7 +20,7 @@ pub(super) struct Details {
     pattern_secondary: String,
     #[serde(default, deserialize_with = "present_string")]
     timing_token: Option<String>,
-    #[serde(default, deserialize_with = "present_bool")]
+    #[serde(default, deserialize_with = "super::present_bool")]
     time_locked: Option<bool>,
     operatory: String,
     priority: String,
@@ -45,7 +45,7 @@ pub(super) struct Book {
     pattern: Option<String>,
     #[serde(default, deserialize_with = "present_string")]
     pattern_secondary: Option<String>,
-    #[serde(default, deserialize_with = "present_bool")]
+    #[serde(default, deserialize_with = "super::present_bool")]
     time_locked: Option<bool>,
     operatory: String,
 }
@@ -53,11 +53,6 @@ fn present_string<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<String>, D::Error> {
     String::deserialize(deserializer).map(Some)
-}
-fn present_bool<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<bool>, D::Error> {
-    bool::deserialize(deserializer).map(Some)
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -237,7 +232,7 @@ fn history_snapshot(v: &Value) -> Value {
 }
 fn event(c: &Connection, v: &mut Value, action: &str, reason: &str) -> ApiResult<()> {
     defaults("appointment_queue", v);
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let revision = integer(v, "revision")?
         .checked_add(1)
         .ok_or_else(|| bad("Revision limit"))?;
@@ -271,7 +266,7 @@ fn create_item(
         // Unscheduling transfers already saved intent without rederiving it.
         validate(c, &v)?;
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     v["history"] = json!([{"action":"create","at":Utc::now().to_rfc3339(),"actor":actor,"revision":1,"snapshot":history_snapshot(&v)}]);
     insert(c, "appointment_queue", v)
 }
@@ -416,7 +411,7 @@ pub(super) struct Search {
     pattern: Option<String>,
     #[serde(default, deserialize_with = "present_string")]
     pattern_secondary: Option<String>,
-    #[serde(default, deserialize_with = "present_bool")]
+    #[serde(default, deserialize_with = "super::present_bool")]
     time_locked: Option<bool>,
     operatory: Option<String>,
     offset: Option<usize>,
