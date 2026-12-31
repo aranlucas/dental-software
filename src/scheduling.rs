@@ -425,7 +425,7 @@ pub(super) fn preserve_bookings(
     }
     Ok(())
 }
-pub(super) fn validate_appointment(c: &Connection, v: &Value, _id: i64) -> ApiResult<()> {
+pub(super) fn validate_appointment(c: &Connection, v: &Value) -> ApiResult<()> {
     let start = timestamp(v, "start")?;
     let end = timestamp(v, "end")?;
     if start >= end || end - start > Duration::hours(24) {
@@ -725,7 +725,7 @@ mod tests {
         {
             let c = ok(lock(&db));
             for slot in result["slots"].as_array().unwrap() {
-                assert!(validate_appointment(&c, slot, 0).is_ok());
+                assert!(validate_appointment(&c, slot).is_ok());
             }
         }
         let mut q = query();

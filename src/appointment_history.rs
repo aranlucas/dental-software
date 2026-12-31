@@ -251,7 +251,7 @@ pub(super) fn record_change(
     if prior == next {
         return Ok(());
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let event = json!({"appointment_id":id,"patient_id":after["patient_id"],"recorded_at":Utc::now().to_rfc3339(),"actor":actor,"kind":if prior.is_null(){"created"}else{"changed"},"before":prior,"after":next});
     c.execute(
         "INSERT INTO appointment_changes(appointment_id,patient_id,data) VALUES(?,?,?)",

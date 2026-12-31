@@ -4,26 +4,19 @@ use axum::extract::Query;
 use serde::Deserialize;
 use std::collections::HashMap;
 
-pub(super) fn defaults(_k: &str, _v: &mut Value) {}
-fn day(v: &Value, key: &str) -> ApiResult<NaiveDate> {
-    date(v, key)
-}
 fn ledger_day(v: &Value) -> ApiResult<NaiveDate> {
     if v.get("service_date").is_some() {
-        return day(v, "service_date");
+        return date(v, "service_date");
     }
     let raw = text(v, "created_at")?;
     let prefix = raw.get(..10).ok_or_else(|| bad("Ledger date is invalid"))?;
     NaiveDate::parse_from_str(prefix, "%Y-%m-%d").map_err(|_| bad("Ledger date is invalid"))
 }
 fn allocation_active(v: &Value, as_of: NaiveDate) -> ApiResult<bool> {
-    Ok(day(v, "effective_date")? <= as_of
-        && (v["status"] != "reversed" || day(v, "reversed_date")? > as_of))
+    Ok(date(v, "effective_date")? <= as_of
+        && (v["status"] != "reversed" || date(v, "reversed_date")? > as_of))
 }
-pub(super) fn validate(c: &Connection, k: &str, v: &Value, _id: i64) -> ApiResult<()> {
-    if k != "allocations" {
-        return Err(bad("Unknown account collection"));
-    }
+pub(super) fn validate(c: &Connection, v: &Value) -> ApiResult<()> {
     reference(c, v, "patient_id", "patients")?;
     let amount = integer(v, "amount_cents")?;
     if !(1..=100_000_000).contains(&amount) {
@@ -68,7 +61,7 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, _id: i64) -> ApiResul
             "Allocation exceeds available credit or outstanding charge",
         ));
     }
-    if v["status"] != "active" || day(v, "effective_date")? != today {
+    if v["status"] != "active" || date(v, "effective_date")? != today {
         return Err(bad("New allocations must be active and effective today"));
     }
     Ok(())
@@ -161,7 +154,7 @@ pub(super) fn summary(c: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiR
     let mut history = Vec::new();
     let mut used: HashMap<i64, i64> = HashMap::new();
     for allocation in list(c, "allocations")? {
-        if allocation["patient_id"] == patient_id && day(&allocation, "effective_date")? <= as_of {
+        if allocation["patient_id"] == patient_id && date(&allocation, "effective_date")? <= as_of {
             history.push(allocation.clone());
         }
         if allocation["patient_id"] == patient_id && allocation_active(&allocation, as_of)? {

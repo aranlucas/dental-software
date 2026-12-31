@@ -159,7 +159,7 @@ pub(super) async fn record_outcome(
         .revision
         .checked_add(1)
         .ok_or_else(|| bad("Revision limit"))?;
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let event = insert(
         &tx,
         "claim_outcomes",

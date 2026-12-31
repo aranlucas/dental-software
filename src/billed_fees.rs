@@ -68,7 +68,7 @@ pub(super) async fn classify_plan(
     let event = insert(
         &tx,
         "insurance_plan_classifications",
-        json!({"plan_id":q.plan_id,"before":before,"after":after,"reason":q.reason.trim(),"actor":auth::current_actor().map(|a|json!({"id":a.id,"name":a.name,"role":a.role}))}),
+        json!({"plan_id":q.plan_id,"before":before,"after":after,"reason":q.reason.trim(),"actor":auth::actor_snapshot()}),
     )?;
     audit(
         &tx,
@@ -173,7 +173,7 @@ pub(super) async fn assign(
     {
         return Err(conflict("No billed assignment change"));
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let event = insert(
         &tx,
         "billed_fee_assignments",
@@ -666,7 +666,7 @@ pub(super) fn record_initial(c: &Connection, procedure: &Value, preview: Value) 
     let event = insert(
         c,
         "initial_fee_prices",
-        json!({"patient_id":procedure["patient_id"],"procedure_id":procedure["id"],"preview":preview["preview"],"request_id":preview["request_id"],"request_hash":preview["request_hash"],"after":financial(procedure),"actor":auth::current_actor().map(|a|json!({"id":a.id,"name":a.name,"role":a.role}))}),
+        json!({"patient_id":procedure["patient_id"],"procedure_id":procedure["id"],"preview":preview["preview"],"request_id":preview["request_id"],"request_hash":preview["request_hash"],"after":financial(procedure),"actor":auth::actor_snapshot()}),
     )?;
     audit(
         c,
@@ -746,7 +746,7 @@ pub(super) async fn apply(
         save(&tx, "procedures", *id, &p)?;
         changes.push(json!({"before":before,"after":financial(&p)}));
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let event = insert(
         &tx,
         "billed_fee_refreshes",

@@ -46,7 +46,7 @@ pub(super) async fn change(
     if revision != q.revision {
         return Err(conflict("Tooth visibility changed; reload before editing"));
     }
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let item = insert(
         &tx,
         "tooth_visibility",

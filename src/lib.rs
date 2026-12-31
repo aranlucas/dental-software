@@ -9,6 +9,7 @@ mod claim_outcomes;
 mod claim_receipts;
 mod clinical;
 mod clinical_history;
+mod code_rules;
 mod confirmations;
 mod coordination;
 mod enrollments;
@@ -50,6 +51,7 @@ use chrono::{Local, NaiveDate, NaiveDateTime, Utc};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
+use storage::initialize as init;
 
 type Db = Arc<Mutex<Connection>>;
 type ApiResult<T> = Result<T, ApiError>;
@@ -166,6 +168,19 @@ fn date(v: &Value, k: &str) -> ApiResult<NaiveDate> {
     NaiveDate::parse_from_str(text(v, k)?, "%Y-%m-%d")
         .map_err(|_| bad(&format!("{k} must be a valid YYYY-MM-DD date")))
 }
+fn canonical_day(s: &str) -> ApiResult<NaiveDate> {
+    let d = date(&json!({"date":s}), "date")?;
+    if d.to_string() != s {
+        return Err(bad("Use canonical YYYY-MM-DD dates"));
+    }
+    Ok(d)
+}
+/// Tells an explicit `null` (rejected) from an absent optional boolean.
+fn present_bool<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<bool>, D::Error> {
+    <bool as serde::Deserialize>::deserialize(deserializer).map(Some)
+}
 fn timestamp(v: &Value, k: &str) -> ApiResult<NaiveDateTime> {
     let s = text(v, k)?;
     NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")
@@ -210,7 +225,6 @@ fn defaults(k: &str, v: &mut Value) {
     finance::defaults(k, v);
     clinical::defaults(k, v);
     scheduling::defaults(k, v);
-    accounts::defaults(k, v);
     labs::defaults(k, v);
     imaging::defaults(k, v);
     if k == "recalls" {
@@ -309,12 +323,10 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        "form_templates" | "form_template_versions" | "patient_forms" => {
-            forms::validate(c, k, v, id)?
-        }
+        "form_templates" | "form_template_versions" | "patient_forms" => forms::validate(c, k, v)?,
         "recurring_schedules" => recurring::validate(c, v, id)?,
-        "image_edits" | "document_revisions" => imaging::validate(c, k, v, id)?,
-        "refunds" => refunds::validate(c, k, v, id)?,
+        "image_edits" | "document_revisions" => imaging::validate(c, k, v)?,
+        "refunds" => refunds::validate(c, v)?,
         "billed_fee_assignments" | "billed_fee_refreshes" | "initial_fee_prices" => {
             billed_fees::validate(c, k, v)?
         }
@@ -324,10 +336,10 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         "fee_schedules" | "fee_schedule_versions" | "fee_schedule_assignments" => {
             fee_schedules::validate(c, k, v)?
         }
-        "payment_plans" | "payment_plan_payments" => payment_plans::validate(c, k, v, id)?,
+        "payment_plans" | "payment_plan_payments" => payment_plans::validate(c, k, v)?,
         "laboratories" | "lab_cases" => labs::validate(c, k, v, id)?,
         "tooth_findings" | "perio_exams" => clinical::validate(c, k, v, id)?,
-        "allocations" => accounts::validate(c, k, v, id)?,
+        "allocations" => accounts::validate(c, v)?,
         "statements" => statements::validate(v)?,
         "providers" | "operatories" | "schedules" => scheduling::validate(c, k, v, id)?,
         "patients" => {
@@ -348,7 +360,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         "appointments" => {
             appointment_queue::validate_link(c, v, id)?;
             choice(v, "priority", &["normal", "asap"])?;
-            scheduling::validate_appointment(c, v, id)?;
+            scheduling::validate_appointment(c, v)?;
             if id > 0 && !v["recall_id"].is_null() {
                 let recall = record(c, "recalls", integer(v, "recall_id")?)?;
                 if active(v) && recall["appointment_id"] != id {
@@ -556,7 +568,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
         "recalls" => recalls::validate(c, v, id)?,
         "documents" => {
-            imaging::validate(c, k, v, id)?;
+            imaging::validate(c, k, v)?;
             choice(
                 v,
                 "media_type",
@@ -640,9 +652,6 @@ fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
     )?;
     Ok(())
 }
-fn init(c: &Connection) -> ApiResult<()> {
-    storage::initialize(c)
-}
 
 async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;
@@ -662,13 +671,8 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
             if *k == "appointment_queue" {
                 record["treatment_progress"] = appointment_queue::progress(&c, record)?;
             }
-            if *k == "patients"
-                && actor
-                    .as_ref()
-                    .is_some_and(|a| matches!(a.role.as_str(), "billing" | "receptionist"))
-            {
-                record.as_object_mut().unwrap().remove("medical_alerts");
-                record.as_object_mut().unwrap().remove("notes");
+            if *k == "patients" {
+                redact_patient(record);
             }
         }
         v[*k] = json!(records);
@@ -1159,6 +1163,9 @@ async fn backup(State(db): State<Db>) -> ApiResult<Response> {
     )
         .into_response())
 }
+fn asset(mime: &'static str, body: &'static str) -> axum::routing::MethodRouter<Db> {
+    get(move || async move { ([(header::CONTENT_TYPE, mime)], body) })
+}
 fn app(db: Db) -> Router {
     Router::new()
         .route(
@@ -1167,39 +1174,19 @@ fn app(db: Db) -> Router {
         )
         .route(
             "/app.js",
-            get(|| async {
-                (
-                    [(header::CONTENT_TYPE, "text/javascript")],
-                    include_str!("../static/app.js"),
-                )
-            }),
+            asset("text/javascript", include_str!("../static/app.js")),
         )
         .route(
             "/style.css",
-            get(|| async {
-                (
-                    [(header::CONTENT_TYPE, "text/css")],
-                    include_str!("../static/style.css"),
-                )
-            }),
+            asset("text/css", include_str!("../static/style.css")),
         )
         .route(
             "/desktop.js",
-            get(|| async {
-                (
-                    [(header::CONTENT_TYPE, "text/javascript")],
-                    include_str!("../static/desktop.js"),
-                )
-            }),
+            asset("text/javascript", include_str!("../static/desktop.js")),
         )
         .route(
             "/auth.js",
-            get(|| async {
-                (
-                    [(header::CONTENT_TYPE, "text/javascript")],
-                    include_str!("../static/auth.js"),
-                )
-            }),
+            asset("text/javascript", include_str!("../static/auth.js")),
         )
         .route("/api/state", get(state))
         .route("/api/form-templates/create", post(forms::create_template))
@@ -1351,10 +1338,7 @@ fn app(db: Db) -> Router {
             get(appointment_queue::slots),
         )
         .route("/api/appointment-queue", post(appointment_queue::create))
-        .route(
-            "/api/appointment-queue/{id}",
-            axum::routing::put(appointment_queue::edit),
-        )
+        .route("/api/appointment-queue/{id}", put(appointment_queue::edit))
         .route(
             "/api/appointment-queue/{id}/book",
             post(appointment_queue::book),

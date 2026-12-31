@@ -102,7 +102,7 @@ pub(super) async fn publish(
     let value = insert(
         &tx,
         "provider_timing_versions",
-        json!({"provider_id":q.provider_id,"code":code,"time_pattern":pattern,"revision":revision,"previous_id":q.expected_version_id,"reason":q.reason.trim(),"actor":auth::current_actor().map(|a|json!({"id":a.id,"name":a.name,"role":a.role}))}),
+        json!({"provider_id":q.provider_id,"code":code,"time_pattern":pattern,"revision":revision,"previous_id":q.expected_version_id,"reason":q.reason.trim(),"actor":auth::actor_snapshot()}),
     )?;
     audit(
         &tx,

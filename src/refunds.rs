@@ -20,10 +20,7 @@ fn request_key(v: &Value) -> ApiResult<&str> {
     }
     Ok(key)
 }
-pub(super) fn validate(c: &Connection, k: &str, v: &Value, _id: i64) -> ApiResult<()> {
-    if k != "refunds" {
-        return Err(bad("Unknown refund collection"));
-    }
+pub(super) fn validate(c: &Connection, v: &Value) -> ApiResult<()> {
     reference(c, v, "patient_id", "patients")?;
     request_key(v)?;
     amount(v)?;

@@ -61,19 +61,6 @@ fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value> {
 fn eligibility_context(e: &Value, p: &Value, patient: &Value) -> Value {
     json!({"enrollment":e,"plan":p,"patient_identity":{"id":patient["id"],"name":patient["name"],"dob":patient["dob"]}})
 }
-fn matching<'a>(events: &'a [Value], scope: &str, id: i64) -> Option<&'a Value> {
-    events
-        .iter()
-        .filter(|e| e["scope"] == scope && e["target_id"] == id)
-        .max_by_key(|e| e["revision"].as_i64().unwrap_or(0))
-}
-fn day_value(s: &str) -> ApiResult<NaiveDate> {
-    let d = date(&json!({"date":s}), "date")?;
-    if d.to_string() != s {
-        return Err(bad("Use canonical YYYY-MM-DD dates"));
-    }
-    Ok(d)
-}
 fn assignees(c: &Connection) -> ApiResult<Vec<Value>> {
     let mut stmt = c.prepare("SELECT id,display_name,role FROM staff WHERE active=1 AND role IN ('admin','billing','receptionist') ORDER BY display_name,id")?;
     Ok(stmt.query_map([], |r| Ok(json!({"id":r.get::<_,i64>(0)?,"name":r.get::<_,String>(1)?,"role":r.get::<_,String>(2)?})))?.collect::<Result<Vec<_>,_>>()?)
@@ -110,12 +97,12 @@ pub(super) async fn review(
                 "Verified reviews require an external information source",
             ));
         }
-        let from = day_value(
+        let from = canonical_day(
             q.verified_on
                 .as_deref()
                 .ok_or_else(|| bad("Verification date required"))?,
         )?;
-        let through = day_value(
+        let through = canonical_day(
             q.valid_through
                 .as_deref()
                 .ok_or_else(|| bad("Valid-through date required"))?,
@@ -137,7 +124,7 @@ pub(super) async fn review(
         ));
     }
     let events = list(&tx, "insurance_verifications")?;
-    let latest = matching(&events, &q.scope, q.target_id);
+    let latest = code_rules::latest(&events, &q.scope, q.target_id);
     if latest.and_then(|e| e["revision"].as_i64()).unwrap_or(0) != q.revision {
         return Err(conflict("Verification changed; reload before saving"));
     }
@@ -153,7 +140,7 @@ pub(super) async fn review(
     } else {
         None
     };
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let revision = q
         .revision
         .checked_add(1)
@@ -192,8 +179,12 @@ fn review_state(latest: Option<&Value>, expected: &Value, service: NaiveDate) ->
     if e["status"] == "verified" {
         let valid = e["verified_on"]
             .as_str()
-            .and_then(|s| day_value(s).ok())
-            .zip(e["valid_through"].as_str().and_then(|s| day_value(s).ok()));
+            .and_then(|s| canonical_day(s).ok())
+            .zip(
+                e["valid_through"]
+                    .as_str()
+                    .and_then(|s| canonical_day(s).ok()),
+            );
         return if valid.is_some_and(|(from, to)| service >= from && service <= to) {
             "verified"
         } else {
@@ -208,8 +199,8 @@ fn review_state(latest: Option<&Value>, expected: &Value, service: NaiveDate) ->
     }
 }
 fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
-    let from = day_value(&q.date_from)?;
-    let to = day_value(&q.date_to)?;
+    let from = canonical_day(&q.date_from)?;
+    let to = canonical_day(&q.date_to)?;
     if to < from || (to - from).num_days() > 89 {
         return Err(bad("Choose an ordered date range of at most 90 days"));
     }
@@ -274,7 +265,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
         let Some(prefix) = start.get(..10) else {
             continue;
         };
-        let service = day_value(prefix)?;
+        let service = canonical_day(prefix)?;
         if service < from || service > to {
             continue;
         }
@@ -314,7 +305,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
                 } else {
                     eligibility_context(e, plan, patients.get(&pid).unwrap_or(&Value::Null))
                 };
-                let latest = matching(&events, scope, id);
+                let latest = code_rules::latest(&events, scope, id);
                 let status = review_state(latest, &expected, service);
                 let assigned = latest
                     .and_then(|e| e["assignee"]["id"].as_i64())

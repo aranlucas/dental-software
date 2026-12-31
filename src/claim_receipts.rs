@@ -95,7 +95,7 @@ pub(super) async fn supplemental(
     after["outcome_id"] = Value::Null;
     after["outcome_reconciliation_required"] = json!(true);
     after["updated_at"] = json!(Utc::now().to_rfc3339());
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let receipt = insert(
         &tx,
         "claim_supplemental_receipts",

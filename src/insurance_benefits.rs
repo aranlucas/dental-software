@@ -1,15 +1,8 @@
 //! Versioned, manually entered coinsurance rules. No payer request or posting.
+use super::code_rules::{Matcher, latest};
 use super::*;
 use axum::extract::Query;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub(super) enum Matcher {
-    All,
-    Codes { codes: Vec<String> },
-    Range { from: String, to: String },
-}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Rule {
@@ -43,56 +36,6 @@ fn target(c: &Connection, scope: &str, id: i64) -> ApiResult<Value> {
         _ => Err(bad("Benefit scope must be plan or enrollment")),
     }
 }
-fn latest<'a>(events: &'a [Value], scope: &str, id: i64) -> Option<&'a Value> {
-    events
-        .iter()
-        .filter(|e| e["scope"] == scope && e["target_id"] == id)
-        .max_by_key(|e| e["revision"].as_i64().unwrap_or(0))
-}
-fn code(s: &str) -> ApiResult<String> {
-    let s = s.trim().to_ascii_uppercase();
-    if s.is_empty()
-        || s.len() > 24
-        || !s
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
-    {
-        return Err(bad(
-            "Procedure codes require 1–24 ASCII letters, numbers, dots or hyphens",
-        ));
-    }
-    Ok(s)
-}
-fn day(s: &str) -> ApiResult<NaiveDate> {
-    let d = date(&json!({"date":s}), "date")?;
-    if d.to_string() != s {
-        return Err(bad("Use canonical YYYY-MM-DD dates"));
-    }
-    Ok(d)
-}
-fn rank(m: &Matcher) -> i64 {
-    match m {
-        Matcher::All => 0,
-        Matcher::Range { .. } => 1,
-        Matcher::Codes { .. } => 2,
-    }
-}
-fn matches(m: &Matcher, s: &str) -> bool {
-    match m {
-        Matcher::All => true,
-        Matcher::Codes { codes } => codes.iter().any(|c| c == s),
-        Matcher::Range { from, to } => s >= from.as_str() && s <= to.as_str(),
-    }
-}
-fn overlaps(a: &Matcher, b: &Matcher) -> bool {
-    match (a, b) {
-        (Matcher::All, _) | (_, Matcher::All) => true,
-        (Matcher::Codes { codes }, m) | (m, Matcher::Codes { codes }) => {
-            codes.iter().any(|c| matches(m, c))
-        }
-        (Matcher::Range { from: a, to: b }, Matcher::Range { from: c, to: d }) => a <= d && c <= b,
-    }
-}
 fn normalize_rules(rules: &mut [Rule]) -> ApiResult<()> {
     if rules.len() > 200 {
         return Err(bad("A benefit revision supports up to 200 rules"));
@@ -108,41 +51,20 @@ fn normalize_rules(rules: &mut [Rule]) -> ApiResult<()> {
                 "Rules need a label up to 200 bytes, positive priority and percentage 0–100 or unknown",
             ));
         }
-        let from = day(&rule.effective_from)?;
-        if !rule.effective_through.is_empty() && day(&rule.effective_through)? < from {
+        let from = canonical_day(&rule.effective_from)?;
+        if !rule.effective_through.is_empty() && canonical_day(&rule.effective_through)? < from {
             return Err(bad("Benefit dates must be ordered"));
         }
-        match &mut rule.matcher {
-            Matcher::All => (),
-            Matcher::Codes { codes } => {
-                if codes.is_empty() || codes.len() > 100 {
-                    return Err(bad("Select 1–100 procedure codes for a code group"));
-                }
-                let mut seen = HashSet::new();
-                for s in codes {
-                    *s = code(s)?;
-                    if !seen.insert(s.clone()) {
-                        return Err(bad("Duplicate procedure code in rule"));
-                    }
-                }
-            }
-            Matcher::Range { from, to } => {
-                *from = code(from)?;
-                *to = code(to)?;
-                if from > to {
-                    return Err(bad("Code ranges use ascending alphabetical order"));
-                }
-            }
-        }
+        rule.matcher.normalize()?;
     }
     for (i, a) in rules.iter().enumerate() {
         for b in &rules[i + 1..] {
             let dates = (a.effective_through.is_empty() || b.effective_from <= a.effective_through)
                 && (b.effective_through.is_empty() || a.effective_from <= b.effective_through);
             if dates
-                && rank(&a.matcher) == rank(&b.matcher)
+                && a.matcher.rank() == b.matcher.rank()
                 && a.priority == b.priority
-                && overlaps(&a.matcher, &b.matcher)
+                && a.matcher.overlaps(&b.matcher)
             {
                 return Err(conflict(
                     "Overlapping rules at the same specificity need different priorities",
@@ -184,7 +106,7 @@ pub(super) async fn save_rules(
         .revision
         .checked_add(1)
         .ok_or_else(|| bad("Revision limit"))?;
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let event = insert(
         &tx,
         "insurance_benefit_versions",
@@ -248,9 +170,9 @@ pub(super) fn select(
             .filter(|(_, r)| {
                 r.effective_from <= date
                     && (r.effective_through.is_empty() || date <= r.effective_through)
-                    && matches(&r.matcher, &code)
+                    && r.matcher.matches(&code)
             })
-            .max_by_key(|(_, r)| (rank(&r.matcher), std::cmp::Reverse(r.priority)));
+            .max_by_key(|(_, r)| (r.matcher.rank(), std::cmp::Reverse(r.priority)));
         if let Some((index, rule)) = selected {
             return Ok(
                 json!({"percent":rule.percent,"source":"benefit_rule","scope":scope,"target_id":id,"version_id":version["id"],"revision":version["revision"],"rule_index":index,"rule":rule}),

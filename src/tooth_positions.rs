@@ -79,7 +79,7 @@ pub(super) async fn change(
     let tx = c.transaction()?;
     record(&tx, "patients", q.patient_id)?;
     let history = list(&tx, "tooth_positions")?;
-    let actor = auth::current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}));
+    let actor = auth::actor_snapshot();
     let mut result = Vec::new();
     for t in q.teeth {
         let prior = history
