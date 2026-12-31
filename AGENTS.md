@@ -1,3 +1,3 @@
 - This demo uses fictional data only. `ENAMEL_DB` selects the database.
 - Completed treatments and ledger entries are immutable. Corrections use adjustments.
-- `npm run verify` covers the server and browser. `npm run verify:desktop` checks the separate Tauri workspace.
+- `pnpm run verify` covers the server and browser. `pnpm run verify:desktop` checks the separate Tauri workspace.

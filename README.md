@@ -11,9 +11,9 @@ It does not include insurance adjudication, electronic claims transmission, eRx,
 ## Desktop (Tauri 2)
 
 ```sh
-npm install
-npm run desktop:demo
-npm run desktop:build   # native app bundle
+pnpm install
+pnpm run desktop:demo
+pnpm run desktop:build   # native app bundle
 ```
 
 Data is stored in the operating system's application-data directory (`~/Library/Application Support/com.enamel.desktop/enamel.sqlite3` on macOS), separate from the browser database.
@@ -34,8 +34,8 @@ On the first launch for a database, create its administrator through the setup s
 ## Checks
 
 ```sh
-npm ci
-npx playwright install chromium  # once, for the browser test
-npm run verify          # server, JavaScript and browser
-npm run verify:desktop  # Tauri desktop app; CI runs this on macOS
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium  # once, for the browser test
+pnpm run verify          # server, JavaScript and browser
+pnpm run verify:desktop  # Tauri desktop app; CI runs this on macOS
 ```

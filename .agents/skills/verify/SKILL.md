@@ -5,7 +5,7 @@ description: Verify Enamel by running the Rust server on a fictional demo databa
 
 # Verify Enamel
 
-`npm run verify` and `npm run verify:desktop` cover the suites. This works a visit in the running app and checks the ledger behind it. Fictional data only: never point it at a real practice database.
+`pnpm run verify` and `pnpm run verify:desktop` cover the suites. This works a visit in the running app and checks the ledger behind it. Fictional data only: never point it at a real practice database.
 
 Run every block from the repository root, in one bash or zsh shell. You need Rust, Node.js, jq, perl, lsof and Google Chrome.
 
@@ -78,7 +78,7 @@ Screenshots and logs go to `$EVIDENCE`, outside the repository. Open every scree
 
 ## Desktop app
 
-`static/` and the API are shared, so these steps cover most desktop behaviour. Not verified: the Tauri window, its IPC bridge and save dialogs. `npm run desktop:demo` takes focus and writes to the real `com.enamel.desktop` data folder. Do not run it without the user's consent.
+`static/` and the API are shared, so these steps cover most desktop behaviour. Not verified: the Tauri window, its IPC bridge and save dialogs. `pnpm run desktop:demo` takes focus and writes to the real `com.enamel.desktop` data folder. Do not run it without the user's consent.
 
 ## Clean up
 
