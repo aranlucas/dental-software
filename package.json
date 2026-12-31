@@ -9,11 +9,19 @@
     "desktop:demo": "tauri dev -- -- --demo",
     "test:js": "node --test tests/*.test.cjs",
     "test:e2e": "playwright test",
-    "verify": "tauri --version && npm run test:js && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && npm run test:e2e",
-    "verify:desktop": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --locked"
+    "verify": "tauri --version && pnpm run test:js && pnpm test && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked && pnpm run test:e2e",
+    "verify:desktop": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --locked -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --locked",
+    "lint": "cargo clippy --all-targets --locked -- -D warnings && oxlint static tests e2e",
+    "format": "cargo fmt && oxfmt --write static tests e2e vitest",
+    "build": "cargo build --locked",
+    "test": "vitest run vitest/"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@tauri-apps/cli": "^2.13.1"
-  }
+    "@tauri-apps/cli": "^2.13.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
+    "vitest": "5.1.2"
+  },
+  "packageManager": "pnpm@12.30.1"
 }
