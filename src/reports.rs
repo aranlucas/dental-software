@@ -279,12 +279,13 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
                 return Err(bad("Payment plans report supports today's balances only"));
             }
             filters["as_of"] = json!(today.to_string());
+            let plan_history = payment_plans::History::load(c)?;
             for plan in list(c, "payment_plans")? {
                 let id = integer(&plan, "patient_id")?;
                 if !selected(q, id) || plan["status"] != "active" {
                     continue;
                 }
-                let d = payment_plans::details(c, integer(&plan, "id")?)?;
+                let d = plan_history.details(c, &plan)?;
                 let mut row = json!({"plan_id":plan["id"],"patient_id":id,"patient_name":patients.get(&id).map(|p|p["name"].clone()),"title":plan["title"]});
                 for key in [
                     "principal_cents",

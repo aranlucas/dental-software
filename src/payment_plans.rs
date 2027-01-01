@@ -1,7 +1,7 @@
 //! Schedules over existing ledger debt. Only the reviewed financing workflow can add interest.
 use super::*;
 use chrono::{Duration, Months};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 fn ok_amount(v: &Value, key: &str) -> ApiResult<i64> {
     let n = integer(v, key)?;
     if !(0..=100_000_000).contains(&n) {
@@ -191,89 +191,134 @@ pub(super) fn prepare(tx: &Connection, mut v: Value) -> ApiResult<Value> {
     actor_fields(&mut plan);
     Ok(plan)
 }
-pub(super) fn details(c: &Connection, id: i64) -> ApiResult<Value> {
-    let plan = record(c, "payment_plans", id)?;
-    if plan["status"] == "closed" && plan["settlement_snapshot"].is_object() {
-        let mut snapshot = plan["settlement_snapshot"].clone();
-        snapshot["balances_frozen"] = json!(true);
-        snapshot["detail_as_of"] = snapshot["as_of"].clone();
-        snapshot["plan"] = plan;
-        return Ok(snapshot);
-    }
 
-    let mut charges = Vec::new();
-    let mut paid = 0i64;
-    let mut outside = 0i64;
-    let mut source = 0i64;
-    for snapshot in plan["charge_snapshots"]
-        .as_array()
-        .ok_or_else(|| bad("Missing charge snapshots"))?
-    {
-        let mut charge = snapshot.clone();
-        let current = used(c, integer(snapshot, "id")?)?;
-        let baseline = integer(snapshot, "baseline_allocated_cents")?;
-        let planned = integer(snapshot, "planned_cents")?;
-        let since = (current - baseline).max(0).min(planned);
-        let extra = (baseline - current).max(0);
-        charge["current_allocated_cents"] = json!(current);
-        charge["paid_since_create_cents"] = json!(since);
-        charge["remaining_cents"] = json!(planned - since);
-        charge["outside_plan_cents"] = json!(extra);
-        paid += since;
-        outside += extra;
-        source += (integer(snapshot, "amount_cents")? - current).max(0);
-        charges.push(charge);
-    }
-    let mut distribute = paid;
-    let mut overdue = 0i64;
-    let mut due = 0i64;
-    let mut schedule = Vec::new();
-    for original in plan["schedule"]
-        .as_array()
-        .ok_or_else(|| bad("Missing schedule"))?
-    {
-        let mut row = original.clone();
-        let amount = integer(original, "amount_cents")?;
-        let row_paid = amount.min(distribute);
-        distribute -= row_paid;
-        let remaining = amount - row_paid;
-        let late = date(original, "due_date")? < Local::now().date_naive() && remaining > 0;
-        if date(original, "due_date")? <= Local::now().date_naive() {
-            due += remaining;
+/// Reuse one current read of allocation, receipt and interest history for
+/// all plans in a worklist or report. Never cache these across transactions.
+#[derive(Default)]
+pub(super) struct History {
+    allocated: HashMap<i64, i64>,
+    active: HashMap<i64, i64>,
+    payments: HashMap<i64, Vec<Value>>,
+    events: HashMap<i64, Vec<Value>>,
+}
+impl History {
+    pub(super) fn load(c: &Connection) -> ApiResult<Self> {
+        let mut s = Self::default();
+        for row in list(c, "allocations")? {
+            if row["status"] == "reversed" {
+                continue;
+            }
+            let n = integer(&row, "amount_cents")?;
+            s.active.insert(integer(&row, "id")?, n);
+            let total = s.allocated.entry(integer(&row, "charge_id")?).or_default();
+            *total = total
+                .checked_add(n)
+                .ok_or_else(|| bad("Allocation total overflow"))?;
         }
-        row["paid_cents"] = json!(row_paid);
-        row["remaining_cents"] = json!(remaining);
-        row["overdue"] = json!(late);
-        if late {
-            overdue += remaining;
-        }
-        schedule.push(row);
-    }
-    let allocations = list(c, "allocations")?;
-    let mut payments = Vec::new();
-    for mut receipt in list(c, "payment_plan_payments")?
-        .into_iter()
-        .filter(|p| p["plan_id"] == id)
-    {
-        let ids = receipt["allocation_ids"]
-            .as_array()
-            .ok_or_else(|| bad("Missing payment allocation history"))?;
-        let mut active = 0i64;
-        for allocation in &allocations {
-            if ids.contains(&allocation["id"]) && allocation["status"] != "reversed" {
-                active = active
-                    .checked_add(integer(allocation, "amount_cents")?)
-                    .ok_or_else(|| bad("Allocation total overflow"))?;
+        for (kind, index) in [
+            ("payment_plan_payments", &mut s.payments),
+            (financing::interest::EVENT, &mut s.events),
+        ] {
+            for row in list(c, kind)? {
+                index
+                    .entry(integer(&row, "plan_id")?)
+                    .or_default()
+                    .push(row);
             }
         }
-        receipt["active_allocated_cents"] = json!(active);
-        receipt["reversed_cents"] = json!(integer(&receipt, "amount_cents")? - active);
-        payments.push(receipt);
+        Ok(s)
     }
-    financing::interest::project(
-        c,
-        json!({"as_of":Local::now().date_naive().to_string(),"detail_as_of":Local::now().date_naive().to_string(),"balances_frozen":false,"principal_cents":plan["principal_cents"],"paid_cents":paid,"remaining_cents":integer(&plan,"principal_cents")?-paid,"overdue_cents":overdue,"due_cents":due,"future_cents":integer(&plan,"principal_cents")?-paid-due,"outside_plan_cents":outside,"source_outstanding_cents":source,"schedule":schedule,"charges":charges,"payments":payments,"plan":plan}),
-    )
+    pub(super) fn used(&self, id: i64) -> i64 {
+        self.allocated.get(&id).copied().unwrap_or(0)
+    }
+    pub(super) fn interest(&self, id: i64) -> &[Value] {
+        self.events.get(&id).map(Vec::as_slice).unwrap_or_default()
+    }
+    pub(super) fn details(&self, c: &Connection, plan: &Value) -> ApiResult<Value> {
+        let id = integer(plan, "id")?;
+        if plan["status"] == "closed" && plan["settlement_snapshot"].is_object() {
+            let mut snapshot = plan["settlement_snapshot"].clone();
+            snapshot["balances_frozen"] = json!(true);
+            snapshot["detail_as_of"] = snapshot["as_of"].clone();
+            snapshot["plan"] = plan.clone();
+            return Ok(snapshot);
+        }
+
+        let mut charges = Vec::new();
+        let mut paid = 0i64;
+        let mut outside = 0i64;
+        let mut source = 0i64;
+        for snapshot in plan["charge_snapshots"]
+            .as_array()
+            .ok_or_else(|| bad("Missing charge snapshots"))?
+        {
+            let mut charge = snapshot.clone();
+            let current = self.used(integer(snapshot, "id")?);
+            let baseline = integer(snapshot, "baseline_allocated_cents")?;
+            let planned = integer(snapshot, "planned_cents")?;
+            let since = (current - baseline).max(0).min(planned);
+            let extra = (baseline - current).max(0);
+            charge["current_allocated_cents"] = json!(current);
+            charge["paid_since_create_cents"] = json!(since);
+            charge["remaining_cents"] = json!(planned - since);
+            charge["outside_plan_cents"] = json!(extra);
+            paid += since;
+            outside += extra;
+            source += (integer(snapshot, "amount_cents")? - current).max(0);
+            charges.push(charge);
+        }
+        let mut distribute = paid;
+        let mut overdue = 0i64;
+        let mut due = 0i64;
+        let mut schedule = Vec::new();
+        for original in plan["schedule"]
+            .as_array()
+            .ok_or_else(|| bad("Missing schedule"))?
+        {
+            let mut row = original.clone();
+            let amount = integer(original, "amount_cents")?;
+            let row_paid = amount.min(distribute);
+            distribute -= row_paid;
+            let remaining = amount - row_paid;
+            let late = date(original, "due_date")? < Local::now().date_naive() && remaining > 0;
+            if date(original, "due_date")? <= Local::now().date_naive() {
+                due += remaining;
+            }
+            row["paid_cents"] = json!(row_paid);
+            row["remaining_cents"] = json!(remaining);
+            row["overdue"] = json!(late);
+            if late {
+                overdue += remaining;
+            }
+            schedule.push(row);
+        }
+        let mut payments = Vec::new();
+        for mut receipt in self.payments.get(&id).into_iter().flatten().cloned() {
+            let ids = receipt["allocation_ids"]
+                .as_array()
+                .ok_or_else(|| bad("Missing payment allocation history"))?;
+            let mut active = 0i64;
+            for key in ids {
+                if let Some(n) = key.as_i64().and_then(|id| self.active.get(&id)) {
+                    active = active
+                        .checked_add(*n)
+                        .ok_or_else(|| bad("Allocation total overflow"))?;
+                }
+            }
+            receipt["active_allocated_cents"] = json!(active);
+            receipt["reversed_cents"] = json!(integer(&receipt, "amount_cents")? - active);
+            payments.push(receipt);
+        }
+        financing::interest::project(
+            c,
+            self,
+            json!({"as_of":Local::now().date_naive().to_string(),"detail_as_of":Local::now().date_naive().to_string(),"balances_frozen":false,"principal_cents":plan["principal_cents"],"paid_cents":paid,"remaining_cents":integer(plan,"principal_cents")?-paid,"overdue_cents":overdue,"due_cents":due,"future_cents":integer(plan,"principal_cents")?-paid-due,"outside_plan_cents":outside,"source_outstanding_cents":source,"schedule":schedule,"charges":charges,"payments":payments,"plan":plan}),
+        )
+    }
+}
+pub(super) fn details(c: &Connection, id: i64) -> ApiResult<Value> {
+    let plan = record(c, "payment_plans", id)?;
+    History::load(c)?.details(c, &plan)
 }
 pub(super) async fn detail(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;

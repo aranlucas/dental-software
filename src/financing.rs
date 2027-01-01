@@ -7,14 +7,22 @@ mod activation;
 pub(super) mod agreements;
 mod amortize;
 pub(super) mod interest;
+mod manager;
 mod statement;
 pub(super) const OFFER: &str = "financing_offers";
-pub(super) const RECORDS: &[&str] = &[OFFER, agreements::DECISION, interest::EVENT];
+pub(super) const RECORDS: &[&str] = &[
+    OFFER,
+    agreements::DECISION,
+    interest::EVENT,
+    manager::FOLLOW,
+    "plan_task_runs",
+];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(agreements::routes())
         .merge(activation::routes())
         .merge(interest::routes())
+        .merge(manager::routes())
         .route("/api/financing/statement/{id}", get(statement::print))
         .route(
             "/financing.js",

@@ -392,6 +392,15 @@ Compare the [Dentrix Ascend plan print workflow](https://hsps.pro/DentrixAscend/
 - **Apply existing payment** allocates a recorded patient credit to posted interest first, then original charges in plan order. The plan and report count only posted amounts in the remaining balance. Unreviewed interest and future caps are separate estimates. Closing freezes the displayed balances and stops further interest reviews. Ordinary account debt and ledger history remain.
 - **Print plan** checks the patient, guarantor and statement holds before preparing a patient copy. It separates principal, posted interest, applied amounts, current balance and overdue installments. Closed schedules show the figures at closure. Internal notes, payment source details and ledger descriptions stay in the staff view.
 
+### Plan manager and follow-up
+
+Compare [Dentrix Ascend’s plan status report](https://hsps.pro/DentrixAscend/Help/Payment_Plan_Status_Report.htm) and [payment plan list](https://hsps.pro/DentrixAscend/Help/Payment_Plan_Report.htm).
+
+- **Finance → Plan manager** includes active interest-free and signed plans. Review signed decisions awaiting activation separately. Filter by patient or guarantor, phone, office, frequency, start dates, due status or follow-up. The office is the patient’s current home office. A plan can be overdue and also need interest review.
+- The remaining balance and due figures include posted interest only. Past due is part of due now. **Last patient payment** shows the amount from the latest individual patient payment applied since the plan began. It excludes payer receipts, reversed allocations, adjustments and unapplied credit. The next amount is the remaining scheduled principal plus any posted interest for the next unpaid date on or after today.
+- Open an individual plan to review installments, or use **Log follow-up** to record a collection outcome. Select up to 100 plans to assign an internal review. The assigned billing team member receives one task per selected patient. Shared task text omits financial and contact details. Already assigned plans are unavailable while that task is open. The whole batch returns for review if any of its balances or assignments change.
+- Print a staff list or export the filtered results. A fresh server check protects against changed results. The CSV omits phone numbers when a guarantor has changed, a statement hold is in effect or either chart is inactive. Verify contact permissions before any outreach. No card details are stored or payments submitted.
+
 ### Walkout statements
 
 **Finance → Checkout → Visit statement** and **Account → Walkouts** prepare a receipt for a selected activity date. Compare [Open Dental’s single-day walkout](https://www.opendental.com/manual/statementwindow.html) and [Dentrix’s family walkout](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/U_through_Z/Walkout_-_Family_Walkout.htm).
