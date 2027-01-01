@@ -46,6 +46,7 @@ mod provider_timing;
 mod recalls;
 mod recurring;
 mod refunds;
+mod relatives;
 mod remit;
 mod reports;
 mod revenue;
@@ -1274,6 +1275,7 @@ fn app(db: Db) -> Router {
         .merge(portal::routes())
         .merge(intake::routes())
         .merge(medical::routes())
+        .merge(relatives::routes())
         .merge(answers::routes())
         .merge(packets::routes())
         .merge(care::routes())

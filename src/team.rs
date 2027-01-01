@@ -159,6 +159,8 @@ pub(super) async fn contact(
             "patient_id",
             "channel",
             "direction",
+            "contact_id",
+            "purpose",
             "subject",
             "body",
             "outcome",
@@ -192,6 +194,7 @@ pub(super) async fn contact(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let patient = record(&tx, "patients", integer(&v, "patient_id")?)?;
+    let recipient = relatives::recipient(&tx, &v)?;
     if v["direction"] == "outbound" && v["channel"] == "text" && patient["consent_text"] != "yes" {
         return Err(conflict(
             "Text consent is not on file. Choose another channel.",
@@ -228,7 +231,7 @@ pub(super) async fn contact(
         json!({
             "patient_id":patient["id"],"channel":v["channel"],"direction":v["direction"],
             "subject":text(&v,"subject")?,"body":text(&v,"body")?,"outcome":v["outcome"],
-            "appointment_id":v["appointment_id"],"confirmation":v["confirmation"],"task_id":task_id,"delivery":"staff_recorded"
+            "appointment_id":v["appointment_id"],"confirmation":v["confirmation"],"task_id":task_id,"delivery":"staff_recorded","recipient":recipient
         }),
     )?;
     tx.commit()?;
