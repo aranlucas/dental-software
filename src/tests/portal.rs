@@ -1,14 +1,5 @@
 use super::*;
 
-async fn setup() -> (Router, String, Db) {
-    let c = Connection::open_in_memory().unwrap();
-    init(&c).unwrap_or_else(|e| panic!("{}", e.1));
-    seed(&c).unwrap_or_else(|e| panic!("{}", e.1));
-    let db = Arc::new(Mutex::new(c));
-    let app = auth::protect(app(db.clone()), db.clone());
-    let (_,a)=request(&app,"POST","/api/auth/bootstrap",json!({"username":"admin","display_name":"Admin","password":"Fictional-only-passphrase-901!"})).await;
-    (app, a["token"].as_str().unwrap().to_owned(), db)
-}
 async fn issue(app: &Router, admin: &str, pid: i64, ids: Value, offer: Value) -> Value {
     let (status, out) = authenticated_request(
         app,
@@ -34,7 +25,7 @@ async fn act(app: &Router, token: &str, body: Value, status: u16) -> Value {
 }
 #[tokio::test]
 async fn pass_exchange_expiry_replacement_logout_and_staff_access_are_independent() {
-    let (app, admin, db) = setup().await;
+    let (app, admin, db) = demo_with_admin().await;
     let pass = issue(&app, &admin, 1, json!([]), json!(null)).await;
     let (token, view) = enter(&app, pass.clone()).await;
     assert_ne!(token, pass["pass"]);
@@ -104,7 +95,7 @@ async fn pass_exchange_expiry_replacement_logout_and_staff_access_are_independen
 }
 #[tokio::test]
 async fn a_patient_can_only_change_own_visit_and_book_one_open_slot() {
-    let (app, admin, _) = setup().await;
+    let (app, admin, _) = demo_with_admin().await;
     let day = Local::now().date_naive() + chrono::Duration::days(3);
     let offer = json!({"start":format!("{day}T09:00"),"provider":"Dr. Morgan","operatory":"Room 2","reason":"Review visit","duration":30,"count":2});
     let (token, view) = enter(&app, issue(&app, &admin, 1, json!([]), offer.clone()).await).await;
@@ -142,7 +133,7 @@ async fn a_patient_can_only_change_own_visit_and_book_one_open_slot() {
 }
 #[tokio::test]
 async fn only_released_forms_are_signed_and_portal_traffic_stays_separate_from_staff_notes() {
-    let (app, admin, _) = setup().await;
+    let (app, admin, _) = demo_with_admin().await;
     let (_,t)=authenticated_request(&app,&admin,"POST","/api/form-templates/create",json!({"title":"Visit preference","kind":"intake","body":"Fictional intake","fields":[{"type":"text","key":"contact","label":"Best way to reach you","required":true}]})).await;
     let mut ids = vec![];
     for pid in [1, 1, 4] {
@@ -222,7 +213,7 @@ async fn only_released_forms_are_signed_and_portal_traffic_stays_separate_from_s
 }
 #[tokio::test]
 async fn front_desk_cannot_share_forms_or_balances_and_issuer_inactivation_ends_access() {
-    let (app, admin, db) = setup().await;
+    let (app, admin, db) = demo_with_admin().await;
     let login = json!({"username":"desk","display_name":"Front Desk","role":"receptionist","password":"Fictional-only-passphrase-911!"});
     let (_, staff) = authenticated_request(&app, &admin, "POST", "/api/staff", login.clone()).await;
     let (_, l) = request(&app, "POST", "/api/auth/login", login).await;
@@ -257,7 +248,7 @@ async fn front_desk_cannot_share_forms_or_balances_and_issuer_inactivation_ends_
 }
 #[tokio::test]
 async fn treatment_decision_requires_an_explicit_current_release_and_never_posts_a_charge() {
-    let (app, admin, _) = setup().await;
+    let (app, admin, _) = demo_with_admin().await;
     let (s,case)=authenticated_request(&app,&admin,"POST","/api/care/cases",json!({"patient_id":1,"name":"Routine exam","follow_up":"2030-01-12","options":[{"name":"Single visit","notes":"For the team only","insurance_cents":4500,"lines":[{"procedure_id":3,"phase":1,"fee_cents":8500}]}]})).await;
     assert_eq!(s, 201, "{case}");
     let decision = json!({"action":"decision","id":case["id"],"revision":1,"status":"accepted","option_index":0,"signer":"Alex Rivera","attest":true});
