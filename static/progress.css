@@ -1,0 +1,118 @@
+.pn-item {
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 15px;
+}
+.pn-note {
+  padding: 18px 21px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.pn-note h4 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+.pn-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  font-size: 13px;
+}
+.pn-item > .pn-tools {
+  padding: 3px 21px 18px;
+}
+.pn-meta {
+  font-size: 12px;
+  color: #62766e;
+  margin: 6px 0;
+}
+.pn-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pn-missing {
+  background: #fff4e1;
+  color: #77470f;
+  padding: 7px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  display: inline-block;
+}
+.pn-services {
+  list-style: none;
+  padding: 10px 14px;
+  margin: 8px 0;
+  border-left: 3px solid #4c8d80;
+  background: #f3f7f5;
+  font-size: 13px;
+}
+.pn-pattern {
+  background: #f7f9f8;
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 12px;
+}
+.pn-pattern + .pn-pattern {
+  margin-top: 10px;
+}
+.pn-choices {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+.pn-choices input,
+.pn-choices select,
+.pn-choices label {
+  min-width: 0;
+}
+.pn-choices button {
+  margin-bottom: 1px;
+}
+.pn-choice {
+  margin-top: 10px;
+}
+.pn-link {
+  padding: 14px 16px;
+  background: #f8faf9;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pn-link summary {
+  color: #2c5a51;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.pn-link label {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.pn-prompts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.pn-prompts:empty {
+  display: none;
+}
+.pn-reading {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7f9f8;
+}
+@media (max-width: 760px) {
+  .pn-choices,
+  .pn-prompts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pn-note {
+    padding: 14px;
+  }
+  .pn-tools {
+    gap: 10px;
+  }
+}
