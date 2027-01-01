@@ -86,6 +86,9 @@ window.enamelSearchModel = (() => {
       "patient exit handoff front desk chair routing missing contact recall dismissal",
     "Payment worksheets":
       "outside recurring card EFT payment CSV batch authorization matching decline reconciliation import receipt",
+    "Membership benefits":
+      "membership enrollment allowance benefits savings self pay discount usage credit reverse",
+    "Membership offers": "in house self pay club household savings discount join subscription",
     "Membership plans":
       "in house savings discount membership benefits fees caps code allowance simulation",
     "Payment requests": "deposit text to pay patient portal pay link payment inbox reconcile",

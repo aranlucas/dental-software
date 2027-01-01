@@ -261,6 +261,8 @@
     location: "Outside eligible offices",
     frequency: "Group limit reached",
     cap: "Savings cap reached",
+    nonstandard: "Code outside membership pricing",
+    insurance: "Insurance on service date",
     no_benefit: "No discount",
   };
   const explain = (l) =>
@@ -268,7 +270,9 @@
       l.label,
       sources[l.source],
       l.capped ? "Limited by term cap" : "",
-      l.uses_left != null && l.discount_cents > 0 ? `${l.uses_left} uses left` : "",
+      l.uses_left != null && l.discount_cents > 0
+        ? `${l.uses_left} use${l.uses_left === 1 ? "" : "s"} left`
+        : "",
     ]
       .filter(Boolean)
       .join(" · ");

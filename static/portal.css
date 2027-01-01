@@ -642,3 +642,10 @@ dialog h3 {
   flex: 1 1 auto;
   white-space: normal;
 }
+.portal-membership-terms {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#my-membership .portal-term {
+  overflow-wrap: anywhere;
+}

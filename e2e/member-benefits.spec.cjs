@@ -1,0 +1,58 @@
+"use strict";
+const { test, expect } = require("./practice.cjs");
+const { prepare } = require("./membership.cjs");
+test("activate one household agreement, track each allowance and offset only the selected discount", async ({
+  practice,
+  page,
+}) => {
+  const { modal, click, api, fill, save, shot, button } = practice;
+  await prepare(practice, page, true);
+  await click("Record decision");
+  await modal.getByRole("combobox", { name: "Decision", exact: true }).selectOption("signed");
+  await fill("Signer’s full name", "Alex Rivera");
+  await fill("Signed form reference", "FILE-S");
+  await modal.getByRole("checkbox").check();
+  await save("Record decision");
+  await click("Review activation");
+  await expect(modal).toContainText("Alex Rivera · #1");
+  await expect(modal).toContainText("$255.00");
+  await modal.getByRole("checkbox").check();
+  await save("Activate & post fee");
+  const s = await api("state");
+  expect(s.ledger).toHaveLength(1);
+  expect(s.payment_plans).toHaveLength(1);
+  await api("procedures/3/complete", {});
+  await api("procedures/6/complete", {});
+  await button("Refresh", page.locator("#mbo-page")).click();
+  await click("Benefits · Jamie Chen");
+  const card = page.locator(".mbt-card");
+  await expect(card).toContainText("$105.00");
+  await expect(card).toContainText("1 discounted service");
+  await expect(card).toContainText("$165.00");
+  await click(`Payment plan #${s.payment_plans[0].id}`);
+  await expect(page.locator("#content")).toContainText("Alex Rivera");
+  await expect(page.locator("#content")).toContainText("$255.00");
+  await click("Account");
+  await click("Membership benefits");
+  await expect(card).toContainText("$150.00");
+  await expect(card).toContainText("1 use left");
+  await shot("member-discounts");
+  await click("Reverse discount");
+  await expect(modal).toContainText("$85.00");
+  await fill("Correction reason", "Overlap with previous coverage");
+  await modal.getByRole("checkbox").check();
+  await save("Confirm reversal");
+  await expect(card).toContainText("Reversed");
+  await expect(card).toContainText("$250.00");
+  await expect(card.getByRole("button", { name: "Reverse discount" })).toHaveCount(0);
+  const after = await api("state");
+  expect(after.ledger.map((l) => l.amount_cents)).toEqual([25500, 8500, -8500, 8500, -8500, 8500]);
+  expect(after.allocations[1].status).toEqual("active");
+  expect(after.allocations[0].status).toEqual("reversed");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await card.evaluate((e) => e.scrollWidth <= e.clientWidth + 2)).toBe(true);
+  const status = card.locator(".member-heading > :last-child");
+  await expect(status).toHaveText("Current");
+  expect(await status.evaluate((e) => e.getBoundingClientRect().height)).toBeLessThan(32);
+  await shot("member-reversed");
+});

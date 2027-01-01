@@ -19,6 +19,13 @@
   gap: 8px;
   align-items: flex-start;
 }
+.member-heading > :last-child:not(:only-child) {
+  flex: none;
+  white-space: nowrap;
+}
+.member-heading > div:first-child {
+  min-width: 0;
+}
 .member-heading h3 {
   margin: 6px 0 14px;
   line-height: 1.25;
@@ -115,5 +122,62 @@
   }
   .member-offer .work-facts dd {
     text-align: left;
+  }
+}
+.member-offer-fields {
+  display: grid;
+  gap: 14px;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.member-offer-fields .wide {
+  grid-column: 1 / -1;
+}
+.member-offer-fields :is(label, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+#mbo-preview:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#mbo-members fieldset {
+  margin: 10px 0 0;
+}
+.member-print .member-signature {
+  break-inside: avoid;
+  margin-top: 20px;
+}
+.member-print .member-signature p {
+  line-height: 1.8;
+}
+.mbt-card {
+  margin: 16px 0;
+}
+.mbt-card td small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+.mbt-card .member-heading + .rcm-summary {
+  margin-bottom: 14px;
+}
+.mbt-card .member-heading ~ h3 {
+  margin-top: 24px;
+}
+.mbt-card :is(table, h3) {
+  overflow-wrap: anywhere;
+}
+.mbt-card td {
+  min-width: 88px;
+}
+.mbt-card td:first-child {
+  min-width: 152px;
+}
+@media (max-width: 620px) {
+  .mbt-card .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

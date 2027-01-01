@@ -568,7 +568,13 @@
     );
   });
   function unbilledList() {
-    const items = unbilled();
+    const items = unbilled(),
+      reversed = new Set(rows("membership_returns").map((r) => r.use_id)),
+      discounted = new Set(
+        rows("membership_uses")
+          .filter((u) => u.discount_cents > 0 && !reversed.has(u.id))
+          .map((u) => u.procedure_id),
+      );
     return (
       toolbar(
         "Unbilled services",
@@ -587,9 +593,11 @@
                   esc(localDay(p.completed_at || p.created_at)),
                   esc(coverageLabel(e)),
                   money(p.fee_cents),
-                  write()
-                    ? b("Draft claim", `revenue-create:${p.patient_id}:${e.id}:${p.id}`)
-                    : accounts(p.patient_id),
+                  discounted.has(p.id)
+                    ? b("Review discount", "jump:Account:" + p.patient_id + ":Membership benefits")
+                    : write()
+                      ? b("Draft claim", `revenue-create:${p.patient_id}:${e.id}:${p.id}`)
+                      : accounts(p.patient_id),
                 ]),
               ),
             )
