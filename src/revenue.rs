@@ -90,6 +90,11 @@ pub(super) fn attachments(c: &Connection, pid: i64, input: &Value) -> ApiResult<
             return Err(bad("Each attachment may be included once"));
         }
         let d = on_patient(c, pid, "documents", id)?;
+        if d["media_type"] == "application/dicom" {
+            return Err(bad(
+                "DICOM headers may contain extra patient details. Review a display copy instead.",
+            ));
+        }
         let present: bool =
             c.query_row("SELECT EXISTS(SELECT 1 FROM files WHERE id=?)", [id], |r| {
                 r.get(0)

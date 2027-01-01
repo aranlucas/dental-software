@@ -26,6 +26,12 @@ pub(super) fn store_document(
     mut doc: Value,
     allow_duplicate: bool,
 ) -> ApiResult<Value> {
+    if doc
+        .as_object()
+        .is_some_and(|m| m.keys().any(|k| k.starts_with("dicom_")))
+    {
+        return Err(bad("Use the DICOM import workflow."));
+    }
     if doc.get("service_date").is_some() {
         past_day(&doc, "service_date")?;
     }
@@ -63,6 +69,10 @@ pub(super) fn store_document(
     doc.as_object_mut()
         .ok_or_else(|| bad("Expected object"))?
         .remove("content_base64");
+    store_bytes(c, doc, &bytes)
+}
+/// Private to verified upload paths. Binary content is never copied into the state record.
+pub(super) fn store_bytes(c: &Connection, mut doc: Value, bytes: &[u8]) -> ApiResult<Value> {
     doc["byte_count"] = json!(bytes.len());
     doc["revision"] = json!(1);
     doc["recorded_by"] = json!(auth::actor_snapshot());

@@ -253,7 +253,9 @@
     });
     const list = matched.map((d) =>
       row([
-        imageDoc(d) ? thumb(d, "im-thumb") : badge("PDF"),
+        imageDoc(d)
+          ? thumb(d, "im-thumb")
+          : badge(d.media_type === "application/dicom" ? "DICOM" : "PDF"),
         `<b>${esc(d.name)}</b><small>${esc(d.category)} · #${d.id} · Rev ${d.revision || 1}</small><small>${esc(d.note)}</small>`,
         esc(d.tooth || "—"),
         esc(documentDay(d)),
@@ -279,6 +281,7 @@
           ["image/png", "PNG"],
           ["image/jpeg", "JPEG"],
           ["application/pdf", "PDF"],
+          ["application/dicom", "DICOM"],
         ],
         kind,
       )}${field("im_tooth", "Tooth", "text", tooth)}${field("im_since", "From", "date", since)}${field("im_until", "Through", "date", until)}${b("Find files", "im-search")}${b("Clear", "im-clear")}</div>` +

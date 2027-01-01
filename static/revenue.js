@@ -125,7 +125,9 @@
   const accounts = (id, label = "Open account") => b(label, `jump:Account:${id}`);
   function docs(pid) {
     const files = role("admin")
-      ? rows("documents").filter((d) => d.patient_id === Number(pid))
+      ? rows("documents").filter(
+          (d) => d.patient_id === Number(pid) && d.media_type !== "application/dicom",
+        )
       : [];
     return files.length
       ? `<fieldset class="procedure-checks"><legend>Attachments · up to 10</legend>${files.map((f) => checkbox(`document_${f.id}`, f.name))}</fieldset>`

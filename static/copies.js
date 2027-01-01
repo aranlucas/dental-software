@@ -89,7 +89,7 @@
    )
    .join("")}</div>
  <p>The clinical record includes notes, examinations, findings, current and prior procedures, image reports and referrals. The account section omits free-text ledger descriptions, shared balances and other patients’ accounts.</p>
- ${files.length ? `<details class="copy-files" ${set.document_ids.length ? "open" : ""}><summary>Choose originals · ${files.length} available</summary><p>Files are always opt-in. Include up to 100 originals within the requested dates, 48 MiB combined.</p>${files.map((d) => `<div class="copy-file">${check(`file-${d.id}`, `${d.name} · ${d.service_date || date(d.created_at)}`, `data-copy-file="${d.id}" ${set.document_ids.includes(d.id) ? "checked" : ""}`)}<a data-document="${d.id}" href="${esc(d.url)}" data-filename="${esc(d.name)}">View original</a></div>`).join("")}</details>` : notice("No original files on this chart.")}
+ ${files.length ? `<details class="copy-files" ${set.document_ids.length ? "open" : ""}><summary>Choose originals · ${files.length} available</summary><p>Files are always opt-in. Include up to 100 originals within the requested dates, 48 MiB combined. DICOM originals may contain additional identifying headers. Review the entire file before release.</p>${files.map((d) => `<div class="copy-file">${check(`file-${d.id}`, `${d.media_type === "application/dicom" ? "DICOM source · " : ""}${d.name} · ${d.service_date || date(d.created_at)}`, `data-copy-file="${d.id}" ${set.document_ids.includes(d.id) ? "checked" : ""}`)}<a data-document="${d.id}" href="${esc(d.url)}" data-filename="${esc(d.name)}">View original</a></div>`).join("")}</details>` : notice("No original files on this chart.")}
  <div class="copy-tools">${b("Preview selected records", "copy-preview", "")}</div>
  </div>`;
   }
