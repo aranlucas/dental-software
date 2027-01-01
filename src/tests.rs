@@ -2252,6 +2252,7 @@ mod chairside;
 mod cob;
 mod copies;
 mod dentition;
+mod diagnosis;
 mod eligibility;
 mod era;
 mod exchange;

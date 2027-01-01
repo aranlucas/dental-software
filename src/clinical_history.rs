@@ -53,6 +53,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         prior::REVIEW,
         "notes",
         "signed_notes",
+        diagnosis::REVIEW,
         "note_endorsements",
         "image_series",
         "tooth_findings",
@@ -133,7 +134,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             }
             if matches!(
                 kind,
-                "ortho_plans"
+                diagnosis::REVIEW
+                    | "ortho_plans"
                     | "ortho_visits"
                     | "implant_events"
                     | "prosthetic_events"
@@ -189,9 +191,18 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
-                "rx_history" | "vital_signs" | "implant_events" | "prosthetic_events"
-                | "ortho_plans" | "ortho_visits" | "specialty_records" | "signed_notes"
-                | "image_series" | "medical_entries" | "list_reviews" => &item["service_date"],
+                diagnosis::REVIEW
+                | "rx_history"
+                | "vital_signs"
+                | "implant_events"
+                | "prosthetic_events"
+                | "ortho_plans"
+                | "ortho_visits"
+                | "specialty_records"
+                | "signed_notes"
+                | "image_series"
+                | "medical_entries"
+                | "list_reviews" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -368,6 +379,19 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "document_ids",
                 "previous_id",
                 "reason",
+            ],
+            diagnosis::REVIEW => &[
+                "service_date",
+                "codes",
+                "services",
+                "action",
+                "provider",
+                "notes",
+                "reason",
+                "exam_id",
+                "note_id",
+                "description",
+                "recorded_by",
             ],
             "signed_notes" => &[
                 "title",

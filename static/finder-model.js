@@ -85,6 +85,9 @@ window.enamelSearchModel = (() => {
     "Lab tracking":
       "shipment courier quality review return remake receipt delivery overdue follow-up",
     "Lab invoices": "receipt match laboratory statements fees expenses accounts payable",
+    "Diagnosis coding":
+      "diagnostic codes ICD-10 CM principal diagnosis service tooth claims procedure",
+    "Diagnosis list": "ICD-10-CM code dictionary pick list terms",
     Dentition:
       "tooth status missing dentition unerupted extracted extraction primary mixed teeth chart reconciliation",
     Prostheses:

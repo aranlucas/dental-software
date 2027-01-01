@@ -16,7 +16,7 @@ const sectionDirectory = (() => {
       ],
       [
         "Clinical setup & prices",
-        ["Procedure codes", "Chart buttons", "Note templates", "Fee tools"],
+        ["Procedure codes", "Diagnosis list", "Chart buttons", "Note templates", "Fee tools"],
       ],
       [
         "Import & recovery",
@@ -36,7 +36,17 @@ const sectionDirectory = (() => {
       ["Preparation & follow-up", ["Eligibility", "Recall center"]],
     ],
     Chart: [
-      ["Records", ["Chart & history", "Dentition", "Quick chart", "Prior care", "Progress notes"]],
+      [
+        "Records",
+        [
+          "Chart & history",
+          "Dentition",
+          "Diagnosis coding",
+          "Quick chart",
+          "Prior care",
+          "Progress notes",
+        ],
+      ],
       [
         "Clinical",
         [

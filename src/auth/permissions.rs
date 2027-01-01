@@ -594,7 +594,9 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "procedures" if a.role == "billing" => "insurance",
         "procedures" => "treatment",
         "health_intakes" | "notes" | "tooth_findings" | "tooth_positions" | "tooth_visibility"
-        | "chart_annotations" | "perio_exams" | "dentition_reviews" => "clinical",
+        | "chart_annotations" | "perio_exams" | "dentition_reviews" | "diagnosis_reviews" => {
+            "clinical"
+        }
         "documents" | "image_edits" | "document_revisions" => "documents",
         "patient_forms" => "forms",
         "lab_cases" => "lab",

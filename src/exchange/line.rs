@@ -166,20 +166,18 @@ pub(super) fn encode(
     out: &mut Vec<String>,
     line: &Value,
     code: &Value,
+    pointers: &str,
     amount: &str,
 ) -> ApiResult<()> {
     // SV306 is situational. Every service here represents a single occurrence.
-    let mut sv = format!("SV3*AD:{}*{amount}", text(code, "code")?);
+    let service = format!("AD:{}", text(code, "code")?);
     let area = optional(code, "area")?;
     let placement = optional(code, "placement")?;
     let placement = if placement == "skip" { "" } else { placement };
-    if !area.is_empty() || !placement.is_empty() {
-        sv.push_str(&format!("**{area}"));
-    }
-    if !placement.is_empty() {
-        sv.push_str(&format!("*{placement}"));
-    }
-    out.push(sv);
+    let fields = [
+        "SV3", &service, amount, "", area, placement, "", "", "", "", "", pointers,
+    ];
+    out.push(fields.join("*").trim_end_matches('*').to_owned());
     let tooth = line["tooth"].as_str().unwrap_or("");
     if !tooth.is_empty() {
         let surfaces = line["surfaces"]

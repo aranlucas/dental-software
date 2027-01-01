@@ -95,9 +95,9 @@ async fn ortho_claims_an_eligible_stage_is_a_draft_once_and_test_file_uses_actua
     let date = |n| date_at(n).as_str().unwrap().replace('-', "");
     assert!(
         edi.contains(&format!(
-            "DTP*472*D8*{}~\r\nDTP*452*D8*{}~\r\nDN1*18*16**Y~",
-            date(0),
-            date(-60)
+            "DTP*452*D8*{}~\r\nDTP*472*D8*{}~\r\nDN1*18*16**Y~",
+            date(-60),
+            date(0)
         )),
         "{edi}"
     );
