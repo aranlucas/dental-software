@@ -2,10 +2,11 @@
 (() => {
   const invoke = window.__TAURI__?.core?.invoke;
   if (!invoke) return;
+  const local = new URL(window.location.href);
   const browserFetch = window.fetch.bind(window);
   window.fetch = async function(resource, options = {}) {
-    const url = new URL(typeof resource === 'string' ? resource : resource.url, window.location.href);
-    if (!url.pathname.startsWith('/api/')) return browserFetch(resource, options);
+    const url = new URL(typeof resource === 'string' || resource instanceof URL ? resource : resource.url, window.location.href);
+    if (url.protocol !== local.protocol || url.host !== local.host || !url.pathname.startsWith('/api/')) return browserFetch(resource, options);
     const method = (options.method || 'GET').toUpperCase();
     let body = null;
     if (options.body != null) {

@@ -2,15 +2,15 @@
 (() => {
   let epoch = 0;
   let token = '', staff = null, firstLogin = true, resolveReady;
-  let urls = [];
   window.enamelAuthReady = new Promise(resolve => { resolveReady = resolve; });
   Object.defineProperty(window, 'enamelSessionEpoch', { get: () => epoch });
   Object.defineProperty(window, 'enamelSessionToken', { get: () => token });
   Object.defineProperty(window, 'enamelStaff', { get: () => staff });
+  const local = new URL(window.location.href);
   const transport = window.fetch.bind(window);
   window.fetch = async (resource, options = {}) => {
-    const url = new URL(typeof resource === 'string' ? resource : resource.url, location.href);
-    if (!url.pathname.startsWith('/api/')) return transport(resource, options);
+    const url = new URL(typeof resource === 'string' || resource instanceof URL ? resource : resource.url, location.href);
+    if (url.protocol !== local.protocol || url.host !== local.host || !url.pathname.startsWith('/api/')) return transport(resource, options);
     const headers = new Headers(options.headers || (resource instanceof Request ? resource.headers : undefined));
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const requestEpoch = epoch;
@@ -32,7 +32,6 @@
   }
   function resetSession(message = '') {
     epoch++; token = ''; staff = null;
-    urls.forEach(url => URL.revokeObjectURL(url)); urls = [];
     document.querySelector('#content').replaceChildren();
     document.querySelector('#fields').replaceChildren();
     document.querySelector('#dialog-title').textContent = '';
@@ -46,19 +45,6 @@
   }
   window.enamelLogout = async () => {
     try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { resetSession(); }
-  };
-  window.prepareDesktopDocuments = async state => {
-    const requestEpoch = epoch;
-    urls.forEach(url => URL.revokeObjectURL(url)); urls = [];
-    await Promise.all((state.documents || []).map(async document => {
-      document.download_url = document.url;
-      if (!document.media_type?.startsWith('image/')) return;
-      const response = await fetch(document.url);
-      if (!response.ok) throw new Error('Unable to load patient image.');
-      const blob = await response.blob();
-      if (requestEpoch !== epoch) return;
-      document.url = URL.createObjectURL(blob); urls.push(document.url);
-    }));
   };
   document.querySelector('#auth-form').addEventListener('submit', async event => {
     event.preventDefault();

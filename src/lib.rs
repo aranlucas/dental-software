@@ -45,6 +45,7 @@ mod remit;
 mod reports;
 mod revenue;
 mod scheduling;
+mod series;
 mod statements;
 mod storage;
 mod supplies;
@@ -899,36 +900,11 @@ async fn create(
     {
         return Ok((StatusCode::CREATED, Json(item)));
     }
-    let bytes = if k == "documents" {
-        let encoded = text(&v, "content_base64").or_else(|_| {
-            v["content_base64"]
-                .as_str()
-                .ok_or_else(|| bad("File content required"))
-        })?;
-        let bytes = STANDARD
-            .decode(encoded)
-            .map_err(|_| bad("Invalid base64 file"))?;
-        if bytes.is_empty() || bytes.len() > 5 * 1024 * 1024 {
-            return Err(bad("File must be 1 byte to 5 MB"));
-        }
-        let valid = match v["media_type"].as_str() {
-            Some("image/png") => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
-            Some("image/jpeg") => bytes.starts_with(&[0xff, 0xd8, 0xff]),
-            Some("application/pdf") => bytes.starts_with(b"%PDF-"),
-            _ => false,
-        };
-        if !valid {
-            return Err(bad(
-                "Supported files: PNG, JPEG, PDF; content must match type",
-            ));
-        }
-        v.as_object_mut()
-            .ok_or_else(|| bad("Expected object"))?
-            .remove("content_base64");
-        Some(bytes)
-    } else {
-        None
-    };
+    if k == "documents" {
+        let item = series::store_document(&tx, v, true)?;
+        tx.commit()?;
+        return Ok((StatusCode::CREATED, Json(item)));
+    }
     let initial_price = if k == "procedures" {
         billed_fees::prepare_initial(&tx, &mut v)?
     } else {
@@ -947,15 +923,6 @@ async fn create(
     let mut item = insert(&tx, &k, v)?;
     if let Some(preview) = initial_price {
         billed_fees::record_initial(&tx, &item, preview)?;
-    }
-    if let Some(bytes) = bytes {
-        let id = integer(&item, "id")?;
-        tx.execute(
-            "INSERT INTO files(id,media_type,content) VALUES(?,?,?)",
-            params![id, text(&item, "media_type")?, bytes],
-        )?;
-        item["url"] = json!(format!("/api/documents/{id}/file"));
-        save(&tx, &k, id, &item)?;
     }
     tx.commit()?;
     if k == "patients" {
@@ -1295,6 +1262,7 @@ fn app(db: Db) -> Router {
         .merge(insights::routes())
         .merge(chairside::routes())
         .merge(notes::routes())
+        .merge(series::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())
