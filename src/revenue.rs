@@ -60,7 +60,7 @@ pub(super) fn billable_services(c: &Connection) -> ApiResult<Value> {
     }
     Ok(json!(result))
 }
-fn validate_dates(v: &Value, key: &str) -> ApiResult<NaiveDate> {
+pub(super) fn validate_dates(v: &Value, key: &str) -> ApiResult<NaiveDate> {
     let d = canonical_day(text(v, key)?)?;
     if d < Local::now().date_naive() {
         return Err(bad("Choose today or a future date"));
@@ -429,6 +429,9 @@ pub(super) fn claim_packet(
        "service_date":claim["service_date"],"carrier":plan["carrier"],"plan":plan["plan_name"],"subscriber_name":enrollment["subscriber_name"],
        "subscriber_id":enrollment["subscriber_id"],"relationship":enrollment["relationship"],"priority":claim["priority"],
        "lines":claim["lines"],"total_cents":claim["total_cents"],"authorizations":claim["authorizations"],"attachments":attachments,"coordination":cob::packet(c,claim)?});
+    if let Some(values) = claim.get("predeterminations") {
+        packet["predeterminations"] = values.clone();
+    }
     if let Some(ortho) = claim.get("orthodontics") {
         packet["orthodontics"] = ortho.clone();
     }

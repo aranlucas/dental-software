@@ -651,6 +651,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         _ if series::RECORDS.contains(&k) || overlays::RECORDS.contains(&k) => "documents",
         _ if ortho_claims::RECORDS.contains(&k)
             || revenue::RECORDS.contains(&k)
+            || predet::RECORDS.contains(&k)
             || era::RECORDS.contains(&k)
             || exchange::RECORDS.contains(&k)
             || acknowledge::RECORDS.contains(&k)

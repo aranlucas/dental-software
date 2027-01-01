@@ -70,7 +70,14 @@ const sectionDirectory = (() => {
     Claims: [
       [
         "Claims",
-        ["Claim worklist", "Unbilled", "Preauthorizations", "Ortho claims", "Coordination"],
+        [
+          "Claim worklist",
+          "Unbilled",
+          "Preauthorizations",
+          "Predeterminations",
+          "Ortho claims",
+          "Coordination",
+        ],
       ],
       ["Files & payments", ["Batches", "Claim files", "Electronic advice", "Remittances"]],
     ],

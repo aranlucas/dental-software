@@ -94,7 +94,7 @@
     <tbody>${p.lines.map((l, i) => billedLine(l, i, v)).join("")}</tbody>
     <tfoot><tr><td colspan="4">${p.lines.length} ${p.lines.length === 1 ? "service" : "services"}</td><td>${money(charges)}</td></tr></tfoot></table>
     <div class="cw-grid">${block("Service details", { Diagnoses: codes.join(" · "), "Tooth status": teeth.join(", "), Orthodontics: o ? `Placement ${o.placement_date} · ${o.remaining} of ${o.months} months remaining` : "", "Prior insurers": earlier.join(" / "), Narrative: request ? p.narrative : "", "Claim note": v.claim_note })}
-    ${block("Supporting information", { "Prior approvals": approvals.join(" / "), Authorization: v.authorization, Predetermination: v.predetermination, Referral: v.referral, "Documents held separately": attachments, "Attachment reference": v.attachment_ref, Response: request ? p.reference : "", "Approved amount": request ? amount(p.approved_cents) : "", Validity: request ? join(p.effective, p.expires) : "" })}</div>
+    ${block("Supporting information", { "Prior approvals": approvals.join(" / "), Authorization: v.authorization, Predetermination: profile ? v.predetermination : (p.predeterminations || []).map((q) => q.reference).join(", "), Referral: v.referral, "Documents held separately": attachments, "Attachment reference": v.attachment_ref, Response: request ? p.reference : "", "Approved amount": request ? amount(p.approved_cents) : "", Validity: request ? join(p.effective, p.expires) : "" })}</div>
     <footer>Fictional data · Internal review only · Not valid for submission${request ? " · No guarantee of benefits" : ""}</footer>
     </article>`;
   }
@@ -186,5 +186,11 @@
       },
     ]);
   });
-  window.enamelClaimPaper = Object.freeze({ live });
+  window.enamelClaimPaper = Object.freeze({
+    live,
+    proposal: (r) =>
+      present([
+        { packet: r, request: true, source: "Predetermination · Saved request", status: r.status },
+      ]),
+  });
 })();

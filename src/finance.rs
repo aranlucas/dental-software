@@ -198,6 +198,7 @@ pub(super) fn create_draft(tx: &Connection, v: &Value) -> ApiResult<Value> {
             "Service details changed. Refresh before creating the claim.",
         ));
     }
+    let predeterminations = predet::matching(tx, &enrollment, service_date, &lines)?;
     let authorizations = revenue::matching_approvals(tx, &enrollment, service_date, &lines)?;
     let revisions = list(tx, "enrollment_revisions")?;
     let enrollments = list(tx, "enrollments")?;
@@ -240,7 +241,7 @@ pub(super) fn create_draft(tx: &Connection, v: &Value) -> ApiResult<Value> {
     let item = insert(
         tx,
         "claims",
-        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":plan_id,"plan_snapshot":plan,"priority":enrollment["priority"],"coverage_order_snapshot":coverage_order,"service_date":service_date.to_string(),"enrollment_snapshot":enrollment,"procedure_ids":v["procedure_ids"],"lines":lines,"total_cents":total,"status":"draft","transmission":"manual tracking only","authorizations":authorizations}),
+        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":plan_id,"plan_snapshot":plan,"priority":enrollment["priority"],"coverage_order_snapshot":coverage_order,"service_date":service_date.to_string(),"enrollment_snapshot":enrollment,"procedure_ids":v["procedure_ids"],"lines":lines,"total_cents":total,"status":"draft","transmission":"manual tracking only","authorizations":authorizations,"predeterminations":predeterminations}),
     )?;
     Ok(item)
 }
