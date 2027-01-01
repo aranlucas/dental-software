@@ -37,7 +37,10 @@ const sectionDirectory = (() => {
     ],
     Chart: [
       ["Records", ["Chart & history", "Quick chart", "Prior care", "Progress notes"]],
-      ["Clinical", ["Exams & health", "Medical lists", "Periodontal", "Specialty records"]],
+      [
+        "Clinical",
+        ["Exams & health", "Medical lists", "Periodontal", "Orthodontics", "Specialty records"],
+      ],
       ["Care team", ["Contacts", "Referrals", "Materials"]],
     ],
     Patients: [

@@ -1,0 +1,253 @@
+.ortho-heading,
+.ortho-tags,
+.ortho-legacy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ortho-top,
+.ortho-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(155px, 1fr) minmax(180px, 0.95fr);
+  gap: 24px;
+  padding: 21px 23px;
+  align-items: start;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.ortho-top {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+}
+.ortho-heading,
+.ortho-next > span,
+.ortho-date span,
+.ortho-meter > span,
+.ortho-review small,
+.ortho-legacy {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ortho-top h3 {
+  font-size: 21px;
+  line-height: 1.25;
+  margin: 12px 0 6px;
+  letter-spacing: -0.45px;
+}
+.ortho-top p,
+.ortho-card p {
+  margin: 4px 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ortho-top p.ortho-goals {
+  font-size: 13px;
+  color: #49605a;
+  margin: 12px 0 0;
+}
+.ortho-measures {
+  margin-top: 5px;
+  display: grid;
+  gap: 19px;
+}
+.ortho-meter {
+  display: grid;
+  gap: 5px;
+}
+.ortho-meter progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  background: #e7eeea;
+  border-radius: 99px;
+  overflow: hidden;
+  color: var(--teal);
+}
+.ortho-meter progress::-webkit-progress-bar {
+  background: #e7eeea;
+}
+.ortho-meter progress::-webkit-progress-value {
+  background: var(--teal);
+  border-radius: 99px;
+}
+.ortho-meter progress::-moz-progress-bar {
+  background: var(--teal);
+}
+.ortho-next {
+  background: #eef6f2;
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+.ortho-next strong,
+.ortho-review strong,
+.ortho-date strong,
+.ortho-credit {
+  display: block;
+  margin: 3px 0;
+}
+.ortho-review .actions,
+.ortho-next button {
+  margin-top: 5px;
+}
+.ortho-line {
+  background: #fafcfb;
+  border: 1px solid var(--line);
+  border-top: 0;
+  padding: 13px 23px;
+  border-radius: 0 0 16px 16px;
+  margin: 0 0 18px;
+}
+.ortho-line .work-facts {
+  display: flex;
+  align-items: start;
+  gap: 10px 36px;
+  flex-wrap: wrap;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ortho-card {
+  grid-template-columns: minmax(120px, 0.55fr) minmax(0, 2fr) minmax(170px, 0.9fr);
+}
+.ortho-card + .ortho-card,
+.ortho-history .ortho-event + .ortho-event {
+  border-top: 1px solid var(--line);
+}
+.ortho-tags {
+  gap: 6px;
+}
+.ortho-tags span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #eff4f1;
+  color: #345b51;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.ortho-event {
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+}
+.ortho-event summary,
+.ortho-options summary {
+  font-size: 13px;
+  color: var(--teal-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ortho-notes .ortho-event {
+  margin-top: 12px;
+}
+.ortho-credit {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.ortho-history .ortho-event {
+  padding: 12px 0;
+}
+.ortho-history .ortho-event:first-child {
+  padding-top: 0;
+}
+.ortho-history .ortho-event:last-child {
+  padding-bottom: 0;
+}
+.ortho-switch,
+.ortho-legacy {
+  margin-bottom: 14px;
+}
+.ortho-switch select {
+  margin-left: 8px;
+  max-width: 100%;
+}
+.ortho-options {
+  background: #f4f7f5;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.ortho-options > div,
+.ortho-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ortho-options > div {
+  padding-top: 12px;
+}
+.ortho-filters {
+  margin-bottom: 16px;
+}
+.ortho-filters > label {
+  min-width: 0;
+}
+.ortho-filters > label:first-child {
+  flex: 1 1 160px;
+}
+.ortho-filters :is(input, select) {
+  width: 100%;
+  max-width: 100%;
+}
+.ortho-print .ortho-event {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+.ortho-print h3 {
+  margin-top: 15px;
+}
+@media (max-width: 1000px) {
+  .ortho-top {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .ortho-top > div:first-child {
+    grid-column: 1/-1;
+  }
+  .ortho-card {
+    grid-template-columns: 1fr minmax(150px, 0.4fr);
+    gap: 14px;
+  }
+  .ortho-date {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 650px) {
+  .ortho-card,
+  .ortho-top,
+  .ortho-links,
+  .ortho-options > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ortho-card,
+  .ortho-top {
+    padding: 16px;
+  }
+  .ortho-line {
+    padding: 14px 16px;
+  }
+  .ortho-measures {
+    gap: 14px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ortho-switch select {
+    margin: 5px 0 0;
+  }
+  .ortho-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ortho-filters label {
+    min-width: 0;
+  }
+  .ortho-filters > label:first-child {
+    grid-column: 1/-1;
+  }
+}
