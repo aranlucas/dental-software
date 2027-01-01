@@ -253,13 +253,18 @@ const workspace = (() => {
   let requestIndex = 0;
   // Render only into the original panel for this session. Switching sections
   // or logging out while a response is in flight discards the result.
-  function remote(path, display) {
+  function remote(path, display, body) {
     const id = "work-response-" + ++requestIndex,
       epoch = window.enamelSessionEpoch;
     queueMicrotask(async () => {
       const box = document.getElementById(id);
       if (!box || epoch !== window.enamelSessionEpoch) return;
       try {
+        if (body !== undefined) {
+          const data = await api(path, body);
+          if (box.isConnected && epoch === window.enamelSessionEpoch) box.innerHTML = display(data);
+          return;
+        }
         const response = await fetch("/api/" + path);
         if (!response.ok) {
           const details = await response.text();

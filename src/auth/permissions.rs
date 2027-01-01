@@ -661,6 +661,11 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "fee_schedules"
         | "fee_schedule_versions"
         | "fee_schedule_assignments"
+        | benefits::POLICY
+        | benefits::OUTSIDE
+        | benefits::PENDING
+        | benefits::projections::QUOTE
+        | benefits::projections::WITHDRAW
         | "insurance_benefit_versions"
         | "insurance_exclusion_versions"
         | "insurance_plan_classifications"

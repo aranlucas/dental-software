@@ -423,6 +423,15 @@
         ),
       );
       if (matches.some((v) => !v)) return [];
+      if (
+        q.source === "office" &&
+        (q.lines.length !== lines.length ||
+          q.lines.some((entry, i) => {
+            const phase = (x) => lines[matches.indexOf(x)]?.phase ?? 1;
+            return i > 0 && phase(entry) < phase(q.lines[i - 1]);
+          }))
+      )
+        return [];
       const sum = (key) => matches.reduce((n, l) => n + l[key], 0);
       return [
         {
@@ -441,7 +450,7 @@
     if (o.membership) return window.enamelMemberPricing.describe(o.membership);
     const q = o.estimate;
     return q
-      ? `${q.carrier} · ${q.plan_name} · Through ${q.expires} · Est. insurance ${money(q.benefit_cents)} · Reduction ${money(q.reduction_cents)} · Est. patient ${money(q.patient_cents)} including ${money(q.deductible_cents)} deductible`
+      ? `${q.source === "office" ? `Office projection · ${q.service_date} · Pending claims ${q.include_pending ? "included" : "excluded"} · ` : ""}${q.carrier} · ${q.plan_name} · Through ${q.expires} · Est. insurance ${money(q.benefit_cents)} · Reduction ${money(q.reduction_cents)} · Est. patient ${money(q.patient_cents)} including ${money(q.deductible_cents)} deductible`
       : o.insurance_cents == null
         ? "Insurance not estimated"
         : `Est. insurance ${money(o.insurance_cents)}${o.total_cents != null ? " · Est. patient " + money(o.total_cents - o.insurance_cents) : ""}`;
@@ -461,17 +470,17 @@
     return (
       select(
         "quote",
-        "Payer response",
+        "Payer response or office projection",
         [
           ["", "Manual or no estimate"],
           ...choices.map((q) => [
             keyOf(q),
-            `${q.carrier} · #${q.id} · ${q.received_on} · Plan ${money(q.benefit_cents)}`,
+            `${q.source === "office" ? "Office projection" : "Payer response"} · ${q.carrier} · #${q.id} · ${q.received_on} · Plan ${money(q.benefit_cents)}`,
           ]),
         ],
         selected,
       ) +
-      `<div class="wide" aria-live="polite">${chosen ? notice(estimateText({ estimate: chosen })) : choices.length ? "" : notice("No current payer response matches all selected services.")}</div>`
+      `<div class="wide" aria-live="polite">${chosen ? notice(estimateText({ estimate: chosen })) : choices.length ? "" : notice("No current payer response or office projection matches this selection.")}</div>`
     );
   }
   function captureEstimate(root) {
@@ -482,8 +491,8 @@
     const key = root.querySelector("[name=quote]")?.value;
     if (key) {
       const q = related("case_estimates").find((q) => keyOf(q) === key);
-      if (!q) throw Error("Review current payer responses.");
-      return { estimate: { id: q.id, revision: q.revision } };
+      if (!q) throw Error("Review current insurance estimates.");
+      return { estimate: { id: q.id, revision: q.revision, source: q.source } };
     }
     const amount = root.querySelector("[name=insurance]").value;
     return { insurance_cents: amount ? cents(amount) : null };

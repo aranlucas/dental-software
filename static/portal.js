@@ -157,7 +157,7 @@
     return `${total} · Estimated insurance ${html(money(o.insurance_cents))}
      ${q ? `<br>Estimated reduction ${html(money(q.reduction_cents))}` : ""}
      <br><strong>Estimated patient share ${html(money(patient))}</strong>
-     ${q ? `<br><small>Includes an estimated deductible of ${html(money(q.deductible_cents))}. Estimate dated ${html(q.received_on)}, valid through ${html(q.expires)}. Actual benefits can change.</small>` : ""}`;
+     ${q?.source === "office" ? `<br><small>Office projection for ${html(q.service_date)}. Pending claims ${q.include_pending ? "included" : "excluded"}. Includes an estimated deductible of ${html(money(q.deductible_cents))}. Review by ${html(q.expires)}. Confirm benefits with the payer.</small>` : q ? `<br><small>Includes an estimated deductible of ${html(money(q.deductible_cents))}. Estimate dated ${html(q.received_on)}, valid through ${html(q.expires)}. Actual benefits can change.</small>` : ""}`;
   }
   function treatment(c) {
     if (!c) return "";

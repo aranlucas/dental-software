@@ -8,6 +8,7 @@ mod appointment_queue;
 mod archive;
 mod attendance;
 mod auth;
+mod benefits;
 mod billed_fees;
 mod booking;
 mod books;
@@ -792,6 +793,10 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     }
     if actor.as_ref().is_some_and(|a| a.role == "billing") {
         v["billable_services"] = revenue::billable_services(&c)?;
+        let mut projections = Vec::new();
+        benefits::projections::offers(&c, &mut projections)?;
+        v["current_projection_ids"] =
+            json!(projections.iter().map(|r| &r["id"]).collect::<Vec<_>>());
     }
     for k in KINDS.iter().chain(workflow::kinds()) {
         if actor
@@ -1503,6 +1508,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(benefits::routes())
         .merge(discounts::routes())
         .merge(dicom::routes())
         .merge(memberships::routes())

@@ -1,0 +1,242 @@
+.by-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 1rem;
+}
+.by-layout > div {
+  min-width: 0;
+}
+#by-fields {
+  margin-bottom: 1rem;
+}
+#by-fields label:first-child {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+#by-fields select {
+  max-width: 100%;
+}
+.by-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.by-table tr > * {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0.62rem 0.8rem;
+}
+.by-table tr > *:nth-child(n + 2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.by-table .by-sum td {
+  font-weight: 650;
+  background: #eff7f4;
+  color: #134e47;
+}
+.by-warning {
+  border: 1px solid #e0c28c;
+  background: #fff7e9;
+  border-radius: 10px;
+  color: #6a4416;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+  font-size: 0.88rem;
+}
+.by-warning ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.35rem;
+}
+.by-print .by-table tr > *:nth-child(n) {
+  width: auto;
+  white-space: normal;
+  font-size: 0.84rem;
+}
+@media (max-width: 1250px) {
+  .by-layout {
+    display: block;
+  }
+}
+@media (max-width: 550px) {
+  .by-table tr > *:nth-child(n) {
+    font-size: 0.75rem;
+    padding: 0.5rem 0.3rem;
+  }
+}
+.by-claim {
+  padding: 1rem;
+  border-top: 1px solid #e1eae7;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.by-claim > div:first-child {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.by-claim .secondary {
+  margin-left: auto;
+}
+.by-claim dl {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+.by-claim dt {
+  font-size: 0.8rem;
+  color: #516760;
+  margin-bottom: 0.3rem;
+}
+.by-claim dd {
+  margin: 0;
+  font-weight: 650;
+}
+.by-claim details {
+  padding-bottom: 0;
+}
+#by-projections,
+.prj-saved {
+  scroll-margin: 5rem;
+  overflow-wrap: anywhere;
+}
+.prj-row,
+.prj-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid #e4ece9;
+}
+.prj-row.chosen {
+  background: #eff8f5;
+}
+.prj-row .work-check,
+.prj-footer .work-check {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.87rem;
+}
+.prj-row button.secondary {
+  padding: 0.3rem 0.7rem;
+  font-size: 1.05rem;
+}
+.prj-row small {
+  color: #496a60;
+  text-transform: capitalize;
+}
+.prj-row strong,
+.prj-footer strong {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.prj-footer {
+  margin-top: 0.4rem;
+  border-bottom: 0;
+}
+.prj-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.prj-scroll .prj-table {
+  min-width: 705px;
+}
+.prj-table tr > :nth-child(n + 2) {
+  white-space: nowrap;
+}
+.prj-table small {
+  display: block;
+  color: #476060;
+  padding-top: 0.25rem;
+}
+.prj-notes {
+  padding: 1rem 1rem 0;
+}
+.prj-notes p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.prj-actions {
+  padding: 0 1rem 1rem;
+}
+.prj-saved {
+  margin: 0;
+  border-bottom: 1px solid #dce9e5;
+}
+.prj-saved summary {
+  line-height: 1.55;
+}
+.prj-saved .prj-notes {
+  padding-inline: 0;
+}
+@media (max-width: 650px) {
+  .prj-row .work-check {
+    flex-basis: 100%;
+  }
+  .prj-row small {
+    margin-right: auto;
+  }
+  #by-fields label {
+    flex: 1 1 100%;
+  }
+  .prj-notes .rcm-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 810px) {
+  .prj-scroll .prj-table,
+  .prj-scroll .prj-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .prj-scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .prj-scroll .prj-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-block-start: 1px solid #dce9e5;
+    padding: 0.55rem 0.7rem;
+    gap: 0.25rem 0.65rem;
+  }
+  .prj-scroll .prj-table tr.by-sum {
+    background: #eff7f4;
+  }
+  .prj-scroll .prj-table tr > td:nth-child(n) {
+    border: 0;
+    padding: 0.25rem 0.35rem;
+    white-space: normal;
+    font-size: 0.8rem;
+  }
+  .prj-scroll .prj-table tr > td:first-child {
+    grid-column: 1/-1;
+  }
+  .prj-scroll .prj-table td[colspan] {
+    display: none;
+  }
+  .prj-scroll .prj-table td[data-key] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.3rem;
+    background: #f7f9f8;
+  }
+  .prj-scroll .prj-table td[data-key]::before {
+    content: attr(data-key);
+    color: #4b645c;
+    font-size: 0.72rem;
+    font-weight: 400;
+  }
+}

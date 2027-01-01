@@ -10,11 +10,13 @@
       ? "Self-pay discounts apply when treatment is completed. Review any coverage or membership change with the practice first."
       : member
         ? "Membership savings depend on the dates, office and benefits available on the service date. This estimate does not reserve benefits."
-        : q
-          ? `Estimate dated ${esc(q.received_on)}, valid through ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible.`
-          : o.insurance_cents == null
-            ? "No insurance estimate is available for this option."
-            : "The insurance estimate applies to the whole option. No amount has been assigned to an individual visit.";
+        : q?.source === "office"
+          ? `Office projection for services on ${esc(q.service_date)}. Pending claims ${q.include_pending ? "included" : "excluded"}. Review by ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible. Confirm benefits with the payer.`
+          : q
+            ? `Estimate dated ${esc(q.received_on)}, valid through ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible.`
+            : o.insurance_cents == null
+              ? "No insurance estimate is available for this option."
+              : "The insurance estimate applies to the whole option. No amount has been assigned to an individual visit.";
     return `<div class="tp-summary"><div><small>Total fees</small><b>${price(o.total_cents)}</b></div>
        ${o.discount ? `<div><small>Self-pay discount</small><b>${price(o.discount.discount_cents)}</b></div>` : member ? `<div><small>Member savings</small><b>${price(member.savings_cents)}</b></div>` : `<div><small>Est. insurance</small><b>${price(o.insurance_cents)}</b></div>${q ? `<div><small>Est. reduction</small><b>${price(q.reduction_cents)}</b></div>` : ""}`}
        <div><small>Estimated patient share</small><b>${price(o.patient_cents)}</b></div></div>
