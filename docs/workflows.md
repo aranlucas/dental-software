@@ -182,6 +182,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 - **Chart → Materials** and **Inventory → View lots** record usage, optionally tied to a patient, visit and procedure. A lot hold applies across locations. Only an administrator can release it. Expired and held stock cannot be issued. Trace a lot to see affected patients and every location. Billing users cannot see usage records. The patient ledger stays unchanged.
 - **Supplies → Lab work** lists open, late and upcoming cases across patients. Create or review a case, print its work order and track it through delivery. Laboratory, vendor and bank activity is recorded locally. The app has no external ordering, device or fulfillment connection.
 
+## Staff sign-in and sessions
+
+[Open Dental security settings](https://www.opendental.com/manual/securitysettings.html), [Dentrix Ascend password changes](https://hsps.pro/DentrixAscend/Help/Changing_your_password.htm) and [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) informed these controls.
+
+- Select your name in the sidebar or **Manage → Sign-in & sessions** to name the current workstation, review your sessions and end other sign-ins. A workstation name applies to one sign-in. The list includes sessions from closed tabs until they expire. Administrators can review and end other staff sessions. The server checks session status on each protected request. Connected workspaces check about every 20 seconds, subject to browser suspension and connectivity.
+- The idle limit starts at 15 minutes. Administrators may set it from 2 to 240 minutes. Shortening the limit immediately ends older idle sessions. A warning appears during the last 30 seconds. **Stay signed in** renews the idle period before expiration. The eight-hour session limit requires a fresh sign-in. Sign out before leaving a shared workstation. Ending a session clears the workspace and discards unfinished forms.
+- **Change password** requires your current password and signs out all your sessions. The existing temporary sign-in limit also applies to unsuccessful current-password checks. An administrator can reset another staff member's password through **Practice setup → Staff access**. Editing staff access ends that person's sessions.
+- Upgrading a schema 4 database to schema 5 requires a fresh sign-in. Offline recovery still accepts a verified schema 4 backup and checks it against that version's structure. The recovered copy upgrades the next time it opens. No session credentials are included in an active-session listing.
+
 ## Staff time and coverage
 
 - **Manage → Staff schedule** publishes employee assignments for the week. Create a single shift or repeat it weekly. Scheduling checks the whole series for overlaps and approved leave. Cancelling an assignment keeps its history. This roster concerns staff coverage. Provider and room calendars still control patient appointments. See [Open Dental employees](https://www.opendental.com/manual/employees.html).

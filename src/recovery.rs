@@ -65,16 +65,9 @@ fn memory(mut bytes: Vec<u8>) -> ApiResult<Connection> {
 }
 fn check_schema(c: &Connection) -> ApiResult<()> {
     let version = scalar(c, "PRAGMA user_version")?;
-    if version != storage::SCHEMA_VERSION {
-        return Err(bad(&format!(
-            "Backup schema {version} does not match supported schema {}",
-            storage::SCHEMA_VERSION
-        )));
-    }
     // No triggers, views or tables from an unknown database may run during
-    // cleanup. Accept only the schema produced by this build's migrations.
-    let reference = Connection::open_in_memory()?;
-    init(&reference)?;
+    // cleanup. Match the precise source version, including pre-upgrade copies.
+    let reference = storage::reference(version)?;
     if schema(c)? != schema(&reference)? {
         return Err(bad(
             "Database structure differs from the expected Enamel schema",
@@ -128,6 +121,14 @@ fn validate_copy(c: &Connection) -> ApiResult<Value> {
     {
         return Err(bad("A ledger amount or patient identifier is invalid"));
     }
+    if scalar(c, "PRAGMA user_version")? >= 5
+        && scalar(
+            c,
+            "SELECT count(*) FROM access_policy WHERE id=1 AND minutes BETWEEN 2 AND 240 AND revision>0",
+        )? != 1
+    {
+        return Err(bad("Backup is missing the sign-in policy"));
+    }
     let staff = scalar(c, "SELECT count(*) FROM staff")?;
     if staff != 0
         && scalar(
@@ -138,7 +139,7 @@ fn validate_copy(c: &Connection) -> ApiResult<Value> {
         return Err(bad("The backup has staff but no active administrator"));
     }
     Ok(
-        json!({"schema":storage::SCHEMA_VERSION,"integrity":"ok","records":scalar(c,"SELECT count(*) FROM records")?,
+        json!({"schema":scalar(c,"PRAGMA user_version")?,"integrity":"ok","records":scalar(c,"SELECT count(*) FROM records")?,
   "patients":scalar(c,"SELECT count(*) FROM records WHERE kind='patients'")?,"appointments":scalar(c,"SELECT count(*) FROM records WHERE kind='appointments'")?,
   "procedures":scalar(c,"SELECT count(*) FROM records WHERE kind='procedures'")?,"ledger":scalar(c,"SELECT count(*) FROM records WHERE kind='ledger'")?,
   "account_cents":scalar(c,"SELECT coalesce(sum(json_extract(data,'$.amount_cents')),0) FROM records WHERE kind='ledger'")?,
