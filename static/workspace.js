@@ -44,8 +44,9 @@ const workspace = (() => {
     window.enamelOffice?.updateHeader();
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
     const items = (sections.get(name) || []).filter((s) => s.allowed());
-    const medical = window.enamelMedical?.banner(name) || "";
-    if (!items.length) return medical + views[name]();
+    const banners =
+      (window.enamelMedical?.banner(name) || "") + (window.enamelPeople?.banner(name) || "");
+    if (!items.length) return banners + views[name]();
     const active = items.find((s) => s.label === selected) || items[0];
     const links = items
       .map((s, i) => button(s.label, `section:${i}`, "", `aria-pressed="${active === s}"`))
@@ -55,7 +56,7 @@ const workspace = (() => {
         ? `<div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div>`
         : "") +
       (name === "Schedule" ? window.enamelOffice?.scheduleBar() || "" : "") +
-      medical +
+      banners +
       active.draw()
     );
   }

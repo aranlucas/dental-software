@@ -57,6 +57,12 @@ A case uses unassigned planned procedures. Procedures already booked, queued or 
 - **Inbox → Team tasks** supports patient-linked and unassigned tasks, staff ownership, due dates, priority and handoff history. **Outreach** brings together unconfirmed visits and recalls. A contact entry can change one visit's confirmation and assign a callback in a single transaction. An error leaves all three unchanged. See the [Open Dental communication log](https://www.opendental.com/manual/commlog.html).
 - The administrative contact log and task list are visible across staff roles. Use the clinical chart for medical details. A phone, text, letter or email entry records activity by staff. It does not send anything.
 
+## Family contacts and office alerts
+
+- **Patients → Family & contacts** lists emergency contacts, guardians, caregivers and people authorized for scheduling or billing conversations. Use an existing patient or enter a separate contact. Record a verification source, effective dates, phone, relationship and each purpose independently. This records staff-verified information for the demo. Family membership and role labels do not confer portal access. Compare [Dentrix Ascend emergency contacts](https://hsps.pro/DentrixAscend/Help/Adding_emergency_contact_information_to_patients.htm).
+- **Log conversation** checks current permission for the specified purpose. Only scheduling contacts can be used for visit confirmations. A patient's text permission cannot transfer to another person. This records a staff interaction and optional callback without sending messages. Revocation and revisions preserve the prior record. Replacing a contact ends the previous permission immediately.
+- **Create office alert** shows an administrative note in selected workspaces and scheduling dialogs during an inclusive date range. Select family members to create independent copies. The system verifies a common guarantor when saving. Acknowledgments are per staff member and local day. The message remains visible after acknowledgment, and only its author or an administrator may close it. These alerts are visible to the staff team. Record clinical information in the chart instead. See [Dentrix patient alerts](https://hsps.pro/Dentrix/Help/mergedProjects/Other%20Features/Patient_Alerts/Creating_a_patient_alert.htm).
+
 ## Local patient portal
 
 The [CareStack patient portal](https://carestack.com/dental-software/features/patient-portal) and [Open Dental eClipboard](https://www.opendental.com/manual/eclipboardworkflow.html) informed the self-service workflows.

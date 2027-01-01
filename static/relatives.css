@@ -1,0 +1,54 @@
+.rel-alerts {
+  border: 1px solid #e7d4aa;
+  background: #fffdf8;
+  border-radius: 14px;
+  color: #704f20;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rel-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.rel-note > div:first-child {
+  border-left: 3px solid #dac091;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.rel-note p {
+  margin: 2px 0;
+  white-space: pre-wrap;
+}
+.rel-note small {
+  display: block;
+  color: #766850;
+}
+.rel-urgent > div:first-child {
+  border-color: #b6531d;
+}
+.rel-checks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#rel-booking:empty {
+  display: none;
+}
+@media (max-width: 570px) {
+  .rel-checks {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .rel-alerts {
+    display: none;
+  }
+}

@@ -156,7 +156,7 @@
           `${esc(date(c.created_at))}<small>${esc(c.recorded_by?.name)}</small>`,
           `${esc(nameOf(c.patient_id))}<small>${c.appointment_id ? `Visit #${c.appointment_id}` : ""}</small>`,
           `${esc(c.direction)} · ${esc(c.channel.replace("_", " "))}<small>${esc(c.outcome)}</small>`,
-          `<b>${esc(c.subject)}</b><p class="team-body">${esc(c.body)}</p>${c.confirmation ? badge(c.confirmation) : ""}`,
+          `<b>${esc(c.subject)}</b>${c.recipient ? `<small>${esc(c.recipient.name)} · ${esc(c.recipient.relationship)} · ${esc(c.recipient.purpose)}</small>` : ""}<p class="team-body">${esc(c.body)}</p>${c.confirmation ? badge(c.confirmation) : ""}`,
           c.task_id
             ? (writable()
                 ? b(`Task #${c.task_id}`, `task-edit:${c.task_id}`)
@@ -221,7 +221,7 @@
     ["letter", "Letter"],
     ["other", "Other"],
   ];
-  action("contact", (pid, visitId, source) => {
+  action("contact", (pid, visitId, source, representative) => {
     if (!writable()) return;
     const p = patient(pid);
     if (!p) throw Error("Choose a patient first.");
@@ -229,6 +229,20 @@
       .filter((a) => a.patient_id === p.id && pending(a))
       .sort((a, b) => a.start.localeCompare(b.start));
     const visit = visits.find((a) => a.id === Number(visitId));
+
+    const recipient =
+      representative &&
+      rows("patient_contacts").find(
+        (r) => r.id === Number(representative) && r.patient_id === p.id,
+      );
+    if (representative && !recipient) throw Error("Choose a current contact.");
+    const purposes = recipient
+      ? recipient.permissions.filter((k) => ["scheduling", "billing", "emergency"].includes(k))
+      : [];
+    const contactCard = recipient
+      ? `<div class="wide work-note"><b>${esc(recipient.name)}</b> · ${esc(recipient.relationship)}<br>${esc(recipient.phone)} · ${esc(recipient.email || "No email")}</div>` +
+        select("purpose", "Contact purpose", purposes)
+      : null;
     const subject = visit
       ? "Appointment reminder"
       : source === "recall"
@@ -238,8 +252,16 @@
           : "";
     dialog(
       `Log contact · ${p.name}`,
-      `<div class="wide work-note">${esc(p.mobile_phone || p.phone || "No phone")} · ${esc(p.email || "No email")} · Text consent ${esc(p.consent_text || "unknown")} · Preferred ${esc(p.contact_preference || "not recorded")}</div>` +
-        select("channel", "Channel", channelOptions, "phone") +
+      (contactCard ||
+        `<div class="wide work-note">${esc(p.mobile_phone || p.phone || "No phone")} · ${esc(p.email || "No email")} · Text consent ${esc(p.consent_text || "unknown")} · Preferred ${esc(p.contact_preference || "not recorded")}</div>`) +
+        select(
+          "channel",
+          "Channel",
+          recipient
+            ? channelOptions.filter(([c]) => c !== "text" && (c !== "email" || recipient.email))
+            : channelOptions,
+          "phone",
+        ) +
         select("direction", "Direction", ["outbound", "inbound"]) +
         field("subject", "Subject", "text", subject, "required maxlength=500") +
         select("outcome", "Contact outcome", [
@@ -275,6 +297,7 @@
         const a = visits.find((v) => v.id === Number(d.appointment_id));
         return api("team/contacts", {
           ...d,
+          ...(recipient ? { contact_id: recipient.id } : {}),
           patient_id: p.id,
           appointment_id: a?.id ?? null,
           assignee_id: Number(d.assignee_id) || null,
@@ -464,6 +487,7 @@
       if (patient(id)?.medical_alerts || window.enamelMedical?.alerts(id).length)
         flags.push("Medical alert");
       if (window.enamelMedical?.due(id, day)) flags.push("Health check due");
+      if (window.enamelPeople?.flags(id, "Schedule", day).length) flags.push("Office alert");
       if (rows("patient_forms").some((f) => f.patient_id === id && f.status === "draft"))
         flags.push("Forms pending");
       if (lab.some((l) => l.patient_id === id)) flags.push("Lab due");
