@@ -313,7 +313,7 @@
   function detail(c) {
     const history = activityFor(c.id).reverse();
     return `<div class="rcm-detail">${facts({ Subscriber: c.enrollment_snapshot?.subscriber_name, "Member ID": c.enrollment_snapshot?.subscriber_id, Plan: c.plan_snapshot?.plan_name, Priority: c.priority, "Net received": money(c.paid_cents), Recorded: date(c.created_at) })}${c.orthodontics ? notice(`Orthodontics · Case #${c.orthodontics.case_id} · Placed ${c.orthodontics.placement_date} · ${c.orthodontics.remaining} of ${c.orthodontics.months} months remaining`) : ""}${linesTable(c.lines)}${(c.authorizations || []).map((a) => `<p>Authorization ${esc(a.reference)} · ${esc(a.status)} · Expires ${esc(a.expires)}</p>`).join("")}
-      <div class="actions">${accounts(c.patient_id)}${paid(c) || isSubmitted(c) ? b("Payer breakdown", `revenue-breakdown:${c.id}`) : ""}${write() && ["draft", "ready"].includes(c.status) ? b("Void", `revenue-void:${c.id}`) : ""}</div>
+      <div class="actions">${accounts(c.patient_id)}${b("Claim worksheet", `cw-claim:${c.id}`)}${paid(c) || isSubmitted(c) ? b("Payer breakdown", `revenue-breakdown:${c.id}`) : ""}${write() && ["draft", "ready"].includes(c.status) ? b("Void", `revenue-void:${c.id}`) : ""}</div>
       ${history.length ? history.map((e) => `<div class="work-event">${badge(e.kind)} ${esc(e.reference)} <span class="muted">${esc(date(e.created_at))} · ${esc(e.recorded_by?.name)}</span><p>${esc(e.note)}</p>${attachmentList(e.attachments)}</div>`).join("") : notice("No follow-up activity recorded.")}
       </div>`;
   }
@@ -473,7 +473,7 @@
           }[chosen[0].status]
         : "";
     bar.innerHTML = chosen.length
-      ? `<b>${chosen.length} selected · ${money(total(chosen))}</b>${action || "Choose claims at the same stage."}${b("Clear", "revenue-clear")}`
+      ? `<b>${chosen.length} selected · ${money(total(chosen))}</b>${action || "Choose claims at the same stage."}${b("Print selected", "cw-selection")}${b("Clear", "revenue-clear")}`
       : `<span class="muted">Select claims at one stage for batch actions. Expand a patient for details.</span>`;
     if (!chosen.length && ["draft", "ready", "submitted"].includes(filterKey))
       bar.innerHTML += b("Select visible", "revenue-select");
@@ -482,6 +482,8 @@
     if ($("#claim-bulk")) bulkBar();
   });
   observer.observe($("#content"), { childList: true });
+
+  action("cw-selection", () => window.enamelClaimPaper.live(claimSet()));
   action("revenue-select", () => {
     selection = new Set(
       rows("claims")
@@ -631,7 +633,7 @@
       <span><b>${money(a.total_cents)}</b><small>${approved ? `${money(a.approved_cents)} approved` : "Requested"}</small></span>
       <span class="${open && due(a.follow_up) ? "rcm-warning" : ""}">${open && due(a.follow_up) ? "Follow up due" : approved ? `Until ${esc(a.expires)}` : esc(a.service_date)}</span></summary>
        <div class="rcm-detail">${facts({ "Estimated date": a.service_date, Plan: a.plan_name, "Member ID": a.subscriber_id, Effective: a.effective, Expires: a.expires, Narrative: a.narrative })}${attachmentList(a.attachments)}${linesTable(a.lines)}${events(a)}${a.events.map((e) => attachmentList(e.attachments)).join("")}
-       <div class="actions">${accounts(a.patient_id)}${b("Export request", `rcm-export:preauthorizations:${a.id}`)}</div></div></details>
+       <div class="actions">${accounts(a.patient_id)}${b("Request worksheet", `cw-request:${a.id}`)}${b("Export request", `rcm-export:preauthorizations:${a.id}`)}</div></div></details>
        ${write() && (open || approved) ? b(open ? "Record response" : "Withdraw", `prior-update:${a.id}`) : ""}</div>`;
           })
           .join("") ||
@@ -741,7 +743,7 @@
                     money(c.total_cents),
                   ]),
                 ),
-              )}<div class="actions">${b("Export batch", `rcm-export:claim_batches:${batch.id}`)}</div></details>`,
+              )}<div class="actions">${b("Batch worksheets", `cw-batch:${batch.id}`)}${b("Export batch", `rcm-export:claim_batches:${batch.id}`)}</div></details>`,
           )
           .join("") ||
           notice("Select one or more drafts on the claim worklist to review and record a batch."),

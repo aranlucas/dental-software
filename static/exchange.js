@@ -712,6 +712,7 @@
                   badge(f.status),
                   actions(
                     b("Inspect", `ex-read:${f.id}`),
+                    b("File worksheets", `cw-file:${f.id}`),
                     f.status === "recorded" ? b("View responses", `ex-tab:Responses:${f.id}`) : "",
                     b("Download 837D", `ex-download:${f.id}`),
                     allowed() && f.status === "prepared"
