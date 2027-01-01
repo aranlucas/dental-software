@@ -798,6 +798,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         .as_ref()
         .is_some_and(|a| matches!(a.role.as_str(), "admin" | "receptionist"))
     {
+        v["inquiry_policy"] = prospects::routing::summary(&c)?;
         v["first_visit_access"] = json!(prospects::welcome::issued(&c)?);
     }
     if actor

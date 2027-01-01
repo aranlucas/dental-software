@@ -123,6 +123,9 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
+    if k == prospects::routing::POLICY {
+        return role == "admin";
+    }
     if prospects::RECORDS.contains(&k) {
         return matches!(role, "admin" | "receptionist");
     }
@@ -691,6 +694,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/sources/") {
         return method == "POST" && role == "receptionist";
+    }
+    if path == "/api/prospects/policy" {
+        return false;
     }
     if path.starts_with("/api/prospects/") {
         return method == "POST" && role == "receptionist";

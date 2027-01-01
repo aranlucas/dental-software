@@ -206,11 +206,12 @@ fn submit(c: &Connection, scope: &Value, v: &Value) -> ApiResult<Value> {
     }
     let slot = slots::request(c, scope, &v["start"])?;
     let day = Local::now().date_naive();
+    let arranged = routing::assign(c, scope, &json!("kiosk"), &info, !slot.is_null(), Some(day))?;
     let item = create(
         c,
         INQUIRY,
-        json!({"details":info,"received_on":day,"channel":"kiosk","status":"new","assignee":scope["owner"],
-        "next_on":day,"note":"","events":[],"requested_time":slot["start"]}),
+        json!({"details":info,"received_on":day,"channel":"kiosk","status":"new","routing":arranged,"assignee":arranged["assignee"],
+        "next_on":arranged["next_on"],"note":"","events":[],"requested_time":slot["start"]}),
     )?;
     if !slot.is_null() {
         holds::place(c, &item, &slot, integer(scope, "hold_minutes")?)?;

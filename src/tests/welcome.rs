@@ -6,14 +6,14 @@ const PRE: &str = "/api/prospects/prepare";
 const ISSUE: &str = "/api/prospects/issue";
 const REVOKE: &str = "/api/prospects/revoke";
 const ENTER: &str = "/api/welcome/enter";
-const ACT: &str = "/api/welcome/respond";
+pub(super) const ACT: &str = "/api/welcome/respond";
 fn when(time: &str) -> String {
     format!("{}T{time}", date_at(8).as_str().unwrap())
 }
-fn plan() -> Value {
+pub(super) fn plan() -> Value {
     json!({"label":"First dental visit","assignee_id":1,"hold_minutes":30,"windows":[{"provider":"Dr. Morgan","operatory":"Room 1","start":when("09:00"),"minutes":30,"count":3}]})
 }
-async fn issue(a: &Router, t: &str, p: Value) -> Value {
+pub(super) async fn issue(a: &Router, t: &str, p: Value) -> Value {
     let s = call(a, t, PRE, p.clone(), 200).await;
     let starts = s["times"]
         .as_array()
@@ -31,12 +31,12 @@ async fn issue(a: &Router, t: &str, p: Value) -> Value {
     )
     .await
 }
-async fn enter(a: &Router, r: &Value) -> (String, Value) {
+pub(super) async fn enter(a: &Router, r: &Value) -> (String, Value) {
     let (s, v) = request(a, "POST", ENTER, json!({"pass":r["pass"]})).await;
     assert_eq!(s, 200, "{v}");
     (v["token"].as_str().unwrap().to_string(), v["view"].clone())
 }
-fn submit() -> Value {
+pub(super) fn submit() -> Value {
     json!({"action":"submit","contact":inquiry()["details"]["contact"],"start":when("09:00"),"preference":"Morning only","confirm":true})
 }
 fn visit() -> Value {

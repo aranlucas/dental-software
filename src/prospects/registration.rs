@@ -97,7 +97,7 @@ fn select_patient(c: &Connection, info: &Value, report: &Value, v: &Value) -> Ap
         json!({"name":p["name"],"phone":p["phone"],"email":p["email"],"dob":p["dob"],"status":v["new_status"]}),
     )
 }
-fn appointment(c: &Connection, pid: i64, v: &Value) -> ApiResult<Value> {
+pub(super) fn appointment(c: &Connection, pid: i64, v: &Value) -> ApiResult<Value> {
     object(v, &["start", "minutes", "provider", "operatory", "reason"])?;
     let start = timestamp(v, "start")?;
     let duration = integer(v, "minutes")?;

@@ -8,13 +8,17 @@ pub(crate) mod holds;
 pub(crate) mod welcome;
 pub(super) const HOLD: &str = "first_visit_holds";
 mod registration;
+pub(crate) mod routing;
+pub(crate) mod tracking;
 pub(super) const INQUIRY: &str = "prospect_inquiries";
 pub(super) const MATCH: &str = "prospect_registrations";
-pub(super) const RECORDS: &[&str] = &[INQUIRY, MATCH, HOLD];
+pub(super) const RECORDS: &[&str] = &[INQUIRY, MATCH, HOLD, routing::POLICY, tracking::EVENT];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(welcome::routes())
+        .merge(routing::routes())
+        .merge(tracking::routes())
         .route(
             "/prospects.js",
             asset("text/javascript", include_str!("../static/prospects.js")),
@@ -146,6 +150,8 @@ async fn new(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiRes
             "details",
             "received_on",
             "channel",
+            "route",
+            "policy_id",
             "assignee_id",
             "next_on",
             "note",
@@ -173,11 +179,12 @@ async fn new(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiRes
     {
         return Err(bad("A birth date must be on or before the inquiry date."));
     }
+    let arranged = routing::assign(&tx, &v, &v["channel"], &info, false, None)?;
     let saved = create(
         &tx,
         INQUIRY,
         json!({"details":info,"received_on":received,"channel":v["channel"],"status":"new",
-         "assignee":owner(&tx,&v)?,"next_on":due(&v)?,"note":compact(&v,"note",false,500)?,"events":[],
+         "routing":arranged,"assignee":arranged["assignee"],"next_on":arranged["next_on"],"note":compact(&v,"note",false,500)?,"events":[],
          "request_id":v["request_id"],"fingerprint":fingerprint}),
     )?;
     tx.commit()?;
