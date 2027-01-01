@@ -8,7 +8,7 @@ pub(super) mod agreements;
 mod amortize;
 pub(super) mod interest;
 mod manager;
-mod statement;
+pub(super) mod statement;
 pub(super) const OFFER: &str = "financing_offers";
 pub(super) const RECORDS: &[&str] = &[
     OFFER,

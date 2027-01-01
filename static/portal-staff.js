@@ -116,7 +116,7 @@
   });
   function present(result, p) {
     passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">Pass for ${esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
-    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}</p>
+    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
     passWindow.querySelector("input").select();
@@ -194,6 +194,19 @@
     const offerFinancing = terms.length
       ? `<div class="wide">${workspace.select("financing_id", "Payment options (optional)", [["", "No payment terms"], ...terms.map((x) => [x.id, `#${x.id} · ${x.snapshot.title} · ${money(x.snapshot.principal_cents)}`])])}<small>Release these terms for a personal signature. This does not share account activity or record a payment.</small></div>`
       : "";
+
+    const selfPay = role("admin") && (!p.guarantor_id || p.guarantor_id === p.id);
+    const activePlans = selfPay
+      ? related("payment_plans")
+          .filter((x) => x.status === "active" && x.guarantor_at_start === p.id)
+          .reverse()
+      : [];
+    const offerPlan = activePlans.length
+      ? `<div class="wide">${workspace.select("payment_plan_id", "Active payment plan (optional)", [["", "No payment plan"], ...activePlans.map((x) => [x.id, `#${x.id} · ${x.title} · ${money(x.principal_cents)} principal`])])}<small>Share the selected installment schedule and current plan amounts. The account balance and payments are separate choices.</small></div>`
+      : "";
+    const offerHistory = selfPay
+      ? '<label><input type="checkbox" name="payments">Include up to 50 payments, insurance payments and refunds for this patient</label>'
+      : "";
     const sheets = role("admin", "clinician")
       ? related("aftercare_letters")
           .filter((x) => x.status === "signed" && x.patient_name === p.name)
@@ -220,15 +233,18 @@
         offerCase +
         offerWalkout +
         offerFinancing +
+        offerPlan +
         offerInstructions +
         `<div class="procedure-checks"><label><input type="checkbox" name="contact_review">Share current contact details for a patient update</label>${role("admin", "clinician") ? '<label><input type="checkbox" name="collect_health">Collect health history for clinical review</label>' : ""}</div>` +
-        `<div class="procedure-checks">${choices}${role("admin") ? '<label><input type="checkbox" name="balance">Include current balance, recent activity and three latest statements</label>' : ""}<label><input type="checkbox" name="booking">Offer appointment times</label></div>` +
+        `<div class="procedure-checks">${choices}${offerHistory}${role("admin") ? '<label><input type="checkbox" name="balance">Include current balance, recent activity and three latest statements</label>' : ""}<label><input type="checkbox" name="booking">Offer appointment times</label></div>` +
         `<div class="patient-field-grid wide" id="offer-details" hidden>${field("start", "First opening", "datetime-local", dayOffset(localDate(), 1) + "T09:00", "required")}${field("reason", "Visit label", "text", "Dental visit", "required maxlength=140")}${place("provider", "Provider", providers, prev?.provider, "Dr. Morgan")}${place("operatory", "Operatory", rooms, prev?.operatory, "Room 1")}${field("duration", "Minutes per visit", "number", 30, "required min=15 max=180 step=5")}${field("count", "Consecutive openings", "number", 2, "required min=1 max=12")}<p class="wide muted">Offer up to 12 consecutive times on one day. All times must be available. The patient may book one of them. Offering a time does not reserve it.</p></div>`,
       async (d) => {
         const issued = await api("portal/issue", {
           patient_id: p.id,
           form_ids: drafts.filter((f) => d[`release_${f.id}`]).map((f) => f.id),
           show_balance: !!d.balance,
+          show_payments: !!d.payments,
+          payment_plan_id: Number(d.payment_plan_id) || null,
           instruction_ids: sheets.filter((x) => d[`sheet_${x.id}`]).map((x) => x.id),
           walkout_id: Number(d.walkout_id) || null,
           financing_id: Number(d.financing_id) || null,

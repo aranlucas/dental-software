@@ -211,6 +211,14 @@ The [CareStack patient portal](https://carestack.com/dental-software/features/pa
 
 This local demonstration provides no public patient-facing service. The tests use a private loopback server and fictitious records. Review [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) before considering a connected deployment.
 
+### Personal payment plan and payment history
+
+The [Open Dental portal account workflow](https://www.opendental.com/manual/portalpatientsees.html) and [CareStack’s billing and payment history](https://carestack.zendesk.com/hc/en-us/articles/34479997316628-All-About-Patient-Portal) informed this view.
+
+- As administrator choose an active payment plan, recent payments or current balance separately when issuing a pass. Confirm the patient and the intended release before sharing the pass. An individual plan and payment history are available when the patient is the responsible person. A separate release for the balance includes only that patient’s account and their latest three statements.
+- A plan shows current posted charges, due and overdue amounts, amounts applied, remaining balance and installment dates. The interest review notice indicates pending work. Ask staff for a confirmed early payoff amount. Payment history shows up to 50 patient payments, insurance payments, refunds and returns sorted by date. It excludes staff comments, identifiers for other accounts, processor details and descriptions.
+- A new statement hold on either chart hides these financial views on the next refresh. Lifting the hold requires a fresh release. The app also checks names, date of birth and the responsible person on each request. A closed plan disappears. Use **Ask about my plan** or **Ask about a payment** for a non-urgent question without including payment details. The kiosk does not print a shared account.
+
 ## Form packets and renewals
 
 - **Forms → Patient forms** holds the signed records, draft answers, versioned templates and corrections. Under **Packets** administrators can group up to 20 active consent and intake templates. Choose new, returning or all patients. Returning means the patient has a completed visit by the review date. Choose one request, a new request per visit, or an interval in calendar months or days. New template versions can trigger an early renewal. Revising or retiring a packet preserves the previous assignments. Compare [Dentrix Ascend form frequency and patient types](https://hsps.pro/DentrixAscend/Help/Creating_patient_forms.htm).

@@ -2290,6 +2290,7 @@ mod patient_lists;
 mod permissions;
 mod pivot;
 mod portal;
+mod portal_accounts;
 mod predet;
 mod pricing;
 mod prior;

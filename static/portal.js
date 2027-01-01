@@ -237,6 +237,47 @@
     );
   }
 
+  function paymentPlan(x) {
+    if (!x) return "";
+    const next = x.schedule.find((row) => row.remaining_cents > 0);
+    const amount = (text, n) =>
+      `<div class="line"><span>${html(text)}</span><strong>${money(n)}</strong></div>`;
+    const installment = (r) => (r.number ? `Installment ${r.number}` : "Down payment");
+    const paid = x.principal_cents + x.interest_cents;
+    const percent = paid
+      ? Math.min(100, Math.max(0, Math.round((x.paid_cents / paid) * 100)))
+      : 100;
+    return `<section id="my-plan"><div class="mini">Plan #${x.id} · ${html(x.as_of)}</div>
+     <h2>Payment plan</h2><div class="my-plan-lead"><span>Due now</span><strong>${money(x.due_cents)}</strong></div>
+     ${x.overdue_cents ? `<p>Includes ${money(x.overdue_cents)} past due.</p>` : ""}
+     <progress max="100" value="${percent}" aria-label="Share of posted charges covered"></progress>
+     <p>${money(x.paid_cents)} applied to ${money(paid)} in posted charges</p>
+     ${amount("Remaining on this plan", x.remaining_cents)}
+     ${next ? amount(`${installment(next)} · ${next.due_date}`, next.remaining_cents) : "<p>All posted installments are covered.</p>"}
+     <p>${x.pending_interest ? "The practice is reviewing interest due this period. " : ""}${x.rate_bps ? `${(x.rate_bps / 100).toFixed(2)}% nominal yearly rate. Amounts include only posted interest. ` : ""}Ask the office to confirm the amount before an early payoff.</p>
+     <details><summary>Review ${x.schedule.length} scheduled payments</summary>
+       ${amount("Original principal", x.principal_cents)}${amount("Posted interest", x.interest_cents)}
+       <ol>${x.schedule.map((r) => `<li><div class="line"><span>${html(installment(r))} · ${html(r.due_date)}</span><strong>${r.remaining_cents ? `${money(r.remaining_cents)} left` : "Covered"}</strong></div><small>${money(r.principal_cents)} principal · ${money(r.interest_cents)} interest · ${money(r.applied_cents)} applied</small></li>`).join("")}</ol>
+     </details>${button("Ask about my plan", "ask-plan")}</section>`;
+  }
+  function paymentHistory(x) {
+    if (!x) return "";
+    const kinds = {
+      payment: "Patient payment",
+      insurance: "Insurance payment",
+      payer_return: "Return to insurance",
+      refund: "Patient refund",
+    };
+    return `<section id="my-payments"><h2>Payment history</h2>
+     <p>Payments and refunds recorded for your chart. Adjustments and account transfers are shown separately on statements.</p>
+     ${
+       x.lines.length
+         ? `<details><summary>${x.more ? "50 most recent entries" : `${x.lines.length} ${x.lines.length === 1 ? "entry" : "entries"}`}</summary>
+      ${x.lines.map((row) => `<div class="line"><span>${html(kinds[row.kind])}<br><small>${html(row.date)}</small></span><strong>${money(row.amount_cents)}</strong></div>`).join("")}</details>`
+         : "<p>No payments or refunds on file.</p>"
+     }
+     ${button("Ask about a payment", "ask-payment")}</section>`;
+  }
   function walkout(s) {
     if (!s) return "";
     const item = (label, n) =>
@@ -415,7 +456,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${financeCard(view.financing)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -534,6 +575,8 @@
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key === "form") return sign(item(view.forms));
     if (key === "finance") return decideFinancing(id);
+    if (key === "ask-plan" && view.payment_plan) return compose("My payment plan");
+    if (key === "ask-payment" && view.payment_history) return compose("Payment history");
     if (key === "ask-financing" && view.financing)
       return compose(`Payment options #${view.financing.id}`);
     if (key === "update-contact") return completeIntake(false);
