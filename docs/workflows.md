@@ -56,6 +56,14 @@ This local demonstration provides no public patient-facing service. The tests us
 
 The practice books are a fictional single-currency exercise. They perform no transfers, account linking, financial filing or bank import. Billing staff can prepare deposits and day closeouts. Journal entry, void and bank reconciliation controls require an administrator.
 
+## Purchasing and laboratory work
+
+- **Supplies → Suppliers** is the directory for contacts and order references. Add items from **Inventory**. Each has a permanent stock code, unit, optional barcode, preferred supplier, price, storage location, reorder point and target. Use a keyboard barcode reader or type the exact code and press Enter. View lots, price history and movement details. See [Open Dental supply inventory](https://opendental.com/manual/supplyinventory.html) and [axiUm Inventory](https://www.exansoftware.com/inventory/).
+- A stock count records supplies already on hand. **Build reorder** uses available units, open order quantities and draft quantities to propose a replenishment. A clinician can draft a request. Administrators approve a purchase by recording a manual supplier confirmation. Each order captures its own prices. Choose **Receive stock** and enter the packing slip, quantities, lot numbers and locations. Split a delivery across lots. Outstanding units remain on backorder until received or closed. See [Open Dental supply orders](https://www.opendental.com/manual/supplyorders.html).
+- **Finance → Payables** and **Supplies → Invoices** match a supplier’s entire packing slips to an invoice. Tax and freight are recorded together. Posting debits supplies expense and credits accounts payable. Administrator-entered payments and reversals also post to the journal. Reverse any related payments before voiding an invoice. No payment is made here. A physical stock return records units only. Supplier credits require separate accounting.
+- **Chart → Materials** and **Inventory → View lots** record usage, optionally tied to a patient, visit and procedure. A lot hold applies across locations. Only an administrator can release it. Expired and held stock cannot be issued. Trace a lot to see affected patients and every location. Billing users cannot see usage records. The patient ledger stays unchanged.
+- **Supplies → Lab work** lists open, late and upcoming cases across patients. Create or review a case, print its work order and track it through delivery. Laboratory, vendor and bank activity is recorded locally. The app has no external ordering, device or fulfillment connection.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

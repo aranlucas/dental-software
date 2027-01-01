@@ -2226,4 +2226,5 @@ mod books;
 mod cashier;
 mod portal;
 mod revenue;
+mod supplies;
 mod team;

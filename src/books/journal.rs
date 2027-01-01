@@ -71,7 +71,7 @@ pub(super) async fn create_account(
     Ok((StatusCode::CREATED, Json(item)))
 }
 
-fn record_entry(
+pub(super) fn record_entry(
     c: &Connection,
     v: &Value,
     lines: Vec<Value>,
@@ -157,6 +157,11 @@ pub(super) async fn reverse(
         return Ok((StatusCode::OK, Json(prior)));
     }
     let source = record(&tx, "journal_entries", id)?;
+    if source["request"]["supply_invoice_id"].is_number() {
+        return Err(conflict(
+            "Use the linked supplier invoice to reverse this posting",
+        ));
+    }
     if !source["reversal_of"].is_null()
         || list(&tx, "journal_entries")?
             .iter()

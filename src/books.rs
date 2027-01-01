@@ -362,3 +362,31 @@ async fn reconcile(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(result)))
 }
+/// Keep the payable and both sides of its posting in the caller's transaction.
+/// Separate from patient services, with no path to the patient subledger.
+pub(super) fn supply_post(
+    c: &Connection,
+    document: &Value,
+    pair: (&str, &str),
+    amount: i64,
+) -> ApiResult<i64> {
+    let day = past_day(document, "day")?;
+    let debit = pair.0;
+    let credit = pair.1;
+    for code in [debit, credit] {
+        if !matches!(code, "5000" | "2000") {
+            bank_open(c, code, day)?;
+        }
+    }
+    let v = json!({"day":day,"reference":document["reference"],"memo":document["memo"],"supply_invoice_id":document["invoice_id"]});
+    let entry = journal::record_entry(
+        c,
+        &v,
+        vec![
+            json!({"account":debit,"amount_cents":amount}),
+            json!({"account":credit,"amount_cents":-amount}),
+        ],
+        None,
+    )?;
+    integer(&entry, "id")
+}

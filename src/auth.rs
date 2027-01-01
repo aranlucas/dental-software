@@ -134,6 +134,18 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     if matches!(k, "procedure_catalog_versions" | "provider_timing_versions") {
         return ["clinician", "billing"].contains(&role);
     }
+    if supplies::RECORDS.contains(&k) {
+        return if matches!(k, "supply_invoices" | "supply_settlements") {
+            role == "billing"
+        } else {
+            role == "clinician"
+                || (role == "billing"
+                    && matches!(
+                        k,
+                        "suppliers" | "supply_receipts" | "supply_orders" | "supply_items"
+                    ))
+        };
+    }
     if revenue::RECORDS.contains(&k) || cashier::RECORDS.contains(&k) || books::RECORDS.contains(&k)
     {
         return role == "billing";
@@ -280,6 +292,14 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         .unwrap_or("");
     if path.starts_with("/api/books/") {
         return role == "billing" && matches!(path, "/api/books/deposits" | "/api/books/close");
+    }
+    if path.starts_with("/api/supplies/") {
+        return role == "clinician"
+            && method == "POST"
+            && matches!(
+                path,
+                "/api/supplies/orders" | "/api/supplies/use" | "/api/supplies/holds"
+            );
     }
     if path.starts_with("/api/revenue/") || path.starts_with("/api/cashier/") {
         return role == "billing";
