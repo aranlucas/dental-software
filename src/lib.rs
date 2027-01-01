@@ -4,6 +4,7 @@ mod appointment_queue;
 mod attendance;
 mod auth;
 mod billed_fees;
+mod books;
 mod care;
 mod cases;
 mod cashier;
@@ -1253,6 +1254,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/team.css")),
         )
         .route("/api/team/contacts", post(team::contact))
+        .merge(books::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

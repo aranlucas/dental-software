@@ -1,0 +1,100 @@
+.books-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.panel .books-summary {
+  border: 0;
+  margin: 0;
+}
+.books-summary h3 {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.books-summary p + h3 {
+  margin-top: 26px;
+}
+.books-summary p {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1ed;
+  font-size: 13px;
+}
+.books-summary p b {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.books-summary p:last-child {
+  border-bottom: 0;
+}
+.books-range {
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.books-range label {
+  max-width: 250px;
+}
+.books-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin-top: 12px;
+}
+#fields .books-line label,
+.books-line select,
+.books-line input {
+  min-width: 0;
+  max-width: 100%;
+}
+#books-results .table-wrap td {
+  max-width: 32ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#books-results .table-wrap td:last-child {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#books-results .table-wrap th:last-child {
+  text-align: right;
+}
+#books-results .rcm-summary b {
+  font-size: 21px;
+}
+#books-results .bank-controls {
+  margin-top: 14px;
+  align-items: center;
+}
+@media (max-width: 760px) {
+  .books-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 16px;
+  }
+  .books-range label {
+    max-width: 100%;
+  }
+  .books-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .books-line label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media print {
+  .books-summary {
+    break-inside: avoid;
+  }
+}

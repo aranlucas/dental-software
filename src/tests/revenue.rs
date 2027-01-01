@@ -274,3 +274,27 @@ async fn revenue_worklists_are_protected_and_billing_receives_only_service_field
         }
     }
 }
+#[tokio::test]
+async fn all_payments_on_one_remittance_share_a_deposit() {
+    let app = test_app();
+    let a = submit(&app, "First").await;
+    let b = submit(&app, "Second").await;
+    let data = remit(json!([response(&a, 2000), response(&b, 3000)]), 5000);
+    let preview = post_ok(&app, PREVIEW, data.clone()).await;
+    let receipt = post_ok(
+        &app,
+        POST,
+        json!({"request":data,"review":preview,"confirm":true}),
+    )
+    .await;
+    let mut slip = json!({"request_id":"remittance-00001","reference":"EFT transfer","bank":"1000","day":Local::now().date_naive(),
+        "ledger_ids":[receipt["links"][0]["payment_id"]],"expected_cents":2000,"confirm":true});
+    let path = "/api/books/deposits";
+    assert_eq!(request(&app, "POST", path, slip.clone()).await.0, 422);
+    slip["ledger_ids"] = json!([
+        receipt["links"][0]["payment_id"],
+        receipt["links"][1]["payment_id"]
+    ]);
+    slip["expected_cents"] = json!(5000);
+    assert_eq!(post_ok(&app, path, slip).await["methods"]["eft"], 5000);
+}
