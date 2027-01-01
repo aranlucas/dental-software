@@ -1,0 +1,49 @@
+.recovery-area .button {
+  display: inline-flex;
+  background: #136557;
+  border-radius: 9px;
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 11px 15px;
+  align-items: center;
+  font-size: 13px;
+}
+.recovery-area .button:hover {
+  background: #0f554a;
+}
+.recovery-area details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #11645b;
+}
+.recovery-area details {
+  margin: 14px 0;
+  font-size: 13px;
+}
+.recovery-area pre,
+.recovery-fingerprint {
+  display: block;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eff4f2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+#recovery-result:focus {
+  outline: none;
+}
+#recovery-result:not(:empty) {
+  margin: 14px 0;
+}
+.recovery-details {
+  padding: 20px;
+}
+.recovery-details details {
+  margin-bottom: 0;
+}
+.recovery-details .rcm-summary {
+  border: 0;
+  margin: -8px -10px 14px;
+}

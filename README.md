@@ -33,6 +33,20 @@ cargo run -- --demo
 
 On the first launch for a database, create its administrator through the setup screen; there are no default credentials. Backups include password hashes.
 
+## Rehearse a recovery
+
+As administrator, use **Manage → Backup & recovery** to check a snapshot and download a standalone copy. The file is unencrypted and includes staff password hashes. Keep it protected and use fictional data only. Check the saved file against the download fingerprint and save the report separately. New exports omit active sessions.
+
+For offline verification and a restore to an unused path, use the same Enamel schema version that made the export. The following example uses a POSIX shell.
+
+```sh
+cargo run --locked -- --verify-backup enamel-backup.sqlite3
+ENAMEL_DB=rehearsal.sqlite3 cargo run --locked -- --restore-backup enamel-backup.sqlite3
+ENAMEL_DB=rehearsal.sqlite3 ENAMEL_PORT=0 cargo run --locked
+```
+
+The first two commands exit without serving requests. The third starts only the new copy. Sign in again with the administrator credentials from the backup. See [recovery checks and limitations](docs/workflows.md#backup-and-recovery).
+
 ## Checks
 
 ```sh

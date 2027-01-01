@@ -276,6 +276,14 @@ The [Dentrix data entry guide](https://hsps.pro/Dentrix/Help/Initial_Dentrix_set
 - A recall needs a due date and can include the interval in months. Use a vertical bar between treatment IDs in service_ids. An appointment requires a future local start and end, a provider, an operatory and a description. Set recall_id to inherit the linked treatments. Earlier batches can supply the linked IDs. The server checks current records, timing, published hours, schedule conflicts and holds again when applying a preview.
 - The receipt preserves the incoming decisions, source references and local IDs. Visit lengths stay locked to the reviewed times. A saved appointment follows the usual attendance and recall workflow. The preview rolls back its writes and the import saves in a single transaction.
 
+## Backup and recovery
+
+[Open Dental backup guidance](https://www.opendental.com/manual/backups.html) and the [Dentrix backup workflow](https://hsps.pro/Dentrix/Help/mergedProjects/Ledger/Running_Month_End/Backing_up_the_Dentrix_database.htm) informed the separate backup, verification and recovery steps.
+
+- As administrator open **Manage → Backup & recovery** and run a recovery trial. It takes a snapshot under the practice lock, then removes active sessions in a private copy, reopens the result and checks its schema, SQLite integrity, foreign keys, record identifiers, patient references, document metadata, ledger values and administrator access. The trial writes an audit entry without adding a chart, a charge or a file. A successful trial saves no backup.
+- Download a copy after a trial and after significant changes. The same checks run for each download. Protect the unencrypted file, which contains staff password hashes and the full fictional practice. **Compare saved file** calculates SHA-256 in the browser and compares it with the last 12 checks in this running process. Only actual download results can match. Save the result separately to compare when reopening a file offline. Matching fingerprints confirm the file bytes. They cannot establish the accuracy of a chart or verify who supplied a file.
+- Use the [offline commands](../README.md#rehearse-a-recovery) for older or large files. Use trusted standalone Enamel exports of the supported schema version. The source stays untouched. Recovery refuses existing destinations and journal sidecars, clears sessions from older copies, adds an audit entry and checks the staged file and totals again before publishing it. It never changes the database used by a running workspace. Sign in to the recovered copy, compare sample charts, files, ledger balances and scheduled appointments, then stop that separate process. Verification uses memory proportional to the database size. The demo has no unattended offsite storage or scheduled retention service.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

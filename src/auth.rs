@@ -290,7 +290,8 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
                         | "/api/workforce/submit"
                 ));
     }
-    if path == "/api/backup" || path.starts_with("/api/staff") {
+    if path == "/api/backup" || path.starts_with("/api/recovery/") || path.starts_with("/api/staff")
+    {
         return false;
     }
     if path.starts_with("/api/insurance-verification/") {
