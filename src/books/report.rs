@@ -108,6 +108,7 @@ fn daily(c: &Connection, day: NaiveDate) -> ApiResult<Value> {
     let deposited = used_ids(&deposits, day)?;
     let mut lines = vec![];
     let mut methods = BTreeMap::new();
+    let mut openings = None;
     let mut charges = 0;
     let mut adjustments = 0;
     let mut patient = 0;
@@ -128,6 +129,7 @@ fn daily(c: &Connection, day: NaiveDate) -> ApiResult<Value> {
         }
         let id = integer(&l, "id")?;
         match text(&l, "kind")? {
+            _ if accounts::opening(&l) => openings = Some(add(openings.unwrap_or(0), amount)?),
             "charge" => {
                 charges = add(charges, amount)?;
                 if let Some(id) = l["procedure_id"].as_i64() {
@@ -212,12 +214,15 @@ fn daily(c: &Connection, day: NaiveDate) -> ApiResult<Value> {
         }
     }
     let cash = methods.get("cash").copied().unwrap_or(0);
-    Ok(
-        json!({"day":day,"charges_cents":charges,"adjustments_cents":adjustments,"patient_cents":patient,"insurance_cents":insurance,
+    let mut report = json!({"day":day,"charges_cents":charges,"adjustments_cents":adjustments,"patient_cents":patient,"insurance_cents":insurance,
         "refunds_cents":refunds,"net_collections_cents":patient+insurance-refunds,"change_cents":net,"closing_balance_cents":statement_balance,
         "cash_cents":cash,"unbanked_cents":unbanked,"methods":methods,"visits":visits,"incomplete_visits":incomplete,"unclaimed":unclaimed,
-        "missing_charges":unchecked,"deposit_net_cents":deposit_net,"deposit_ids":deposit_ids,"items":lines}),
-    )
+        "missing_charges":unchecked,"deposit_net_cents":deposit_net,"deposit_ids":deposit_ids,"items":lines});
+    // Preserve the exact snapshot format of closed days before conversion.
+    if let Some(total) = openings {
+        report["opening_balance_cents"] = json!(total)
+    }
+    Ok(report)
 }
 
 pub(super) async fn day(

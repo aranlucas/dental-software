@@ -592,7 +592,14 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             if date(v, "service_date")? > Local::now().date_naive() {
                 return Err(bad("Ledger service date cannot be in the future"));
             }
-            choice(v, "kind", &["payment", "charge", "adjustment", "refund"])?;
+            choice(
+                v,
+                "kind",
+                &["payment", "charge", "adjustment", "refund", "opening"],
+            )?;
+            if accounts::opening(v) && date(v, "aging_date")? > date(v, "service_date")? {
+                return Err(bad("Opening age cannot start after the service date"));
+            }
             if v.get("payment_method").is_some() {
                 choice(v, "payment_method", cashier::METHODS)?;
             }
@@ -891,6 +898,13 @@ async fn create(
     .contains(&k.as_str())
     {
         return Err(bad("Use the dedicated workflow for this collection"));
+    }
+    if k == "ledger"
+        && (v["kind"].as_str().map(str::trim) == Some("opening")
+            || v.get("aging_date").is_some()
+            || v.get("opening_adjustment_id").is_some())
+    {
+        return Err(bad("Use the reviewed opening balance workflow"));
     }
     if k == "ledger"
         && (v.get("procedure_id").is_some()

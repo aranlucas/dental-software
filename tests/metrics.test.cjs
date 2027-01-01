@@ -174,3 +174,16 @@ test("treatment outreach separates attached care and tracks only the chosen opti
   assert.equal(decisions[0].accepted, 240);
   assert.equal(decisions[0].decided, when);
 });
+test("carry-forward entries and their corrections never appear as new activity", () => {
+  const ledger = [
+    source("opening", 4550),
+    source("adjustment", -250, { opening_adjustment_id: 1 }),
+    source("opening", -1500),
+    source("charge", 6500),
+    source("adjustment", -100),
+  ];
+  const r = M.performance({ ledger }, filters, location);
+  assert.equal(r.total.adjustments, -100);
+  assert.equal(r.total.production, 6400);
+  assert.equal(r.total.collections, 0);
+});

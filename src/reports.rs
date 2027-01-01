@@ -124,7 +124,12 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
                 let n = integer(&line, "amount_cents")?;
                 let kind = text(&line, "kind")?;
                 let charge = if kind == "charge" { n } else { 0 };
-                let adjustment = if kind == "adjustment" { n } else { 0 };
+                let opening = if accounts::opening(&line) { n } else { 0 };
+                let adjustment = if kind == "adjustment" && opening == 0 {
+                    n
+                } else {
+                    0
+                };
                 let insurance =
                     if kind == "payment" && line.get("claim_id").is_some_and(|v| !v.is_null()) {
                         -n
@@ -144,7 +149,7 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
                 };
                 let production = charge + adjustment;
                 let collections = patient + insurance - refund;
-                rows.push(json!({"service_date":day.to_string(),"patient_id":id,"patient_name":patients.get(&id).map(|p|p["name"].clone()),"ledger_id":line["id"],"kind":kind,"description":line["description"],"provider":provider,"charge_cents":charge,"adjustment_cents":adjustment,"patient_payment_cents":patient,"insurance_payment_cents":insurance,"refund_cents":refund,"insurance_return_cents":payer_return,"net_insurance_collections_cents":insurance-payer_return,"net_production_cents":production,"net_collections_cents":collections,"account_change_cents":production-collections}));
+                rows.push(json!({"service_date":day.to_string(),"patient_id":id,"patient_name":patients.get(&id).map(|p|p["name"].clone()),"ledger_id":line["id"],"kind":kind,"description":line["description"],"provider":provider,"charge_cents":charge,"adjustment_cents":adjustment,"patient_payment_cents":patient,"insurance_payment_cents":insurance,"refund_cents":refund,"insurance_return_cents":payer_return,"net_insurance_collections_cents":insurance-payer_return,"net_production_cents":production,"net_collections_cents":collections,"opening_balance_cents":opening,"account_change_cents":production-collections+opening}));
             }
             keys = vec![
                 "charge_cents",
@@ -156,6 +161,7 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
                 "net_insurance_collections_cents",
                 "net_production_cents",
                 "net_collections_cents",
+                "opening_balance_cents",
                 "account_change_cents",
             ];
             fields = vec![
@@ -169,7 +175,7 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
             ];
             notes = vec![
                 "Ledger service dates are inclusive; legacy entries without service dates use the recorded creation day. This is not a bank settlement report.",
-                "Net production here means posted charges plus signed adjustments. No insurance write-offs or expected insurance amounts are calculated.",
+                "Net production adds posted charges and operating adjustments. Opening entries and opening corrections affect account change only.",
                 "Payments are attributed only to their explicit provider snapshot; no provider is inferred.",
                 "Collections are positive payments less positive refunds; adjustments retain their signed amount. Insurance returns are included in total refunds and separately reduce net insurance collections.",
             ];

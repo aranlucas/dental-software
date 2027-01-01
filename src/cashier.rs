@@ -83,7 +83,7 @@ fn split(c: &Connection, v: &Value, head: i64) -> ApiResult<Value> {
         .iter()
         .filter(|line| line["kind"] != "refund" && line["transfer_id"].is_null())
         .collect::<Vec<_>>();
-    charges.sort_by_key(|l| (l["service_date"].as_str(), l["id"].as_i64()));
+    charges.sort_by_key(|l| (accounts::aging_key(l), l["id"].as_i64()));
     let mut remaining = amount;
     let mut items = Vec::new();
     let mut used = BTreeSet::new();
@@ -303,10 +303,11 @@ async fn transfer(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>
     let credit = on_patient(&tx, from, "ledger", integer(&v, "credit_id")?)?;
     if !credit["claim_id"].is_null()
         || !(credit["kind"] == "payment"
+            || accounts::opening(&credit)
             || (credit["kind"] == "adjustment" && credit["transfer_id"].is_string()))
     {
         return Err(bad(
-            "Transfer only unapplied patient payments or family credit",
+            "Transfer only unapplied patient payments, opening credits or family credit",
         ));
     }
     let amount = positive(&v, "amount_cents")?;

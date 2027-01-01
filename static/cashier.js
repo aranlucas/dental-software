@@ -52,11 +52,23 @@
       .filter((l) => l.amount_cents * sign > 0 && l.kind !== "refund")
       .map((l) => ({ ...l, available: Math.abs(l.amount_cents) - (used.get(l.id) || 0) }))
       .filter((l) => l.available > 0)
-      .sort((a, b) => (a.service_date || "").localeCompare(b.service_date || "") || a.id - b.id);
+      .sort(
+        (a, b) =>
+          (a.aging_date || a.service_date || "").localeCompare(
+            b.aging_date || b.service_date || "",
+          ) || a.id - b.id,
+      );
   };
   const shareable = (p) =>
     balance(p.id) < 0
-      ? outstanding(p, -1).filter((l) => !l.claim_id && (l.kind === "payment" || l.transfer_id))
+      ? outstanding(p, -1).filter(
+          (l) =>
+            !l.claim_id &&
+            (l.kind === "payment" ||
+              l.kind === "opening" ||
+              l.opening_adjustment_id ||
+              l.transfer_id),
+        )
       : [];
   const dueCard = (title, value, sub) =>
     `<div><small>${esc(title)}</small><b>${esc(value)}</b><span>${esc(sub)}</span></div>`;
@@ -428,7 +440,7 @@
         entry = last("ledger", p.id),
         statement = last("statements", p.id);
       const open = outstanding(p),
-        oldest = open[0]?.service_date;
+        oldest = open[0]?.aging_date || open[0]?.service_date;
       const due = balance(p.id),
         days = oldest && due > 0 ? age(oldest) : 0;
       const recent = statement && age(statement.as_of) < 28;
