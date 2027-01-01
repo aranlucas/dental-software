@@ -432,6 +432,30 @@ Each inquiry counts once. Entries explicitly closed as duplicates are excluded b
 
 The response clock starts at data entry. An attempt counts even without a reply. Conversations are also counted separately. The median uses only inquiries with a logged attempt or conversation. The on-target percentage includes only measured responses with a target. Open requests past target and registrations or closures without a recorded response are shown separately. No response time is inferred from a registration.
 
+## Patient surveys
+
+[CareStack’s survey editor and response reports](https://carestack.zendesk.com/hc/en-us/articles/39645298995348-Create-and-Manage-Patient-Surveys) and [manual requests](https://carestack.zendesk.com/hc/en-us/articles/39717597404308-Send-a-Manual-Survey-or-Review-Request) informed the workflow.
+
+1. As administrator, open **Manage → Patient surveys**. Start with the visit questionnaire or create up to 15 required or optional questions. Choose a 1–5 rating, one 0–10 recommendation question, yes/no, one choice, multiple choices or a comment. Preview, save a draft, publish, revise or retire. Publishing a revision or retiring the form ends open passes for the prior wording. Duplicate it to change storage mode. The original form and results remain available.
+2. In **Inbox → Survey passes**, reception or an administrator offers a published survey. Visit-linked feedback requires a completed visit, and each survey can receive one answer per visit across versions. Aggregate forms allow no visit, patient identifier, free text or follow-up request. The stored record holds per-option totals for each question. Small counts, audit metadata and timing can still identify a response. Do not promise anonymity.
+3. Copy the pass and choose **Sign out & open survey** before handing the device over. Enter within ten minutes on the local survey page. The one-use session ends on submission, exit, staff revocation, an authorization change or after 15 minutes. The page clears entries after three idle minutes. The pass has no chart, portal, messaging or booking access. Patients can leave without answering.
+4. Administrators can filter **Reports → Survey results** by form version and, for linked responses, visit dates, provider and requests to follow up. Open one response to read comments. Printed summaries and **Export counts** omit individual responses and patient names. Multiple selections count once for the question denominator. Skipped answers are excluded. Satisfaction uses the [top two ratings on a five-point scale](https://www.qualtrics.com/articles/customer-experience/what-is-csat/). The [recommendation score](https://www.netpromotersystem.com/about/measuring-your-net-promoter-score/) subtracts the share scoring 0–6 from the share scoring 9–10 and expresses the difference in percentage points.
+
+### Private survey review
+
+Administrators can use **Inbox → Feedback review** to assign a reviewer, change due dates, record private notes, close with a resolution or reopen a review. These actions have a history and do not edit the submitted answers. For an explicit request to follow up, record an outside contact or write a separate reply. Confirm the patient's current name and check the recipient before posting. The message will appear in the shared Conversations inbox and the patient's portal. Review notes, original answers and the request itself stay private. A patient pause or portal block prevents new replies through this workflow.
+
+**Reports → Survey results → Export visit responses** extracts the filtered set of up to 500 responses for one linked version. Review the patients, choose whether to include names or comments, and document the reason before downloading. The server checks patient identities and response membership and records the scope and author. Files include visit and submission dates, provider, room and answers even with both options off. Treat them as sensitive local data. No individual export exists for aggregate surveys.
+
+### Invitation rules and preferences
+
+[CareStack’s survey timing and location options](https://carestack.zendesk.com/hc/en-us/articles/39722315633172-Create-and-Manage-Survey-Review-Automations) informed **Manage → Survey invitations**. This demo releases invitations to the local personal portal only.
+
+- Administrators record the selected patient's explicit survey preference and how it was received. Manual passes are the default. Stop linked surveys ends current linked passes and invitations. Counts-only surveys have no patient link.
+- Select a published linked form and enable a rule for future **Finish checkout** events. Optionally limit by office, visit type or provider. Choose a delay of 0–10,080 minutes, an open window of 1–30 days and a minimum interval of 1–365 days for each survey. Up to three current versions can have active rules.
+- A personal pass issued after checkout includes invitations already queued for that patient. Refresh after the delay to answer or decline. A representative cannot use these actions. An earlier personal pass cannot acquire a new invitation. The same survey cannot receive a second response for one visit. Declining ends access for that visit, including a separate in-person pass. Stopping requests also prevents future linked invitations.
+- A reminder pause, portal block, restricted checkout operator, inactive chart or missing consent prevents new offers. The invitation register shows the effect of later preference changes, rule or survey replacement, a reopened checkout and expired windows. Its rate counts portal submissions divided by the selected invitations. A separate manual survey response has its own status. Exported counts omit patient names and responses.
+
 ## Campaign costs and results
 
 [All In One’s marketing report](https://docs.allinone.dental/docs/marketing-roi) and [acquisition costs](https://docs.allinone.dental/docs/marketing-roi/cost-metrics) informed the comparison of first inquiries, attended visits and expenses.

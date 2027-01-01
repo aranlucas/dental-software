@@ -251,6 +251,9 @@ async fn change(
     };
     event["status"] = json!(target);
     let saved = create(&tx, kind, event)?;
+    if action == "finish" {
+        feedback::invitations::checkout(&tx, &saved)?;
+    }
     tx.commit()?;
     Ok(Json(saved))
 }

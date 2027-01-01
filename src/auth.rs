@@ -25,6 +25,17 @@ pub(super) fn current_actor() -> Option<Actor> {
 pub(super) fn actor_snapshot() -> Option<Value> {
     current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}))
 }
+pub(crate) fn survey_scope<T>(f: impl FnOnce() -> T) -> T {
+    ACTOR.sync_scope(
+        Actor {
+            id: 0,
+            name: "Survey pass".into(),
+            role: "survey".into(),
+            station: String::new(),
+        },
+        f,
+    )
+}
 pub(crate) fn specialist_scope<T>(f: impl FnOnce() -> T) -> T {
     ACTOR.sync_scope(
         Actor {
@@ -134,6 +145,9 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
+    if feedback::RECORDS.contains(&k) {
+        return role == "admin";
+    }
     if k == prospects::routing::POLICY {
         return role == "admin";
     }
@@ -456,6 +470,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if method == "GET" && path == "/api/memberships/register" {
         return matches!(role, "billing" | "read_only");
     }
+    if path == "/api/feedback/invitations" {
+        return false;
+    }
+    if path == "/api/feedback/work" {
+        return method == "GET" && role == "receptionist";
+    }
     if path == "/api/consults/incoming" {
         return method == "GET" && role == "clinician";
     }
@@ -723,6 +743,11 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/consults/") {
         return method == "POST" && role == "clinician";
     }
+    if path.starts_with("/api/feedback/") {
+        return method == "POST"
+            && role == "receptionist"
+            && matches!(path, "/api/feedback/issue" | "/api/feedback/end");
+    }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")
             && method == "POST"
@@ -798,6 +823,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
         || portal::PATIENT_ROUTES.contains(&path)
         || prospects::welcome::ROUTES.contains(&path)
         || consults::specialist::PUBLIC.contains(&path)
+        || feedback::access::PUBLIC.contains(&path)
         || ["/api/auth/status", "/api/auth/bootstrap", "/api/auth/login"].contains(&path)
     {
         return next.run(request).await;
