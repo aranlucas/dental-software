@@ -289,6 +289,15 @@ The fictional order is recorded locally. It sends no files or messages, purchase
 - **Record receipt** includes the packing reference and storage location. Perform and record a separate review, place the item on hold or return it for adjustment, try-in or remake. A return starts a new cycle. Delivery requires a passing review of the latest receipt and uses the linked visit date when present. A correction reverses the latest tracking update with a retained reason and original event.
 - Review estimates and shipping, receipts by the promised day, remakes and other returns by laboratory or ordering provider. Counts use the selected cases and their effective history, omitting reversed events. Shipping figures and order estimates are informational. Tracking changes neither the account nor the appointment. Simple cases keep the original status flow.
 
+### Reconciling lab invoices
+
+[CareStack](https://carestack.com/dental-software/features/lab-case-management) tracks costs per lab case. [Aequo](https://www.aequoap.com/industries/dental-practices) describes the duplicate billing risk when a case appears on both an invoice and a lab statement. Enamel supports manual entry and matching.
+
+1. In **Finance → Lab invoices**, an administrator can match up to 100 unmatched detailed case receipts at one laboratory. Each receipt is counted once. Original work uses the quote at receipt. A return defaults to zero additional cost. Enter actual billed amounts and explain differences, cancelled work or an invoice dated before receipt.
+2. Enter tax and freight separately, then enter the invoice total independently. Dispatch costs shown in tracking are informational. Add only charges on this statement. Use accounting details in the reason and note fields. Billing and read-only users can see matched amounts, case numbers and those fields in payables. The match stores no clinical instructions, patient names or packaging references.
+3. Review and confirm. Case changes invalidate the preview. Positive bills debit **5400 Laboratory fees** and credit **2000 Accounts payable**. A zero-dollar match records the receipt without creating a journal entry. Staff can inspect filtered invoices and export a CSV. Invoice date filters apply only to matched bills.
+4. **Finance → Payables** combines supplies and lab bills. Administrators can record outside payments in full or in part, reverse receipts of payment and void unpaid bills. A void releases the receipt for matching to a new bill with a different reference. Reverse payments before voiding and void a matched invoice before correcting its receipt. No money moves and the patient ledger stays unchanged.
+
 ## Product notices
 
 [Sowingo’s implant inventory](https://sowingo.com/implants/) links patients to device lots for recall searches. Enamel’s **Supplies → Product notices** adds a manual hold and review queue. There is no automatic manufacturer feed, clinical decision, message delivery or regulatory reporting.

@@ -374,7 +374,7 @@ pub(super) fn supply_post(
     let debit = pair.0;
     let credit = pair.1;
     for code in [debit, credit] {
-        if !matches!(code, "5000" | "2000") {
+        if !matches!(code, "5000" | "5400" | "2000") {
             bank_open(c, code, day)?;
         }
     }

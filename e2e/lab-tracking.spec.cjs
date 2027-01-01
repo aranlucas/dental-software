@@ -133,3 +133,92 @@ test("track hand-offs, approve a replacement receipt and reverse only the latest
   expect(state.lab_tracking.at(-1).operation).toBe("correct");
   expect(state.ledger).toHaveLength(0);
 });
+test("match lab costs, record a partial payment and unwind it through the shared payables register", async ({
+  page,
+  practice,
+}) => {
+  const { api, click, save, modal, fill, shot } = practice;
+  const day = await setup(page, api),
+    c = (await api("state")).lab_cases[0];
+  const base = {
+    patient_id: 1,
+    case_id: c.id,
+    slip_id: c.slip_id,
+    day,
+    confirm: true,
+    note: "Internal clinical note",
+  };
+  await api("labwork/track", {
+    ...base,
+    operation: "dispatch",
+    revision: 1,
+    carrier: "Office",
+    shipping_cents: 0,
+    due_date: day,
+    request_id: "demo-lab-dispatch-01",
+  });
+  await api("labwork/track", {
+    ...base,
+    operation: "receive",
+    revision: 2,
+    location: "Fictional bin",
+    reference: "Box-102",
+    request_id: "demo-lab-receipt-01",
+  });
+  await page.evaluate(() => load());
+  await click("Finance");
+  await click("Lab invoices");
+  await expect(page.locator("#lb-result")).toContainText("Box-102");
+  await click("Match bill");
+  await fill("Invoice number", "LAB-101");
+  await fill("Billed ($)", "65.50");
+  await fill("Exception reason", "Promotional credit");
+  await fill("Tax and freight ($)", "2.50");
+  await fill("Invoice total ($)", "68");
+  await expect(modal.locator("#lb-total")).toContainText("$68.00");
+  await shot("lab-bill-match");
+  await click("Review invoice");
+  await expect(page.locator("#content")).toContainText("Laboratory fees (5400)");
+  await click("Edit match");
+  await expect(modal.getByLabel("Exception reason")).toHaveValue("Promotional credit");
+  await click("Review invoice");
+  await click("Confirm match");
+  await modal.getByRole("checkbox").check();
+  await save("Post invoice");
+  await expect(page.locator("#lb-result")).toContainText("No unmatched receipts");
+  await page.locator(".lb-entry summary").click();
+  await shot("lab-bill-result");
+  await click("Record supplier payment");
+  await fill("Amount paid ($)", "12");
+  await fill("Settlement reference", "Payment-100");
+  await fill("Reason or confirmation", "Manual test payment");
+  await modal.getByRole("checkbox").check();
+  await save("Record payment");
+  await click("Payables");
+  await page.locator(".work-details summary").filter({ hasText: "LAB-101" }).click();
+  await expect(page.locator("#content")).toContainText("$56.00");
+  await click("Print invoice");
+  const paper = page.locator("#work-paper");
+  await expect(paper).toContainText("Promotional credit");
+  await expect(paper).not.toContainText("Alex Rivera");
+  await expect(paper).not.toContainText("Internal clinical note");
+  await click("Close preview");
+  await click("Reverse payment");
+  await fill("Settlement reference", "Reverse-101");
+  await fill("Reason or confirmation", "Incorrect amount");
+  await modal.getByRole("checkbox").check();
+  await save("Reverse payment");
+  await click("Lab invoices");
+  await page.locator(".lb-entry summary").click();
+  await click("Void invoice");
+  await fill("Settlement reference", "Void-101");
+  await fill("Reason or confirmation", "Replace statement");
+  await modal.getByRole("checkbox").check();
+  await save("Void invoice");
+  await expect(page.locator("#lb-result")).toContainText("Box-102");
+  await expect(page.locator("#lb-result")).toContainText("Match bill");
+  const s = await api("state");
+  expect(s.ledger).toHaveLength(0);
+  expect(s.supply_invoices[0].status).toBe("void");
+  expect(s.journal_entries).toHaveLength(4);
+});

@@ -1136,12 +1136,15 @@
     return rows("supply_receipts").filter((r) => !used.has(r.id));
   };
   const invoiceRows = (i) =>
-    i.receipt_ids
-      .map((id) => get("supply_receipts", id))
-      .map(
-        (r) => `<h4>Packing slip ${esc(r.reference)} · ${esc(r.received_on)}</h4>${receiptRows(r)}`,
-      )
-      .join("");
+    i.category === "laboratory"
+      ? window.enamelLabBills.lines(i)
+      : i.receipt_ids
+          .map((id) => get("supply_receipts", id))
+          .map(
+            (r) =>
+              `<h4>Packing slip ${esc(r.reference)} · ${esc(r.received_on)}</h4>${receiptRows(r)}`,
+          )
+          .join("");
   function paymentRows(i, buttons) {
     const entries = rows("supply_settlements").filter((e) => e.invoice_id === i.id);
     if (!entries.length) return "";
@@ -1161,6 +1164,7 @@
       ),
     );
   }
+  window.enamelSupplies = { payments: paymentRows };
   const invoiceFacts = (i) =>
     facts({
       Supplier: i.supplier_name,
@@ -1189,7 +1193,8 @@
       toolbar(
         "Supplier invoices",
         "Match receipts to an invoice. Payments record a transaction completed outside Enamel.",
-        b("Export payables", "stock-payables") +
+        b("Lab invoice list", "lb-queue") +
+          b("Export payables", "stock-payables") +
           (admin() && available.length ? b("Match invoice", "stock-match", "") : ""),
       ) +
       summary([
@@ -1207,13 +1212,20 @@
         filtered
           .map(
             (i) =>
-              `<details class="work-details"><summary>${esc(i.reference)} · ${esc(i.supplier_name)} · ${money(outstanding(i))} due ${esc(i.due)} ${badge(i.status)}</summary>${invoiceFacts(i)}${actions(b("Print invoice", `stock-invoice:${i.id}`), admin() && outstanding(i) > 0 ? b("Record supplier payment", `stock-settle:${i.id}:payment`, "") : "", admin() && i.status === "open" ? b("Void invoice", `stock-settle:${i.id}:void`) : "")}${paymentRows(i, true)}${invoiceRows(i)}</details>`,
+              `<details class="work-details"><summary>${esc(i.reference)} · ${esc(i.supplier_name)} · ${money(outstanding(i))} due ${esc(i.due)} ${badge(i.status)}</summary>${invoiceFacts(i)}${actions(b("Print invoice", `stock-invoice:${i.id}`), admin() && outstanding(i) > 0 ? b("Record supplier payment", `stock-settle:${i.id}:payment`, "") : "", admin() && ["open", "no_charge"].includes(i.status) ? b("Void invoice", `stock-settle:${i.id}:void`) : "")}${paymentRows(i, true)}${invoiceRows(i)}</details>`,
           )
           .join("") || notice("No invoices match this view."),
         select(
           "invoice_filter",
           "Invoice status",
-          [["open", "Outstanding"], ["late", "Overdue"], ["all", "All invoices"], "paid", "void"],
+          [
+            ["open", "Outstanding"],
+            ["late", "Overdue"],
+            ["all", "All invoices"],
+            "paid",
+            ["no_charge", "No charge"],
+            "void",
+          ],
           invoiceFilter,
         ),
       ) +
@@ -1353,7 +1365,9 @@
     dialog(
       `${verb} · ${inv.reference}`,
       note(
-        `${inv.supplier_name} · ${money(amount)}. This creates journal entries. No money will move.`,
+        amount
+          ? `${inv.supplier_name} · ${money(amount)}. This creates journal entries. No money will move.`
+          : "Void this no-charge match and release its receipts. No money will move.",
       ) +
         short("reference", "Settlement reference") +
         field(

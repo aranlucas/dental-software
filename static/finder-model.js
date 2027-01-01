@@ -84,6 +84,7 @@ window.enamelSearchModel = (() => {
     Supplies: "inventory lots supplier goods purchase orders",
     "Lab tracking":
       "shipment courier quality review return remake receipt delivery overdue follow-up",
+    "Lab invoices": "receipt match laboratory statements fees expenses accounts payable",
     "Lab cases": "case status tracking work order shade delivery history laboratory",
     "Lab services": "turnaround shade dental lab work orders price holidays delivery",
     "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",

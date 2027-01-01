@@ -4,7 +4,9 @@ use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, object, optional, past_day};
 
+mod laboratory;
 mod orders;
+pub(super) use laboratory::require_unmatched;
 mod payables;
 mod stock;
 pub(super) use stock::issue_device;
@@ -30,6 +32,16 @@ pub(super) fn routes() -> Router<Db> {
             "/supplies.css",
             asset("text/css", include_str!("../static/supplies.css")),
         )
+        .route(
+            "/lab-bills.js",
+            asset("text/javascript", include_str!("../static/lab-bills.js")),
+        )
+        .route(
+            "/lab-bills.css",
+            asset("text/css", include_str!("../static/lab-bills.css")),
+        )
+        .route("/api/supplies/lab-preview", post(laboratory::preview))
+        .route("/api/supplies/lab-invoice", post(laboratory::invoice))
         .route("/api/supplies/suppliers", post(supplier))
         .route("/api/supplies/items", post(item))
         .route("/api/supplies/orders", post(orders::draft))

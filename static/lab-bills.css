@@ -1,0 +1,41 @@
+.lb-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #d7e4e0;
+  background: #f6faf8;
+  border-radius: 10px;
+  margin: 0 0 10px;
+}
+.lb-row .wide {
+  grid-column: 1/-1;
+}
+.lb-row.lb-exception:has(input:checked) {
+  border-color: #e8c261;
+  background: #fffaec;
+}
+#lb-lines {
+  max-height: 42vh;
+  overflow: auto;
+}
+#lb-total {
+  font-weight: 600;
+  color: #125548;
+  line-height: 1.6;
+}
+#lb-filters {
+  align-items: flex-end;
+  gap: 14px;
+}
+.lb-entry .work-facts {
+  padding-bottom: 8px;
+}
+@media (max-width: 620px) {
+  .lb-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #lb-filters label {
+    width: 100%;
+  }
+}

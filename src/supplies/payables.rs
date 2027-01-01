@@ -148,6 +148,7 @@ pub(super) async fn settle(
         ));
     }
     let kind = text(&v, "kind")?;
+    let lab = inv["category"] == "laboratory";
     let paid = integer(&inv, "paid_cents")?;
     let total = integer(&inv, "total_cents")?;
     let amount = integer(&v, "amount_cents")?;
@@ -168,7 +169,12 @@ pub(super) async fn settle(
             if paid != 0 || amount != total || !v["payment_id"].is_null() || !v["bank"].is_null() {
                 return Err(conflict("Reverse payments before voiding the full invoice"));
             }
-            ("2000".to_owned(), "5000".to_owned(), 0, None)
+            (
+                "2000".to_owned(),
+                if lab { "5400" } else { "5000" }.to_owned(),
+                0,
+                None,
+            )
         }
         "reverse" => {
             let payment = record(&tx, "supply_settlements", integer(&v, "payment_id")?)?;
@@ -190,7 +196,7 @@ pub(super) async fn settle(
         }
         _ => return Err(bad("Choose payment, reversal or void")),
     };
-    if kind != "void" && matches!(bank.as_deref(), Some("5000" | "2000")) {
+    if kind != "void" && matches!(bank.as_deref(), Some("5000" | "5400" | "2000")) {
         return Err(bad("Choose a bank account"));
     }
     let mut event = workflow::create(
@@ -200,8 +206,11 @@ pub(super) async fn settle(
         "amount_cents":amount,"day":day,"bank":bank,"payment_id":v["payment_id"],"note":note}),
     )?;
     let event_id = integer(&event, "id")?;
-    let doc = json!({"invoice_id":id,"reference":format!("Supply {kind} #{event_id}"),"day":day,"memo":format!("Invoice #{} · {reference}",id)});
-    event["journal_id"] = json!(books::supply_post(&tx, &doc, (&debit, &credit), amount)?);
+    let label = if lab { "Lab" } else { "Supply" };
+    let doc = json!({"invoice_id":id,"reference":format!("{label} {kind} #{event_id}"),"day":day,"memo":format!("Invoice #{} · {reference}",id)});
+    if amount > 0 {
+        event["journal_id"] = json!(books::supply_post(&tx, &doc, (&debit, &credit), amount)?);
+    }
     save(&tx, "supply_settlements", event_id, &event)?;
     inv["paid_cents"] = json!(updated);
     let status = if kind == "void" {
