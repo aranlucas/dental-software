@@ -1,0 +1,115 @@
+.cycle-center .toolbar .actions {
+  margin: 0;
+}
+.cycle-tabs,
+.cycle-choose,
+.cycle-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cycle-choose {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 11px 0;
+}
+.cycle-choose p,
+.cycle-center td p {
+  color: #526d64;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 4px 0;
+}
+.cycle-center td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cycle-center time,
+.cycle-center .actions button {
+  white-space: nowrap;
+}
+.cycle-center .table-wrap .actions {
+  max-width: 255px;
+  gap: 5px;
+}
+.cycle-center td .actions button {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.cycle-tabs {
+  margin-bottom: 18px;
+}
+.cycle-filters {
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin-bottom: 16px;
+}
+.cycle-filters label {
+  font-size: 12px;
+  color: #436055;
+  display: grid;
+  gap: 6px;
+  min-width: 110px;
+  flex: 1;
+  max-width: 240px;
+}
+.cycle-filters input,
+.cycle-filters select {
+  width: 100%;
+  min-width: 0;
+}
+.cycle-filters .actions {
+  margin: 0;
+}
+.cycle-center td .badge {
+  white-space: nowrap;
+}
+.cycle-compare details {
+  margin: 15px 0;
+}
+.cycle-date {
+  background: #e4f4eb;
+  padding: 12px;
+  border-radius: 9px;
+  color: #165941;
+  font-weight: 600;
+}
+.cycle-compare .work-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cycle-compare .work-check input {
+  width: 16px;
+  flex: none;
+}
+@media (max-width: 650px) {
+  .cycle-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cycle-filters .actions {
+    grid-column: 1/-1;
+  }
+  .cycle-filters label {
+    min-width: 0;
+  }
+  .cycle-filters input,
+  .cycle-filters select {
+    max-width: 100%;
+  }
+  .cycle-center .toolbar .actions {
+    flex-wrap: wrap;
+  }
+  .cycle-center .table-wrap .actions {
+    max-width: none;
+  }
+}
+#form:has(.cycle-choose) button[type="submit"] {
+  display: none;
+}

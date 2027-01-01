@@ -47,6 +47,7 @@ mod procedure_catalog;
 mod procedure_timing;
 mod provider_timing;
 mod recalls;
+mod recare;
 mod recurring;
 mod refunds;
 mod relatives;
@@ -1185,6 +1186,7 @@ fn complete_procedure(c: &Connection, id: i64, appointment: Option<&Value>) -> A
     }
     audit(c, "complete", "procedures", id)?;
     appointment_queue::treatment_completed(c, id)?;
+    recare::completed(c, &v)?;
     Ok(v)
 }
 
@@ -1299,6 +1301,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(recare::routes())
         .merge(reminders::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
