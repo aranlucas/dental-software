@@ -1395,10 +1395,11 @@
       waiting = active.filter((c) => c.status !== "received"),
       overdue = waiting.filter((c) => c.due_date < localDate());
     const visit = (c) => get("appointments", c.appointment_id),
-      risk = waiting.filter(
+      risk = active.filter(
         (c) =>
           visit(c) &&
-          visit(c).status !== "cancelled" &&
+          !window.enamelLabTracking.ready(c) &&
+          !["cancelled", "broken", "completed"].includes(visit(c).status) &&
           visit(c).start.slice(0, 10) >= localDate() &&
           visit(c).start.slice(0, 10) <= dayOffset(localDate(), 7),
       );
@@ -1418,6 +1419,7 @@
         "Laboratory work",
         "Review due dates across the practice. Check the case before sending a printed order.",
         actions(
+          b("Tracking list", "lt-board"),
           b("Service catalog", "lw-directory"),
           clinical()
             ? b("New lab case", "stock-new-lab") + b("Detailed order", "lw-start", "")
@@ -1430,8 +1432,8 @@
         ["Upcoming visits", risk.length, "Waiting on lab · 7 days"],
         [
           "Ready to deliver",
-          active.filter((c) => c.status === "received").length,
-          "Received by office",
+          active.filter(window.enamelLabTracking.ready).length,
+          "Simple receipts or approved orders",
         ],
       ]) +
       panel(
@@ -1443,7 +1445,10 @@
                 filtered.map((c) =>
                   row([
                     compact(patient(c.patient_id)?.name, c.lab_snapshot?.name),
-                    compact(c.description, c.status),
+                    compact(
+                      c.description,
+                      c.slip_id ? window.enamelLabTracking.stage(c) : c.status,
+                    ),
                     esc(c.due_date) + (overdue.includes(c) ? badge("Overdue") : ""),
                     esc(visit(c)?.start?.replace("T", " ") || "—"),
                     actions(

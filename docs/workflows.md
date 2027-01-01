@@ -280,6 +280,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 
 The fictional order is recorded locally. It sends no files or messages, purchases no goods and creates no patient charge.
 
+### Dispatch, receipt and quality review
+
+[Open Dental](https://opendental.com/manual/labcaseedit.html) separates receipt from quality checks. [Dentrix](https://hsps.pro/Dentrix/Help/mergedProjects/Lab%20Case%20Manager/Using%20the%20Lab%20Case%20Manager/Returning_a_lab_case_to_the_lab.htm) supports returns to the lab. [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Receiving_lab_cases.htm) groups cases by linked appointment.
+
+- Open **Supplies → Lab tracking** for detailed cases. Search by patient, order, carrier, receipt, location or tracking number. Filter by laboratory, staff member, visit or return window, stage and exceptions. The daily huddle and chair view show the linked case status to staff with laboratory access.
+- **Record dispatch** captures the actual hand-off, shipping method and cost, optional tracking number and promised return date. **Log lab contact** records a manual update and can revise the expected return. Staff can assign follow-up, record a callback date, and link or change an active delivery visit on the same chart. The signed work order retains its original dates.
+- **Record receipt** includes the packing reference and storage location. Perform and record a separate review, place the item on hold or return it for adjustment, try-in or remake. A return starts a new cycle. Delivery requires a passing review of the latest receipt and uses the linked visit date when present. A correction reverses the latest tracking update with a retained reason and original event.
+- Review estimates and shipping, receipts by the promised day, remakes and other returns by laboratory or ordering provider. Counts use the selected cases and their effective history, omitting reversed events. Shipping figures and order estimates are informational. Tracking changes neither the account nor the appointment. Simple cases keep the original status flow.
+
 ## Product notices
 
 [Sowingo’s implant inventory](https://sowingo.com/implants/) links patients to device lots for recall searches. Enamel’s **Supplies → Product notices** adds a manual hold and review queue. There is no automatic manufacturer feed, clinical decision, message delivery or regulatory reporting.
