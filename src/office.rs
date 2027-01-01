@@ -247,7 +247,7 @@ async fn visit_type(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Valu
     tx.commit()?;
     Ok(out)
 }
-/// Populate the room/provider directory from exact existing visit names. Once a
+/// Preserve existing names, including providers on planned work. Once a
 /// directory has entries, bookings are limited to valid active resources.
 async fn adopt_catalog(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
     origin(&headers)?;
@@ -257,7 +257,18 @@ async fn adopt_catalog(State(db): State<Db>, headers: HeaderMap, Json(v): Json<V
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let visits = list(&tx, "appointments")?;
+    let mut visits = vec![];
+    for kind in [
+        "appointments",
+        "appointment_queue",
+        "procedures",
+        "ledger",
+        "schedules",
+        "recurring_schedules",
+        "visit_types",
+    ] {
+        visits.extend(list(&tx, kind)?);
+    }
     let mut rows = json!({});
     for (kind, key, fields) in [
         (
@@ -265,7 +276,7 @@ async fn adopt_catalog(State(db): State<Db>, headers: HeaderMap, Json(v): Json<V
             "providers",
             vec!["provider", "secondary_provider"],
         ),
-        ("operatories", "rooms", vec!["operatory"]),
+        ("operatories", "rooms", vec!["operatory", "room"]),
     ] {
         let current = list(&tx, kind)?;
         let mut expected = std::collections::BTreeSet::new();

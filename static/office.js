@@ -155,14 +155,23 @@
     const missing = (kind, fields) =>
       [
         ...new Set(
-          rows("appointments")
+          [
+            "appointments",
+            "appointment_queue",
+            "procedures",
+            "ledger",
+            "schedules",
+            "recurring_schedules",
+            "visit_types",
+          ]
+            .flatMap(rows)
             .flatMap((a) => fields.map((key) => a[key]))
             .filter((name) => name && !rows(kind).some((k) => k.name === name)),
         ),
       ].sort();
     return {
       providers: missing("providers", ["provider", "secondary_provider"]),
-      rooms: missing("operatories", ["operatory"]),
+      rooms: missing("operatories", ["operatory", "room"]),
     };
   };
   action("office-catalog", () => {
@@ -579,6 +588,7 @@
     if (label) label.firstChild.textContent = "Northstar Dental ";
   });
   window.enamelOffice = {
+    clearScope: () => setScope(""),
     updateHeader: header,
     letterhead,
     siteName,

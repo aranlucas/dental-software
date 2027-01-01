@@ -229,7 +229,13 @@
       .filter((a) => a.patient_id === p.id && pending(a))
       .sort((a, b) => a.start.localeCompare(b.start));
     const visit = visits.find((a) => a.id === Number(visitId));
-    const subject = visit ? "Appointment reminder" : source === "recall" ? "Recall follow-up" : "";
+    const subject = visit
+      ? "Appointment reminder"
+      : source === "recall"
+        ? "Recall follow-up"
+        : source === "treatment"
+          ? "Treatment follow-up"
+          : "";
     dialog(
       `Log contact · ${p.name}`,
       `<div class="wide work-note">${esc(p.mobile_phone || p.phone || "No phone")} · ${esc(p.email || "No email")} · Text consent ${esc(p.consent_text || "unknown")} · Preferred ${esc(p.contact_preference || "not recorded")}</div>` +
@@ -621,6 +627,7 @@
     set("start", day + "T" + hhmm(minute));
     set("end", minute === 1410 ? dayOffset(day, 1) + "T00:00" : day + "T" + hhmm(minute + 30));
     set("operatory", room);
+    $("#fields [name=operatory]")?.dispatchEvent(new Event("change", { bubbles: true }));
     set("provider", assigned);
     if (catalog) {
       set("secondary_provider", catalog.secondary_provider);

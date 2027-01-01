@@ -146,7 +146,10 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
                     ))
         };
     }
-    if revenue::RECORDS.contains(&k) || cashier::RECORDS.contains(&k) || books::RECORDS.contains(&k)
+    if insights::RECORDS.contains(&k)
+        || revenue::RECORDS.contains(&k)
+        || cashier::RECORDS.contains(&k)
+        || books::RECORDS.contains(&k)
     {
         return role == "billing";
     }
@@ -223,6 +226,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
+    }
+    if path.starts_with("/api/insights/") {
+        return (path == "/api/insights/capacity" && method == "GET")
+            || (role == "billing"
+                && method == "POST"
+                && matches!(path, "/api/insights/views" | "/api/insights/archive"));
     }
     if path.starts_with("/api/workforce/") {
         return (method == "GET" && path == "/api/workforce/view")
