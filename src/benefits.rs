@@ -4,6 +4,7 @@ use super::*;
 use chrono::{Datelike, Duration};
 use workflow::{create, object, on_patient, signed_attempt};
 pub(crate) mod balance;
+pub(crate) mod categories;
 pub(crate) mod limits;
 pub(crate) mod projections;
 pub(crate) mod visits;
@@ -19,11 +20,15 @@ pub(crate) const RECORDS: &[&str] = &[
     limits::EDITION,
     limits::EVENT,
     visits::REVIEW,
+    categories::VERSION,
+    categories::USAGE,
+    categories::SPLIT,
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(projections::routes())
         .merge(limits::routes())
+        .merge(categories::routes())
         .merge(visits::routes())
         .route(
             "/benefits.js",
@@ -63,7 +68,10 @@ fn source(v: &Value) -> ApiResult<&str> {
 pub(crate) fn latest<'a>(rows: &'a [Value], plan: &Value) -> Option<&'a Value> {
     rows.iter().rev().find(|r| r["plan_id"] == plan["id"])
 }
-pub(crate) fn stamp(mut plan: Value, periods: &[Value]) -> Value {
+pub(crate) fn stamp(mut plan: Value, periods: &[Value], groups: &[Value]) -> Value {
+    if let Some(category) = latest(groups, &plan) {
+        plan["category_version_id"] = category["id"].clone();
+    }
     if let Some(calendar) = latest(periods, &plan) {
         plan["benefit_calendar_id"] = calendar["id"].clone();
     }
@@ -230,7 +238,7 @@ async fn record_usage(
         kind,
         json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":snapshot["plan_id"],"coverage_key":snapshot["member_key"],
        "from":snapshot["from"],"through":snapshot["through"],"usage_date":v["service_date"],"previous_id":previous,
-       "claim_id":v["claim_id"],"used_cents":n,"deductible_cents":m,"source":source(&v)?,"request_id":v["request_id"],"fingerprint":fingerprint}),
+       "claim_id":v["claim_id"],"category_basis":snapshot["category_basis"],"used_cents":n,"deductible_cents":m,"source":source(&v)?,"request_id":v["request_id"],"fingerprint":fingerprint}),
     )?;
     tx.commit()?;
     Ok(Json(r))

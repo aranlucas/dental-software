@@ -2254,6 +2254,7 @@ mod calendar;
 mod care_import;
 mod cashier;
 mod catalog;
+mod categories;
 mod chairside;
 mod cob;
 mod copies;

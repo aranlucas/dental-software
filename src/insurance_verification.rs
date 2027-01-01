@@ -45,6 +45,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
             benefits::stamp(
                 record(c, "insurance_plans", id)?,
                 &list(c, benefits::POLICY)?,
+                &list(c, benefits::categories::VERSION)?,
             ),
             "plan",
             &versions,
@@ -63,6 +64,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
                 benefits::stamp(
                     record(c, "insurance_plans", integer(&e, "plan_id")?)?,
                     &list(c, benefits::POLICY)?,
+                    &list(c, benefits::categories::VERSION)?,
                 ),
                 "plan",
                 &versions,
@@ -276,6 +278,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
     let benefit_versions = list(c, "insurance_benefit_versions")?;
     let exclusions = list(c, "insurance_exclusion_versions")?;
     let calendars = list(c, benefits::POLICY)?;
+    let categories = list(c, benefits::categories::VERSION)?;
     let limits = list(c, benefits::limits::EDITION)?;
     let plans: HashMap<i64, Value> = list(c, "insurance_plans")?
         .into_iter()
@@ -283,7 +286,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
             (
                 p["id"].as_i64().unwrap(),
                 with_revisions(
-                    benefits::stamp(p, &calendars),
+                    benefits::stamp(p, &calendars, &categories),
                     "plan",
                     &benefit_versions,
                     &exclusions,

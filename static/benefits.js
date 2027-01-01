@@ -143,7 +143,7 @@
   action("by-patient", () => go("Account", "Benefit balances"));
   action("by-plans", () => go("Manage", "Benefit years"));
   function warnings(s) {
-    const flags = [];
+    const flags = window.enamelCategories.flags(s);
     if (s.unpriced_claims)
       flags.push(`${s.unpriced_claims} pending claim(s) have no reviewed estimate.`);
     if (s.unknown_deductibles)
@@ -195,6 +195,7 @@
             : "Check breakdown";
     return `<div class="by-claim"><div><strong>#${x.id} · ${esc(x.service_date)}</strong>${badge(x.status)}${x.changed_subscriber || x.check_receipt ? `<small>Review required</small>` : ""}${edit}</div>
          <dl><div><dt>Claim fee</dt><dd>${price(x.total_cents)}</dd></div><div><dt>${x.pending ? "Est. payment" : "Payment"}</dt><dd>${price(x.used_cents)}</dd></div><div><dt>Deductible</dt><dd>${price(x.deductible_cents)}</dd></div></dl>
+         ${window.enamelCategories.claim(x, s)}
          ${old.length ? `<details class="work-details"><summary>Reserve history (${old.length})</summary>${old.map((r) => `<div class="work-event"><b>${money(r.used_cents)} payment · ${money(r.deductible_cents)} deductible</b><p>${esc(r.source)}</p><small>${esc(r.recorded_by?.name)} · ${esc(new Date(r.created_at).toLocaleString())}</small></div>`).join("")}</details>` : ""}</div>`;
   }
   function detail(s) {
@@ -237,6 +238,7 @@
       warnings(s) +
       window.enamelProjections.mount(s, currentReview) +
       window.enamelBenefitLimits.patient(s, currentReview) +
+      window.enamelCategories.display(s, currentReview) +
       `<div class="by-layout"><div>${panel("Benefit calculation", breakdown(s) + `<div class="body muted">These are current records for the entire year containing the selected date. Any family cap limits the individual balance. Figures do not guarantee payment.</div>`, b("Print summary", "by-print"))}</div><div>${detail(s)}</div></div>`
     );
   }
@@ -327,7 +329,7 @@
       id ? `Pending claim #${id}` : "Record outside usage",
       `<div class="wide"><b>${esc(current().name)} · ${s.from} – ${s.through}</b>
       <p>${esc(label(byId("enrollments", s.enrollment_id)))}</p>
-      ${notice(id ? `Claim fee ${price(r.total_cents)}. These figures reduce projected availability only while the claim is pending. Use zero for an expected zero payment.` : "Enter the complete amounts used outside this app for this enrollment and benefit year. Exclude local claim payments, other enrollments and unprocessed claims. This replaces the prior figures. Record zero to clear them.")}</div>` +
+      ${notice(id ? `Claim fee ${price(r.total_cents)}. These figures reduce projected availability only while the claim is pending. Use zero for an expected zero payment.` : "Enter general amounts used outside this app for this enrollment and benefit year. Include services within the general maximum. Exclude payments that only use a separate maximum. Exclude local claim payments, other enrollments and unprocessed claims. This replaces the prior figures. Record zero to clear them.")}</div>` +
         amount(
           "used_cents",
           id ? "Expected payment ($)" : "Outside benefits used ($)",
@@ -378,7 +380,7 @@
       <h3>Available after pending ${price(s.available_cents)}</h3>
       <p>Deductible remaining ${price(s.unmet_cents)} · Projected after pending claims ${price(s.projected_unmet_cents)}</p>
       ${s.family ? "<p>These amounts include shared limits. The table below shows individual figures before applying those limits.</p>" : ""}
-      ${breakdown({ ...s, family: null })}
+      ${breakdown({ ...s, family: null })}${window.enamelCategories.print(s)}
       <p>Estimated from current records in this benefit year. Unpriced claims and missing breakdowns may change these amounts. Verify benefits with the carrier before relying on this summary.</p></article>`,
     );
   });

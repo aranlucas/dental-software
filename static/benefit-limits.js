@@ -116,7 +116,7 @@
           write() ? b("Add rule", `bl-edit:${id}`, "") : "",
           b("Close rules", "bl-close:" + id),
         ),
-      ) + (d.personal ? outside(d.target, key) : "")
+      ) + (d.personal ? outside(d.target, key) : window.enamelCategories.rules(d.target))
     );
   }
   function manage() {

@@ -4,11 +4,14 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct History {
     calendars: Vec<Value>,
-    enrollments: Vec<Value>,
-    claims: Vec<Value>,
+    pub(super) enrollments: Vec<Value>,
+    pub(super) categories: Vec<Value>,
+    pub(super) category_usage: Vec<Value>,
+    pub(super) splits: Vec<Value>,
+    pub(super) claims: Vec<Value>,
     outside: Vec<Value>,
-    pending: Vec<Value>,
-    outcomes: BTreeMap<i64, Value>,
+    pub(super) pending: Vec<Value>,
+    pub(super) outcomes: BTreeMap<i64, Value>,
 }
 fn cleaned(s: &Value) -> String {
     s.as_str()
@@ -45,20 +48,24 @@ struct Usage {
 }
 impl Usage {
     fn add(&mut self, part: &Value) {
+        let general = part["general_cents"]
+            .as_i64()
+            .or_else(|| part["used_cents"].as_i64())
+            .unwrap_or_default();
         match part["kind"].as_str() {
             Some("outside") => {
                 self.external += part["used_cents"].as_i64().unwrap_or(0);
                 self.outside_met += part["deductible_cents"].as_i64().unwrap_or(0);
             }
             Some("pending") => {
-                self.pending += part["used_cents"].as_i64().unwrap_or(0);
+                self.pending += general;
                 self.estimated += part["deductible_cents"].as_i64().unwrap_or(0);
                 if part["reserve_id"].is_null() {
                     self.missing_pending += 1;
                 }
             }
             Some("received") => {
-                self.paid += part["used_cents"].as_i64().unwrap_or(0);
+                self.paid += general;
                 if let Some(d) = part["deductible_cents"].as_i64() {
                     self.applied += d;
                 } else {
@@ -88,6 +95,9 @@ impl History {
     pub(crate) fn load(c: &Connection) -> ApiResult<Self> {
         Ok(Self {
             calendars: list(c, POLICY)?,
+            categories: list(c, categories::VERSION)?,
+            category_usage: list(c, categories::USAGE)?,
+            splits: list(c, categories::SPLIT)?,
             enrollments: list(c, "enrollments")?,
             claims: list(c, "claims")?,
             outside: list(c, OUTSIDE)?,
@@ -103,6 +113,8 @@ impl History {
             return Err(bad("Choose a date in this enrollment’s coverage."));
         }
         let plan = record(c, "insurance_plans", integer(e, "plan_id")?)?;
+        let categories = categories::basis(&self.categories, &plan)?;
+        let mut review_external = 0;
         let calendar = latest(&self.calendars, &plan);
         let terms = calendar.map(|t| &t["terms"]).unwrap_or(&Value::Null);
         let (start, end) = period(terms["renewal_month"].as_u64().unwrap_or(1) as u32, day)?;
@@ -168,6 +180,11 @@ impl History {
                 let mut part = json!({"kind":"outside","id":x["id"],"used_cents":x["used_cents"],"deductible_cents":x["deductible_cents"]});
                 if !current {
                     current = true;
+                    if x["category_basis"] != categories
+                        && x["used_cents"].as_i64().is_some_and(|n| n > 0)
+                    {
+                        review_external += 1;
+                    }
                     shared.add(&part);
                     if own.contains(id) {
                         personal.add(&part);
@@ -185,6 +202,7 @@ impl History {
                 }
             }
         }
+        let allocation = categories::Classified::load(c, self, e, (start, end))?;
         let mut details = Vec::new();
         let mut uncertain = 0usize;
         for claim in self.claims.iter().filter(|r| r["status"] != "void") {
@@ -249,6 +267,7 @@ impl History {
                     row["deductible_cents"] = x["deductible_cents"].clone();
                 }
             }
+            allocation.apply(id, &mut row);
             shared.add(&row);
             references.push(row.clone());
             if patient {
@@ -282,6 +301,13 @@ impl History {
         response["patient_name"] = patient["name"].clone();
         response["plan_name"] = plan["plan_name"].clone();
         response["carrier"] = plan["carrier"].clone();
+        allocation.report(&mut response);
+        if !categories.is_null() {
+            response["category_basis"] = categories;
+        }
+        if review_external > 0 {
+            response["review_external"] = json!(review_external);
+        }
         response["digest"] = json!(sha256_hex(
             &json!([&response, e, plan, family, own, references, patient["dob"]]).to_string()
         ));

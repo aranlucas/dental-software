@@ -61,6 +61,7 @@ pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)
         || cashier::GLOBAL.contains(&kind)
         || calendar::RECORDS.contains(&kind)
+        || kind == benefits::categories::VERSION
         || kind == benefits::limits::EDITION
         || kind == benefits::POLICY
         || kind == memberships::PLAN
