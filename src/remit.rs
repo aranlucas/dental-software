@@ -5,8 +5,8 @@ use super::*;
 use std::collections::BTreeSet;
 use workflow::object;
 
-struct Review {
-    summary: Value,
+pub(super) struct Review {
+    pub(super) summary: Value,
     links: Vec<Value>,
 }
 fn allocate(
@@ -28,7 +28,7 @@ fn allocate(
     Ok(item["id"].clone())
 }
 
-fn stage(c: &Connection, request: &Value) -> ApiResult<Review> {
+pub(super) fn stage(c: &Connection, request: &Value) -> ApiResult<Review> {
     object(
         request,
         &[
@@ -240,14 +240,22 @@ pub(super) async fn post_batch(
             "The review is out of date. Preview the remittance again.",
         ));
     }
-    let summary = staged.summary;
-    let result = workflow::create(
-        &tx,
-        "remittances",
-        json!({"carrier":summary["carrier"],"reference":summary["reference"],
-        "deposit_cents":summary["deposit_cents"],"received_on":summary["received_on"],"request":v["request"],"review":summary,
-        "links":staged.links,"status":"posted"}),
-    )?;
+    let result = persist(&tx, &v["request"], staged, None)?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(result)))
+}
+pub(super) fn persist(
+    c: &Connection,
+    request: &Value,
+    staged: Review,
+    advice_id: Option<i64>,
+) -> ApiResult<Value> {
+    let summary = staged.summary;
+    workflow::create(
+        c,
+        "remittances",
+        json!({"carrier":summary["carrier"],"reference":summary["reference"],
+        "deposit_cents":summary["deposit_cents"],"received_on":summary["received_on"],"request":request,"review":summary,
+        "links":staged.links,"status":"posted","advice_id":advice_id}),
+    )
 }
