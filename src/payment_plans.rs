@@ -20,7 +20,7 @@ pub(super) fn used(c: &Connection, charge: i64) -> ApiResult<i64> {
     }
     Ok(n)
 }
-fn actor_fields(v: &mut Value) {
+pub(super) fn actor_fields(v: &mut Value) {
     let actor = auth::current_actor();
     v["actor_id"] = json!(actor.as_ref().map(|a| a.id));
     v["actor_name"] = json!(actor.as_ref().map(|a| a.name.clone()));

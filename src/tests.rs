@@ -2269,6 +2269,7 @@ mod groups;
 mod implants;
 mod inquiries;
 mod insights;
+mod installments;
 mod intake;
 mod lab_bills;
 mod lab_tracking;

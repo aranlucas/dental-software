@@ -116,7 +116,16 @@ const sectionDirectory = (() => {
     Finance: [
       [
         "Accounts",
-        ["Checkout", "Visit checkout", "Walkouts", "Statements", "Collections", "Plan manager", "Payables"],
+        [
+          "Checkout",
+          "Visit checkout",
+          "Walkouts",
+          "Statements",
+          "Collections",
+          "Plan manager",
+          "Outside payments",
+          "Payables",
+        ],
       ],
       ["Practice accounting", ["Day close", "Deposits", "Books", "Reconcile"]],
     ],
