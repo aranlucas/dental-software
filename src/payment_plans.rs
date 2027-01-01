@@ -1,4 +1,4 @@
-//! Zero-interest schedules over existing ledger debt; never reposts principal.
+//! Schedules over existing ledger debt. Only the reviewed financing workflow can add interest.
 use super::*;
 use chrono::{Duration, Months};
 use std::collections::HashSet;
@@ -9,7 +9,7 @@ fn ok_amount(v: &Value, key: &str) -> ApiResult<i64> {
     }
     Ok(n)
 }
-fn used(c: &Connection, charge: i64) -> ApiResult<i64> {
+pub(super) fn used(c: &Connection, charge: i64) -> ApiResult<i64> {
     let mut n = 0i64;
     for a in list(c, "allocations")? {
         if a["charge_id"] == charge && a["status"] != "reversed" {
@@ -102,7 +102,9 @@ pub(super) fn prepare(tx: &Connection, mut v: Value) -> ApiResult<Value> {
         v["interest_rate_bps"] = json!(0);
     }
     if integer(&v, "interest_rate_bps")? != 0 {
-        return Err(bad("Only zero-interest plans are supported"));
+        return Err(bad(
+            "Use a reviewed and signed financing offer to include interest",
+        ));
     }
     let down = ok_amount(&v, "down_payment_cents")?;
     let count = integer(&v, "installment_count")?;
@@ -135,7 +137,11 @@ pub(super) fn prepare(tx: &Connection, mut v: Value) -> ApiResult<Value> {
         }
         let mut charge = record(tx, "ledger", id)?;
         let amount = integer(&charge, "amount_cents")?;
-        if charge["patient_id"] != v["patient_id"] || amount <= 0 || charge["kind"] == "refund" {
+        if charge["patient_id"] != v["patient_id"]
+            || amount <= 0
+            || charge["kind"] == "refund"
+            || !charge["finance_plan_id"].is_null()
+        {
             return Err(bad(
                 "Select positive non-refund ledger entries for this patient",
             ));
@@ -177,6 +183,11 @@ pub(super) fn prepare(tx: &Connection, mut v: Value) -> ApiResult<Value> {
         patient_snapshot[key] = patient[key].clone();
     }
     let mut plan = json!({"patient_id":v["patient_id"],"title":v["title"],"first_due_date":first.to_string(),"frequency":frequency,"installment_count":count,"down_payment_cents":down,"interest_rate_bps":0,"status":"active","revision":1,"principal_cents":total,"charge_snapshots":snapshots,"patient_snapshot":patient_snapshot,"schedule":schedule});
+    plan["guarantor_at_start"] = json!(
+        patient["guarantor_id"]
+            .as_i64()
+            .unwrap_or(integer(&patient, "id")?)
+    );
     actor_fields(&mut plan);
     Ok(plan)
 }
@@ -259,7 +270,8 @@ pub(super) fn details(c: &Connection, id: i64) -> ApiResult<Value> {
         receipt["reversed_cents"] = json!(integer(&receipt, "amount_cents")? - active);
         payments.push(receipt);
     }
-    Ok(
+    financing::interest::project(
+        c,
         json!({"as_of":Local::now().date_naive().to_string(),"detail_as_of":Local::now().date_naive().to_string(),"balances_frozen":false,"principal_cents":plan["principal_cents"],"paid_cents":paid,"remaining_cents":integer(&plan,"principal_cents")?-paid,"overdue_cents":overdue,"due_cents":due,"future_cents":integer(&plan,"principal_cents")?-paid-due,"outside_plan_cents":outside,"source_outstanding_cents":source,"schedule":schedule,"charges":charges,"payments":payments,"plan":plan}),
     )
 }
@@ -376,6 +388,23 @@ pub(super) async fn close(
     );
     plan["closed_at"] = json!(Utc::now().to_rfc3339());
     plan["close_reason"] = json!(reason);
+    if let Some(offer_id) = plan["financing"]["offer_id"].as_i64() {
+        let mut offer = workflow::on_patient(
+            &tx,
+            integer(&plan, "patient_id")?,
+            financing::OFFER,
+            offer_id,
+        )?;
+        if offer["status"] != "active" || offer["plan_id"] != id {
+            return Err(conflict("Review the link to the signed financing record."));
+        }
+        workflow::transition(
+            &tx,
+            financing::OFFER,
+            &mut offer,
+            json!({"status":"closed","plan_id":id,"note":reason}),
+        )?;
+    }
     save(&tx, "payment_plans", id, &plan)?;
     audit(&tx, "close", "payment_plans", id)?;
     tx.commit()?;

@@ -100,11 +100,256 @@
         .join("")
     );
   }
+  function contractActions(x) {
+    return actions(
+      writer() && x.status === "signed" ? b("Review activation", `fn-activate:${x.id}`, "") : "",
+      x.plan_id ? b(`Open plan #${x.plan_id}`, `fn-plan:${x.plan_id}`, "") : "",
+    );
+  }
+  action("fn-plan", async (id) => {
+    const p = get("payment_plans", id);
+    if (p?.patient_id !== patientId) throw Error("Reopen the patient's account.");
+    await openPaymentPlan(p.id);
+  });
+  async function openAfterSave(planId, epoch, pid) {
+    if (window.enamelSessionEpoch === epoch && pid === patientId) {
+      await load();
+      if (tab === "Account" && window.enamelSessionEpoch === epoch && pid === patientId) {
+        try {
+          await openPaymentPlan(planId);
+        } catch (err) {
+          if (epoch === window.enamelSessionEpoch) notify(err);
+        }
+      }
+    }
+    return { skipReload: true };
+  }
+  action("fn-activate", async (id) => {
+    const x = currentItem(id),
+      box = $(".fn-page"),
+      epoch = window.enamelSessionEpoch,
+      selection = {
+        patient_id: x.patient_id,
+        offer_id: x.id,
+        decision_id: x.decision_id,
+        revision: x.revision,
+      },
+      { plan: p, digest } = await api(apiRoot + "activation", selection);
+    if (
+      epoch !== window.enamelSessionEpoch ||
+      x.patient_id !== patientId ||
+      !box?.isConnected ||
+      $("#dialog").open
+    )
+      return;
+    const option = x.snapshot.options[p.financing.choice - 1],
+      req = requestId();
+    dialog(
+      "Activate signed terms",
+      note(`${current().name} · Signed by ${p.financing.signer_name} · Offer #${x.id}`) +
+        `<div class="wide fn-review">${terms(option)}</div>` +
+        `<div class="wide">${facts({ "Original principal": money(p.principal_cents), Charges: p.charge_snapshots.map((c) => `#${c.id} · ${money(c.planned_cents)}`).join(", "), "Down payment due today": money(p.down_payment_cents) })}</div>` +
+        note(
+          "This reserves only the listed charges. Record payments separately. Interest must be reviewed before each due amount can be added to the ledger.",
+        ) +
+        confirm(
+          "I checked this choice, signer and schedule. Activate over existing debt without collecting funds.",
+        ),
+      async (d) => {
+        const plan = await api(apiRoot + "activate", {
+          ...selection,
+          digest,
+          request_id: req,
+          confirm: !!d.confirm,
+        });
+        return openAfterSave(plan.id, epoch, x.patient_id);
+      },
+      "Activate plan",
+      true,
+    );
+  });
+  const feeStatus = {
+    none: "No interest",
+    no_balance: "Paid ahead",
+    review: "For review",
+    future: "Scheduled",
+    posted: "Posted",
+    waived: "Waived",
+    reversed: "Reversed",
+  };
+  function showInterest(d, write) {
+    const p = d.plan,
+      f = p.financing,
+      active = p.status === "active";
+    if (!f) return "";
+    const hint = active
+      ? "Only posted interest is included in current amounts. Review each due period before applying the intended payment. Interest never compounds. Closing stops further reviews without forgiving the account balance."
+      : "These amounts were frozen when staff closed this plan. Unposted interest was not charged.";
+    const lines = d.schedule.filter((s) => s.scheduled_interest_cents > 0);
+    function controls(s) {
+      if (!active || !write) return "";
+      if (s.interest_status === "review")
+        return actions(
+          b("Post interest", `fn-interest:${s.number}:post`, ""),
+          b("Waive", `fn-interest:${s.number}:waive`),
+        );
+      if (s.interest_status === "posted")
+        return s.interest_paid_cents
+          ? `<small>Review payment allocations first</small>`
+          : b("Reverse interest", `fn-interest:${s.number}:reverse`);
+      return "";
+    }
+    const ledger = d.interest_events.length
+      ? `<details class="fn-actions"><summary>Interest history · ${d.interest_events.length}</summary>${d.interest_events
+          .map(
+            (e) =>
+              `<div class="work-event">${badge(e.status)} <strong>Installment ${e.number} · ${money(e.amount_cents)}</strong> ${e.ledger_id ? `Ledger #${e.ledger_id}` : ""}<p>${esc(e.reason)}</p><small>${esc(date(e.created_at))} · ${esc(e.recorded_by.name)}</small></div>`,
+          )
+          .join("")}</details>`
+      : "";
+    return `<div class="fn-active">${panel(
+      `Signed terms · ${esc(f.label)}`,
+      `<div class="body">${facts({ [active ? "Due now" : "Due at closure"]: money(d.due_cents), Remaining: money(d.remaining_cents), Offer: `#${f.offer_id}`, Signer: f.signer_name, "Nominal rate": pct(p.interest_rate_bps), "Original total": money(f.total_cents), "Principal left": money(d.principal_remaining_cents), "Posted interest": money(d.interest_cents), "Interest paid": money(d.interest_paid_cents), "Interest due": money(d.interest_remaining_cents), ...(active ? { "For review": money(d.interest_for_review_cents), "Future interest cap": money(d.future_interest_cap_cents) } : {}) })}
+     ${notice(hint)}${ledger}</div>` +
+        (lines.length
+          ? table(
+              ["Period", "Due", "Original interest", "Basis", "Interest", "Status", ""],
+              lines.map((s) =>
+                row([
+                  s.number,
+                  esc(s.due_date),
+                  money(s.scheduled_interest_cents),
+                  money(s.interest_basis_cents),
+                  money(s.review_cents ?? s.projected_cents ?? s.interest_cents) +
+                    (s.interest_ledger_id ? `<small>Ledger #${s.interest_ledger_id}</small>` : ""),
+                  badge(
+                    !active && ["review", "future"].includes(s.interest_status)
+                      ? "Not charged"
+                      : feeStatus[s.interest_status],
+                  ),
+                  controls(s),
+                ]),
+              ),
+            )
+          : ""),
+    )}</div>`;
+  }
+  window.enamelFinancing = { showInterest };
+
+  action("fn-statement", async (id) => {
+    const detail = paymentPlanDetail,
+      epoch = window.enamelSessionEpoch,
+      pid = patientId,
+      root = $("#content").firstElementChild;
+    if (detail?.plan.id !== Number(id) || detail.plan.patient_id !== pid || tab !== "Account")
+      throw Error("Reopen this patient's plan before printing.");
+    const s = await api(`${apiRoot}statement/${id}`, undefined, "GET");
+    if (
+      !root?.isConnected ||
+      paymentPlanDetail !== detail ||
+      patientId !== pid ||
+      epoch !== window.enamelSessionEpoch
+    )
+      return;
+    const closed = s.closed;
+    const summary = table(
+      [
+        "Principal",
+        "Posted interest",
+        "Applied",
+        "Remaining",
+        "Past due",
+        closed ? "Due at closure" : "Due now",
+      ],
+      [
+        row(
+          [
+            s.principal_cents,
+            s.interest_cents,
+            s.paid_cents,
+            s.remaining_cents,
+            s.overdue_cents,
+            s.due_cents,
+          ].map(money),
+        ),
+      ],
+    );
+    const lines = table(
+      ["No.", "Date", "Principal", "Interest", "Applied", "Remaining"],
+      s.schedule.map((v) =>
+        row([
+          v.number || "Down",
+          esc(v.due_date),
+          money(v.principal_cents),
+          money(v.interest_cents),
+          money(v.applied_cents),
+          money(v.remaining_cents),
+        ]),
+      ),
+    );
+    paper(
+      "Payment plan",
+      `<article class="fn-paper"><p>Payment plan #${s.id} · ${closed ? "Closed" : "Active"} · ${esc(s.as_of)}</p>
+      <h2>${esc(s.name)}</h2><p>${esc(frequencies[s.frequency] || s.frequency)} · ${pct(s.rate_bps || 0)} nominal annual rate</p>
+      <h3>${closed ? "Summary at closure" : "Plan summary"}</h3>${summary}
+      <p>Past due is included in the due amount. This summary covers only the linked plan and posted interest. It excludes future interest estimates and other account activity.</p>
+      ${closed ? `<p>Frozen on the closing date. Contact the practice about any remaining balance.</p>` : ""}<h3>Scheduled principal and posted interest</h3>${lines}<p>Fictional patient statement · Plan #${s.id}</p></article>`,
+    );
+  });
+  action("fn-interest", (n, op) => {
+    const d = paymentPlanDetail,
+      p = d?.plan,
+      s = d?.schedule.find((x) => x.number === Number(n));
+    if (
+      p?.patient_id !== patientId ||
+      p.status !== "active" ||
+      !s ||
+      tab !== "Account" ||
+      !writer()
+    )
+      throw Error("Reopen the active plan.");
+    const reverse = op === "reverse",
+      waive = op === "waive",
+      amount = reverse ? s.interest_cents : s.review_cents,
+      title = reverse ? "Reverse interest" : waive ? "Waive interest" : "Post interest",
+      prompt = reverse
+        ? `Create a credit and allocate it to the original interest adjustment #${s.interest_ledger_id}. That period remains reversed.`
+        : waive
+          ? "Save the waiver for this period without a ledger entry. The waiver is final."
+          : "Record one new interest adjustment today. It will become part of this plan’s amount due.",
+      epoch = window.enamelSessionEpoch,
+      req = requestId();
+    dialog(
+      title,
+      note(
+        `${p.patient_snapshot.name} · Plan #${p.id} · Installment ${s.number} due ${s.due_date}`,
+      ) +
+        `<div class="wide">${facts({ "Original interest": money(s.scheduled_interest_cents), "Principal basis": money(s.interest_basis_cents), "Nominal annual rate": pct(p.interest_rate_bps), [title]: money(amount) })}</div>` +
+        note(prompt) +
+        field("reason", "Review note", "textarea", "", "required maxlength=500 rows=3") +
+        confirm(`${title} of ${money(amount)} for this period.`),
+      async (data) => {
+        await api(apiRoot + "interest", {
+          patient_id: p.patient_id,
+          plan_id: p.id,
+          action: op,
+          number: s.number,
+          reason: data.reason,
+          digest: d.review_digest,
+          confirm: !!data.confirm,
+          request_id: req,
+        });
+        return openAfterSave(p.id, epoch, p.patient_id);
+      },
+      title,
+    );
+  });
+
   function decisionPanel(x) {
     const d = get("financing_decisions", x.decision_id);
     if (!d || d.offer_id !== x.id) return "";
     return `<div class="fn-decision">${facts({ "Recorded choice": d.label || "Declined all options", "Signed by": d.signer_name, Method: d.channel === "portal" ? "Personal pass" : "Signed copy", "Document reference": d.reference, Received: date(d.created_at) })}
-    ${writer() && x.status !== "withdrawn" ? actions(b("Print decision", `fn-receipt:${x.id}`), x.status === "signed" ? b("Withdraw signed choice", `fn-withdraw:${x.id}`) : "") : ""}</div>`;
+    ${contractActions(x)}${writer() && x.status !== "withdrawn" ? actions(b("Print decision", `fn-receipt:${x.id}`), x.status === "signed" ? b("Withdraw signed choice", `fn-withdraw:${x.id}`) : "") : ""}</div>`;
   }
   function agreementPaper(r) {
     return `<article class="fn-paper"><small>Payment decision · Offer #${r.id} · ${esc(r.patient_name)}</small>

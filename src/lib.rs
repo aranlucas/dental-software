@@ -981,6 +981,15 @@ async fn create(
         return Err(bad("Use the dedicated workflow for this collection"));
     }
     if k == "ledger"
+        && ["finance_plan_id", "finance_period", "finance_reversal_id"]
+            .iter()
+            .any(|key| v.get(*key).is_some())
+    {
+        return Err(bad(
+            "Use the signed payment plan to review an interest adjustment.",
+        ));
+    }
+    if k == "ledger"
         && (v["kind"].as_str().map(str::trim) == Some("opening")
             || v.get("aging_date").is_some()
             || v.get("opening_adjustment_id").is_some())
