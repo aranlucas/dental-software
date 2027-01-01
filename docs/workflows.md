@@ -991,6 +991,30 @@ The fictional order is recorded locally. It sends no files or messages, purchase
 3. Review and confirm. Case changes invalidate the preview. Positive bills debit **5400 Laboratory fees** and credit **2000 Accounts payable**. A zero-dollar match records the receipt without creating a journal entry. Staff can inspect filtered invoices and export a CSV. Invoice date filters apply only to matched bills.
 4. **Finance → Payables** combines supplies and lab bills. Administrators can record outside payments in full or in part, reverse receipts of payment and void unpaid bills. A void releases the receipt for matching to a new bill with a different reference. Reverse payments before voiding and void a matched invoice before correcting its receipt. No money moves and the patient ledger stays unchanged.
 
+## Instrument loads
+
+[Principle’s pack and machine directory](https://help.principle.dental/en/articles/10259456-sterilisation-tracking-feature-guide) and [Dental4Windows load reports](https://centaursoftware.zohodesk.com.au/portal/en-gb/kb/articles/1041-sterilisation-autoclave-reports-in-dental4windows) informed this register. Enamel records fictional staff decisions. It cannot control, test or certify equipment, establish safety or replace a practice's operating procedures.
+
+1. In **Supplies → Instrument setup**, an administrator adds a machine with a unique serial, an optional office, cycle types and individual instruments. Define the quantities in each pack. A test cycle has no packs. Codes are permanent, including after retirement. A revised instrument requires reviewing the packs that contain it. The earlier versions remain available in history.
+2. In **Supplies → Instrument loads**, administrators and clinical staff with inventory access record a load reference, local date and time, operator and staff note. A machine cannot reuse a load reference. Select up to 60 individual packs and optionally enter their expiry dates. Supply one unique label per pack or leave a row's codes empty to generate them. The whole load stays pending until a decision is signed.
+3. **Record decision** ties a reported outcome to an evidence reference, note, staff account and time. Only a test record can pass without packs. A hold can also be entered after release. Only administrators can lift a hold or void an entry that has never been released or passed. Failure and void are final. Later actions do not replace earlier evidence.
+4. Search the register by code, pack, machine or operator and filter by period, type or status. Print the register, open one record for the exact machine and pack contents, or export the filtered loads to CSV. These records are visible to clinical, administrator and read-only staff. A restricted inventory permission prevents staff changes.
+
+### Prepare pack labels
+
+From a released load choose **Prepare labels**. Select unexpired packs, choose the first unused position and enter an approval note. The US Letter layout has 30 labels, 2⅝ by 1 inch. Print actual size without margins or page headers. Check alignment on a plain sheet first. The QR symbol encodes the pack code only. The printed text includes the code, pack type code, load ID, load date and expiry when recorded.
+
+Approving a sheet creates a history entry even if the print dialog is cancelled. A previously approved code is unselected by default. Confirm a reprint only after accounting for older copies. The same code continues to identify one pack. The print control checks for another approval, a new decision or expiry before opening the print dialog. The software cannot invalidate a physical label or a saved PDF.
+
+### Record packs at an attended appointment
+
+[Appointment code tracking in Dentally](https://help.dentally.com/en/articles/5966518-sterilisation-tracking-codes) informed the chart link and history.
+
+1. Select **Chart → Instrument packs** or open the attended appointment from **Schedule → Chair view**. Choose the visit, enter its local use time and type or scan each code. A keyboard-style scanner can append Enter. Select **Review packs** to check the chart, appointment, office and contents. Sign up to 20 codes at once. Both clinical and inventory access are required to sign.
+2. The server rechecks identity, visit, current release, expiry, office, previous scans and the reviewed selection together. A time before the load or the current release minute cannot be recorded. Changing the list or time requires a new review. Moving or cancelling a visit with signed links requires clinical review first. Completing the appointment leaves these links in place.
+3. **Correct** requires the code and a private reason. A retraction keeps the earlier link visible as superseded. A previously used code stays off future label sheets. An administrator can explicitly reassign a corrected code to an attended appointment and document why. A correction does not undo clinical work, change fees or authorize physical reuse.
+4. Review the chart history, print the trace or open the original load. Clinical copies show chart-specific events without the private correction reason or information from another chart.
+
 ## Product notices
 
 [Sowingo’s implant inventory](https://sowingo.com/implants/) links patients to device lots for recall searches. Enamel’s **Supplies → Product notices** adds a manual hold and review queue. There is no automatic manufacturer feed, clinical decision, message delivery or regulatory reporting.

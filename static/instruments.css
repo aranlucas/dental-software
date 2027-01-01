@@ -1,0 +1,217 @@
+.inst .panel,
+.inst .rcm-summary,
+.inst .rcm-filters,
+.inst-add {
+  margin: 0 0 18px;
+}
+.inst td,
+.inst td code,
+.inst .body,
+.inst-line label,
+.inst-counts label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  vertical-align: top;
+}
+.inst td small,
+.inst-caption {
+  color: #506961;
+  display: block;
+  font-size: 13px;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+.inst td .actions,
+.inst-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: flex-start;
+}
+.inst button {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.inst code {
+  font-weight: 600;
+  color: #125e50;
+  letter-spacing: 0.3px;
+  font-size: 13px;
+}
+.inst-contents {
+  border: 1px solid #d7e3dc;
+  border-radius: 12px;
+  min-width: 0;
+  padding: 16px;
+  margin: 0;
+  background: #f7faf8;
+}
+.inst-contents[hidden] {
+  display: none;
+}
+.inst-contents legend {
+  padding: 0 7px;
+  color: #23534b;
+  font-weight: 650;
+  font-size: 14px;
+}
+.inst-counts,
+.inst-line {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.inst-counts {
+  max-height: 38vh;
+  overflow: auto;
+}
+.inst-contents .work-note {
+  margin-bottom: 12px;
+}
+.inst-line {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+#fields .inst-line .wide {
+  grid-column: 1/3;
+}
+.inst-line textarea {
+  min-height: 72px;
+}
+.inst-line button {
+  align-self: end;
+  justify-self: start;
+}
+.inst .inst-flag {
+  color: #99410e;
+  font-weight: 600;
+}
+.inst-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  background: #e8efeb;
+  color: #38554e;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.inst-pending {
+  background: #e3eff8;
+  color: #295275;
+}
+.inst-held {
+  background: #fff0ce;
+  color: #884c0d;
+}
+.inst-failed {
+  background: #fce4de;
+  color: #983312;
+}
+.inst-passed,
+.inst-released {
+  background: #dbf0e7;
+  color: #096354;
+}
+@media (max-width: 700px) {
+  .inst-counts,
+  .inst-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inst-line label:first-child,
+  .inst-line button {
+    grid-column: 1/-1;
+  }
+  .inst .rcm-filters label {
+    min-width: 0;
+  }
+}
+@media print {
+  .inst tr {
+    break-inside: avoid;
+  }
+  .inst .inst-badge {
+    color: black;
+    padding: 0;
+  }
+  .inst .panel,
+  .inst .table-wrap {
+    overflow: visible;
+  }
+}
+.ip-select {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px;
+  max-height: 35vh;
+  overflow: auto;
+}
+.ip-select .work-check {
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.ip-select input[type="checkbox"] {
+  flex-shrink: 0;
+}
+.mail-sheet .ip-label {
+  padding: 0.055in 0.07in;
+  gap: 0.04in;
+  display: flex;
+  align-items: center;
+}
+.ip-label img {
+  flex: 0 0 0.82in;
+  width: 0.82in;
+  height: 0.82in;
+  max-width: none;
+}
+.ip-label .mail-text {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    7.5pt/1.16 Arial,
+    sans-serif;
+}
+.ip-label .mail-text b {
+  font: bold 8pt/1.1 monospace;
+  margin-bottom: 3px;
+}
+.iv-pick {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.iv-pick label {
+  flex: 1 1 290px;
+  min-width: 0;
+  max-width: 100%;
+}
+.iv-pick select {
+  min-width: 0;
+  max-width: 100%;
+}
+#iv-chips {
+  margin-bottom: 0;
+}
+#iv-chips button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#iv-review {
+  min-width: 0;
+}
+#iv-review .work-facts {
+  padding: 12px;
+  background: #f1f6f4;
+  border-radius: 10px;
+}
+#iv-review label {
+  margin-top: 12px;
+}
+#iv-review code {
+  overflow-wrap: anywhere;
+}

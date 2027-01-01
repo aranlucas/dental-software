@@ -112,7 +112,7 @@ const RIGHTS: &[(&str, &str, &str, &[&str])] = &[
     (
         "supplies",
         "Change inventory",
-        "Record supply use, create orders or place stock on hold.",
+        "Record supply use, orders, stock holds or instrument tracking.",
         CLINIC,
     ),
     (
@@ -786,7 +786,16 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         {
             "clinical"
         }
-        _ if supplies::RECORDS.contains(&k) || notices::RECORDS.contains(&k) => "supplies",
+        instruments::visits::ACTION | instruments::visits::EVENT => {
+            restrict(&group, "clinical")?;
+            "supplies"
+        }
+        _ if supplies::RECORDS.contains(&k)
+            || notices::RECORDS.contains(&k)
+            || instruments::RECORDS.contains(&k) =>
+        {
+            "supplies"
+        }
         _ if series::RECORDS.contains(&k) || overlays::RECORDS.contains(&k) => "documents",
         evidence::PROOF | evidence::EVENT if a.role == "clinician" => {
             restrict(&group, "documents")?;
