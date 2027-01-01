@@ -215,6 +215,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || aftercare::RECORDS.contains(&k) && role == "clinician"
         || predet::RECORDS.contains(&k) && role == "billing"
         || diagnosis::RECORDS.contains(&k) && role == "clinician"
         || dentition::RECORDS.contains(&k) && role == "clinician"
@@ -498,6 +499,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/predet/") {
         return role == "billing" && method == "POST";
+    }
+    if path.starts_with("/api/aftercare/") {
+        return role == "clinician";
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

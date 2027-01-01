@@ -1,6 +1,7 @@
 mod accounts;
 mod acknowledge;
 mod activity;
+mod aftercare;
 mod answers;
 mod appointment_history;
 mod appointment_queue;
@@ -793,6 +794,21 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
                 redact_patient(record);
             }
         }
+        if *k == "procedures"
+            && actor
+                .as_ref()
+                .is_some_and(|a| auth::can_read_kind(&a.role, aftercare::LETTER))
+        {
+            v["completion_days"] = json!(
+                records
+                    .iter()
+                    .filter_map(|p| Some((
+                        p["id"].as_i64()?,
+                        clinical_history::clinical_day(p["completed_at"].as_str()?)?
+                    )))
+                    .collect::<std::collections::BTreeMap<_, _>>()
+            );
+        }
         v[*k] = json!(records);
     }
     let mut q = c.prepare(
@@ -1272,6 +1288,7 @@ fn complete_procedure(c: &Connection, id: i64, appointment: Option<&Value>) -> A
     audit(c, "complete", "procedures", id)?;
     appointment_queue::treatment_completed(c, id)?;
     recare::completed(c, &v)?;
+    aftercare::completed(c, &v)?;
     Ok(v)
 }
 
@@ -1413,6 +1430,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(aftercare::routes())
         .merge(predet::routes())
         .merge(diagnosis::routes())
         .merge(dentition::routes())

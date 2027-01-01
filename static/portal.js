@@ -172,6 +172,18 @@
     );
   }
 
+  function instructions() {
+    return (view.instructions || [])
+      .map(
+        (
+          s,
+        ) => `<section class="patient-sheet"><div class="mini">Visit instructions · ${html(s.language)}</div><h2>${html(s.title)}</h2>
+      <p>${html(s.service_date)} · ${html(s.provider)}</p><div class="copy">${html(s.body)}</div>
+      ${s.acknowledged_at ? `<p>Receipt confirmed on ${html(when(s.acknowledged_at))}.</p>` : button("Confirm receipt", `ack-sheet:${s.id}`, true)}
+      ${button("Ask about these instructions", `ask-sheet:${s.id}`)}</section>`,
+      )
+      .join("");
+  }
   function walkout(s) {
     if (!s) return "";
     const item = (label, n) =>
@@ -350,7 +362,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -563,6 +575,21 @@
       );
     }
 
+    if (key === "ack-sheet" || key === "ask-sheet") {
+      const sheet = view.instructions?.find((x) => x.id === Number(id));
+      if (!sheet) return;
+      if (key === "ask-sheet") return compose(`Question about instructions #${sheet.id}`);
+      return ask(
+        "Confirm receipt",
+        `<p>${html(sheet.title)} · ${html(sheet.service_date)}</p><label class="check"><input type="checkbox" name="received" required>I received these instructions. I can still contact the office with questions.</label>`,
+        "Record receipt",
+        (d) =>
+          save(
+            { action: "acknowledge-instructions", id: sheet.id, received: !!d.received },
+            "Receipt confirmed.",
+          ),
+      );
+    }
     if (key === "discuss") return compose(`Question about case #${view.treatment.id}`);
     if (key === "accept" || key === "decline") return decide(key === "accept" ? Number(id) : -1);
     const v = item(view.visits);

@@ -53,6 +53,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         prior::REVIEW,
         "notes",
         "signed_notes",
+        aftercare::LETTER,
         diagnosis::REVIEW,
         "note_endorsements",
         "image_series",
@@ -135,6 +136,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             if matches!(
                 kind,
                 diagnosis::REVIEW
+                    | aftercare::LETTER
                     | "ortho_plans"
                     | "ortho_visits"
                     | "implant_events"
@@ -200,6 +202,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | "ortho_visits"
                 | "specialty_records"
                 | "signed_notes"
+                | aftercare::LETTER
                 | "image_series"
                 | "medical_entries"
                 | "list_reviews" => &item["service_date"],
@@ -391,6 +394,18 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "exam_id",
                 "note_id",
                 "description",
+                "recorded_by",
+            ],
+            aftercare::LETTER => &[
+                "title",
+                "language",
+                "body",
+                "provider",
+                "service_date",
+                "status",
+                "procedure_ids",
+                "previous_id",
+                "replacement_id",
                 "recorded_by",
             ],
             "signed_notes" => &[

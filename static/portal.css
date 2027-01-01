@@ -538,3 +538,14 @@ dialog h3 {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.patient-sheet {
+  overflow-wrap: anywhere;
+}
+.patient-sheet .copy {
+  white-space: pre-wrap;
+  line-height: 1.6;
+  margin: 16px 0;
+}
+.patient-sheet button {
+  margin: 4px 7px 4px 0;
+}
