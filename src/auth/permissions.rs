@@ -744,6 +744,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         aftercare::PROMPT if id.is_none() => "complete",
         _ if aftercare::RECORDS.contains(&k)
             || care::RECORDS.contains(&k)
+            || consults::RECORDS.contains(&k)
             || notes::RECORDS.contains(&k)
             || prior::RECORDS.contains(&k)
             || medical::RECORDS.contains(&k)

@@ -202,6 +202,11 @@ pub(super) fn build(c: &Connection, set: &Value) -> ApiResult<Packet> {
                 if kind == "examinations" {
                     record.remove("medical_snapshot");
                 }
+                if kind == consults::REVIEW
+                    && let Some(detail) = record.get_mut("detail").and_then(Value::as_object_mut)
+                {
+                    detail.remove("document");
+                }
                 if kind == prior::ENTRY {
                     record.remove("document_name");
                     record.remove("referral_contact");

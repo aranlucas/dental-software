@@ -445,7 +445,7 @@
       ["planned", "unscheduled"].includes(q.status),
     );
     const referrals = rows("referrals").filter(
-      (r) => !["closed", "cancelled"].includes(r.status) && r.due_date <= day,
+      (r) => !["closed", "cancelled", "declined"].includes(r.status) && r.due_date <= day,
     );
     const lab = rows("lab_cases").filter(
       (r) =>
@@ -488,7 +488,7 @@
         r.due_date,
         r.patient_id,
         `Referral · ${r.contact}`,
-        href("Chart", r.patient_id, "Referrals", "Referrals"),
+        b("Referrals", "consult-open:" + r.id),
       ]),
       ...cases.map((c) => [
         c.follow_up,

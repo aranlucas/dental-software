@@ -100,6 +100,25 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 
 A case uses unassigned planned procedures. Procedures already booked, queued or attached to an unresolved recall stay under those workflows. Presented care is held for review. A deferred case retains the hold and a follow-up date. Withdrawal releases the procedures. Acceptance releases only the chosen care for scheduling and marks the remaining procedures declined. Reconsideration needs a reason. Charges are posted on completion. Prior treatment and ledger entries are preserved.
 
+### Coordinating specialist care
+
+[CareStack’s referral worklist](https://carestack.zendesk.com/hc/en-us/articles/34482505546132-Manage-Referrals-in-Referral-Hub) and [Open Dental’s referral tracking report](https://opendental.com/Manual/reportreferralproctrack.html) informed this workflow.
+
+- Start in **Chart → Referrals**. **Follow-up** opens this referral in **Inbox → Referral follow-up**. The practice queue can filter by clinician, priority, visit changes, service, direction, referral dates or days since the last update. The printed list and CSV include patient and visit details. Clinical summaries and progress notes stay off these lists.
+- A clinician or administrator can assign ownership, accept or decline an incoming referral, or reopen a closed referral with a reason. Declining removes a referral from the active queue. Reopening keeps all past decisions. The clinical permission group also covers sign-off and ownership changes.
+- Link an incoming referral to a current or completed appointment on the same chart. Changed visits show both the original link and current schedule. Broken and cancelled visits appear under **Visit changed or missed**. An outgoing referral can record an outside visit without reserving a chair. Unlinking preserves the booking and referral history.
+- **Record report** saves a dated transcription, author and optional reference to a chart file. **Sign review** records a clinician’s disposition, follow-up date and note. A file revision blocks review of an outdated reference. Withdraw the original report with a reason and enter its replacement. All pending reports need review or withdrawal before closure or cancellation, including through **Chart → Referrals → Log progress**. A plain progress entry such as “report received” is a staff note and carries no signed report.
+- Actions remain in referral and clinical history. Sending a referral letter, seeing an outside provider or receiving a report does not complete treatment or create a charge.
+
+### Referred services
+
+The [Open Dental Referred Procedure Tracking Report](https://opendental.com/Manual/reportreferralproctrack.html) includes service dates, patient and provider details and completion status. In Enamel, choose **Request service** from the referral. Use a current directory code or enter a description and optional code, tooth, surfaces and dates. The request has no fee. The referral’s next review date and each service target date are independent.
+
+- **Inbox → Referred services** starts with outstanding work. Find overdue targets or include completed work, filter by date, service or practice, then choose **Review**. CSV and print use the full selection across pages. Both are staff reports containing names. CSV omits free-text source notes. Print includes the source of outside completion.
+- For incoming work, select an already completed procedure on this chart. The recorded date, specified code, tooth and requested surfaces must match. A completed procedure can satisfy one active request. A result creates no additional charge.
+- For outgoing work, record the provider, date and outside source. You can link a signed report from this referral. Withdraw a linked report only after reopening the corresponding results. Use **Chart → Prior care** separately for a chart entry.
+- Decline or withdraw an unperformed request with a reason. Resolve every outstanding request before closing the referral. Reopen a referral and then **Reopen service** to correct an outcome. The first entry stays in the history. The original treatment and ledger are immutable.
+
 ### Visit sequences
 
 [Open Dental planned appointments](https://www.opendental.com/Manual/apptplanned.html) informed the ordering of upcoming care and the handoff from the clinical team to reception.

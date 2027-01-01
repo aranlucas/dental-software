@@ -220,7 +220,7 @@
   });
 
   function referralCard(r) {
-    const closed = ["closed", "cancelled"].includes(r.status);
+    const closed = ["closed", "cancelled", "declined"].includes(r.status);
     return panel(
       `${esc(r.contact)} · ${esc(r.specialty)}`,
       `<div class="body">${badge(r.status)} · ${esc(r.direction)} · ${author(r)} ${closed ? "" : `· Follow up ${esc(r.due_date)}`}` +
@@ -236,9 +236,10 @@
           "Linked exam": r.exam_id,
           Reason: r.reason,
         }) +
+        (window.enamelConsults?.status(r) || "") +
         events(r) +
         "</div>",
-      `<div class="actions">${b("Referral letter", `letter:${r.id}`)}${clinicalRole() && !closed ? b("Log progress", `refer-progress:${r.id}`, "") : ""}</div>`,
+      `<div class="actions">${b("Follow-up", "consult-open:" + r.id)}${b("Referral letter", `letter:${r.id}`)}${clinicalRole() && !closed ? b("Log progress", `refer-progress:${r.id}`, "") : ""}</div>`,
     );
   }
   let letterId = 0;
