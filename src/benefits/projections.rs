@@ -17,6 +17,18 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/benefits/copy", post(copy))
         .route("/api/benefits/withdraw", post(withdraw))
 }
+pub(crate) fn needs_review(b: &Value, include: bool) -> ApiResult<bool> {
+    Ok(b["review_external"].is_number()
+        || b["categories"].as_array().into_iter().flatten().any(|x| {
+            x["unknown"].as_i64().is_some_and(|n| n > 0)
+                || include && x["unpriced"].as_i64().is_some_and(|n| n > 0)
+        })
+        || integer(b, "unknown_deductibles")? > 0
+        || integer(b, "review_claims")? > 0
+        || integer(b, "earlier_period_entries")? > 0
+        || b["different_subscriber"] == true
+        || include && integer(b, "unpriced_claims")? > 0)
+}
 fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value> {
     object(
         q,
@@ -78,17 +90,8 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
             "Resolve the approved self-pay discount before projecting insurance.",
         ));
     }
-    let unresolved = b["review_external"].is_number()
-        || b["categories"].as_array().into_iter().flatten().any(|x| {
-            x["unknown"].as_i64().is_some_and(|n| n > 0)
-                || include && x["unpriced"].as_i64().is_some_and(|n| n > 0)
-        })
-        || lines.iter().any(|l| l["limits"]["review_needed"] == true)
-        || integer(&b, "unknown_deductibles")? > 0
-        || integer(&b, "review_claims")? > 0
-        || integer(&b, "earlier_period_entries")? > 0
-        || b["different_subscriber"] == true
-        || include && integer(&b, "unpriced_claims")? > 0;
+    let unresolved =
+        needs_review(&b, include)? || lines.iter().any(|l| l["limits"]["review_needed"] == true);
     let verified = insurance_verification::snapshot(c, "eligibility", integer(&e, "id")?)?;
     let mut report = json!({"patient_id":pid,"patient_name":b["patient_name"],"enrollment_id":q["enrollment_id"],"service_date":date,
        "carrier":b["carrier"],"plan_name":b["plan_name"],"plan_id":b["plan_id"],"include_pending":include,"review_needed":unresolved,

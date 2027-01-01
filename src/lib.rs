@@ -102,6 +102,7 @@ mod teeth;
 mod tooth_positions;
 mod tooth_visibility;
 mod transfer;
+mod unbooked;
 mod vitals;
 mod workflow;
 mod workforce;
@@ -1508,6 +1509,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(unbooked::routes())
         .merge(benefits::routes())
         .merge(discounts::routes())
         .merge(dicom::routes())

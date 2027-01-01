@@ -1,0 +1,143 @@
+#tr-page progress {
+  width: 84px;
+  accent-color: #13685b;
+}
+#tr-page :is(th, td),
+.tr-sheet :is(th, td) {
+  padding-inline: 10px;
+}
+#tr-page th,
+.tr-sheet th {
+  white-space: normal;
+  vertical-align: middle;
+}
+.tr-sheet :is(th, td) {
+  padding: 6px;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+@media print {
+  .tr-sheet table {
+    table-layout: fixed;
+    min-width: 0;
+  }
+}
+#tc-board {
+  overflow-wrap: anywhere;
+}
+#tc-filter {
+  align-items: end;
+  margin-bottom: 18px;
+}
+#tc-filter label {
+  min-width: 0;
+}
+.tc-entry {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tc-entry:last-child {
+  border-bottom: 0;
+}
+.tc-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+.tc-top > div {
+  min-width: 0;
+}
+.tc-entry > .actions:empty {
+  display: none;
+}
+.tc-entry > .actions {
+  margin-top: 8px;
+}
+.tc-entry small {
+  display: block;
+  color: var(--muted);
+  margin: 5px 0;
+  line-height: 1.45;
+}
+.tc-entry summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #15665c;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.tc-event,
+.tc-method > div {
+  background: #f3f8f7;
+  padding: 12px;
+  margin: 6px 0;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.tc-method > div,
+#tc-later:not([hidden]) {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#tc-later > label {
+  min-width: min(172px, 100%);
+  flex: 1;
+}
+.tc-event p {
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+.tc-status {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+  background: #eef1f0;
+  color: #3c534f;
+}
+.tc-ready,
+.tc-due {
+  color: #085345;
+  background: #e2f4eb;
+}
+.tc-waiting,
+.tc-upcoming,
+.tc-finish {
+  background: #fdf2db;
+  color: #745112;
+}
+.tc-entry .tc-stop,
+.tc-stopped,
+.tc-hold {
+  color: #973923;
+}
+.tc-stopped,
+.tc-hold {
+  background: #fff0ec;
+}
+#tc-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+@media (max-width: 1150px) {
+  .tc-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tc-top > .actions {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 600px) {
+  .tc-top {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .tc-entry > .actions {
+    gap: 6px;
+  }
+}

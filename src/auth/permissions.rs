@@ -595,7 +595,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         benefits::visits::REVIEW => "book",
         "appointment_queue" | "booking_groups" | "opening_preferences" | "opening_offers" => "book",
         "attendance_events" => "attendance",
-        "communications" => "outreach",
+        "communications" | unbooked::outreach::ACTION => "outreach",
         departures::EVENT if v["action"] == "complete" => "complete",
         departures::EVENT => "attendance",
         payment_requests::KIND
@@ -628,7 +628,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         installments::ENTRY | installments::BATCH => "payments",
         _ if financing::RECORDS.contains(&k) => "accounts",
         departures::BILLING => "accounts",
-        "tasks" => "tasks",
+        "tasks" | unbooked::BATCH | unbooked::LINK => "tasks",
         "recalls" => "recall",
         "insurance_verifications" => "eligibility",
         "treatment_cases"
