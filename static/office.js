@@ -64,7 +64,7 @@
       field("directions", "Directions for patients", "textarea", o.directions);
   function header() {
     const label = document.querySelector("aside .practice");
-    if (label) label.firstChild.textContent = `${profile()?.name || "Northstar Dental"} `;
+    if (label) label.firstChild.textContent = `${profile()?.name || (rows("patients").length ? "Northstar Dental" : "Your practice")} `;
   }
   function letterhead(root) {
     const p = profile();

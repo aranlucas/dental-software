@@ -20,6 +20,10 @@ pnpm run desktop:build   # native app bundle
 
 Data is stored in the operating system's application-data directory (`~/Library/Application Support/com.enamel.desktop/enamel.sqlite3` on macOS), separate from the browser database.
 
+## First visit
+
+Open **Manage → Setup guide** after creating the first administrator. A new practice can set up the office, rooms, providers, weekly hours and visit types together. The checklist also links to patient import, staff permissions, fee schedules, templates, recalls and backup checks. The demo’s existing visits can be kept. Use fictional information only.
+
 ## Browser development
 
 Requires Rust and Cargo.

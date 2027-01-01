@@ -67,7 +67,7 @@ pub(super) fn expand(rules: &[Value], from: NaiveDate, to: NaiveDate) -> ApiResu
     }
     Ok(result)
 }
-pub(super) fn validate(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
+fn fields(c: &Connection, v: &Value) -> ApiResult<()> {
     scheduling::catalog_for_status(
         c,
         "providers",
@@ -129,6 +129,33 @@ pub(super) fn validate(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
     if integer(v, "revision")? < 1 {
         return Err(bad("Revision must be positive"));
     }
+    Ok(())
+}
+/// The first matching hours activate enforcement for both the room and
+/// provider. Validate all initial pairs together to avoid an artificial gap
+/// while a second room for the same provider is still being added.
+pub(super) fn initial_hours(c: &Connection, mut rules: Vec<Value>) -> ApiResult<()> {
+    let before = list(c, "recurring_schedules")?;
+    if !before.is_empty() {
+        return Err(conflict(
+            "Working hours already exist. Refresh the setup guide.",
+        ));
+    }
+    for rule in &mut rules {
+        normalize(rule);
+        defaults("recurring_schedules", rule);
+        rule["revision"] = json!(1);
+        fields(c, rule)?;
+    }
+    let dated = list(c, "schedules")?;
+    scheduling::preserve_bookings(c, &dated, &before, &dated, &rules)?;
+    for rule in rules {
+        persist_new(c, "recurring_schedules", rule)?;
+    }
+    Ok(())
+}
+pub(super) fn validate(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
+    fields(c, v)?;
     let before = list(c, "recurring_schedules")?;
     let mut after = before.clone();
     after.retain(|r| r["id"] != id);

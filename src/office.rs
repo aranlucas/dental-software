@@ -4,6 +4,8 @@
 use super::*;
 use workflow::{check_revision, object, optional};
 mod links;
+mod setup;
+pub(super) const SETUP: &str = "practice_setups";
 pub(super) use links::{home_tag, public_site, tag, tag_ledger, visit_site};
 
 pub(super) const GLOBAL: &[&str] = &[
@@ -22,6 +24,7 @@ pub(super) const RECORDS: &[&str] = &[
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(setup::routes())
         .route(
             "/office.js",
             asset("text/javascript", include_str!("../static/office.js")),
@@ -65,6 +68,13 @@ fn latest(last: Option<&Value>, v: &Value) -> ApiResult<()> {
 }
 async fn profile(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let out = save_profile(&tx, v)?;
+    tx.commit()?;
+    Ok(out)
+}
+pub(super) fn save_profile(tx: &Connection, v: Value) -> Created {
     object(
         &v,
         &[
@@ -87,19 +97,16 @@ async fn profile(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>)
             "Review print preferences and keep the footer under 600 bytes",
         ));
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let prior = list(&tx, "office_profiles")?;
+    let prior = list(tx, "office_profiles")?;
     latest(prior.last(), &v)?;
     if !v["primary_site_id"].is_null() {
-        active_site(&tx, integer(&v, "primary_site_id")?)?;
+        active_site(tx, integer(&v, "primary_site_id")?)?;
     }
     data["footer"] = json!(footer);
     data["show_letterhead"] = v["show_letterhead"].clone();
     data["primary_site_id"] = v["primary_site_id"].clone();
     data["previous_id"] = v["last_id"].clone();
-    let out = workflow::create(&tx, "office_profiles", data)?;
-    tx.commit()?;
+    let out = workflow::create(tx, "office_profiles", data)?;
     Ok((StatusCode::CREATED, Json(out)))
 }
 pub(super) fn portal_contact(c: &Connection) -> ApiResult<Value> {
@@ -160,6 +167,13 @@ fn catalog(c: &Connection, k: &str, v: &Value, mut changes: Value) -> Created {
 }
 async fn site(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let out = save_site(&tx, v)?;
+    tx.commit()?;
+    Ok(out)
+}
+pub(super) fn save_site(tx: &Connection, v: Value) -> Created {
     object(
         &v,
         &[
@@ -182,29 +196,33 @@ async fn site(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) ->
             "Use a short location code with letters, digits and dashes",
         ));
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    if list(&tx, "office_sites")?
+    if list(tx, "office_sites")?
         .iter()
         .any(|s| s["id"] != v["id"] && s["code"] == code)
     {
         return Err(conflict("This location code is in use"));
     }
     if let Some(site_id) = v["id"].as_i64() {
-        if record(&tx, "office_sites", site_id)?["code"] != code {
+        if record(tx, "office_sites", site_id)?["code"] != code {
             return Err(bad("Location codes cannot change"));
         }
         if v["active"] == false {
-            links::can_close(&tx, site_id)?;
+            links::can_close(tx, site_id)?;
         }
     }
     data["code"] = json!(code);
-    let out = catalog(&tx, "office_sites", &v, data)?;
-    tx.commit()?;
+    let out = catalog(tx, "office_sites", &v, data)?;
     Ok(out)
 }
 async fn visit_type(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let out = save_visit_type(&tx, v)?;
+    tx.commit()?;
+    Ok(out)
+}
+pub(super) fn save_visit_type(tx: &Connection, v: Value) -> Created {
     object(
         &v,
         &[
@@ -222,11 +240,9 @@ async fn visit_type(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Valu
         "color",
         &["teal", "blue", "gold", "rose", "violet", "slate"],
     )?;
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
     for (field, kind) in [("provider", "providers"), ("room", "operatories")] {
         let label = optional(&v, field)?;
-        let choices = list(&tx, kind)?;
+        let choices = list(tx, kind)?;
         if v["active"] == true
             && !label.is_empty()
             && !choices.is_empty()
@@ -238,13 +254,12 @@ async fn visit_type(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Valu
         }
     }
     let out = catalog(
-        &tx,
+        tx,
         "visit_types",
         &v,
         json!({"minutes":minutes,"reason":short(&v,"reason")?,"priority":text(&v,"priority")?,
         "color":text(&v,"color")?,"provider":optional(&v,"provider")?,"room":optional(&v,"room")?}),
     )?;
-    tx.commit()?;
     Ok(out)
 }
 /// Preserve existing names, including providers on planned work. Once a

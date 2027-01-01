@@ -368,7 +368,8 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        k if auth::permissions::PRIVATE.contains(&k)
+        k if k == office::SETUP
+            || auth::permissions::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
             || matches!(k, "report_views" | "analysis_views")
@@ -704,6 +705,10 @@ fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
     if k == "ledger" && v["kind"] == "payment" {
         v["amount_cents"] = json!(-integer(&v, "amount_cents")?.abs());
     }
+    persist_new(c, k, v)
+}
+/// Only for validated records, including recurring hours checked as one set.
+fn persist_new(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
     v["created_at"] = json!(Utc::now().to_rfc3339());
     auth::permissions::guard(c, k, None, &v)?;
     c.execute(

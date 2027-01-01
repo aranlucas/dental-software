@@ -126,18 +126,23 @@ pub(super) async fn room(
     Json(v): Json<Value>,
 ) -> Created {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let out = save_room(&tx, v)?;
+    tx.commit()?;
+    Ok(out)
+}
+pub(super) fn save_room(tx: &Connection, v: Value) -> Created {
     object(&v, &["room", "site_id", "last_id", "effective", "reason"])?;
     let room = text(&v, "room")?;
     let day = canonical_day(text(&v, "effective")?)?;
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let visits = list(&tx, "appointments")?;
-    if !list(&tx, "operatories")?.iter().any(|r| r["name"] == room)
+    let visits = list(tx, "appointments")?;
+    if !list(tx, "operatories")?.iter().any(|r| r["name"] == room)
         && !visits.iter().any(|a| a["operatory"] == room)
     {
         return Err(bad("Choose a room from setup or the schedule"));
     }
-    let history = list(&tx, "room_placements")?;
+    let history = list(tx, "room_placements")?;
     let prior = history.iter().rfind(|p| p["room"] == room);
     latest(prior, &v)?;
     if prior.map(|p| &p["site_id"]).unwrap_or(&Value::Null) == &v["site_id"] {
@@ -163,17 +168,16 @@ pub(super) async fn room(
         }
     }
     let name = if !v["site_id"].is_null() {
-        active_site(&tx, integer(&v, "site_id")?)?["name"].clone()
+        active_site(tx, integer(&v, "site_id")?)?["name"].clone()
     } else {
         Value::Null
     };
     let placed = workflow::create(
-        &tx,
+        tx,
         "room_placements",
         json!({"room":room,"site_id":v["site_id"],"site_name":name,"effective":day,
          "previous_id":v["last_id"],"reason":text(&v,"reason")?}),
     )?;
-    tx.commit()?;
     Ok((StatusCode::CREATED, Json(placed)))
 }
 pub(super) async fn home(

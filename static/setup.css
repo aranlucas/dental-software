@@ -1,0 +1,355 @@
+.sg-banner,
+.sg-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+  background: #e6f5ed;
+  border: 1px solid #afd7c4;
+  border-radius: 15px;
+  padding: 20px;
+  margin: 2px 0 18px;
+  color: #184f41;
+}
+.sg-banner svg {
+  flex-shrink: 0;
+  color: #107460;
+}
+.sg-banner > div:first-of-type,
+.sg-hero > div:first-child {
+  flex: 1;
+}
+.sg-banner strong,
+.sg-item strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.sg-banner p,
+.sg-item p,
+.sg-hero p,
+#sg-form p {
+  margin: 4px 0 0;
+  color: #49665c;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sg-hero {
+  padding: 24px;
+  align-items: flex-end;
+}
+.sg-hero h2 {
+  font-size: 24px;
+  margin: 5px 0;
+}
+.sg-hero p {
+  max-width: 590px;
+}
+.sg-caption {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.sg-track {
+  border-radius: 10px;
+  background: #cae6d9;
+  height: 7px;
+  margin-top: 15px;
+  max-width: 540px;
+}
+.sg-track div {
+  border-radius: inherit;
+  height: 100%;
+  background: #0c7561;
+}
+.sg-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(410px, 100%), 1fr));
+  gap: 16px;
+}
+.sg-guide .panel {
+  margin: 0;
+}
+.sg-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 11px;
+  align-items: center;
+  padding: 14px 18px;
+}
+.sg-item + .sg-item {
+  border-top: 1px solid var(--line);
+}
+.sg-item button {
+  max-width: 150px;
+  white-space: normal;
+  font-size: 12px;
+}
+.sg-progress,
+.sg-steps span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  background: #eaf0ed;
+  color: #4b695e;
+  font-weight: 700;
+  font-size: 14px;
+}
+.sg-progress.ready,
+.sg-done span {
+  background: #dcf3e8;
+  color: #086a54;
+}
+.sg-steps {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 16px;
+  font-size: 13px;
+  color: #587167;
+}
+.sg-steps > div {
+  border-bottom: 3px solid #d5e1db;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 9px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.sg-steps .sg-current {
+  color: #075a4b;
+  font-weight: 700;
+  border-color: #0c7561;
+}
+.sg-current span {
+  background: #0c7561;
+  color: white;
+}
+#setup-guide {
+  max-width: 1360px;
+}
+#setup-guide :is(h2, h3, strong, p),
+.sg-banner strong {
+  overflow-wrap: anywhere;
+}
+#sg-form {
+  display: block;
+  overflow: visible;
+}
+.sg-body {
+  padding: 22px 24px 12px;
+  max-width: 1080px;
+}
+.sg-body h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+}
+.sg-body button + h3 {
+  margin-top: 26px;
+}
+#sg-form .sg-body > p {
+  margin: 6px 0 18px;
+}
+.sg-fields,
+.sg-review-cols,
+.sg-line,
+.sg-triplet {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+  margin: 13px 0;
+}
+.sg-review-cols {
+  align-items: start;
+}
+.sg-triplet {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#sg-form label:not(.work-check) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: #2d5045;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#sg-form :is(textarea, select, input:not([type="checkbox"])) {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+#sg-form :is(textarea, select, input:not([type="checkbox"])):focus {
+  outline: 2px solid #75c4ae;
+  outline-offset: 1px;
+}
+#sg-form input[readonly] {
+  background: #eff4f1;
+  color: #41584f;
+}
+#sg-form .work-check {
+  min-height: 38px;
+  margin: 0;
+  align-items: center;
+}
+#sg-form fieldset {
+  padding: 16px;
+  margin: 12px 0;
+  border: 1px solid #dbe8e2;
+  border-radius: 10px;
+  min-width: 0;
+}
+#sg-form legend {
+  font-size: 13px;
+  color: #2f554b;
+  font-weight: 600;
+}
+.sg-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 19px;
+}
+.sg-provider {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+}
+.sg-room {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+}
+.sg-retain {
+  font-size: 12px;
+  color: #37665d;
+  padding: 10px 0;
+}
+.sg-type {
+  background: #f7faf8;
+  border: 1px solid #dbe9e3;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.sg-type-head,
+.sg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sg-type-head button {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.sg-footer {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  padding: 14px 24px;
+  background: #fff;
+  z-index: 1;
+  border-radius: 0 0 14px 14px;
+}
+#sg-form #sg-error {
+  color: #9c361d;
+  flex: 1;
+  min-width: 140px;
+  font-weight: 600;
+}
+#sg-form #sg-error:empty {
+  display: none;
+}
+.sg-footer .actions {
+  margin-left: auto;
+}
+@media (max-width: 800px) {
+  .sg-banner,
+  .sg-hero {
+    display: grid;
+    padding: 16px;
+    gap: 10px;
+  }
+  .sg-banner svg {
+    display: none;
+  }
+  .sg-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sg-guide .panel {
+    min-width: 0;
+  }
+  .sg-room {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sg-steps > div {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .sg-steps span {
+    font-size: 12px;
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 560px) {
+  .sg-body {
+    padding: 15px;
+  }
+  .sg-item {
+    grid-template-columns: 24px minmax(0, 1fr);
+    padding: 12px;
+  }
+  .sg-item button {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .sg-fields,
+  .sg-review-cols,
+  .sg-room,
+  .sg-triplet,
+  .sg-provider {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .sg-line {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+  .sg-line button {
+    justify-self: start;
+  }
+  .sg-footer {
+    padding: 12px;
+  }
+  .sg-steps > div:not(.sg-current) {
+    font-size: 0;
+    gap: 0;
+    flex: 0 0 32px;
+  }
+  .sg-steps {
+    flex-wrap: nowrap;
+  }
+  .sg-steps > div {
+    justify-content: center;
+  }
+  .sg-steps .sg-current {
+    white-space: normal;
+  }
+  #sg-form .sg-body textarea {
+    min-height: 70px;
+  }
+  #sg-form fieldset {
+    padding: 10px;
+  }
+  .sg-days {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+}
