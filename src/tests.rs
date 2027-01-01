@@ -2273,6 +2273,7 @@ mod intake;
 mod lab_bills;
 mod lab_tracking;
 mod labwork;
+mod manager;
 mod medical;
 mod migration;
 mod notes;

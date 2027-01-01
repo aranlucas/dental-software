@@ -8,13 +8,13 @@ pub(super) fn routes() -> Router<Db> {
     Router::new().route("/api/financing/interest", post(resolve))
 }
 
-fn context(c: &Connection, plan: &Value) -> ApiResult<(Vec<Value>, BTreeMap<i64, Value>)> {
+fn context(
+    h: &payment_plans::History,
+    plan: &Value,
+) -> ApiResult<(Vec<Value>, BTreeMap<i64, Value>)> {
     let mut events = vec![];
     let mut last = BTreeMap::new();
-    for event in list(c, EVENT)?
-        .into_iter()
-        .filter(|e| e["plan_id"] == plan["id"])
-    {
+    for event in h.interest(integer(plan, "id")?).iter().cloned() {
         last.insert(integer(&event, "number")?, event.clone());
         events.push(event);
     }
@@ -33,12 +33,16 @@ fn capped_fee(plan: &Value, base: i64, cap: i64) -> ApiResult<i64> {
 }
 /// Returned due amounts, receipts, reports and payoff include posted interest
 /// only. A projection is neither a charge nor an allocation target.
-pub(crate) fn project(c: &Connection, mut d: Value) -> ApiResult<Value> {
+pub(crate) fn project(
+    c: &Connection,
+    h: &payment_plans::History,
+    mut d: Value,
+) -> ApiResult<Value> {
     if !d["plan"]["financing"].is_object() {
         return Ok(d);
     }
     let plan = &d["plan"];
-    let (events, last) = context(c, plan)?;
+    let (events, last) = context(h, plan)?;
     let today = date(&d, "as_of")?;
     let remaining = integer(&d, "remaining_cents")?;
     let down = d["schedule"]
@@ -87,7 +91,7 @@ pub(crate) fn project(c: &Connection, mut d: Value) -> ApiResult<Value> {
                 {
                     return Err(conflict("Review the linked interest adjustment."));
                 }
-                applied = payment_plans::used(c, id)?;
+                applied = h.used(id);
                 if applied > posted {
                     return Err(conflict("Review the interest allocations."));
                 }
