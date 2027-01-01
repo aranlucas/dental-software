@@ -2237,6 +2237,7 @@ mod openings;
 mod overlays;
 mod packets;
 mod portal;
+mod recare;
 mod relatives;
 mod reminders;
 mod revenue;

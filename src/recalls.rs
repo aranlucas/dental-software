@@ -15,7 +15,12 @@ pub(super) fn prepare_create(v: &mut Value) {
         v["status"] = json!("due");
         v["revision"] = json!(1);
         v["appointment_id"] = Value::Null;
-        for key in ["completed_date", "next_recall_id", "previous_recall_id"] {
+        for key in [
+            "completed_date",
+            "next_recall_id",
+            "previous_recall_id",
+            "recare",
+        ] {
             v.as_object_mut().unwrap().remove(key);
         }
     }
@@ -92,6 +97,7 @@ pub(super) async fn update_recall(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut recall = editable(&tx, id, &patch)?;
+    let before = recall.clone();
     for key in [
         "kind",
         "due_date",
@@ -106,6 +112,7 @@ pub(super) async fn update_recall(
     choice(&recall, "status", &["due", "disabled"])?;
     recall["revision"] = json!(integer(&recall, "revision")? + 1);
     validate(&tx, &recall, id)?;
+    recare::edited(&tx, &before, &mut recall)?;
     save(&tx, "recalls", id, &recall)?;
     audit(&tx, "update", "recalls", id)?;
     tx.commit()?;
@@ -157,6 +164,10 @@ pub(super) fn appointment_updated(c: &Connection, appointment: &Value) -> ApiRes
             }
             Some("completed") => {
                 let completed = Local::now().date_naive();
+                if recall["recare"].is_object() {
+                    recare::advance(c, &mut recall, completed, &Value::Null, None)?;
+                    continue;
+                }
                 recall["status"] = json!("completed");
                 recall["completed_date"] = json!(completed.to_string());
                 recall["revision"] = json!(integer(&recall, "revision")? + 1);
