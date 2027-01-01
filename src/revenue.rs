@@ -60,7 +60,7 @@ fn validate_dates(v: &Value, key: &str) -> ApiResult<NaiveDate> {
     Ok(d)
 }
 
-fn attachments(c: &Connection, pid: i64, input: &Value) -> ApiResult<Vec<Value>> {
+pub(super) fn attachments(c: &Connection, pid: i64, input: &Value) -> ApiResult<Vec<Value>> {
     let Some(ids) = input.get("document_ids") else {
         return Ok(vec![]);
     };
@@ -417,7 +417,7 @@ fn claim_packet(c: &Connection, claim: &Value, activities: &[Value]) -> ApiResul
         json!({"claim_id":claim["id"],"patient_id":patient["id"],"name":patient["name"],"dob":patient["dob"],
        "service_date":claim["service_date"],"carrier":plan["carrier"],"plan":plan["plan_name"],"subscriber_name":enrollment["subscriber_name"],
        "subscriber_id":enrollment["subscriber_id"],"relationship":enrollment["relationship"],"priority":claim["priority"],
-       "lines":claim["lines"],"total_cents":claim["total_cents"],"authorizations":claim["authorizations"],"attachments":attachments}),
+       "lines":claim["lines"],"total_cents":claim["total_cents"],"authorizations":claim["authorizations"],"attachments":attachments,"coordination":cob::packet(c,claim)?}),
     )
 }
 

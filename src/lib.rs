@@ -17,6 +17,7 @@ mod claim_outcomes;
 mod claim_receipts;
 mod clinical;
 mod clinical_history;
+mod cob;
 mod code_rules;
 mod confirmations;
 mod coordination;
@@ -1302,6 +1303,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(cob::routes())
         .merge(recare::routes())
         .merge(reminders::routes())
         .merge(cashier::routes())
