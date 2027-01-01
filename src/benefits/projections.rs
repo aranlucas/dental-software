@@ -61,7 +61,7 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
     let request = json!({"patient_id":pid,"enrollment_id":e["id"],"expected_plan":plan,"procedure_ids":q["procedure_ids"],
         "annual_used_cents":integer(&plan,"annual_max_cents")?-remaining,
         "deductible_met_cents":integer(&plan,"deductible_cents")?-deductible,"service_date":date});
-    let result = insurance::planned(c, &request)?;
+    let result = insurance::planned(c, &request, include)?;
     let mut lines = Vec::new();
     for mut l in result["lines"]
         .as_array()
@@ -78,7 +78,8 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
             "Resolve the approved self-pay discount before projecting insurance.",
         ));
     }
-    let unresolved = integer(&b, "unknown_deductibles")? > 0
+    let unresolved = lines.iter().any(|l| l["limits"]["review_needed"] == true)
+        || integer(&b, "unknown_deductibles")? > 0
         || integer(&b, "review_claims")? > 0
         || integer(&b, "earlier_period_entries")? > 0
         || b["different_subscriber"] == true

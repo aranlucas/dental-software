@@ -50,9 +50,9 @@
         (
           l,
           i,
-        ) => `<tr><td><b>${i + 1}. ${esc(l.code)}</b> ${esc(l.description)}<small>${esc([l.tooth ? "Tooth " + l.tooth : "", l.surfaces, l.exclusion.excluded ? "Excluded" : l.coinsurance.rule?.label || "Plan rate"].filter(Boolean).join(" · "))}</small></td>
+        ) => `<tr><td><b>${i + 1}. ${esc(l.code)}</b> ${esc(l.description)}<small>${esc([l.tooth ? "Tooth " + l.tooth : "", l.surfaces, l.exclusion.excluded ? "Excluded" : l.coinsurance.rule?.label || "Plan rate"].filter(Boolean).join(" · "))}</small>${window.enamelBenefitLimits.explanation(l)}</td>
  <td data-key="${labels[1]}">${money(l.fee_cents)}</td><td data-key="${labels[2]}">${money(l.allowed_fee.allowed_cents)}</td>
- <td data-key="${labels[3]}">${l.exclusion.excluded ? 0 : l.coinsurance.percent}%</td>
+ <td data-key="${labels[3]}">${l.exclusion.excluded || l.limits?.blocked || l.limits?.review_needed ? 0 : l.coinsurance.percent}%</td>
  <td data-key="${labels[4]}">${money(l.deductible_cents)}</td><td data-key="${labels[5]}">${money(l.insurance_cents)}</td><td data-key="${labels[6]}">${money(l.patient_cents)}</td></tr>`,
       )
       .join(
@@ -206,7 +206,7 @@
       statement(r) +
       (r.review_needed
         ? notice(
-            "Incomplete figures. Resolve the benefit warnings before saving. If some claims are unpriced, you can exclude pending claims and recalculate.",
+            "Resolve the service or benefit warnings before saving. For unpriced claims, exclude pending claims and recalculate.",
           )
         : service_date < localDate()
           ? notice("Past service dates are available for comparison only.")

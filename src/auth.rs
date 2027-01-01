@@ -420,6 +420,16 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     {
         return method == "POST" && matches!(role, "clinician" | "read_only");
     }
+    if path == "/api/benefits/visit" {
+        return method == "POST" && role == "clinician";
+    }
+    if path == "/api/benefits/schedule" {
+        return method == "POST"
+            && matches!(role, "billing" | "clinician" | "receptionist" | "read_only");
+    }
+    if path == "/api/benefits/action" {
+        return method == "POST" && matches!(role, "billing" | "clinician" | "receptionist");
+    }
     if matches!(
         path,
         "/api/benefits/balance" | "/api/benefits/estimate" | "/api/benefits/copy"

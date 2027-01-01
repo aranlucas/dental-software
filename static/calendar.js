@@ -461,9 +461,9 @@
     moving = dragging = null;
     render();
   });
-  action("ov-day", (id) => {
+  function openVisit(id, pid) {
     const a = get("appointments", id);
-    if (a?.patient_id !== patientId) throw Error("Refresh the appointment list.");
+    if (a?.patient_id !== pid) throw Error("Refresh the appointment list.");
     day = a.start.slice(0, 10);
     reset();
     if (!locationMatches(a)) window.enamelOffice?.clearScope();
@@ -473,8 +473,9 @@
       layout.from = Math.min(layout.from, Math.floor(t.start / 60));
       layout.through = Math.max(layout.through, Math.ceil(t.end / 60));
     }
-    go("Schedule", active(a) ? "Chair view" : "Appointments", patientId);
-  });
+    go("Schedule", active(a) ? "Chair view" : "Appointments", pid);
+  }
+  action("ov-day", (id) => openVisit(id, patientId));
   document.addEventListener("change", (e) => {
     const el = e.target;
     switch (el.id) {
@@ -712,6 +713,7 @@
         note(`${report.patient} · ${a.reason}`) +
         comparison("Current visit", report.before, report.old_location) +
         comparison("Proposed visit", report.after, report.location) +
+        (window.enamelCoverageVisits?.warning(report.coverage) || "") +
         note(
           "The visit will need a new confirmation. Treatment links stay attached. No reminder is sent.",
         ) +
@@ -933,5 +935,5 @@
     scroll = null;
     handled++;
   });
-  window.enamelCalendar = { draw };
+  window.enamelCalendar = { draw, openVisit };
 })();
