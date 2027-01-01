@@ -54,3 +54,19 @@ test("require unique, bounded columns and reject malformed quoted fields, incomp
   ])
     assert.throws(() => rows(data, keys));
 });
+test("restore literal spreadsheet prefixes only from explicitly guarded transfer fields", () => {
+  const row = parse(
+    `name,phone,__enamel_literals_v1\n"'=Sample","'+15550111","v1:0|1"\n"'Actual",0,v1:`,
+  );
+  assert.deepEqual(row, {
+    headers: ["name", "phone"],
+    lines: [
+      ["=Sample", "+15550111"],
+      ["'Actual", "0"],
+    ],
+  });
+  assert.throws(() => parse("name,__enamel_literals_v1\nChris,v1:0"), /literal/);
+  assert.throws(() => parse("name,__enamel_literals_v1\n'=Code,v1:3"), /literal/);
+  assert.throws(() => parse("name,__enamel_literals_v1\n'=Code,v1:0|0"), /literal/);
+  assert.throws(() => parse("name,__enamel_literals_v1\n'=Code,unmarked"), /marker/);
+});

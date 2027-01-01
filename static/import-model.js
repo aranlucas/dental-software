@@ -69,6 +69,21 @@ const migrationModel = (() => {
       throw Error("Use a unique, nonempty name for every column.");
     const irregular = lines.findIndex((line) => line.length !== headers.length);
     if (irregular !== -1) throw Error(`Row ${irregular + 2} has the wrong number of columns.`);
+    if (headers.at(-1) === "__enamel_literals_v1") {
+      headers.pop();
+      if (!headers.length) throw Error("No conversion columns found.");
+      for (const [i, row] of lines.entries()) {
+        const label = row.pop();
+        if (!/^v1:(?:\d+(?:\|\d+)*)?$/.test(label))
+          throw Error("Invalid conversion marker on row " + (i + 2) + ".");
+        if (label === "v1:") continue;
+        for (const index of label.slice(3).split("|").map(Number)) {
+          if (!row[index]?.startsWith("'") || !/^\s*[+@=＋－＠＝-]/u.test(row[index].slice(1)))
+            throw Error("Invalid literal field on row " + (i + 2) + ".");
+          row[index] = row[index].slice(1);
+        }
+      }
+    }
     return { headers, lines };
   }
   const fields = {

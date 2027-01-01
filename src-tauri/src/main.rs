@@ -200,6 +200,31 @@ async fn record_copy_reply(
     }
     Ok(reply)
 }
+async fn transfer_reply(
+    router: Router,
+    body: Value,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    let reply = dispatch(router, "POST", "/api/transfer/export", Some(body), token).await?;
+    if reply.status != 200
+        || reply.headers.get("content-type").map(String::as_str) != Some("application/zip")
+        || !reply.body.starts_with(b"PK\x03\x04")
+    {
+        return Err("Review the practice transfer again before saving.".into());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_transfer(
+    app: tauri::AppHandle,
+    body: Value,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = transfer_reply(router.inner().clone(), body, session_token.as_deref()).await?;
+    save_reply(app, reply, "enamel-practice-transfer.zip".into()).await
+}
+
 #[tauri::command]
 async fn save_record_copy(
     app: tauri::AppHandle,
@@ -464,6 +489,7 @@ fn main() {
             save_backup,
             save_document,
             save_record_copy,
+            save_transfer,
             save_rendered_image,
             save_rendered_chart,
             save_report,
@@ -648,6 +674,28 @@ mod tests {
             .await
             .unwrap();
         let artifact: Value = serde_json::from_slice(&exported.body).unwrap();
+        let transfer = serde_json::json!({"sections":["roster"]});
+        let pending = dispatch(
+            router.clone(),
+            "POST",
+            "/api/transfer/preview",
+            Some(transfer.clone()),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        let pending: Value = serde_json::from_slice(&pending.body).unwrap();
+        let approved =
+            serde_json::json!({"selection":transfer,"digest":pending["digest"],"confirmed":true});
+        assert!(
+            transfer_reply(router.clone(), approved.clone(), None)
+                .await
+                .is_err()
+        );
+        let csv_bundle = transfer_reply(router.clone(), approved, Some(token))
+            .await
+            .unwrap();
+        assert_eq!(csv_bundle.headers["content-type"], "application/zip");
         let selection = serde_json::json!({"patient_id":patient["id"],"sections":["forms","originals"],"recipient":"Example patient","purpose":"Fixture request","document_ids":[id],"exclude":[]});
         let preview = dispatch(
             router.clone(),

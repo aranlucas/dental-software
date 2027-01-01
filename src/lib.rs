@@ -3,6 +3,7 @@ mod acknowledge;
 mod answers;
 mod appointment_history;
 mod appointment_queue;
+mod archive;
 mod attendance;
 mod auth;
 mod billed_fees;
@@ -75,6 +76,7 @@ mod team;
 mod teeth;
 mod tooth_positions;
 mod tooth_visibility;
+mod transfer;
 mod workflow;
 mod workforce;
 use axum::{
@@ -1325,6 +1327,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(transfer::routes())
         .merge(copies::routes())
         .merge(recovery::routes())
         .merge(prior::routes())
