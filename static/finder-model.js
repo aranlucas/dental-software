@@ -120,7 +120,7 @@ window.enamelSearchModel = (() => {
     "Outside payments":
       "recurring authorization external receipt failed declined installments processing",
     "Claim attachments": "claim supporting documentation images xray narrative periodontics EOB",
-    "Attachment files": "claim support 275 837D paired file delivery x12 test receipt",
+    "Attachment files": "claim support 275 824 response rejection 837D paired file delivery x12 test receipt",
     "Claim support": "clinical documents evidence claims request",
     "Claim requests": "assigned attachment review material",
     "Attachment rules": "payer plan procedure code checklist guideline",

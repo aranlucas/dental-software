@@ -207,6 +207,7 @@ async fn decision(
             _ => &["proposed", "approved"],
         },
     )?;
+    edi::replacement::guard(&tx, integer(&r, "claim_id")?)?;
     let id = integer(&e, "proof_id")?;
     let proof = on_patient(&tx, integer(&r, "patient_id")?, PROOF, id)?;
     let note = text(&v, "note")?;
@@ -247,7 +248,7 @@ async fn decision(
     tx.commit()?;
     Ok(Json(item))
 }
-fn approved(c: &Connection, id: i64) -> ApiResult<(Value, Packet)> {
+pub(super) fn approved(c: &Connection, id: i64) -> ApiResult<(Value, Packet)> {
     let event = record(c, EVENT, id)?;
     if event["status"] != "approved" {
         return Err(stale());

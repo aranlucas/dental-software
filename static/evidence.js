@@ -176,7 +176,8 @@
   function buttons(r) {
     const id = r.claim_id,
       closed = r.stage === "closed";
-    const control = clinical() ? window.enamelClaimPackage?.control(r) || "" : "";
+    const busy = window.enamelRetry.busy(r.claim_id);
+    const control = clinical() && !busy ? window.enamelClaimPackage?.control(r) || "" : "";
     if (mode !== "claims")
       return actions(
         control,
@@ -186,7 +187,9 @@
     return actions(
       control,
       window.enamel275?.controls(r) || "",
-      billing() && !closed && !r.paired ? b("Review attachments", `ev-review:${id}`, "") : "",
+      billing() && !closed && !r.paired && !busy
+        ? b("Review attachments", `ev-review:${id}`, "")
+        : "",
       b("Open worklist", `jump:Claims:${r.patient_id}:Claim worklist`),
     );
   }

@@ -12,7 +12,7 @@ mod rules;
 pub(super) const PROOF: &str = "claim_attachment_proofs";
 pub(super) const POLICY: &str = "claim_attachment_policies";
 pub(super) const EVENT: &str = "claim_attachment_events";
-pub(super) const RECORDS: &[&str] = &[POLICY, EVENT, PROOF, edi::FILE];
+pub(super) const RECORDS: &[&str] = &[POLICY, EVENT, PROOF, edi::FILE, edi::advice::RESPONSE];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(packages::routes())
@@ -256,6 +256,7 @@ async fn event(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiR
     let claim = on_patient(&tx, pid, "claims", id)?;
     let registry = Registry::load(&tx)?;
     let current = registry.review(&tx, &claim)?;
+    edi::replacement::guard(&tx, id)?;
     if current["paired"] == true {
         return Err(conflict(
             "Ask an administrator to remove the 275 link before changing this request.",
