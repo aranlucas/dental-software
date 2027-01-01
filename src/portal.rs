@@ -186,6 +186,7 @@ async fn issue(
     }
     if !v["case_id"].is_null() {
         let case = workflow::on_patient(&tx, pid, "treatment_cases", integer(&v, "case_id")?)?;
+        case_estimates::ensure_current(&tx, &case)?;
         if !matches!(case["status"].as_str(), Some("presented" | "deferred"))
             || case["revision"] != integer(&v, "case_revision")?
         {
@@ -271,13 +272,18 @@ impl Session {
         };
         let case = workflow::on_patient(c, self.id(), "treatment_cases", id)?;
         if case["revision"] != self.scope["case_revision"]
+            || !case_estimates::current(c, &case)?
             || !matches!(case["status"].as_str(), Some("presented" | "deferred"))
         {
             return Ok(Value::Null);
         }
         let options=case["options"].as_array().ok_or_else(invalid)?.iter().map(|o|{
             let lines=o["lines"].as_array().ok_or_else(invalid)?.iter().map(|l|json!({"phase":l["phase"],"tooth":l["tooth"],"description":l["description"],"fee_cents":l["fee_cents"]})).collect::<Vec<_>>();
-            Ok(json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],"lines":lines}))
+            let mut option=json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],"lines":lines});
+            if let Some(q)=o.get("estimate"){
+                option["estimate"]=json!({"received_on":q["received_on"],"expires":q["expires"],"patient_cents":q["patient_cents"],"reduction_cents":q["reduction_cents"],"deductible_cents":q["deductible_cents"]});
+            }
+            Ok(option)
         }).collect::<ApiResult<Vec<_>>>()?;
         Ok(json!({"id":id,"revision":case["revision"],"name":case["name"],"options":options}))
     }

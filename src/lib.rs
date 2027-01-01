@@ -12,6 +12,7 @@ mod booking;
 mod books;
 mod calendar;
 mod care;
+mod case_estimates;
 mod cases;
 mod cashier;
 mod chairside;
@@ -753,6 +754,12 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    if actor
+        .as_ref()
+        .is_some_and(|a| matches!(a.role.as_str(), "clinician" | "admin" | "read_only"))
+    {
+        v["case_estimates"] = case_estimates::offers(&c)?;
+    }
     v["vital_measures"] = vitals::catalog();
     if let Some(a) = actor.as_ref() {
         v["my_permissions"] = auth::permissions::personal(&c, a)?;

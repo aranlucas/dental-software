@@ -20,6 +20,10 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/care/referrals/{id}/progress", post(progress))
         .route("/api/care/specialty", post(specialty))
         .route("/api/care/cases", post(cases::propose))
+        .route(
+            "/api/care/cases/{id}/estimate",
+            post(case_estimates::change),
+        )
         .route("/api/care/cases/{id}/decision", post(cases::decide))
         .route(
             "/api/care/procedures/{id}/reconsider",

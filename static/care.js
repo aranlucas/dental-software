@@ -409,14 +409,142 @@
         .map((l) => l.procedure_id) || []
     );
   }
+
+  function quotesFor(lines) {
+    if (!lines.length) return [];
+    return related("case_estimates").flatMap((q) => {
+      const matches = lines.map((line) =>
+        q.lines.find(
+          (old) =>
+            old.procedure_id === (line.procedure_id ?? line.id) &&
+            ["fee_cents", "code", "description", "tooth", "surfaces"].every(
+              (k) => (old[k] ?? "") === (line[k] ?? ""),
+            ),
+        ),
+      );
+      if (matches.some((v) => !v)) return [];
+      const sum = (key) => matches.reduce((n, l) => n + l[key], 0);
+      return [
+        {
+          ...q,
+          lines: matches,
+          benefit_cents: sum("benefit_cents"),
+          patient_cents: sum("patient_cents"),
+          reduction_cents: sum("reduction_cents"),
+          deductible_cents: sum("deductible_cents"),
+        },
+      ];
+    });
+  }
+  function estimateText(o) {
+    const q = o.estimate;
+    return q
+      ? `${q.carrier} · ${q.plan_name} · Through ${q.expires} · Est. insurance ${money(q.benefit_cents)} · Reduction ${money(q.reduction_cents)} · Est. patient ${money(q.patient_cents)} including ${money(q.deductible_cents)} deductible`
+      : o.insurance_cents == null
+        ? "Insurance not estimated"
+        : `Est. insurance ${money(o.insurance_cents)}${o.total_cents != null ? " · Est. patient " + money(o.total_cents - o.insurance_cents) : ""}`;
+  }
+  const keyOf = (q) => (q ? `${q.id}-${q.revision}` : "");
+  function isStale(o) {
+    return o.estimate && !quotesFor(o.lines).some((q) => keyOf(q) === keyOf(o.estimate));
+  }
+  function quoteControls(lines, selected = "") {
+    const choices = quotesFor(lines);
+    const chosen = choices.find((q) => keyOf(q) === selected);
+    return (
+      select(
+        "quote",
+        "Payer response",
+        [
+          ["", "Manual or no estimate"],
+          ...choices.map((q) => [
+            keyOf(q),
+            `${q.carrier} · #${q.id} · ${q.received_on} · Plan ${money(q.benefit_cents)}`,
+          ]),
+        ],
+        selected,
+      ) +
+      `<div class="wide" aria-live="polite">${chosen ? notice(estimateText({ estimate: chosen })) : choices.length ? "" : notice("No current payer response matches all selected services.")}</div>`
+    );
+  }
+  function captureEstimate(root) {
+    const key = root.querySelector("[name=quote]")?.value;
+    if (key) {
+      const q = related("case_estimates").find((q) => keyOf(q) === key);
+      if (!q) throw Error("Review current payer responses.");
+      return { estimate: { id: q.id, revision: q.revision } };
+    }
+    const amount = root.querySelector("[name=insurance]").value;
+    return { insurance_cents: amount ? cents(amount) : null };
+  }
+  function linkControls(root, lines, initial, replace = true) {
+    const fieldset = root.querySelector(".care-quote");
+    const picker = fieldset.querySelector("[name=quote]");
+    const old = initial ?? picker?.value ?? "";
+    if (replace || !picker) {
+      fieldset.hidden = !lines.length || !related("case_estimates").length;
+      fieldset.innerHTML = fieldset.hidden ? "" : quoteControls(lines, old);
+    } else {
+      const q = quotesFor(lines).find((q) => keyOf(q) === old);
+      fieldset.querySelector("[aria-live]").innerHTML = q
+        ? notice(estimateText({ estimate: q }))
+        : "";
+    }
+    const linked = !!fieldset.querySelector("[name=quote]")?.value;
+    const field = root.querySelector("[name=insurance]");
+    field.disabled = linked;
+    field.parentElement.hidden = linked;
+  }
+  careAction("case-estimate", (id, index) => {
+    const c = currentItem("treatment_cases", id),
+      o = c.options[index];
+    dialog(
+      "Review case estimate",
+      `<div class="wide"><b>${esc(o.name)} · ${money(o.total_cents)}</b><p>Current · ${esc(estimateText(o))}</p></div><div class="care-quote wide work-grid"></div>` +
+        field(
+          "insurance",
+          "Est. insurance ($), optional",
+          "number",
+          !o.estimate && o.insurance_cents != null ? (o.insurance_cents / 100).toFixed(2) : "",
+          `step="0.01" min="0" max="${o.total_cents / 100}"`,
+        ) +
+        workspace.note(
+          "Use one plan for these services, enter a manual estimate or leave the amount blank to remove it. Give the patient a new pass after making changes.",
+        ) +
+        note("note", "Reason for change") +
+        workspace.confirm("I reviewed the revised figures and the planned services."),
+      (d) =>
+        api(`care/cases/${id}/estimate`, {
+          patient_id: patientId,
+          option_index: Number(index),
+          revision: c.revision,
+          ...captureEstimate($("#fields")),
+          note: d.note,
+          confirm: !!d.confirm,
+        }),
+      "Update estimate",
+      true,
+    );
+    const root = $("#fields");
+    linkControls(root, o.lines, keyOf(o.estimate));
+    const picker = root.querySelector("[name=quote]");
+    picker?.addEventListener("change", () => linkControls(root, o.lines, undefined, false));
+  });
+  function estimateHistory(item) {
+    const changes = item.events.filter((e) => e.kind === "estimate");
+    return changes.length
+      ? `<details class="work-details care-estimate-history"><summary>Estimate changes (${changes.length})</summary>${changes.map((e) => `<div class="work-event"><b>${esc(item.options[e.option_index].name)} · ${esc(date(e.recorded_at))}</b><p>Before · ${esc(estimateText(e.before))}</p><p>After · ${esc(estimateText(e.after))}</p><small>${esc(e.note)} · ${esc(e.recorded_by?.name)}</small></div>`).join("")}</details>`
+      : "";
+  }
   function optionCard(item, option, index) {
     const chosen = index === item.selected_option,
       pending = ["presented", "deferred"].includes(item.status);
     const phases = [...new Set(option.lines.map((l) => l.phase))];
     const summary =
-      option.insurance_cents == null
-        ? "<small>Insurance not estimated</small>"
-        : `<small>Est. insurance ${money(option.insurance_cents)} · Est. patient ${money(option.total_cents - option.insurance_cents)}</small>`;
+      `<small>${esc(estimateText(option))}</small>` +
+      (pending && isStale(option)
+        ? notice("This estimate needs review before the patient can accept the case.")
+        : "");
     const phaseCards = phases
       .map((phase) => {
         const lines = option.lines.filter((l) => l.phase === phase);
@@ -449,7 +577,7 @@
         );
       })
       .join("");
-    return `<article class="work-option ${chosen ? "chosen" : ""}"><div class="work-line"><h4>${esc(option.name)}</h4>${chosen ? badge("Accepted") : !pending && item.status !== "withdrawn" ? badge("Declined") : ""}</div><strong>${money(option.total_cents)}</strong>${summary}<p>${esc(option.notes)}</p>${phaseCards}${pending && clinicalRole() ? b("Accept option", `decision:${item.id}:accepted:${index}`, "") : ""}</article>`;
+    return `<article class="work-option ${chosen ? "chosen" : ""}"><div class="work-line"><h4>${esc(option.name)}</h4>${chosen ? badge("Accepted") : !pending && item.status !== "withdrawn" ? badge("Declined") : ""}</div><strong>${money(option.total_cents)}</strong>${summary}<p>${esc(option.notes)}</p>${phaseCards}${pending && clinicalRole() ? workspace.actions(b("Review estimate", `case-estimate:${item.id}:${index}`), item.options.some(isStale) ? "" : b("Accept option", `decision:${item.id}:accepted:${index}`, "")) : ""}</article>`;
   }
   function caseCard(item) {
     const pending = ["presented", "deferred"].includes(item.status);
@@ -469,11 +597,12 @@
     return panel(
       `${esc(item.name)} · #${item.id}`,
       `<div class="body"><div class="work-line"><div>${badge(item.status)} ${item.exam_id ? `· Exam #${item.exam_id}` : ""} · ${author(item)} · ${esc(date(item.created_at))}</div>${pending ? `<b>Follow up ${esc(item.follow_up)}</b>` : ""}</div>` +
-        `<div class="work-options">${item.options.map((option, i) => optionCard(item, option, i)).join("")}</div><p class="muted">Fees at presentation. Estimates are unverified and do not guarantee insurance payment.</p>` +
+        `<div class="work-options">${item.options.map((option, i) => optionCard(item, option, i)).join("")}</div><p class="muted">Fees at presentation. Estimates do not guarantee insurance payment. Actual benefits may change.</p>` +
         (final?.attested
           ? `<p>Decision recorded for <b>${esc(final.signer)}</b> by ${esc(final.recorded_by?.name)} on ${esc(date(final.recorded_at))}.</p>`
           : "") +
-        events(item) +
+        estimateHistory(item) +
+        events({ ...item, events: item.events.filter((e) => e.kind !== "estimate") }) +
         prior +
         "</div>",
       `<div class="actions">${b("Print case", `case-print:${item.id}`)}${decisions}</div>`,
@@ -531,7 +660,7 @@
       )
       .join("");
     function option(number) {
-      return `<fieldset class="wide work-case-option"><legend>Option ${number}</legend><div class="work-grid">${field("option_name", "Option name", "text", "", 'required maxlength="150"')}${field("insurance", "Est. insurance ($), optional", "number", "", 'step="0.01" min="0"')}${field("option_notes", "Option notes", "textarea")}</div>${lineControls}<div class="work-line"><output>Total ${money(0)}</output>${number > 1 ? b("Remove option", `remove-option:${number}`) : ""}</div></fieldset>`;
+      return `<fieldset class="wide work-case-option"><legend>Option ${number}</legend><div class="work-grid">${field("option_name", "Option name", "text", "", 'required maxlength="150"')}${field("insurance", "Est. insurance ($), optional", "number", "", 'step="0.01" min="0"')}${field("option_notes", "Option notes", "textarea")}</div>${lineControls}<div class="care-quote wide work-grid" hidden></div><div class="work-line"><output>Total ${money(0)}</output>${number > 1 ? b("Remove option", `remove-option:${number}`) : ""}</div></fieldset>`;
     }
     dialog(
       "Present a treatment case",
@@ -555,7 +684,7 @@
           return {
             name: get("option_name"),
             notes: get("option_notes"),
-            insurance_cents: get("insurance") ? cents(get("insurance")) : null,
+            ...captureEstimate(f),
             lines,
           };
         });
@@ -602,6 +731,13 @@
         0,
       );
       option.querySelector("output").textContent = `Total ${money(total)}`;
+      if (["case_procedure", "quote"].includes(e.target.name))
+        linkControls(
+          option,
+          boxes.map((box) => eligible.find((p) => p.id === Number(box.value))),
+          undefined,
+          e.target.name !== "quote",
+        );
     });
   }
   careAction("new-case", newCase);
@@ -611,7 +747,7 @@
       sign = accept || status === "declined";
     const option = item.options[index];
     const descriptions = {
-      accepted: `Accept ${option?.name} for ${money(option?.total_cents)}. Unselected procedures will be declined.`,
+      accepted: `Accept ${option?.name} for ${money(option?.total_cents)}. ${option ? estimateText(option) : ""}. Unselected procedures will be declined.`,
       declined: "Decline all options. No procedures will be scheduled.",
       withdrawn: "Withdraw this presentation and release all options back to planned treatment.",
       deferred: "Keep the case open and choose a new follow-up date.",

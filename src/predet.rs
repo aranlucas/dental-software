@@ -20,7 +20,7 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/predet/{id}/status", post(update))
 }
 
-fn current_coverage(c: &Connection, request: &Value) -> ApiResult<Value> {
+pub(super) fn current_coverage(c: &Connection, request: &Value) -> ApiResult<Value> {
     let enrollment = on_patient(
         c,
         integer(request, "patient_id")?,

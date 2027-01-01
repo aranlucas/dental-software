@@ -377,3 +377,15 @@ dialog.work-wide {
     min-width: 540px;
   }
 }
+#fields .care-quote[hidden],
+#case-print .care-estimate-history {
+  display: none;
+}
+#fields .care-quote > label {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 10px;
+}
+#fields .care-quote select {
+  max-width: 100%;
+}
