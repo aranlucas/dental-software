@@ -229,6 +229,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || eligibility::RECORDS.contains(&k) && matches!(role, "billing" | "receptionist")
         || acknowledge::RECORDS.contains(&k) && role == "billing"
         || exchange::RECORDS.contains(&k) && role == "billing"
         || era::RECORDS.contains(&k) && role == "billing"
@@ -250,6 +251,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
+    }
+    if path.starts_with("/api/eligibility/") && method == "GET" {
+        return matches!(role, "billing" | "receptionist" | "read_only");
     }
     if (path.starts_with("/api/era/") || path.starts_with("/api/exchange/")) && method == "GET" {
         return matches!(role, "billing" | "read_only");
@@ -390,6 +394,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/acknowledge/") {
         return role == "billing" && method == "POST";
+    }
+    if path.starts_with("/api/eligibility/") {
+        return matches!(role, "billing" | "receptionist") && method == "POST";
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

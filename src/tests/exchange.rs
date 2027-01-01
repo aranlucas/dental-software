@@ -14,7 +14,7 @@ async fn get(app: &Router, t: &str, path: &str) -> Value {
     assert_eq!(status, 200, "{path} {result}");
     result
 }
-fn profile(plan: &Value) -> Value {
+pub(super) fn profile(plan: &Value) -> Value {
     json!({"plan_id":plan["id"],"last_id":null,"confirm":true,"values":{"sender":"FICTDEMO","receiver":"TESTRECEIVER","receiver_name":"Example Clearing","payer_id":"DEMO300","organization":"Example Demo Center","tax_id":"000000000","billing_npi":"0000000000","phone":"2095550146","street":"11 Test Place","city":"Exampleston","region":"CA","zip":"900009999","dentist_given":"Toby","dentist_family":"Example","dentist_npi":"0000000010","taxonomy":"000000000X"}})
 }
 async fn plan(app: &Router, t: &str) -> Value {

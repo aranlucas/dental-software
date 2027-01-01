@@ -21,7 +21,7 @@ pub(super) const PROFILE_KEYS: &[&str] = &[
     "taxonomy",
 ];
 
-pub(super) fn checked(s: &str, key: &str, max: usize) -> ApiResult<()> {
+pub(crate) fn checked(s: &str, key: &str, max: usize) -> ApiResult<()> {
     if s.trim().is_empty()
         || s != s.trim()
         || s.len() > max

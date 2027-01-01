@@ -2230,6 +2230,7 @@ mod calendar;
 mod cashier;
 mod chairside;
 mod cob;
+mod eligibility;
 mod era;
 mod exchange;
 mod groups;
