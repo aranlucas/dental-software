@@ -18,6 +18,13 @@ fn filter_date(value: &Option<String>) -> ApiResult<Option<NaiveDate>> {
         .map(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| bad("Invalid history date")))
         .transpose()
 }
+/// Entered dates are already local. Recorded times are stored in UTC.
+fn clinical_day(value: &str) -> Option<NaiveDate> {
+    if let Ok(at) = chrono::DateTime::parse_from_rfc3339(value) {
+        return Some(at.with_timezone(&Local).date_naive());
+    }
+    NaiveDate::parse_from_str(value.get(..10)?, "%Y-%m-%d").ok()
+}
 pub(super) async fn history(
     State(db): State<Db>,
     Path(id): Path<i64>,
@@ -82,12 +89,10 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
-            let raw = value
+            let day = value
                 .as_str()
-                .and_then(|s| s.get(..10))
+                .and_then(clinical_day)
                 .ok_or_else(|| bad("Stored clinical date is invalid"))?;
-            let day = NaiveDate::parse_from_str(raw, "%Y-%m-%d")
-                .map_err(|_| bad("Stored clinical date is invalid"))?;
             if from.is_some_and(|x| day < x) || to.is_some_and(|x| day > x) {
                 continue;
             }
@@ -122,7 +127,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             if !needle.is_empty() && !search.contains(&needle) {
                 continue;
             }
-            events.push(json!({"kind":kind,"id":item["id"],"date":raw,"recorded_at":item["created_at"],"record":item}));
+            events.push(json!({"kind":kind,"id":item["id"],"date":day.to_string(),"recorded_at":item["created_at"],"record":item}));
         }
     }
     events.sort_by(|a, b| {
@@ -224,4 +229,49 @@ pub(super) async fn print_snapshot(
         "filters":{"date_from":q.date_from,"date_to":q.date_to,"kind":q.kind,"q":q.q},
         "total":events.len(),"events":events
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn ok<T>(r: ApiResult<T>) -> T {
+        r.unwrap_or_else(|e| panic!("{}", e.1))
+    }
+    #[test]
+    fn recorded_times_are_filed_under_the_practice_local_day() {
+        let c = Connection::open_in_memory().unwrap();
+        ok(init(&c));
+        let p = ok(insert(&c, "patients", json!({"name":"Evening visit"})));
+        let pid = p["id"].as_i64().unwrap();
+        // In any time zone, the local day of at least one of these differs from its text.
+        for stamp in ["2026-03-04T23:30:00-12:00", "2026-03-05T00:30:00+14:00"] {
+            let mut note = ok(insert(
+                &c,
+                "notes",
+                json!({"patient_id":pid,"body":"Late entry"}),
+            ));
+            let id = note["id"].as_i64().unwrap();
+            note["created_at"] = json!(stamp);
+            ok(save(&c, "notes", id, &note));
+            let day = chrono::DateTime::parse_from_rfc3339(stamp)
+                .unwrap()
+                .with_timezone(&Local)
+                .date_naive()
+                .to_string();
+            let found = ok(collect(
+                &c,
+                pid,
+                &HistoryQuery {
+                    date_from: Some(day.clone()),
+                    date_to: Some(day.clone()),
+                    kind: None,
+                    q: None,
+                    offset: None,
+                    limit: None,
+                },
+            ));
+            let event = found.iter().find(|e| e["id"] == id);
+            assert_eq!(event.map(|e| &e["date"]), Some(&json!(day)), "{stamp}");
+        }
+    }
 }
