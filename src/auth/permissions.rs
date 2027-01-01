@@ -514,6 +514,18 @@ fn restrict(group: &Value, right: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub(crate) fn inquiry_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
+    if !matches!(role, "admin" | "receptionist") {
+        return Ok(false);
+    }
+    let a = Actor {
+        id,
+        role: role.to_owned(),
+        name: String::new(),
+        station: String::new(),
+    };
+    Ok(assigned(c, &a)?.is_none_or(|g| restrict(&g, "outreach").is_ok()))
+}
 pub(crate) fn welcome(c: &Connection, staff_id: i64, role: &str, times: bool) -> ApiResult<()> {
     if !matches!(role, "admin" | "receptionist") {
         return Err(forbidden());
@@ -613,7 +625,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         sources::SOURCE | sources::LINK => "patient",
         prospects::MATCH => "patient",
         prospects::HOLD => "book",
-        prospects::INQUIRY | sources::THANKS => "outreach",
+        prospects::INQUIRY | prospects::tracking::EVENT | sources::THANKS => "outreach",
         "patients" if id.is_none() => "new_patient",
         "patients" | "patient_contacts" | "practice_flags" | "patient_sites"
         | "contact_intakes" => "patient",

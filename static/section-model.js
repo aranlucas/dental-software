@@ -4,7 +4,7 @@ const sectionDirectory = (() => {
     Manage: [
       [
         "Offices & appointments",
-        ["Practice setup", "Setup guide", "Offices", "Visit types", "Visit checklists"],
+        ["Practice setup", "Setup guide", "Offices", "Visit types", "Visit checklists", "Inquiry routing"],
       ],
       ["Team & hours", ["Staff schedule", "Time clock", "Time cards", "Pay profiles"]],
       ["Security", ["Sign-in & sessions", "Permission groups", "Audit trail"]],
@@ -33,7 +33,7 @@ const sectionDirectory = (() => {
     ],
     Schedule: [
       ["Today", ["Appointments", "Chair view", "Waiting room", "Visit checkout", "Daily huddle"]],
-      ["Booking", ["Group booking", "Patient booking", "Welcome passes", "Fill openings", "Planned visits"]],
+      ["Booking", ["Group booking", "Patient booking", "Welcome passes", "First visits", "Fill openings", "Planned visits"]],
       [
         "Preparation & follow-up",
         ["Visit preparation", "Eligibility", "Coverage review", "Recall center"],
@@ -145,6 +145,7 @@ const sectionDirectory = (() => {
           "Treatment finder",
           "Treatment results",
           "Referral analysis",
+          "Inquiry results",
         ],
       ],
     ],

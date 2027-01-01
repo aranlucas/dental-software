@@ -70,7 +70,16 @@
     other: "Other",
   };
   const team = () => records("team").filter((s) => ["admin", "receptionist"].includes(s.role));
-  const owners = () => [["", "Unassigned"], ...team().map((s) => [s.id, s.name])];
+  const owners = (allowRules = false) => [
+    ...(allowRules && state.inquiry_policy ? [["auto", "By office rules"]] : []),
+    ["", "Unassigned"],
+    ...team().map((s) => [s.id, s.name]),
+  ];
+  const defaultOwner = () => (state.inquiry_policy ? "auto" : window.enamelStaff.id);
+  const assigneeBody = (d) =>
+    d.assignee_id === "auto"
+      ? { route: true, policy_id: state.inquiry_policy?.id }
+      : { assignee_id: +d.assignee_id || null };
   const member = (id) => byId(collection, id);
   const today = () => localDate();
   const small = (msg) => `<small class="inq-extra">${esc(msg)}</small>`;
@@ -108,7 +117,7 @@
       .map((s) => [s.id, s.name]),
   ];
   const assigned = (r) =>
-    select("assignee_id", "Owner", owners(), r ? r.assignee?.id || "" : window.enamelStaff.id);
+    select("assignee_id", "Owner", owners(!r), r ? r.assignee?.id || "" : defaultOwner());
   const nextDay = (r) =>
     field(
       "next_on",
@@ -184,6 +193,11 @@
         contactFields() +
         assigned() +
         nextDay() +
+        '<div class="wide" id="route-help" hidden>' +
+        notice(
+          "Office rules select the first owner and review date. If no rule matches, the inquiry is due today and unassigned.",
+        ) +
+        "</div>" +
         field("note", "Office note (optional)", "text", "", "maxlength=500") +
         confirm("I verified these contact and follow-up preferences."),
       async (d) => {
@@ -191,8 +205,8 @@
           channel: d.channel,
           received_on: d.received_on,
           details: details(d),
-          assignee_id: +d.assignee_id || null,
-          next_on: d.next_on,
+          ...assigneeBody(d),
+          next_on: d.assignee_id === "auto" ? null : d.next_on,
           note: d.note,
           confirm: !!d.confirm,
           request_id,
@@ -202,6 +216,15 @@
       "Save inquiry",
       true,
     );
+    const choose = $("#fields [name=assignee_id]"),
+      on = $("#fields [name=next_on]");
+    const sync = () => {
+      on.disabled = choose.value === "auto";
+      on.closest("label").hidden = on.disabled;
+      $("#route-help").hidden = !on.disabled;
+    };
+    choose.addEventListener("change", sync);
+    sync();
   });
   const settings = {
     edit: ["Correct details", "Save correction", "Reason for correction"],
@@ -299,14 +322,15 @@
   function converted(r) {
     const reg = regOf(r),
       p = patient(reg.patient_id),
-      v = byId("appointments", reg.appointment_id);
+      later = records("first_visit_reviews").findLast((e) => e.registration_id === reg.id),
+      v = byId("appointments", later ? later.appointment_id : reg.appointment_id);
     return panel(
       "Registration",
       `<div class="body"><b>${esc(p?.name)} · Chart #${reg.patient_id}</b>
       ${small(`${reg.created_chart ? "New chart" : "Existing chart"} · ${reg.registered_on} · ${reg.recorded_by.name}`)}
       <p>${esc(reg.note)}</p>${reg.link_id ? `<p>Recorded referral source · Entry #${reg.link_id}</p>` : ""}
       ${v ? `<p>${esc(v.start.replace("T", " "))} · ${esc(v.provider)} · ${esc(v.status)}</p>` : ""}
-      ${actions(b("Open chart", `inq-chart:${reg.patient_id}`, ""), v ? b("Open visit", `inq-visit:${v.id}`) : b("Schedule", `inq-book:${reg.patient_id}`))}</div>`,
+      ${actions(b("First visit review", "first-review:" + reg.id), b("Open chart", `inq-chart:${reg.patient_id}`, ""), v ? b("Open visit", `inq-visit:${v.id}`) : b("Schedule", `inq-book:${reg.patient_id}`))}</div>`,
     );
   }
 
@@ -365,8 +389,11 @@
   window.enamelProspects = {
     offices,
     owners,
+    defaultOwner,
+    assigneeBody,
     sourceOptions,
     bookingField,
+    appointmentFields,
     holdStatus,
     holding,
     showTime,
@@ -375,6 +402,21 @@
     stages,
     outcomes,
   };
+
+  function routeDetail(r) {
+    const q = r.routing;
+    if (!q || q.reason === "manual") return "";
+    if (q.reason === "unmatched")
+      return notice(
+        "No office routing rule matched. The first review was left unassigned and due today.",
+      );
+    return facts({
+      "Routing rule": `${q.rule} · Version ${q.version}`,
+      "First owner": q.assignee?.name || "No eligible owner",
+      "Original review": q.next_on,
+      "First response target": `${q.target_minutes} minutes`,
+    });
+  }
   function detail(r) {
     const p = person(r);
     return (
@@ -386,7 +428,7 @@
           active(r) ? b("Review registration", `inq-review:${r.id}`, "") : "",
         ),
       ) +
-      `<div class="inq-grid"><div>${requestPanel(r)}${panel("Inquiry details", `<div class="body">${description(r.details)}</div>`, active(r) ? actionButton(r, "edit") : "")}
+      `<div class="inq-grid"><div>${requestPanel(r)}${panel("Inquiry details", `<div class="body">${description(r.details)}${routeDetail(r)}</div>`, active(r) ? actionButton(r, "edit") : "")}
       ${
         active(r)
           ? panel(
@@ -500,6 +542,7 @@
         actions(
           b("Referral sources", "inq-sources"),
           b("Welcome passes", "welcome-start"),
+          role("admin") ? b("Inquiry routing", "inq-rules") : "",
           b("Refresh", "refresh"),
           b("New inquiry", "inq-new", ""),
         ),
@@ -558,15 +601,19 @@
         )
       : field(name, label, "text", value, "required maxlength=200");
   }
-  function appointmentFields() {
-    return `<div class="wide">${check("book", "Schedule a visit during registration")}</div>
-    <fieldset class="wide inq-visit" id="inq-visit" hidden disabled><legend>Appointment</legend>
+  function appointmentFields(standalone = false) {
+    return (
+      (standalone
+        ? ""
+        : `<div class="wide">${check("book", "Schedule a visit during registration")}</div>`) +
+      `<fieldset class="wide inq-visit" id="inq-visit" ${standalone ? "" : "hidden disabled"}><legend>Appointment</legend>
     ${field("start", "Visit start", "datetime-local", "", "required")}
     ${field("minutes", "Duration in minutes", "number", 45, "min=5 max=480 step=5 required")}
     ${bookingField("providers", "provider", "Provider", "Dr. Morgan")}
     ${bookingField("operatories", "operatory", "Room", "Room 1")}
     ${field("reason", "Visit reason", "text", "New patient visit", "required maxlength=300")}
-    <p class="muted">Check agreement with the patient first. Enamel rechecks availability when you save.</p></fieldset>`;
+    <p class="muted">Check agreement with the patient first. Enamel rechecks availability when you save.</p></fieldset>`
+    );
   }
   function candidates(report) {
     const possible = report.candidates;

@@ -338,6 +338,15 @@ Use fictional exercises only. No clinical recommendations, automated translation
 - Choose whether to assign the reviewed source and book an appointment. An existing source stays in place until explicitly corrected in **Patients → Referral sources**. Registration checks matches again, then saves the chart link, source and appointment together. When a match changes or a chair is taken, review the inquiry again. Do not create a second patient as a workaround.
 - Permission groups can restrict inquiry updates, new charts, patient changes and bookings independently. A blocked step rolls back the whole registration.
 
+## Inquiry routing
+
+[CareStack’s automatic assignment and follow-up tools](https://carestack.com/en-AU/dental-software/dental-crm) informed **Manage → Inquiry routing**. Administrators can set up to 30 ordered rules. A rule can match a channel, a location, a referral source or any combination. A referral source keeps its identity when contact details change. Put specific rules before broad ones. The first match wins.
+
+- Select 1–12 eligible owners, an initial review interval in calendar days or weekdays and a response target in elapsed minutes. Weekdays skip Saturdays and Sundays, including for a same-day review. A live visitor hold is always due today. National holidays and shift schedules are outside the calculation.
+- **Test current rules** uses the published list and current open counts without creating an inquiry. The rule chooses the eligible person with the fewest open inquiries. Ties use listed order. Inactive accounts and receptionists without outreach rights are skipped. A rule with no eligible staff leaves its work unassigned. Verify unassigned inquiries daily.
+- When rules exist, **New inquiry** and **New welcome pass** default to **By office rules**. Choose a manual owner or unassigned to override. Unmatched requests remain unassigned and due today. Rules assign work inside Enamel. They do not call, email or text.
+- Publishing a change keeps the history, previous owners and review dates. An outstanding welcome pass using an earlier policy must be replaced. Publish an empty list to return to manual assignment.
+
 ## Welcome passes and first appointments
 
 [Open Dental’s new-patient scheduling options](https://opendental.com/manual/webschednewpatsetup.html) informed the location, notice, time and duplicate checks. Enamel uses a staff-issued **local** pass and a reception review. It has no unrestricted web booking URL.
@@ -347,6 +356,23 @@ Use fictional exercises only. No clinical recommendations, automated translation
 3. A visitor can review fictional details and request a time or choose one with reception. A callback needs separate permission. The visitor sees only the visit label, public office name, phone, address and selected times. Completed requests produce a receipt. No matches, patient records, staff names or clinical information are returned.
 4. A requested time reserves the room and provider for up to 15, 30, 60 or 120 minutes, ending by the requested start. Offering times alone reserves nothing. Bookings and changes to schedules respect live holds. Open the hold from **Chair view** or select the inquiry under **Welcome passes**. Other staff see a generic first-visit block on the calendar.
 5. In **Review registration**, verify identity and either book the requested time or release it. A failed registration leaves the original hold intact until expiry. A hold can also be released separately or by closing the inquiry. Reopening does not re-reserve the time. Requests and outcomes remain in the office history even after session credentials expire.
+
+## First visit follow-up
+
+The [Dentally and DenGro workflow](https://help.dentally.com/en/articles/7549376-how-to-integrate-with-dengro) connects an incoming inquiry to a chart and the appointments made for it. **Schedule → First visits** keeps that connection locally. Administrators and receptionists can open this view from a registered inquiry. It includes existing patients where reception explicitly linked a new inquiry.
+
+- **Needs review** includes unbooked registrations, cancellations, missed visits and scheduled times that ended without a recorded outcome. The date filter for **Review due** uses an assigned follow-up date. An appointment counts as completed only with a completed status.
+- Choose **Review follow-up** for an owner, a date and a private note. An optional team task shares only a scheduling reminder, the chart, the owner and the date. Up to one such task can be open per registration. Close it separately in the team inbox. Check current contact permissions on the chart before reaching out.
+- **Book first visit** creates a new appointment, checking for conflicts. **Link scheduled visit** explicitly credits an appointment created for the same patient after registration. It can also restore the original registration link. Another registration cannot claim the same visit. **Correct visit link** removes attribution while preserving the visit itself. Choose a different visit only after correcting an active link.
+- A cancellation or missed visit remains in history after a replacement. The worklist never marks an appointment attended, changes the original visit, edits the registration or posts money. To end follow-up without an active visit, select an outcome and enter a note. Reopen to resume.
+
+## Inquiry results
+
+[CareStack’s analytics tools](https://carestack.com/dental-software/features/analytics) and [DenGro’s conversion reporting](https://dengro.com/news/6-ways-to-monitor-and-improve-your-conversion/) informed **Reports → Inquiry results**. Reception and administrators can select an inquiry date range, group by channel, source, office, original or current owner, routing version or month, and open the underlying inquiry or first visit. **Summary CSV** and **Print summary** use the applied filters across all groups. Summary exports omit visitor details and use a neutral label for referring patients.
+
+Each inquiry counts once. Entries explicitly closed as duplicates are excluded by default. A registered inquiry can represent an existing chart. Distinct charts count once across the entire selection even when a patient appears in several groups. Referral and office groups use the inquiry details on file, which may differ from the referral ultimately assigned to the chart. Booked includes current and completed linked visits. Cancellations, missed appointments and unresolved past bookings are excluded. The completion rate divides completed first visits by all included inquiries. This shows current outcomes for the selected period of first contacts.
+
+The response clock starts at data entry. An attempt counts even without a reply. Conversations are also counted separately. The median uses only inquiries with a logged attempt or conversation. The on-target percentage includes only measured responses with a target. Open requests past target and registrations or closures without a recorded response are shown separately. No response time is inferred from a registration.
 
 ## Referral sources
 

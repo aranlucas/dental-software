@@ -80,6 +80,9 @@ window.enamelSearchModel = (() => {
     "Family & contacts": "relatives guardian emergency permissions flags alerts caregiver",
     Conversations:
       "inbox patient messages portal replies archive assign read unread threads private note",
+    "Inquiry routing":"rules leads matching automatic assignment response ownership new patient",
+    "First visits":"registered appointment tracking cancellations new patient intake missing reschedule no shows",
+    "Inquiry results":"conversion reporting leads receipt response times acquisition targets performance clinic campaign",
     "Inquiries": "new patients prospects inquiries leads registration callers web requests acquisition referrals callbacks inbox",
     "Referral sources": "referred by specialist directory marketing acquisition source acknowledgment doctor thank you",
     "Representatives": "family portal pass authorized access proxy caregivers guardian billing scheduling representative",

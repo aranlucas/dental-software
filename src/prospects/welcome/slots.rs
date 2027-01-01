@@ -25,6 +25,7 @@ fn contact(c: &Connection, id: &Value) -> ApiResult<Value> {
     office::contact(&row)
 }
 pub(super) fn verify(c: &Connection, scope: &Value) -> ApiResult<()> {
+    routing::check(c, scope)?;
     if site(c, &scope["site_id"])? != scope["office"] || owner(c, scope)? != scope["owner"] {
         return Err(invalid());
     }
@@ -121,12 +122,15 @@ pub(super) fn proposal(c: &Connection, plan: &Value) -> ApiResult<Value> {
             "site_id",
             "source_version_id",
             "assignee_id",
+            "route",
+            "policy_id",
             "hold_minutes",
             "windows",
         ],
     )?;
     let label = compact(plan, "label", true, 100)?;
     let office = site(c, &plan["site_id"])?;
+    routing::check(c, plan)?;
     let assignee = owner(c, plan)?;
     let source = if !plan["source_version_id"].is_null() {
         let row = sources::active(c, integer(plan, "source_version_id")?)?;
@@ -139,7 +143,7 @@ pub(super) fn proposal(c: &Connection, plan: &Value) -> ApiResult<Value> {
     }
     let slots = generate(c, plan)?;
     let mut scope = json!({"label":label,"office":office,"site_id":plan["site_id"],"source_version_id":plan["source_version_id"],
-        "source":source,"assignee_id":assignee["id"],"owner":assignee,"hold_minutes":plan["hold_minutes"],"times":slots["times"],"unavailable":slots["unavailable"]});
+        "source":source,"assignee_id":assignee["id"],"owner":assignee,"route":plan["route"]==true,"policy_id":plan["policy_id"],"hold_minutes":plan["hold_minutes"],"times":slots["times"],"unavailable":slots["unavailable"]});
     scope["digest"] = json!(sha256_hex(&json!([plan, scope]).to_string()));
     Ok(scope)
 }
