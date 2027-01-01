@@ -476,13 +476,13 @@
   text-underline-offset: 6px;
   text-decoration-thickness: 2px;
 }
-.find-strip:has(.find-shift:first-child:not(:disabled):not([hidden])) .work-sections {
+.find-strip:has(.find-shift[data-shift="-1"]:not(:disabled):not([hidden])) .work-sections {
   mask-image: linear-gradient(to right, transparent, #000 14px);
 }
 .find-strip:has(.find-shift:last-child:not(:disabled):not([hidden])) .work-sections {
   mask-image: linear-gradient(to left, transparent, #000 14px);
 }
-.find-strip:has(.find-shift:first-child:not(:disabled):not([hidden])):has(
+.find-strip:has(.find-shift[data-shift="-1"]:not(:disabled):not([hidden])):has(
     .find-shift:last-child:not(:disabled):not([hidden])
   )
   .work-sections {

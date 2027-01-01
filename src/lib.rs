@@ -1320,6 +1320,21 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/fee-tools.css")),
         )
         .route(
+            "/section-model.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/section-model.js"),
+            ),
+        )
+        .route(
+            "/sections.js",
+            asset("text/javascript", include_str!("../static/sections.js")),
+        )
+        .route(
+            "/sections.css",
+            asset("text/css", include_str!("../static/sections.css")),
+        )
+        .route(
             "/finder.js",
             asset("text/javascript", include_str!("../static/finder.js")),
         )

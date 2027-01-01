@@ -30,7 +30,6 @@ const workspace = (() => {
     if (!canSee(name)) return;
     if (id !== patientId && patient(id)) {
       patientId = Number(id);
-      localStorage.setItem("enamel.patient", patientId);
       $("#patient-select").value = patientId;
     }
     tab = name;
@@ -70,7 +69,7 @@ const workspace = (() => {
       .join("");
     return (
       (items.length > 1
-        ? `<div class="find-strip"><button type="button" class="find-shift" data-shift="-1" aria-label="Previous sections" hidden>‹</button><div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div><button type="button" class="find-shift" data-shift="1" aria-label="More sections" hidden>›</button></div>`
+        ? `<div class="find-strip">${window.enamelSections?.trigger(name) || ""}<button type="button" class="find-shift" data-shift="-1" aria-label="Previous sections" hidden>‹</button><div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div><button type="button" class="find-shift" data-shift="1" aria-label="More sections" hidden>›</button></div>`
         : "") +
       (name === "Schedule" ? window.enamelOffice?.scheduleBar() || "" : "") +
       (name === "Schedule" && active === items[0] ? window.enamelSetup?.invitation() || "" : "") +
@@ -105,11 +104,13 @@ const workspace = (() => {
       target.disabled = false;
     }
   });
-  // Top-level navigation always opens the primary workspace.
+  // Only explicit sidebar navigation uses the staff member’s preferred section.
   document.addEventListener(
     "click",
     (event) => {
-      if (event.target.closest('[data-tab],[data-action^="patient:"]')) selected = "";
+      const launcher = event.target.closest("nav [data-tab]");
+      if (launcher) selected = window.enamelSections?.landing(launcher.dataset.tab) || "";
+      else if (event.target.closest('[data-action^="patient:"]')) selected = "";
     },
     true,
   );
