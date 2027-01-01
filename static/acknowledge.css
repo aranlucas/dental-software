@@ -1,0 +1,34 @@
+.ack-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+.ack-filter label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ack-filter select {
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+}
+.ack-report > div:first-child {
+  padding: 16px;
+}
+.ack-report small {
+  display: block;
+  color: #556a61;
+  margin-top: 4px;
+}
+.ack-report td,
+.ack-report p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ack-area .panel .actions {
+  flex-wrap: wrap;
+}

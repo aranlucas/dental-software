@@ -84,16 +84,17 @@
   function draw() {
     generation++;
     queue = [];
-    const nav = ["Validation", "Payer profiles", "File history"]
+    const nav = ["Validation", "Payer profiles", "File history", "Responses"]
       .map((s) => b(s, "ex-tab:" + s, "secondary", `aria-pressed="${view === s}"`))
       .join("");
     return `<div class="ex-page">${toolbar("Dental claim files", "Review and download fictional 837D test files. No payer or clearinghouse is connected.", b("Refresh", "refresh"))}
-   <div class="ex-tabs">${nav}</div>${view === "Validation" ? remote("exchange/queue", validation) : view === "Payer profiles" ? profiles() : history()}</div>`;
+   <div class="ex-tabs">${nav}</div>${view === "Validation" ? remote("exchange/queue", validation) : view === "Payer profiles" ? profiles() : view === "Responses" ? window.enamelAcknowledgments.draw() : history()}</div>`;
   }
   section("Claims", "Claim worklist", "Claim files", draw, () =>
     role("admin", "billing", "read_only"),
   );
-  action("ex-tab", (s) => {
+  action("ex-tab", (s, id) => {
+    window.enamelAcknowledgments.reset(id);
     view = s;
     render();
   });
@@ -201,7 +202,7 @@
       const held = rows("claim_files").some(
         (f) => f.status === "prepared" && f.claims.includes(c.id),
       );
-      const title = `#${c.id} · ${patient(c.patient_id)?.name || "Unknown patient"}`;
+      const title = `${x.source?.resubmission_of ? "Correction · " : ""}#${c.id} · ${patient(c.patient_id)?.name || "Unknown patient"}`;
       return row([
         !x.issues.length && allowed()
           ? check("ex_claim", `#${c.id}`, `value="${c.id}"`)
@@ -220,7 +221,7 @@
     });
     return (
       summary([
-        ["Open", data.length, "Draft or ready"],
+        ["Open", data.length, "Draft, ready or rejected"],
         ["Needs review", data.length - ready.length, "Includes held files"],
         ["Validated", ready.length, "Eligible to prepare"],
         [
@@ -237,7 +238,7 @@
             : `<div class="body">${notice("No open claims for this filter. Create one from a completed, covered service in Unbilled.")}</div>`),
       ) +
       notice(
-        "Choose up to 50 validated claims from one profile. Check attachment references separately. Saving a test file holds its claims in Ready until released or retired.",
+        "Choose up to 50 validated claims from one profile. Check attachment references separately. Preparing a file holds its selected claims until recorded or retired.",
       )
     );
   }
@@ -492,7 +493,7 @@
       "Preview 837D test file",
       `<div class="wide ex-snapshot">${fileSummary(batch)}<details><summary>Inspect test interchange</summary><pre>${esc(data)}</pre></details></div>` +
         note(
-          "Saving holds these claims in Ready. Download the file from File history. Releasing it is a separate action.",
+          "Saving holds these claims for review. Download the file from File history. Releasing it is a separate action.",
         ) +
         confirm("I verified the test file and the selected claims."),
       async (d) => {
@@ -527,6 +528,7 @@
                   badge(f.status),
                   actions(
                     b("Inspect", `ex-read:${f.id}`),
+                    f.status === "recorded" ? b("View responses", `ex-tab:Responses:${f.id}`) : "",
                     b("Download 837D", `ex-download:${f.id}`),
                     allowed() && f.status === "prepared"
                       ? b("Record submission", `ex-status:${f.id}:recorded`, "")
