@@ -1,0 +1,171 @@
+.cash-balance {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 24px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: #10473d;
+  color: white;
+  margin-bottom: 22px;
+  align-items: center;
+}
+.cash-balance small {
+  display: block;
+  color: #cae7dc;
+  font-size: 13px;
+}
+.cash-balance strong,
+.cash-balance b {
+  display: block;
+  font-size: 24px;
+  font-weight: 580;
+  letter-spacing: -0.04em;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.cash-balance strong {
+  font-size: 32px;
+}
+.cash-helper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.cash-helper p {
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 560;
+}
+.cash-split {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.cash-split legend {
+  font-size: 14px;
+  padding: 0 5px;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cash-split > div {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.cash-split .cash-charges {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.cash-charges[hidden] {
+  display: none;
+}
+.cash-case {
+  padding: 18px 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.cash-case small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.cash-case summary {
+  display: grid;
+  grid-template-columns: 1.25fr 0.8fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+  cursor: pointer;
+  font-size: 13px;
+}
+.cash-case summary .patient-name b {
+  color: var(--teal);
+}
+.cash-case summary .patient-name b:after {
+  content: " ›";
+}
+.cash-case span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cash-pick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.cash-pick input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--teal);
+  flex: 0 0 auto;
+}
+#fields .cash-split label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#fields .cash-split input,
+#fields .cash-split select {
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 801px) {
+  aside {
+    overflow-y: auto;
+  }
+  aside nav {
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 801px) and (max-height: 850px) {
+  nav button {
+    padding: 6px 11px;
+  }
+  .practice {
+    margin: 8px 0;
+  }
+  .staff-session {
+    margin-top: 6px;
+    padding-top: 7px;
+  }
+}
+@media (max-width: 1130px) {
+  .cash-case summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cash-case .actions {
+    max-width: 115px;
+  }
+}
+@media (max-width: 700px) {
+  .cash-balance {
+    grid-template-columns: 1fr 1fr;
+    padding: 18px;
+    gap: 14px;
+  }
+  .cash-balance > div:first-child {
+    grid-column: 1/-1;
+  }
+  .cash-balance b {
+    font-size: 20px;
+  }
+  .cash-split > div {
+    grid-template-columns: 1fr;
+  }
+  .cash-case {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cash-case .actions {
+    max-width: none;
+  }
+  .cash-case summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

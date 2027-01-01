@@ -6,6 +6,7 @@ mod auth;
 mod billed_fees;
 mod care;
 mod cases;
+mod cashier;
 mod chart_annotations;
 mod claim_outcomes;
 mod claim_receipts;
@@ -561,6 +562,9 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
                 return Err(bad("Ledger service date cannot be in the future"));
             }
             choice(v, "kind", &["payment", "charge", "adjustment", "refund"])?;
+            if v.get("payment_method").is_some() {
+                choice(v, "payment_method", cashier::METHODS)?;
+            }
             text(v, "description")?;
             let n = integer(v, "amount_cents")?;
             if n == 0 || !(-100_000_000..=100_000_000).contains(&n) {
@@ -845,6 +849,9 @@ async fn create(
             || v.get("claim_id").is_some()
             || v.get("remittance_reference").is_some()
             || v.get("writeoff_procedure_id").is_some()
+            || v.get("checkout_id").is_some()
+            || v.get("transfer_id").is_some()
+            || v.get("counterparty_id").is_some()
             || v.get("outcome_id").is_some()
             || v.get("refund_payment_id").is_some()
             || v["kind"].as_str().map(str::trim) == Some("refund"))
@@ -1246,6 +1253,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/team.css")),
         )
         .route("/api/team/contacts", post(team::contact))
+        .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())
         .merge(care::routes())
