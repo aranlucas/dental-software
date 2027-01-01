@@ -39,6 +39,17 @@ async fn member_pricing_present_only_the_selected_estimate_and_hold_a_changed_op
     proposed["options"].as_array_mut().unwrap().push(other);
     let case = call(&a, &clinician, CASE, proposed, 201).await;
     assert_eq!(case["options"][1]["membership"]["savings_cents"], 8500);
+    let paper = call(
+        &a,
+        &clinician,
+        &target(&case, "handout"),
+        json!({"patient_id":1,"revision":1}),
+        200,
+    )
+    .await;
+    assert_eq!(paper["options"][0]["lines"][0]["savings_cents"], 8500);
+    assert_eq!(paper["options"][0]["patient_cents"], 0);
+    assert!(!paper.to_string().contains("term_id") && !paper.to_string().contains("digest"));
     let (u, v) = open(&a, &t, pass(&case)).await;
     let o = &v["treatment"]["options"][0];
     assert_eq!(o["membership"]["savings_cents"], 8500);

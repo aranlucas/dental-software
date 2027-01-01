@@ -592,6 +592,25 @@
       .join("");
     return `<article class="work-option ${chosen ? "chosen" : ""}"><div class="work-line"><h4>${esc(option.name)}</h4>${chosen ? badge("Accepted") : !pending && item.status !== "withdrawn" ? badge("Declined") : ""}</div><strong>${money(option.total_cents)}</strong>${summary}<p>${esc(option.notes)}</p>${phaseCards}${pending && clinicalRole() ? workspace.actions(b("Review estimate", `case-estimate:${item.id}:${index}`), item.options.some(isStale) ? "" : b("Accept option", `decision:${item.id}:accepted:${index}`, "")) : ""}</article>`;
   }
+
+  function decisionInfo(item, final) {
+    if (!final?.attested) return "";
+    const d = related("treatment_decisions").find((x) => x.case_id === item.id),
+      review = d && related("decision_reviews").find((x) => x.decision_id === d.id);
+    if (!d)
+      return `<p>Decision recorded for <b>${esc(final.signer)}</b> by ${esc(final.recorded_by?.name)} on ${esc(date(final.recorded_at))}.</p>`;
+    const source = d.source === "portal" ? "Patient portal" : "Office";
+    const label =
+      d.method === "reported"
+        ? "Reported decision"
+        : d.method === "drawn"
+          ? "Drawn signature"
+          : "Typed signature";
+    return `<div class="decision-entry"><div><strong>${esc(d.signer)} · ${label}</strong>
+       <small>${source} · ${esc(date(d.signed_at))} · Receipt #${d.id}</small>
+       <small>${review ? `Countersigned by ${esc(review.recorded_by?.name)} on ${esc(date(review.created_at))}` : "Awaiting practice review"}</small></div>
+       ${b(review || !clinicalRole() ? "View decision" : "Review decision", `case-evidence:${d.id}`)}</div>`;
+  }
   function caseCard(item) {
     const pending = ["presented", "deferred"].includes(item.status);
     const final = item.events.at(-1);
@@ -611,14 +630,12 @@
       `${esc(item.name)} · #${item.id}`,
       `<div class="body"><div class="work-line"><div>${badge(item.status)} ${item.exam_id ? `· Exam #${item.exam_id}` : ""} · ${author(item)} · ${esc(date(item.created_at))}</div>${pending ? `<b>Follow up ${esc(item.follow_up)}</b>` : ""}</div>` +
         `<div class="work-options">${item.options.map((option, i) => optionCard(item, option, i)).join("")}</div><p class="muted">Fees at presentation. Estimates do not guarantee insurance payment or reserve membership benefits. Actual benefits may change.</p>` +
-        (final?.attested
-          ? `<p>Decision recorded for <b>${esc(final.signer)}</b> by ${esc(final.recorded_by?.name)} on ${esc(date(final.recorded_at))}.</p>`
-          : "") +
+        decisionInfo(item, final) +
         estimateHistory(item) +
         events({ ...item, events: item.events.filter((e) => e.kind !== "estimate") }) +
         prior +
         "</div>",
-      `<div class="actions">${b("Print case", `case-print:${item.id}`)}${decisions}</div>`,
+      `<div class="actions">${item.status === "withdrawn" ? "" : b("Print case", `case-print:${item.id}`)}${decisions}</div>`,
     );
   }
   section(
@@ -642,22 +659,6 @@
     canRead,
   );
 
-  function printCase(id) {
-    const item = currentItem("treatment_cases", id);
-    if (!item) return;
-    const el = document.createElement("section");
-    el.id = "case-print";
-    el.innerHTML =
-      `<h1>Treatment options · ${esc(current().name)}</h1><p>Patient #${patientId} · ${esc(current().dob)} · Fictional data</p>` +
-      caseCard(item);
-    document.body.append(el);
-    try {
-      window.print();
-    } finally {
-      el.remove();
-    }
-  }
-  action("case-print", printCase);
   function newCase(examId) {
     const eligible = related("procedures").filter(eligibility);
     if (!eligible.length) {
@@ -760,6 +761,7 @@
     const item = currentItem("treatment_cases", id),
       accept = status === "accepted",
       sign = accept || status === "declined";
+    let signature = () => null;
     const option = item.options[index];
     const descriptions = {
       accepted: `Accept ${option?.name} for ${money(option?.total_cents)}. ${option ? estimateText(option) : ""}. Unselected procedures will be declined.`,
@@ -777,7 +779,14 @@
       title,
       `<div class="wide"><b>${esc(item.name)} · ${esc(current().name)}</b><p>${esc(descriptions[status])}</p></div>` +
         (sign
-          ? field("signer", "Patient or representative name", "text", "", "required") +
+          ? field(
+              "signer",
+              "Patient or representative name",
+              "text",
+              "",
+              "required maxlength=200",
+            ) +
+            window.enamelCaseInk.fields(true) +
             attest("The named person reviewed the options and confirmed this decision.")
           : status === "deferred"
             ? field(
@@ -793,6 +802,7 @@
         api(`care/cases/${id}/decision`, {
           ...d,
           attest: d.attest === "on",
+          signature: signature(),
           status,
           option_index: accept ? Number(index) : null,
           patient_id: patientId,
@@ -800,6 +810,7 @@
         }),
       title,
     );
+    if (sign) signature = window.enamelCaseInk.bind($("#dialog"));
   });
   careAction("reconsider", (id, pid) =>
     dialog(

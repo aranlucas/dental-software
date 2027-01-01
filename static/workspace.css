@@ -219,9 +219,6 @@ dialog.work-wide {
   max-width: 840px;
   padding: 40px;
 }
-#case-print {
-  display: none;
-}
 @media (max-width: 700px) {
   .work-sections {
     gap: 5px 16px;
@@ -240,12 +237,6 @@ dialog.work-wide {
 @media print {
   .work-sections {
     display: none;
-  }
-  body:has(#case-print) > :not(#case-print) {
-    display: none !important;
-  }
-  #case-print {
-    display: block;
   }
   .work-option {
     break-inside: avoid;
@@ -377,8 +368,7 @@ dialog.work-wide {
     min-width: 540px;
   }
 }
-#fields .care-quote[hidden],
-#case-print .care-estimate-history {
+#fields .care-quote[hidden] {
   display: none;
 }
 #fields .care-quote > label {

@@ -272,3 +272,91 @@ async fn case_estimates_count_only_each_options_matching_subset_once() {
     assert_eq!(after["case_estimates"], json!([]));
     assert!(after["ledger"].as_array().unwrap().is_empty());
 }
+#[tokio::test]
+async fn handout_projects_only_patient_fields_rechecks_current_estimates_and_holds_the_decision_amounts()
+ {
+    let (a, t, _) = demo_with_admin().await;
+    let (_, v) = setup(&a, &t).await;
+    let q = quoted(&a, &t, &v).await;
+    let clinician = demo_staff(&a, &t, "clinician").await;
+    let c = call(&a, &clinician, CASE, proposal(&q), 201).await;
+    let url = endpoint(&c, "handout");
+    let req = json!({"patient_id":1,"revision":1});
+    let visible = call(&a, &clinician, &url, req.clone(), 200).await;
+    let option = &visible["options"][0];
+    assert_eq!(option["patient_cents"], 2500);
+    assert_eq!(option["lines"][0]["patient_cents"], 2500);
+    assert_eq!(option["lines"][0]["savings_cents"], 800);
+    assert_eq!(option["lines"][0]["insurance_cents"], 5200);
+    for forbidden in [
+        "Keep staff evidence",
+        "Internal reply",
+        "EST-17",
+        "XX-1",
+        "follow_up",
+        "events",
+        "recorded_by",
+        "procedure_id",
+        "provider",
+        "Proposed treatment",
+    ] {
+        assert!(!visible.to_string().contains(forbidden), "{visible}");
+    }
+    for (role, code) in [("billing", 403), ("receptionist", 403), ("read_only", 200)] {
+        let user = demo_staff(&a, &t, role).await;
+        call(&a, &user, &url, req.clone(), code).await;
+    }
+    call(&a, &t, &url, json!({"patient_id":4,"revision":1}), 422).await;
+    let mut correction = quote(&q);
+    correction["lines"][0]["benefit_cents"] = json!(3800);
+    let q2 = call(&a, &t, &status(&q), correction, 200).await;
+    call(&a, &clinician, &url, req.clone(), 409).await;
+    let revised = call(
+        &a,
+        &clinician,
+        &endpoint(&c, "estimate"),
+        change(&c, &q2),
+        200,
+    )
+    .await;
+    call(&a, &t, &url, req, 409).await;
+    let mut decision = accept(&revised);
+    decision["note"] = json!("Staff-only call notes");
+    let chosen = call(&a, &clinician, &endpoint(&c, "decision"), decision, 200).await;
+    let printed = call(
+        &a,
+        &t,
+        &url,
+        json!({"patient_id":1,"revision":chosen["revision"]}),
+        200,
+    )
+    .await;
+    assert_eq!(printed["decision"]["status"], "accepted");
+    assert_eq!(printed["decision"]["signer"], "Alex Rivera");
+    assert_eq!(printed["decision"]["selected_option"], 0);
+    assert_eq!(printed["options"][0]["insurance_cents"], 3800);
+    assert!(
+        !printed.to_string().contains("Staff-only")
+            && !printed.to_string().contains("Reviewed revised")
+    );
+}
+#[tokio::test]
+async fn handout_never_allocates_a_manual_amount_across_treatments_or_offers_a_withdrawn_case() {
+    let (a, t, _) = demo_with_admin().await;
+    let v = json!({"patient_id":1,"name":"Options","follow_up":date_at(4),"options":[{"name":"A","insurance_cents":3500,"lines":[{"phase":1,"procedure_id":3,"fee_cents":8500}]},{"name":"B","lines":[{"phase":1,"procedure_id":3,"fee_cents":8500}]}]});
+    let c = call(&a, &t, CASE, v, 201).await;
+    let url = endpoint(&c, "handout");
+    let visible = call(&a, &t, &url, json!({"patient_id":1,"revision":1}), 200).await;
+    assert_eq!(visible["options"][0]["patient_cents"], 5000);
+    assert!(visible["options"][0]["lines"][0]["patient_cents"].is_null());
+    assert!(visible["options"][1]["patient_cents"].is_null());
+    call(
+        &a,
+        &t,
+        &endpoint(&c, "decision"),
+        json!({"patient_id":1,"revision":1,"status":"withdrawn","note":"Revised proposal"}),
+        200,
+    )
+    .await;
+    call(&a, &t, &url, json!({"patient_id":1,"revision":2}), 409).await;
+}

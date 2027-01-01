@@ -340,7 +340,7 @@ pub(super) async fn update_form(
     tx.commit()?;
     Ok(Json(form))
 }
-fn signature(v: &Value) -> ApiResult<Value> {
+pub(crate) fn signature(v: &Value) -> ApiResult<Value> {
     let name = bounded(v, "signer_name", 200, true)?;
     choice(v, "signer_role", &["patient", "guardian"])?;
     let relationship = if v["signer_role"] == "guardian" {

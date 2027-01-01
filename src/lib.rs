@@ -799,6 +799,9 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         let mut records = list(&c, k)?;
         for record in &mut records {
             defaults(k, record);
+            if *k == cases::decisions::RECEIPT {
+                cases::decisions::project(record);
+            }
             if *k == "appointment_queue" {
                 record["treatment_progress"] = appointment_queue::progress(&c, record)?;
             }

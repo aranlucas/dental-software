@@ -520,6 +520,7 @@ pub(crate) fn portal(
     booking: &Value,
     has_forms: bool,
     has_instructions: bool,
+    has_case: bool,
 ) -> ApiResult<()> {
     let Some(a) = current_actor() else {
         return Ok(());
@@ -528,6 +529,9 @@ pub(crate) fn portal(
         return Ok(());
     };
     restrict(&g, "portal")?;
+    if has_case {
+        restrict(&g, "treatment")?;
+    }
     if has_instructions {
         restrict(&g, "clinical")?;
     }
@@ -617,7 +621,10 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "tasks" => "tasks",
         "recalls" => "recall",
         "insurance_verifications" => "eligibility",
-        "treatment_cases" | "treatment_plans" => "treatment",
+        "treatment_cases"
+        | "treatment_plans"
+        | cases::decisions::RECEIPT
+        | cases::decisions::REVIEW => "treatment",
         "procedures" if v["status"] == "completed" => "complete",
         "procedures" if a.role == "billing" => "insurance",
         "procedures" => "treatment",
