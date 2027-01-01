@@ -475,12 +475,27 @@ async fn exported_backup_opens_as_a_database_with_the_same_records() {
         download(&source, token, "/api/backup").await,
     )
     .unwrap();
-    let source_rows = all_rows(&source_path);
+    let mut source_rows = all_rows(&source_path);
+    assert!(!source_rows["sessions"].is_empty());
+    source_rows.get_mut("sessions").unwrap().clear();
+    assert!(all_rows(&restored_path)["sessions"].is_empty());
     assert!(!source_rows["audit"].is_empty());
     assert_eq!(all_rows(&restored_path), source_rows);
 
     // Open it the way the server does, then sign in with the credentials it contains.
     let restored = open_app(&restored_path, false).unwrap();
+    assert_eq!(
+        authenticated_request(&restored, token, "GET", "/api/state", Value::Null)
+            .await
+            .0,
+        401
+    );
+    assert_eq!(
+        authenticated_request(&source, token, "GET", "/api/state", Value::Null)
+            .await
+            .0,
+        200
+    );
     let (status, login) = request(&restored, "POST", "/api/auth/login", credentials).await;
     assert_eq!(status, StatusCode::OK, "{login}");
     let token = login["token"].as_str().unwrap();
@@ -2248,6 +2263,7 @@ mod packets;
 mod portal;
 mod prior;
 mod recare;
+mod recovery;
 mod relatives;
 mod reminders;
 mod revenue;

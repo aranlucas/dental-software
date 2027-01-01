@@ -57,6 +57,7 @@ mod procedure_timing;
 mod provider_timing;
 mod recalls;
 mod recare;
+pub mod recovery;
 mod recurring;
 mod refunds;
 mod relatives;
@@ -1236,8 +1237,7 @@ async fn file(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Response> 
         .into_response())
 }
 async fn backup(State(db): State<Db>) -> ApiResult<Response> {
-    let mut c = lock(&db)?;
-    let bytes = c.serialize("main")?.to_vec();
+    let (bytes, _) = recovery::snapshot(&db, false).await?;
     Ok((
         [
             (header::CONTENT_TYPE, "application/vnd.sqlite3"),
@@ -1324,6 +1324,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(recovery::routes())
         .merge(prior::routes())
         .merge(migration::routes())
         .merge(eligibility::routes())
@@ -1627,8 +1628,11 @@ fn trust_port(router: Router, port: u16) -> Router {
 mod tests;
 
 fn sha256_hex(payload: &str) -> String {
+    sha256_bytes(payload.as_bytes())
+}
+fn sha256_bytes(payload: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    Sha256::digest(payload.as_bytes())
+    Sha256::digest(payload)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
