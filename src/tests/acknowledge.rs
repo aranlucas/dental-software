@@ -153,7 +153,16 @@ async fn stale_or_unmatched_responses_conflicting_dispositions_and_unknown_contr
         post(&app, &t, &f, "preview", json!({"content":raw}), 422).await;
     }
     let preview = post(&app, &t, &f, "preview", json!({"content":a}), 200).await;
-    assert_eq!(pre, get(&app, &t, "/api/state").await);
+    let mut after = get(&app, &t, "/api/state").await;
+    // Only the two forbidden requests leave audit entries. Valid and invalid
+    // previews still have no side effects on records or history.
+    let denied: Vec<_> = after["audit"].as_array_mut().unwrap().drain(..2).collect();
+    for (event, name) in denied.iter().zip(["read_only", "receptionist"]) {
+        assert_eq!(event["entity"], "access_denied");
+        assert_eq!(event["action"], "denied_post");
+        assert_eq!(event["actor_name"], name);
+    }
+    assert_eq!(pre, after);
     let denial = transaction("999", "41", "AK1*HC*1~AK9*R*1*1*0~");
     apply(&app, &t, &f, &denial).await;
     post(

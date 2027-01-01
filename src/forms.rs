@@ -492,6 +492,7 @@ pub(super) async fn export(State(db): State<Db>, Path(id): Path<i64>) -> ApiResu
     let c = lock(&db)?;
     let form = record(&c, "patient_forms", id)?;
     let payload = verify(&form)?;
+    audit(&c, "export_form", "patient_forms", id)?;
     Ok((
         [
             (header::CONTENT_TYPE, "application/json".to_string()),

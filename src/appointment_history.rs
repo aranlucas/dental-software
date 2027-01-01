@@ -100,6 +100,7 @@ pub(super) async fn history(
             .cmp(&a["start"].as_str())
             .then(b["id"].as_i64().cmp(&a["id"].as_i64()))
     });
+    audit(&c, "read_visits", "patients", id)?;
     let total = visits.len();
     let offset = q.offset.unwrap_or(0);
     Ok(Json(
@@ -284,6 +285,7 @@ pub(super) async fn changes(
         value["id"] = json!(id);
         events.push(value);
     }
+    audit(&c, "read_visit_changes", "appointments", id)?;
     Ok(Json(
         json!({"patient_id":patient_id,"appointment_id":id,"includes_creation":events.iter().any(|v|v["kind"]=="created"),"events":events}),
     ))

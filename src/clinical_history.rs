@@ -32,6 +32,7 @@ pub(super) async fn history(
 ) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;
     let events = collect(&c, id, &q)?;
+    audit(&c, "read_history", "patients", id)?;
     let total = events.len();
     let offset = q.offset.unwrap_or(0);
     let limit = q.limit.unwrap_or(100);
@@ -178,6 +179,7 @@ pub(super) async fn print_snapshot(
     let c = lock(&db)?;
     let patient = record(&c, "patients", id)?;
     let events = projected(&c, id, &q)?;
+    audit(&c, "prepare_history_print", "patients", id)?;
     Ok(Json(json!({
         "patient":{"id":id,"name":patient["name"],"dob":patient["dob"]},
         "generated_at":Utc::now().to_rfc3339(),
