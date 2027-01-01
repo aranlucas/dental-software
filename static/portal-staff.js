@@ -112,7 +112,7 @@
     else if (result.specialist) passWindow.innerHTML = window.enamelSpecialist.display(result);
     else
       passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">${welcome ? "Welcome pass" : "Pass for " + esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
-    <label>${welcome ? "Welcome pass" : "Patient pass"}<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${welcome ? esc(result.label) + " · " + (result.count === 1 ? "1 time" : result.count + " times") + " · Reception review required" : result.representatives ? `Representative access · ${result.representatives} ${result.representatives === 1 ? "person" : "people"} · Selected details only` : `${result.allow_uploads ? "File upload enabled · " : ""}${result.share_id ? `File release #${result.share_id} · ` : ""}${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}`}</p>
+    <label>${welcome ? "Welcome pass" : "Patient pass"}<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${welcome ? esc(result.label) + " · " + (result.count === 1 ? "1 time" : result.count + " times") + " · Reception review required" : result.representatives ? `Representative access · ${result.representatives} ${result.representatives === 1 ? "person" : "people"} · Selected details only` : `${result.allow_uploads ? "File upload enabled · " : ""}${result.share_id ? `File release #${result.share_id} · ` : ""}${result.summary_id ? `Health summary #${result.summary_id} · ` : ""}${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}`}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", welcome ? "open-kiosk:welcome" : "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
     passWindow.querySelector("input").select();
@@ -147,7 +147,22 @@
   action("make-pass", makePass);
   action("upload-pass", () => makePass("", null, "", "", true));
   action("share-pass", (id) => makePass("", null, "", id));
-  function makePass(preselect = "", target, instruction = "", share = "", upload = false) {
+
+  action("hs-pass", async (id) => {
+    const copy = workspace.byId("clinical_summaries", id);
+    if (!copy || copy.patient_id !== patientId)
+      throw Error("Reopen this summary from the selected chart.");
+    await window.enamelSummaries.checked(copy);
+    makePass("", null, "", "", false, copy.id);
+  });
+  function makePass(
+    preselect = "",
+    target,
+    instruction = "",
+    share = "",
+    upload = false,
+    summaryId = 0,
+  ) {
     if (target && Number(target) !== patientId) {
       if (!patient(Number(target))) throw Error("Refresh the patient roster.");
       go("Forms", "Forms due", Number(target));
@@ -244,6 +259,34 @@
       : [];
     if (instruction && !sheets.some((x) => x.id === Number(instruction)))
       throw Error("Review the latest signed instructions before sharing.");
+
+    const summaries = role("admin", "clinician")
+      ? window.enamelSummaries.signed().slice().reverse()
+      : [];
+    const option = summaries.length
+      ? `<div class="wide hs-offer">${workspace.select("summary_id", "Health summary (optional)", [["", "No summary"], ...summaries.map((s) => [s.id, `${s.title} · ${s.service_date} · #${s.id}`])], summaryId || "")}<div id="hs-offer-body"></div></div>`
+      : "";
+    const chosen = (id) => summaries.find((s) => s.id === Number(id));
+    function reviewSummary() {
+      const s = chosen($("#fields [name=summary_id]").value);
+      const box = $("#hs-offer-body");
+      box.innerHTML = s
+        ? `<details open><summary>Review the patient copy</summary><div class="hs-print-area">${window.enamelSummaryDocument.render({ document: s.document, author: s.provider, signed_at: s.created_at })}</div></details>
+         ${workspace.check("summary_print", "Offer printing on a private device")}
+         ${workspace.check("summary_confirm", "I verified the patient and this signed summary for personal access.", "required")}`
+        : "";
+    }
+    const summaryInput = (d) => {
+      if (!d.summary_id) return null;
+      const s = chosen(d.summary_id);
+      if (!s || !d.summary_confirm) throw Error("Review the selected summary and patient first.");
+      return {
+        id: s.id,
+        source_digest: s.source_digest,
+        verified: true,
+        allow_print: !!d.summary_print,
+      };
+    };
     const offerInstructions = sheets.length
       ? `<div class="wide"><b>Patient instructions</b><p class="muted">Share up to ten signed handouts. Internal notes stay in the chart.</p><div class="procedure-checks">${sheets.map((x) => workspace.check(`sheet_${x.id}`, `${x.title} · ${x.language} · ${x.service_date} · #${x.id}`, Number(instruction) === x.id ? "checked" : "")).join("")}</div></div>`
       : "";
@@ -276,6 +319,7 @@
         offerPlan +
         paymentRequest +
         membership +
+        option +
         offerInstructions +
         (window.enamelSharing?.options(share) || "") +
         (role("admin", "clinician")
@@ -295,6 +339,7 @@
           payment_request_id: Number(d.payment_request_id) || null,
           share_id: Number(d.share_id) || null,
           allow_uploads: !!d.allow_uploads,
+          summary: summaryInput(d),
           instruction_ids: sheets.filter((x) => d[`sheet_${x.id}`]).map((x) => x.id),
           walkout_id: Number(d.walkout_id) || null,
           financing_id: Number(d.financing_id) || null,
@@ -317,12 +362,17 @@
         if (epoch === window.enamelSessionEpoch && patientId === p.id) {
           $("#dialog").close();
           present(issued, p);
+          if (issued.summary_id) await load();
         }
         return { skipReload: true };
       },
       "Issue one-time pass",
       true,
     );
+    if (option) {
+      $("#fields [name=summary_id]").addEventListener("change", reviewSummary);
+      reviewSummary();
+    }
     const booking = $("#fields [name=booking]"),
       details = $("#offer-details");
     function toggle() {

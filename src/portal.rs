@@ -160,6 +160,7 @@ async fn issue(
             "walkout_id",
             "financing_id",
             "instruction_ids",
+            "summary",
             "offer",
             "booking",
             "case_id",
@@ -212,6 +213,7 @@ async fn issue(
         && staff.role != "admin")
         || ((!ids.is_empty()
             || !instructions.is_empty()
+            || !v["summary"].is_null()
             || !v["case_id"].is_null()
             || !v["decision_id"].is_null()
             || !v["share_id"].is_null()
@@ -268,15 +270,16 @@ async fn issue(
     let finances = billing::release(&tx, &patient, &v)?;
     let walkout = cashier::walkouts::release(&tx, pid, &v)?;
     let financing = financing::agreements::release(&tx, pid, &v)?;
+    let summary = summaries::passes::release(&tx, pid, &v["summary"])?;
     let handouts = aftercare::release(&tx, pid, instructions)?;
     let decision = cases::decisions::release(&tx, &patient, &v)?;
     let share = sharing::release(&tx, &patient, &v)?;
-    let scope = json!({"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let scope = json!({"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let (code, expiry) = store_pass(&tx, pid, &scope)?;
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"allow_uploads":allow_uploads,"share_id":share,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"summary_id":v["summary"]["id"],"allow_uploads":allow_uploads,"share_id":share,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -427,7 +430,7 @@ impl Session {
         let messages = mailbox::view(c, pid)?;
         let finances = billing::view(c, &self.patient, &self.scope["finances"], now.date())?;
         Ok(
-            json!({"campaigns":campaigns::portal_view(c,pid)?,"surveys":feedback::invitations::view(c,pid,&self.scope)?,"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
+            json!({"summary":summaries::passes::info(c,pid,&self.scope["summary"])?,"campaigns":campaigns::portal_view(c,pid)?,"surveys":feedback::invitations::view(c,pid,&self.scope)?,"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
           "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
         )
     }
@@ -569,6 +572,18 @@ async fn action(
             }
             "financing" => {
                 financing::agreements::respond(&tx, pid, &session.scope["financing"], &v)?
+            }
+            "open_summary" | "print_summary" => {
+                return Ok(Json(summaries::passes::open(
+                    &tx,
+                    pid,
+                    &session.scope["summary"],
+                    &v,
+                )?)
+                .into_response());
+            }
+            "acknowledge_summary" => {
+                summaries::passes::receipt(&tx, pid, &session.scope["summary"], &v)?
             }
             "acknowledge-instructions" => {
                 aftercare::acknowledge(&tx, pid, &session.scope["instructions"], &v)?

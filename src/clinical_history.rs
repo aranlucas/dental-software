@@ -56,6 +56,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         cases::decisions::RECEIPT,
         cases::decisions::REVIEW,
         aftercare::LETTER,
+        summaries::COPY,
         diagnosis::REVIEW,
         "note_endorsements",
         "image_series",
@@ -132,6 +133,24 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         for mut item in items {
             if item["patient_id"] != id || kind == "image_series" && item["status"] != "final" {
                 continue;
+            }
+            if kind == summaries::COPY {
+                item.as_object_mut().unwrap().retain(|key, _| {
+                    matches!(
+                        key.as_str(),
+                        "id" | "patient_id"
+                            | "title"
+                            | "provider"
+                            | "service_date"
+                            | "appointment_id"
+                            | "created_at"
+                            | "recorded_by"
+                            | "document"
+                            | "status"
+                            | "previous_id"
+                            | "replacement_id"
+                    )
+                });
             }
             if kind == cases::decisions::RECEIPT {
                 cases::decisions::project(&mut item);
@@ -238,6 +257,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | "ortho_visits"
                 | "specialty_records"
                 | "signed_notes"
+                | summaries::COPY
                 | aftercare::LETTER
                 | "image_series"
                 | "medical_entries"
@@ -442,6 +462,17 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "exam_id",
                 "note_id",
                 "description",
+                "recorded_by",
+            ],
+            summaries::COPY => &[
+                "title",
+                "provider",
+                "service_date",
+                "appointment_id",
+                "previous_id",
+                "replacement_id",
+                "status",
+                "document",
                 "recorded_by",
             ],
             aftercare::LETTER => &[
