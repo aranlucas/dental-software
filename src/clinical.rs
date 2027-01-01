@@ -93,6 +93,28 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
         }
         "perio_exams" => {
             text(v, "provider")?;
+            if !v["margin_convention"].is_null() {
+                choice(v, "margin_convention", &["coronal_positive"])?;
+            }
+            if let Some(earlier) = workflow::linked(c, v, "corrects_id", "perio_exams")? {
+                text(v, "correction_reason")?;
+                if earlier["status"] != "final"
+                    || earlier["exam_date"] != v["exam_date"]
+                    || earlier["margin_convention"] != v["margin_convention"]
+                {
+                    return Err(bad(
+                        "A correction must preserve the final exam's date and margin convention",
+                    ));
+                }
+                if list(c, "perio_exams")?
+                    .iter()
+                    .any(|e| e["id"] != id && e["corrects_id"] == earlier["id"])
+                {
+                    return Err(conflict("Open the existing correction for this exam"));
+                }
+            } else if v.get("correction_reason").is_some() {
+                return Err(bad("Select the original exam to correct"));
+            }
             optional_text(v, "notes")?;
             not_future(v, "exam_date")?;
             choice(v, "status", &["draft", "final"])?;
@@ -105,6 +127,21 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                 .ok_or_else(|| bad("Teeth must be an array of at most 32 entries"))?;
             let mut numbers = HashSet::new();
             for t in teeth {
+                workflow::object(
+                    t,
+                    &[
+                        "tooth",
+                        "missing",
+                        "sites",
+                        "mobility",
+                        "furcation",
+                        "skip_reason",
+                        "implant",
+                    ],
+                )?;
+                if t["tooth"] != text(t, "tooth")? {
+                    return Err(bad("Use canonical tooth numbers"));
+                }
                 if !numbers.insert(tooth(t, false)?) {
                     return Err(bad("Duplicate tooth in exam"));
                 }
@@ -116,9 +153,27 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                 let sites = t["sites"]
                     .as_array()
                     .ok_or_else(|| bad("Sites must be an array"))?;
-                if missing {
-                    if !sites.is_empty() || !t["mobility"].is_null() || !t["furcation"].is_null() {
-                        return Err(bad("Missing teeth have no sites, mobility or furcation"));
+                let skipped = workflow::optional(t, "skip_reason")?;
+                if t.get("skip_reason").is_some_and(|v| v != skipped)
+                    || skipped.len() > 200
+                    || (missing && !skipped.is_empty())
+                {
+                    return Err(bad(
+                        "Distinguish missing and skipped teeth. Use a short reason for skipping.",
+                    ));
+                }
+                if t.get("implant").is_some_and(|x| !x.is_boolean()) {
+                    return Err(bad("Implant must be a boolean"));
+                }
+                if missing || !skipped.is_empty() {
+                    if !sites.is_empty()
+                        || !t["mobility"].is_null()
+                        || !t["furcation"].is_null()
+                        || t["implant"] == true
+                    {
+                        return Err(bad(
+                            "Missing or skipped teeth cannot carry measurements or implants",
+                        ));
                     }
                     continue;
                 }
@@ -127,13 +182,31 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                 }
                 let mut seen = HashSet::new();
                 for site in sites {
+                    workflow::object(
+                        site,
+                        &[
+                            "site",
+                            "probing_depth_mm",
+                            "gingival_margin_mm",
+                            "bleeding",
+                            "suppuration",
+                            "plaque",
+                            "calculus",
+                        ],
+                    )?;
                     choice(site, "site", &["MB", "B", "DB", "ML", "L", "DL"])?;
+                    if site["site"] != text(site, "site")? {
+                        return Err(bad("Use canonical site identifiers"));
+                    }
                     if !seen.insert(text(site, "site")?) {
                         return Err(bad("Duplicate periodontal site"));
                     }
                     optional_measure(site, "probing_depth_mm", 0, 20)?;
                     optional_measure(site, "gingival_margin_mm", -20, 20)?;
-                    for key in ["bleeding", "suppuration"] {
+                    for key in ["bleeding", "suppuration", "plaque", "calculus"] {
+                        if matches!(key, "plaque" | "calculus") && site.get(key).is_none() {
+                            continue;
+                        }
                         if !matches!(site.get(key), Some(Value::Null | Value::Bool(_))) {
                             return Err(bad("Bleeding and suppuration must be null or boolean"));
                         }
@@ -152,18 +225,51 @@ pub(super) async fn create_exam(
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     origin(&headers)?;
     normalize(&mut v);
-    let object = v.as_object_mut().ok_or_else(|| bad("Expected object"))?;
-    object.insert("status".into(), json!("draft"));
-    object.insert("revision".into(), json!(1));
-    object.remove("finalized_at");
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let item = insert(&tx, "perio_exams", v)?;
+    if !v["corrects_id"].is_null() {
+        workflow::object(&v, &["patient_id", "corrects_id", "correction_reason"])?;
+        let before = workflow::on_patient(
+            &tx,
+            integer(&v, "patient_id")?,
+            "perio_exams",
+            integer(&v, "corrects_id")?,
+        )?;
+        for key in [
+            "exam_date",
+            "provider",
+            "teeth",
+            "notes",
+            "margin_convention",
+        ] {
+            v[key] = before[key].clone();
+        }
+    } else {
+        workflow::object(
+            &v,
+            &[
+                "patient_id",
+                "exam_date",
+                "provider",
+                "notes",
+                "teeth",
+                "margin_convention",
+            ],
+        )?;
+    }
+    v["status"] = json!("draft");
+    let item = workflow::create(&tx, "perio_exams", v)?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(item)))
 }
 fn editable(c: &Connection, id: i64, patch: &Value) -> ApiResult<Value> {
     let current = record(c, "perio_exams", id)?;
+    if patch
+        .get("patient_id")
+        .is_some_and(|pid| pid != &current["patient_id"])
+    {
+        return Err(conflict("Reopen this exam for the selected patient"));
+    }
     if current["status"] != "draft" {
         return Err(conflict("Finalized periodontal exams are immutable"));
     }
@@ -180,6 +286,17 @@ pub(super) async fn update_exam(
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
     normalize(&mut patch);
+    workflow::object(
+        &patch,
+        &[
+            "patient_id",
+            "revision",
+            "teeth",
+            "provider",
+            "notes",
+            "exam_date",
+        ],
+    )?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut exam = editable(&tx, id, &patch)?;
@@ -205,6 +322,7 @@ pub(super) async fn finalize_exam(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut exam = editable(&tx, id, &patch)?;
+    workflow::object(&patch, &["patient_id", "revision"])?;
     validate(&tx, "perio_exams", &exam, id)?;
     let measured = exam["teeth"].as_array().unwrap().iter().any(|tooth| {
         tooth["missing"] == false
@@ -222,6 +340,7 @@ pub(super) async fn finalize_exam(
     exam["status"] = json!("final");
     exam["revision"] = json!(integer(&exam, "revision")? + 1);
     exam["finalized_at"] = json!(Utc::now().to_rfc3339());
+    exam["finalized_by"] = json!(auth::actor_snapshot());
     save(&tx, "perio_exams", id, &exam)?;
     audit(&tx, "finalize", "perio_exams", id)?;
     tx.commit()?;
@@ -408,5 +527,139 @@ mod tests {
                 .await
                 .is_ok()
         );
+    }
+
+    #[tokio::test]
+    async fn skip_markers_and_exam_reference_are_validated_without_billing() {
+        let (db, p) = setup();
+        let mut draft = exam(p);
+        let mut t = measured_tooth(json!(2));
+        t["implant"] = json!(true);
+        t["sites"][0]["plaque"] = json!(false);
+        t["sites"][3]["calculus"] = json!(true);
+        let skip = json!({"tooth":"5","missing":false,"skip_reason":"Not recorded this visit","mobility":null,"furcation":null,"sites":[]});
+        draft["teeth"] = json!([t, skip]);
+        draft["margin_convention"] = json!("coronal_positive");
+        for (path, value) in [
+            ("/teeth/0/sites/0/plaque", json!(0)),
+            ("/teeth/0/sites/3/calculus", json!("Y")),
+            ("/margin_convention", json!("unknown")),
+            ("/teeth/1/missing", json!(true)),
+            ("/teeth/1/skip_reason", json!(" ")),
+            ("/teeth/0/implant", json!("yes")),
+        ] {
+            let mut bad = draft.clone();
+            *bad.pointer_mut(path).unwrap() = value;
+            assert!(
+                create_exam(State(db.clone()), HeaderMap::new(), Json(bad))
+                    .await
+                    .is_err()
+            );
+        }
+        let (_, Json(saved)) =
+            ok(create_exam(State(db.clone()), HeaderMap::new(), Json(draft)).await);
+        let id = saved["id"].as_i64().unwrap();
+        for patch in [
+            json!({"patient_id":p+1,"revision":1}),
+            json!({"revision":1,"finalized_by":{"id":1}}),
+            json!({"revision":1,"margin_convention":null}),
+        ] {
+            assert!(
+                update_exam(State(db.clone()), Path(id), HeaderMap::new(), Json(patch))
+                    .await
+                    .is_err()
+            );
+        }
+        let Json(done) = ok(finalize_exam(
+            State(db.clone()),
+            Path(id),
+            HeaderMap::new(),
+            Json(json!({"revision":1,"patient_id":p})),
+        )
+        .await);
+        assert_eq!(done["teeth"][0]["sites"][3]["calculus"], true);
+        assert_eq!(done["teeth"][0]["sites"][0]["plaque"], false);
+        let c = ok(lock(&db));
+        assert!(ok(list(&c, "ledger")).is_empty());
+    }
+    #[tokio::test]
+    async fn corrected_exam_keeps_original_final_and_rejects_wrong_patient_and_forks() {
+        let (db, p) = setup();
+        let mut draft = exam(p);
+        draft["teeth"] = json!([measured_tooth(json!(0))]);
+        let (_, Json(orig)) =
+            ok(create_exam(State(db.clone()), HeaderMap::new(), Json(draft)).await);
+        let id = orig["id"].as_i64().unwrap();
+        let correction = json!({"patient_id":p,"corrects_id":id,"correction_reason":"Example transcription error"});
+        assert!(
+            create_exam(
+                State(db.clone()),
+                HeaderMap::new(),
+                Json(correction.clone())
+            )
+            .await
+            .is_err()
+        );
+        let Json(done) = ok(finalize_exam(
+            State(db.clone()),
+            Path(id),
+            HeaderMap::new(),
+            Json(json!({"revision":1})),
+        )
+        .await);
+        for wrong in [
+            json!({"patient_id":p+1,"corrects_id":id,"correction_reason":"Patient"}),
+            json!({"patient_id":p,"corrects_id":id,"correction_reason":" "}),
+            json!({"patient_id":p,"corrects_id":id,"correction_reason":"Other","teeth":[]}),
+        ] {
+            assert!(
+                create_exam(State(db.clone()), HeaderMap::new(), Json(wrong))
+                    .await
+                    .is_err()
+            );
+        }
+        let (_, Json(second)) = ok(create_exam(
+            State(db.clone()),
+            HeaderMap::new(),
+            Json(correction.clone()),
+        )
+        .await);
+        assert!(
+            create_exam(State(db.clone()), HeaderMap::new(), Json(correction))
+                .await
+                .is_err()
+        );
+        let next = second["id"].as_i64().unwrap();
+        assert_eq!(second["teeth"], done["teeth"]);
+        assert_eq!(second["revision"], 1);
+        assert!(second["finalized_at"].is_null());
+        assert!(
+            update_exam(
+                State(db.clone()),
+                Path(next),
+                HeaderMap::new(),
+                Json(json!({"revision":1,"exam_date":"2001-01-01"}))
+            )
+            .await
+            .is_err()
+        );
+        let _ = ok(update_exam(
+            State(db.clone()),
+            Path(next),
+            HeaderMap::new(),
+            Json(json!({"revision":1,"teeth":[measured_tooth(json!(3))]})),
+        )
+        .await);
+        let Json(finalized) = ok(finalize_exam(
+            State(db.clone()),
+            Path(next),
+            HeaderMap::new(),
+            Json(json!({"revision":2})),
+        )
+        .await);
+        assert_eq!(finalized["corrects_id"], id);
+        assert_eq!(finalized["teeth"][0]["sites"][2]["probing_depth_mm"], 3);
+        let c = ok(lock(&db));
+        assert_eq!(ok(record(&c, "perio_exams", id)), done);
     }
 }
