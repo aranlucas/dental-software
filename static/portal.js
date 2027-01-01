@@ -1,5 +1,6 @@
 "use strict";
 (() => {
+  const intakeFields = window.enamelIntakeFields;
   const $ = (s) => document.querySelector(s);
   const html = (s) =>
     String(s ?? "").replace(
@@ -168,6 +169,77 @@
       )
       .join("");
   }
+
+  function intake() {
+    const i = view.intake;
+    if (!i || (!i.contact && !i.outdated && !i.health && !i.health_sent && !i.contact_sent))
+      return "";
+    return `<section><h2>Before your visit</h2>${i.outdated ? "<p>The office has updated your contact record. Ask for a new pass to review it.</p>" : ""}
+ ${i.contact ? `<div class="line"><h3>Contact details</h3>${button("Review contact details", "update-contact")}</div>` : ""}
+ ${i.contact_sent ? "<p>Contact review received.</p>" : ""}
+ ${i.health ? `<div class="line"><h3>Health history</h3>${button("Complete health history", "update-health")}</div>` : ""}
+ ${i.health_sent ? "<p>Health history sent to the clinical team.</p>" : ""}</section>`;
+  }
+  const intakeSignature = () =>
+    `<hr><h3>Review & sign</h3><label>Signing as<select id="intake-role" name="signer_role"><option value="patient">Patient</option><option value="representative">Representative</option></select></label><div id="intake-representative" hidden><label>Relationship to patient<input name="relationship" maxlength="160" disabled></label></div><label>Full name of signer<input name="signer" autocomplete="off" required maxlength="160"></label><label class="check"><input name="attest" type="checkbox" required>I reviewed the details for ${html(view.name)}. I am the patient or their authorized representative.</label>`;
+  function completeIntake(health) {
+    const input = health ? "health" : "contact",
+      base = view.intake.contact;
+    const instructions = health
+      ? "Describe each item in your own words. If you have nothing to report for an item, say so. A clinician will review these answers."
+      : "Check each value. Clear a field to request its removal. Text opt-outs take effect now. Other changes go to staff for review.";
+    const fields = Object.entries(intakeFields[input])
+      .map(([key, label]) => {
+        if (health)
+          return `<label>${label}<textarea name="${key}" required maxlength="20000" rows="3"></textarea></label>`;
+        if (key === "consent_text")
+          return `<label>${label}<select name="${key}">${[
+            ["unknown", "Not specified"],
+            ["yes", "Yes"],
+            ["no", "No"],
+          ]
+            .map(
+              ([value, text]) =>
+                `<option value="${value}" ${base[key] === value ? "selected" : ""}>${text}</option>`,
+            )
+            .join("")}</select></label>`;
+        return `<label>${label}<input type="${key === "email" ? "email" : key.includes("phone") ? "tel" : "text"}" autocomplete="off" name="${key}" value="${html(base[key])}" maxlength="${key === "postal_code" ? 50 : key.startsWith("address") || key === "email" ? 500 : ["preferred_name", "city", "region"].includes(key) ? 200 : 100}"></label>`;
+      })
+      .join("");
+    ask(
+      health ? "Health history" : "Contact details",
+      `<p>${instructions} Use fictional information only.</p>${fields}${health ? '<label>Other concerns (optional)<textarea name="concerns" maxlength="20000"></textarea></label>' : ""}${intakeSignature()}`,
+      health ? "Send health history" : "Submit contact review",
+      (d) => {
+        const values = Object.fromEntries(
+          Object.keys(intakeFields[input])
+            .filter((k) => health || base[k] !== d[k])
+            .map((k) => [k, d[k]]),
+        );
+        if (health) values.concerns = d.concerns;
+        return save(
+          {
+            action: health ? "health_intake" : "contact_review",
+            values,
+            signer: d.signer,
+            signer_role: d.signer_role,
+            relationship: d.relationship || "",
+            attest: !!d.attest,
+          },
+          health
+            ? "Your health history was sent for clinical review."
+            : "The office received your contact review.",
+        );
+      },
+    );
+    $("#intake-role").addEventListener("change", (e) => {
+      const representative = e.target.value === "representative";
+      $("#intake-representative").hidden = !representative;
+      const input = $("#intake-representative input");
+      input.required = representative;
+      input.disabled = !representative;
+    });
+  }
   function render(message = "") {
     closeModal();
     status.classList.remove("error");
@@ -200,7 +272,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div><section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div><section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -318,6 +390,8 @@
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key === "form") return sign(item(view.forms));
+    if (key === "update-contact") return completeIntake(false);
+    if (key === "update-health") return completeIntake(true);
     if (key === "message") return compose();
     if (key === "billing") return compose("Question about my account");
     if (key === "offer") {

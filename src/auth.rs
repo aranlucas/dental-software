@@ -153,6 +153,12 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     {
         return role == "billing";
     }
+    if k == "contact_intakes" {
+        return matches!(role, "clinician" | "receptionist");
+    }
+    if k == "health_intakes" {
+        return role == "clinician";
+    }
     if care::RECORDS.contains(&k)
         || chairside::RECORDS.contains(&k)
         || notes::RECORDS.contains(&k)
@@ -335,6 +341,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/revenue/") || path.starts_with("/api/cashier/") {
         return role == "billing";
+    }
+    if path.starts_with("/api/intake/contacts/") {
+        return matches!(role, "clinician" | "receptionist");
     }
     if matches!(path, "/api/portal/issue" | "/api/portal/revoke") {
         return ["clinician", "receptionist"].contains(&role);

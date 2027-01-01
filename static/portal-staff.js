@@ -116,7 +116,7 @@
   });
   function present(result, p) {
     passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">Pass for ${esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
-    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings · Balance ${result.show_balance ? "included" : "hidden"}</p>
+    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Balance ${result.show_balance ? "included" : "hidden"}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
     passWindow.querySelector("input").select();
@@ -174,6 +174,7 @@
       `Patient pass · ${p.name}`,
       `<div class="wide">${notice("This replaces any prior pass or active session for this patient. Visits and the portal conversation are always included.")}</div>` +
         offerCase +
+        `<div class="procedure-checks"><label><input type="checkbox" name="contact_review">Share current contact details for a patient update</label>${role("admin", "clinician") ? '<label><input type="checkbox" name="collect_health">Collect health history for clinical review</label>' : ""}</div>` +
         `<div class="procedure-checks">${choices}${role("admin") ? '<label><input type="checkbox" name="balance">Include current balance, recent activity and three latest statements</label>' : ""}<label><input type="checkbox" name="booking">Offer appointment times</label></div>` +
         `<div class="patient-field-grid wide" id="offer-details" hidden>${field("start", "First opening", "datetime-local", dayOffset(localDate(), 1) + "T09:00", "required")}${field("reason", "Visit label", "text", "Dental visit", "required maxlength=140")}${place("provider", "Provider", providers, prev?.provider, "Dr. Morgan")}${place("operatory", "Operatory", rooms, prev?.operatory, "Room 1")}${field("duration", "Minutes per visit", "number", 30, "required min=15 max=180 step=5")}${field("count", "Consecutive openings", "number", 2, "required min=1 max=12")}<p class="wide muted">Offer up to 12 consecutive times on one day. All times must be available. The patient may book one of them. Offering a time does not reserve it.</p></div>`,
       async (d) => {
@@ -181,6 +182,8 @@
           patient_id: p.id,
           form_ids: drafts.filter((f) => d[`release_${f.id}`]).map((f) => f.id),
           show_balance: !!d.balance,
+          contact_review: !!d.contact_review,
+          collect_health: !!d.collect_health,
           case_id: Number(d.case_id) || null,
           case_revision: cases.find((c) => c.id === Number(d.case_id))?.revision ?? null,
           offer: d.booking

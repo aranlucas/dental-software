@@ -27,6 +27,7 @@ mod insurance;
 mod insurance_benefits;
 mod insurance_exclusions;
 mod insurance_verification;
+mod intake;
 mod labs;
 mod notes;
 mod office;
@@ -1268,6 +1269,7 @@ fn app(db: Db) -> Router {
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())
+        .merge(intake::routes())
         .merge(care::routes())
         .route("/api/state", get(state))
         .route("/api/form-templates/create", post(forms::create_template))

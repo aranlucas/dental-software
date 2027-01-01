@@ -1,0 +1,87 @@
+.ik-value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.5;
+  display: block;
+  font-size: 14px;
+}
+.ik-review {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  border: 1px solid #dae4df;
+  background: #f7faf8;
+  padding: 14px 17px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.ik-review h4 {
+  font-size: 13px;
+  margin: 0 0 6px;
+  color: #3d6658;
+}
+.ik-review button {
+  margin-top: 12px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.ik-review > div {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.ik-review .ik-value {
+  flex: 1;
+  max-height: 170px;
+  overflow-y: auto;
+  width: 100%;
+}
+.ik-review .wide {
+  grid-column: 1/-1;
+}
+.ik-review textarea {
+  min-height: 65px;
+  background: white;
+}
+.ik-concern {
+  padding: 15px;
+  background: #fcf3df;
+  border-radius: 11px;
+}
+.ik-concern b {
+  font-size: 13px;
+}
+.ik-sheet {
+  min-width: 0;
+}
+.ik-sheet td,
+.ik-sheet th {
+  font-size: 12px;
+  padding: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ik-sheet table {
+  min-width: 570px;
+}
+.ik-sheet .work-check {
+  min-width: 95px;
+}
+.ik-sheet .ik-value {
+  font-size: 13px;
+  max-width: 125px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.ik-print table {
+  min-width: 0;
+}
+.ik-print th {
+  white-space: normal;
+}
+@media (max-width: 625px) {
+  .ik-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

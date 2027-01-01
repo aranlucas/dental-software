@@ -140,6 +140,8 @@ async fn issue(
             "offer",
             "case_id",
             "case_revision",
+            "contact_review",
+            "collect_health",
         ],
     )?;
     let staff = auth::current_actor().ok_or_else(invalid)?;
@@ -194,7 +196,8 @@ async fn issue(
         .iter()
         .map(|s| office::public_site(&tx, s))
         .collect::<ApiResult<Vec<_>>>()?;
-    let scope = json!({"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let intake = intake::release(&tx, &patient, &v, &staff.role)?;
+    let scope = json!({"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let code = secret()?;
     let expiry = Utc::now() + Duration::minutes(10);
     tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
@@ -203,7 +206,7 @@ async fn issue(
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len(),"show_balance":balance}),
+        json!({"pass":code,"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len(),"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -361,7 +364,7 @@ impl Session {
         };
         Ok(
             json!({"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
-          "visits":visits,"offers":available,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
+          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
         )
     }
 }
@@ -518,6 +521,13 @@ async fn action(
             }
             "decision" => session.record_decision(&tx, &v)?,
             "message" => receive_message(&tx, pid, &v)?,
+            "contact_review" | "health_intake" => {
+                intake::receive(&tx, &session.patient, &mut session.scope["intake"], &v)?;
+                tx.execute(
+                    "UPDATE temp.patient_access SET scope=? WHERE patient_id=?",
+                    params![session.scope.to_string(), pid],
+                )?;
+            }
             "sign" => {
                 object(
                     &v,
