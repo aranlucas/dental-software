@@ -27,7 +27,8 @@
     home = (pid) => rows("patient_sites").findLast((i) => i.patient_id === pid),
     roomSite = (room, when) =>
       rows("room_placements").findLast((r) => r.room === room && r.effective <= when)?.site_id,
-    location = (a) => roomSite(a.operatory, a.start.slice(0, 10)),
+    // A queue entry has a preferred room but no date to look up an office assignment.
+    location = (a) => (a.start ? roomSite(a.operatory, a.start.slice(0, 10)) : undefined),
     enabled = (rows) => rows.filter((r) => r.active !== false),
     roomList = () =>
       [

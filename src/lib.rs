@@ -34,6 +34,7 @@ mod labs;
 mod medical;
 mod notes;
 mod office;
+mod openings;
 mod overlays;
 mod packets;
 mod patient_matches;
@@ -476,6 +477,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
                 }
             }
             if active(v) {
+                openings::check_holds(c, v)?;
                 for other in list(c, k)? {
                     if other["id"] == id || !active(&other) {
                         continue;
@@ -1288,6 +1290,7 @@ fn app(db: Db) -> Router {
         .merge(supplies::routes())
         .merge(workforce::routes())
         .merge(office::routes())
+        .merge(openings::routes())
         .merge(insights::routes())
         .merge(chairside::routes())
         .merge(notes::routes())

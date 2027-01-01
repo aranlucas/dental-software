@@ -351,7 +351,27 @@ pub(super) async fn book(
     origin(&headers)?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let mut item = record(&tx, "appointment_queue", id)?;
+    let (item, appointment) = book_slot(&tx, id, q)?;
+    tx.commit()?;
+    Ok(Json(json!({"entry":item,"appointment":appointment})))
+}
+pub(super) fn book_opening(tx: &Connection, item: &Value, visit: &Value) -> ApiResult<Value> {
+    let input = Book {
+        revision: integer(item, "revision")?,
+        start: text(visit, "start")?.into(),
+        provider: text(visit, "provider")?.into(),
+        operatory: text(visit, "operatory")?.into(),
+        secondary_provider: None,
+        is_hygiene: None,
+        is_mirrored: None,
+        pattern: None,
+        pattern_secondary: None,
+        time_locked: None,
+    };
+    book_slot(tx, integer(item, "id")?, input).map(|(_, a)| a)
+}
+fn book_slot(tx: &Connection, id: i64, q: Book) -> ApiResult<(Value, Value)> {
+    let mut item = record(tx, "appointment_queue", id)?;
     defaults("appointment_queue", &mut item);
     revision(&item, q.revision)?;
     if !pending(&item) {
@@ -377,7 +397,7 @@ pub(super) async fn book(
         item["pattern_secondary"] = json!(pattern_secondary);
     }
     transfer_timing(&prior, &mut item, q.time_locked)?;
-    validate(&tx, &item)?;
+    validate(tx, &item)?;
     let start = timestamp(&json!({"start":q.start}), "start")?;
     let end = start
         .checked_add_signed(chrono::Duration::minutes(integer(
@@ -385,17 +405,16 @@ pub(super) async fn book(
             "duration_minutes",
         )?))
         .ok_or_else(|| bad("Appointment end outside range"))?;
-    let remaining = progress(&tx, &item)?["remaining_procedure_ids"].clone();
+    let remaining = progress(tx, &item)?["remaining_procedure_ids"].clone();
     let appointment = insert(
-        &tx,
+        tx,
         "appointments",
         json!({"patient_id":item["patient_id"],"start":start.format("%Y-%m-%dT%H:%M").to_string(),"end":end.format("%Y-%m-%dT%H:%M").to_string(),"provider":item["provider"],"secondary_provider":item["secondary_provider"],"is_hygiene":item["is_hygiene"],"is_mirrored":item["is_mirrored"],"pattern":item["pattern"],"pattern_secondary":item["pattern_secondary"],"time_locked":item["time_locked"],"operatory":item["operatory"],"reason":item["reason"],"priority":item["priority"],"procedure_ids":remaining,"queue_id":id}),
     )?;
     item["status"] = json!("scheduled");
     item["appointment_id"] = appointment["id"].clone();
-    event(&tx, &mut item, "book", "Booked queued visit")?;
-    tx.commit()?;
-    Ok(Json(json!({"entry":item,"appointment":appointment})))
+    event(tx, &mut item, "book", "Booked queued visit")?;
+    Ok((item, appointment))
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

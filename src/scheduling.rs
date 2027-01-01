@@ -380,7 +380,10 @@ pub(super) fn preserve_bookings(
     after_dated: &[Value],
     after_rules: &[Value],
 ) -> ApiResult<()> {
-    for appointment in list(c, "appointments")? {
+    for appointment in list(c, "appointments")?
+        .into_iter()
+        .chain(openings::reservations(c)?)
+    {
         if !matches!(
             appointment["status"].as_str(),
             Some("scheduled" | "confirmed" | "arrived" | "seated")
@@ -601,7 +604,8 @@ pub(super) fn find_slots(c: &Connection, q: SlotQuery) -> ApiResult<Value> {
         to.checked_add_signed(Duration::days(1))
             .ok_or_else(|| bad("Date outside supported range"))?,
     )?;
-    let appointments = list(c, "appointments")?;
+    let mut appointments = list(c, "appointments")?;
+    appointments.extend(openings::reservations(c)?);
     let search_start = from.and_time(NaiveTime::MIN);
     let search_end = to
         .and_time(NaiveTime::MIN)

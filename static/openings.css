@@ -1,0 +1,26 @@
+.opening-results td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.opening-results td:first-child,
+.opening-results td:last-child {
+  white-space: nowrap;
+  width: 1%;
+}
+.opening-results p {
+  margin: 4px 0;
+  color: #526961;
+}
+.opening-results td:nth-child(4) {
+  max-width: 250px;
+}
+@media (max-width: 650px) {
+  .opening-results td:nth-child(4),
+  .opening-results td:first-child,
+  .opening-results td:last-child {
+    width: auto;
+    max-width: none;
+    white-space: normal;
+  }
+}
