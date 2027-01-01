@@ -1,0 +1,287 @@
+.dp-page {
+  min-width: 0;
+  color: var(--ink, #203b34);
+}
+.dp-split {
+  display: grid;
+  grid-template-columns: minmax(212px, 0.45fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.dp-page small,
+.dp-details small {
+  display: block;
+  color: var(--muted, #567167);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dp-page #dp-controls,
+.dp-title,
+.dp-count,
+.dp-line,
+.dp-callout,
+.dp-patient span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dp-page #dp-controls {
+  justify-content: start;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.dp-page #dp-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dp-page #dp-controls select {
+  width: auto;
+}
+.dp-column,
+.dp-detail {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--line, #dfe6e1);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.dp-column {
+  position: sticky;
+  top: 18px;
+  overflow: hidden;
+  padding: 5px;
+}
+.dp-count {
+  padding: 13px;
+}
+.dp-queue {
+  max-height: 70vh;
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  padding: 2px;
+}
+.dp-patient {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  gap: 7px;
+  padding: 14px;
+  border-radius: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+  font-weight: 400;
+}
+.dp-patient span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #386052;
+}
+.dp-patient b {
+  font-size: 16px;
+}
+.dp-patient:hover {
+  background: #f5f9f7;
+  color: inherit;
+}
+.dp-patient[aria-pressed="true"] {
+  border-color: #73b7a3;
+  background: #e7f6ef;
+  color: #103d33;
+}
+.dp-patient:focus-visible {
+  outline: 2px solid #186954;
+  outline-offset: -3px;
+}
+.dp-badge,
+.dp-patient .dp-badge {
+  display: inline-block;
+  background: #f1f4f5;
+  padding: 4px 8px;
+  border-radius: 16px;
+  color: #425661;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+.dp-badge.ready,
+.dp-patient .dp-badge.ready {
+  background: #fff1d8;
+  color: #87541e;
+}
+.dp-badge.in_chair,
+.dp-patient .dp-badge.in_chair {
+  background: #e1edff;
+  color: #33578f;
+}
+.dp-badge.checkout,
+.dp-patient .dp-badge.checkout {
+  background: #d2f0e2;
+  color: #116147;
+}
+.dp-detail {
+  padding: 20px;
+}
+.dp-title {
+  align-items: start;
+  flex-wrap: wrap;
+}
+.dp-title h3 {
+  margin: 5px 0 10px;
+  font-size: clamp(20px, 2.2vw, 25px);
+}
+.dp-title span + .dp-owner,
+.dp-title span + span {
+  font-size: 13px;
+}
+.dp-path,
+.dp-amounts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 20px;
+}
+.dp-path > div,
+.dp-amounts > div {
+  padding: 12px 9px;
+  background: #f3f6f5;
+  border-radius: 10px;
+  min-width: 0;
+}
+.dp-path .done {
+  background: #e9f6f1;
+}
+.dp-path b {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.dp-callout {
+  padding: 12px 0;
+  font-size: 13px;
+  color: #4a6059;
+}
+.dp-amounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 14px 0;
+}
+.dp-amounts strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 18px;
+}
+.dp-group,
+.dp-events,
+.dp-foot {
+  margin-top: 20px;
+  padding: 18px 0 0;
+  border-top: 1px solid #e1eae6;
+}
+.dp-group h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.dp-line {
+  padding: 10px 0;
+  line-height: 1.4;
+  flex-wrap: wrap;
+}
+.dp-line b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.dp-group .dp-line > div:first-child {
+  position: relative;
+  padding-left: 18px;
+}
+.dp-group .dp-line > div:first-child:before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #aabbb5;
+}
+.dp-group .dp-line.done > div:first-child:before {
+  background: #1a966c;
+}
+.dp-group .dp-line.flag > div:first-child:before {
+  background: #d48a28;
+}
+.dp-events summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #125c4b;
+}
+.dp-events > div {
+  padding-left: 14px;
+  border-left: 2px solid #d6e9e0;
+  margin: 12px 0;
+}
+#dp-tasks {
+  padding: 0 16px 16px;
+  border-radius: 12px;
+  background: #f3f7f6;
+}
+#dp-tasks label + label {
+  margin-top: 10px;
+}
+@media (max-width: 950px) {
+  .dp-split {
+    display: block;
+  }
+  .dp-column {
+    position: static;
+    margin-bottom: 14px;
+  }
+  .dp-queue {
+    display: flex;
+    overflow-x: auto;
+    max-height: none;
+  }
+  .dp-patient {
+    flex: 0 0 196px;
+  }
+  .dp-count {
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 580px) {
+  .dp-detail {
+    padding: 14px;
+  }
+  .dp-path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dp-amounts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dp-amounts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .dp-amounts strong {
+    font-size: 15px;
+    margin: 0;
+  }
+  .dp-page #dp-controls label,
+  .dp-page #dp-controls select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .dp-callout {
+    flex-wrap: wrap;
+  }
+}

@@ -76,6 +76,17 @@ fn persist(
     }
     Ok(())
 }
+pub(super) fn checkout(c: &Connection, a: &mut Value) -> ApiResult<()> {
+    let id = integer(a, "id")?;
+    let mut next = times(a);
+    if a["status"] != "completed" || next.arrived_at.is_none() || next.dismissed_at.is_some() {
+        return Err(conflict("This visit is no longer waiting for dismissal."));
+    }
+    next.dismissed_at = Some(Utc::now().to_rfc3339());
+    persist(c, a, next, "dismiss", "Dismissed during visit checkout")?;
+    save(c, "appointments", id, a)?;
+    audit(c, "attendance", "appointments", id)
+}
 pub(super) fn portal_arrival(c: &Connection, a: &mut Value) -> ApiResult<()> {
     let mut next = times(a);
     if next.arrived_at.is_some() || next.dismissed_at.is_some() || a["status"] != "scheduled" {

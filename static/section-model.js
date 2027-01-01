@@ -38,7 +38,7 @@ const sectionDirectory = (() => {
       ],
     ],
     Schedule: [
-      ["Today", ["Appointments", "Chair view", "Waiting room", "Daily huddle"]],
+      ["Today", ["Appointments", "Chair view", "Waiting room", "Visit checkout", "Daily huddle"]],
       ["Booking", ["Group booking", "Patient booking", "Fill openings"]],
       ["Preparation & follow-up", ["Eligibility", "Recall center"]],
     ],
@@ -110,7 +110,10 @@ const sectionDirectory = (() => {
       ],
     ],
     Finance: [
-      ["Accounts", ["Checkout", "Walkouts", "Statements", "Collections", "Payables"]],
+      [
+        "Accounts",
+        ["Checkout", "Visit checkout", "Walkouts", "Statements", "Collections", "Payables"],
+      ],
       ["Practice accounting", ["Day close", "Deposits", "Books", "Reconcile"]],
     ],
   };
