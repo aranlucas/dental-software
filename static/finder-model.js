@@ -103,6 +103,8 @@ window.enamelSearchModel = (() => {
     "Lab cases": "case status tracking work order shade delivery history laboratory",
     "Lab services": "turnaround shade dental lab work orders price holidays delivery",
     "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",
+    "Checkout report":
+      "workflow compliance visit routing duration waiting time operations check out tasks exceptions",
     Performance: "analytics production collections goals reports",
   };
   const patientIndex = (person) => {

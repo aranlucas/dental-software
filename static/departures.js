@@ -132,15 +132,7 @@
     ${item("Signed notes & exams", `${c.linked_notes} linked to this appointment`, link("Notes", v, "Chart", "Progress notes"), !c.linked_notes ? "flag" : "")}
     ${item("Patient instructions", `${c.suggestions} to review · ${c.handouts} signed for this date`, link("Handouts", v, "Chart", "Patient instructions"), c.suggestions ? "flag" : "")}</section>`;
   }
-  const paymentOutcomes = {
-    received: "Patient payment recorded",
-    no_balance: "No outstanding balance",
-    benefits: "Awaiting benefits",
-    installments: "Installment arrangement",
-    later: "Collect later",
-    declined: "Patient declined",
-    not_due: "Payment not due today",
-  };
+  const { paymentOutcomes } = checkoutReport;
   function billing(v) {
     const x = v.billing;
     if (!x) return "";
@@ -485,6 +477,7 @@
   action("dp-view", (id) => {
     const a = get("appointments", id);
     if (!a) return;
+    if (!window.enamelOffice.matches(a)) window.enamelOffice.clearScope();
     day = a.start.slice(0, 10);
     filter = "all";
     provider = "";

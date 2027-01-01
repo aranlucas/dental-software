@@ -14,6 +14,18 @@ pub(super) const RECORDS: &[&str] = &[EVENT, BILLING];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(
+            "/flow-model.js",
+            asset("text/javascript", include_str!("../static/flow-model.js")),
+        )
+        .route(
+            "/flow.js",
+            asset("text/javascript", include_str!("../static/flow.js")),
+        )
+        .route(
+            "/flow.css",
+            asset("text/css", include_str!("../static/flow.css")),
+        )
+        .route(
             "/departures.js",
             asset("text/javascript", include_str!("../static/departures.js")),
         )

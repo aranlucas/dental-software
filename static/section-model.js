@@ -109,6 +109,10 @@ const sectionDirectory = (() => {
         ["Outreach", "Patient portal", "Reminders", "Return list", "Contact log"],
       ],
     ],
+    Reports: [
+      ["Reports", ["Practice reports", "Report builder", "Performance", "Goals"]],
+      ["Patient care", ["Chair capacity", "Checkout report", "Treatment follow-up"]],
+    ],
     Finance: [
       [
         "Accounts",
