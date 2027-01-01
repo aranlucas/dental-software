@@ -2393,6 +2393,7 @@ mod uploads;
 mod visit_checklists;
 mod vitals;
 mod walkouts;
+mod welcome;
 mod windowing;
 mod workforce;
 mod worksheets;

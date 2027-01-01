@@ -40,7 +40,7 @@ fn snapshot(c: &Connection, item: &Value) -> ApiResult<Value> {
     } else {
         false
     };
-    let mut result = json!({"id":item["id"],"revision":item["revision"],"can_assign":can_assign,"candidates":picks});
+    let mut result = json!({"hold":holds::preview(c,item)?,"id":item["id"],"revision":item["revision"],"can_assign":can_assign,"candidates":picks});
     result["digest"] = json!(sha256_hex(&json!([item, result]).to_string()));
     Ok(result)
 }
@@ -136,6 +136,7 @@ pub(super) async fn register(
             "new_status",
             "different_person",
             "assign_source",
+            "hold_action",
             "appointment",
             "note",
             "confirm",
@@ -184,6 +185,7 @@ pub(super) async fn register(
     } else {
         Value::Null
     };
+    holds::register(&tx, &item, &report, &v, note)?;
     let visit = if v["appointment"].is_null() {
         Value::Null
     } else {

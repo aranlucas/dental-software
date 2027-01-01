@@ -33,7 +33,7 @@ const sectionDirectory = (() => {
     ],
     Schedule: [
       ["Today", ["Appointments", "Chair view", "Waiting room", "Visit checkout", "Daily huddle"]],
-      ["Booking", ["Group booking", "Patient booking", "Fill openings", "Planned visits"]],
+      ["Booking", ["Group booking", "Patient booking", "Welcome passes", "Fill openings", "Planned visits"]],
       [
         "Preparation & follow-up",
         ["Visit preparation", "Eligibility", "Coverage review", "Recall center"],

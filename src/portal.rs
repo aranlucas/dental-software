@@ -57,7 +57,7 @@ fn prepare(c: &Connection) -> ApiResult<()> {
     )?;
     Ok(())
 }
-fn secret() -> ApiResult<String> {
+pub(crate) fn secret() -> ApiResult<String> {
     let mut bytes = [0_u8; 24];
     SysRng
         .try_fill_bytes(&mut bytes)

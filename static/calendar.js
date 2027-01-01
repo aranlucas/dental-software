@@ -87,6 +87,7 @@
     scroll = null,
     handled = 0;
   function patientLabel(a) {
+    if (a.welcome) return "First visit";
     const name = patient(a.patient_id)?.name || "Unknown patient";
     return layout.initials
       ? name
@@ -104,6 +105,9 @@
     const visits = rows("appointments").filter(active);
     if (withHolds)
       visits.push(
+        ...rows("first_visit_times")
+          .filter((s) => s.expires * 1000 > Date.now())
+          .map((s) => ({ ...s, hold: true, welcome: true })),
         ...rows("opening_offers")
           .filter((o) => window.enamelOpenings.live(o))
           .map((o) => ({ ...o.slot, id: o.id, hold: true })),
@@ -249,7 +253,11 @@
     const label = patientLabel(a),
       status = title(a),
       caption = `${hhmm(Math.floor(start))}–${hhmm(Math.ceil(end))} · ${label} · ${status}${layout.initials ? "" : " · " + a.reason} · ${a.provider} · ${a.operatory}`;
-    const key = a.hold ? "cal-held:" + a.id : "chair-open:" + a.id;
+    const key = a.welcome
+      ? "cal-welcome:" + a.id
+      : a.hold
+        ? "cal-held:" + a.id
+        : "chair-open:" + a.id;
     const moveable = editable(a) && !a.hold;
     const height = (end - start) * hours.scale;
     const info = layout.initials
@@ -443,6 +451,11 @@
     chosen = Number(id);
     moving = null;
     render();
+  });
+  action("cal-welcome", (id) => {
+    const h = get("first_visit_holds", id);
+    if (h && role("admin", "receptionist")) window.enamelProspects.open(h.inquiry_id);
+    else notify("This time is held for a first visit request.");
   });
   action("cal-held", () => {
     if (isBooker()) go("Schedule", "Fill openings");

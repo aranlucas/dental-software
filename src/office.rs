@@ -47,7 +47,7 @@ fn short<'a>(v: &'a Value, k: &str) -> ApiResult<&'a str> {
     }
     Ok(s)
 }
-fn contact(v: &Value) -> ApiResult<Value> {
+pub(crate) fn contact(v: &Value) -> ApiResult<Value> {
     let mut fields = json!({"name":short(v,"name")?});
     for field in ["phone", "address", "email", "directions", "hours"] {
         let raw = optional(v, field)?;

@@ -38,9 +38,11 @@ pub(super) fn reservations(c: &Connection) -> ApiResult<Vec<Value>> {
         .into_iter()
         .filter(held)
         .map(|mut o| o["slot"].take())
+        .chain(prospects::holds::reservations(c)?)
         .collect())
 }
 pub(super) fn check_holds(c: &Connection, visit: &Value) -> ApiResult<()> {
+    prospects::holds::check(c, visit)?;
     let start = timestamp(visit, "start")?;
     let end = timestamp(visit, "end")?;
     for o in list(c, OFFERS)? {

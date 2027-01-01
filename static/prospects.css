@@ -101,3 +101,24 @@
     flex-basis: 100%;
   }
 }
+.welcome-config {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #d3e2dd;
+  border-radius: 10px;
+}
+.welcome-config:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.welcome-config legend {
+  padding: 0 6px;
+  font-weight: 650;
+  color: #28544e;
+}
+@media (max-width: 620px) {
+  .welcome-config:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
