@@ -4,7 +4,7 @@ use super::*;
 use workflow::{check_revision, object, on_patient, optional, past_day, transition};
 
 pub(super) const REQUEST: &str = "predeterminations";
-pub(super) const RECORDS: &[&str] = &[REQUEST];
+pub(super) const RECORDS: &[&str] = &[REQUEST, "estimate_pricing"];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
@@ -161,7 +161,7 @@ async fn request(
     Ok(Json(item))
 }
 
-fn response(r: &Value, v: &Value) -> ApiResult<Value> {
+pub(super) fn response(r: &Value, v: &Value) -> ApiResult<Value> {
     let received = past_day(v, "received_on")?;
     let effective = canonical_day(text(v, "effective")?)?;
     let expires = canonical_day(text(v, "expires")?)?;

@@ -4,12 +4,14 @@ use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, transition};
 mod parser;
+mod pricing;
 use parser::{Advice, Claim, Line};
 const ERA: &str = "electronic_advice";
 pub(super) const RECORDS: &[&str] = &[ERA];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(pricing::routes())
         .route(
             "/era.js",
             asset("text/javascript", include_str!("../static/era.js")),

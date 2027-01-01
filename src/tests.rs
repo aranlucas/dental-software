@@ -2283,6 +2283,7 @@ mod permissions;
 mod pivot;
 mod portal;
 mod predet;
+mod pricing;
 mod prior;
 mod prostheses;
 mod recare;
