@@ -39,7 +39,17 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     if from.zip(to).is_some_and(|(a, b)| a > b) {
         return Err(bad("History start must not follow end"));
     }
-    let kinds = ["procedures", "notes", "tooth_findings", "perio_exams"];
+    let kinds = [
+        "procedures",
+        "notes",
+        "tooth_findings",
+        "perio_exams",
+        "health_reviews",
+        "examinations",
+        "exam_addenda",
+        "referrals",
+        "specialty_records",
+    ];
     if q.kind
         .as_ref()
         .is_some_and(|k| !kinds.contains(&k.as_str()))
@@ -66,7 +76,9 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             }
             let value = match kind {
                 "tooth_findings" => &item["observed_date"],
-                "perio_exams" => &item["exam_date"],
+                "perio_exams" | "examinations" => &item["exam_date"],
+                "health_reviews" => &item["reviewed_on"],
+                "specialty_records" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -80,6 +92,19 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 continue;
             }
             let search = [
+                "exam_type",
+                "subjective",
+                "objective",
+                "assessment",
+                "plan",
+                "allergies",
+                "conditions",
+                "medications",
+                "contact",
+                "specialty",
+                "reason",
+                "record_type",
+                "reference",
                 "description",
                 "body",
                 "note",
@@ -139,6 +164,43 @@ pub(super) async fn print_snapshot(
                 "completed_at",
             ],
             "notes" => &["body"],
+            "health_reviews" => &[
+                "allergies",
+                "medications",
+                "conditions",
+                "notes",
+                "recorded_by",
+            ],
+            "examinations" => &[
+                "exam_type",
+                "subjective",
+                "objective",
+                "assessment",
+                "plan",
+                "finding_ids",
+                "health_review_id",
+                "status",
+                "recorded_by",
+            ],
+            "exam_addenda" => &["exam_id", "body", "recorded_by"],
+            "referrals" => &[
+                "direction",
+                "contact",
+                "specialty",
+                "reason",
+                "tooth",
+                "status",
+                "recorded_by",
+            ],
+            "specialty_records" => &[
+                "record_type",
+                "description",
+                "reference",
+                "tooth",
+                "notes",
+                "supersedes_id",
+                "recorded_by",
+            ],
             "tooth_findings" => &["tooth", "surfaces", "finding", "note", "supersedes_id"],
             "perio_exams" => &[
                 "provider",

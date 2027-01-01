@@ -1,0 +1,160 @@
+"use strict";
+// Shared navigation for related workflows. Existing views remain the default
+// section and own their original forms, filters and print modes.
+const workspace = (() => {
+  const sections = new Map(),
+    actions = new Map(),
+    visibility = new Map();
+  let selected = "";
+  const role = (...roles) => roles.includes(window.enamelStaff?.role);
+  const canSee = (name) => !visibility.has(name) || visibility.get(name)();
+  function section(name, base, label, draw, allowed = () => true) {
+    if (!sections.has(name))
+      sections.set(name, [{ label: base, draw: () => views[name](), allowed: () => true }]);
+    sections.get(name).push({ label, draw, allowed });
+  }
+  function addTab(name, svg, draw, allowed = () => true, patient = false) {
+    tabs.push(name);
+    icons.push(`<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`);
+    if (patient) patientTabs.push(name);
+    views[name] = draw;
+    visibility.set(name, allowed);
+  }
+  function button(label, key, cls = "secondary", attrs = "") {
+    return `<button type="button" data-work="${esc(key)}" class="${esc(cls)}" ${attrs}>${esc(label)}</button>`;
+  }
+  function action(name, run) {
+    actions.set(name, run);
+  }
+  function go(name, label = "", id = patientId) {
+    if (!canSee(name)) return;
+    if (id !== patientId && patient(id)) {
+      patientId = Number(id);
+      localStorage.setItem("enamel.patient", patientId);
+      $("#patient-select").value = patientId;
+    }
+    tab = name;
+    selected = label;
+    notify("");
+    render();
+    window.scrollTo(0, 0);
+  }
+  function draw(name) {
+    if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
+    const items = (sections.get(name) || []).filter((s) => s.allowed());
+    if (!items.length) return views[name]();
+    const active = items.find((s) => s.label === selected) || items[0];
+    const links = items
+      .map((s, i) => button(s.label, `section:${i}`, "", `aria-pressed="${active === s}"`))
+      .join("");
+    return (
+      (items.length > 1
+        ? `<div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div>`
+        : "") + active.draw()
+    );
+  }
+  action("section", (index) => {
+    const item = sections.get(tab)?.filter((s) => s.allowed())[Number(index)];
+    if (item) go(tab, item.label);
+  });
+  action("jump", (name, id, label) => go(name, label, Number(id)));
+  action("refresh", () => load());
+  action("print", () => window.print());
+  document.addEventListener("click", async (event) => {
+    const target = event.target.closest("[data-work]");
+    if (!target || target.disabled || !window.enamelStaff) return;
+    const [name, ...args] = target.dataset.work.split(":");
+    const run = actions.get(name);
+    if (!run) return;
+    const epoch = window.enamelSessionEpoch;
+    notify("");
+    target.disabled = true;
+    try {
+      await run(...args);
+    } catch (error) {
+      if (epoch === window.enamelSessionEpoch) {
+        if ($("#dialog").open) $("#form-error").textContent = error.message;
+        else notify(error);
+      }
+    } finally {
+      target.disabled = false;
+    }
+  });
+  // Top-level navigation always opens the primary workspace.
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (event.target.closest('[data-tab],[data-action^="patient:"]')) selected = "";
+    },
+    true,
+  );
+  window.addEventListener("enamel-logout", () => {
+    selected = "";
+  });
+  function dialog(title, html, save, submit = "Save changes", wide = false) {
+    const epoch = window.enamelSessionEpoch,
+      pid = patientId;
+    show(title, html, async (data) => {
+      if (epoch !== window.enamelSessionEpoch || pid !== patientId)
+        throw Error("The selected patient or session changed. Reopen this form.");
+      return save(data);
+    });
+    $("#dialog").classList.toggle("work-wide", wide);
+    $("#form button[type=submit]").textContent = submit;
+  }
+  $("#dialog").addEventListener("close", () => {
+    if ($("#dialog").open) return;
+    $("#dialog").classList.remove("work-wide");
+    $("#form button[type=submit]").textContent = "Save changes";
+  });
+  function select(name, label, choices, value = "", extra = "") {
+    return `<label>${esc(label)}<select name="${esc(name)}" ${extra}>${choices
+      .map((choice) => {
+        const [key, title] = Array.isArray(choice) ? choice : [choice, choice];
+        return `<option value="${esc(key)}" ${String(key) === String(value) ? "selected" : ""}>${esc(title)}</option>`;
+      })
+      .join("")}</select></label>`;
+  }
+  function notice(message) {
+    return `<div class="work-note">${esc(message)}</div>`;
+  }
+  function facts(data) {
+    return `<dl class="work-facts">${Object.entries(data)
+      .filter(([, value]) => value !== null && value !== undefined && value !== "")
+      .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
+      .join("")}</dl>`;
+  }
+  function cents(input) {
+    const parts = /^(\d+)(?:\.(\d{1,2}))?$/.exec(input);
+    if (!parts) throw Error("Use dollars and up to two decimal places.");
+    const amount = Number(parts[1]) * 100 + Number((parts[2] || "").padEnd(2, "0"));
+    if (!Number.isSafeInteger(amount) || amount > 100000000)
+      throw Error("Use an amount up to $1,000,000.");
+    return amount;
+  }
+  function events(item) {
+    return (item.events || [])
+      .map(
+        (e) =>
+          `<div class="work-event">${badge(e.status)} <span class="muted">${esc(date(e.recorded_at))} · ${esc(e.recorded_by?.name || "System")}</span><p>${esc(e.note)}</p></div>`,
+      )
+      .join("");
+  }
+  return {
+    role,
+    section,
+    addTab,
+    canSee,
+    button,
+    action,
+    go,
+    draw,
+    dialog,
+    select,
+    notice,
+    facts,
+    cents,
+    events,
+  };
+})();
+window.enamelWorkspace = workspace;

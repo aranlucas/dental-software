@@ -1,0 +1,83 @@
+//! Shared boundaries for patient workflows that only accept server-built records.
+use super::*;
+
+pub(super) fn object(v: &Value, keys: &[&str]) -> ApiResult<()> {
+    let map = v.as_object().ok_or_else(|| bad("Expected a JSON object"))?;
+    if map.keys().any(|key| !keys.contains(&key.as_str())) {
+        return Err(bad("Unexpected field in this request"));
+    }
+    Ok(())
+}
+
+pub(super) fn optional<'a>(v: &'a Value, field: &str) -> ApiResult<&'a str> {
+    if v.get(field).is_none() {
+        return Ok("");
+    }
+    optional_text(v, field)?;
+    Ok(v[field].as_str().unwrap().trim())
+}
+
+pub(super) fn on_patient(c: &Connection, patient_id: i64, kind: &str, id: i64) -> ApiResult<Value> {
+    let item = record(c, kind, id)?;
+    if item["patient_id"] != patient_id {
+        return Err(bad("The selected record belongs to another patient"));
+    }
+    Ok(item)
+}
+
+pub(super) fn linked(
+    c: &Connection,
+    v: &Value,
+    field: &str,
+    kind: &str,
+) -> ApiResult<Option<Value>> {
+    if v[field].is_null() {
+        return Ok(None);
+    }
+    on_patient(c, integer(v, "patient_id")?, kind, integer(v, field)?).map(Some)
+}
+
+pub(super) fn past_day(v: &Value, key: &str) -> ApiResult<NaiveDate> {
+    let day = canonical_day(text(v, key)?)?;
+    if day > Local::now().date_naive() {
+        return Err(bad("The recorded date cannot be in the future"));
+    }
+    Ok(day)
+}
+
+/// The caller supplies only domain fields. Identity, timestamps and revision
+/// numbers come from the session and the current row inside the transaction.
+pub(super) fn create(c: &Connection, kind: &str, mut item: Value) -> ApiResult<Value> {
+    item["recorded_by"] = json!(auth::actor_snapshot());
+    item["revision"] = json!(1);
+    insert(c, kind, item)
+}
+
+pub(super) fn check_revision(item: &Value, input: &Value) -> ApiResult<()> {
+    if integer(input, "revision")? != integer(item, "revision")? {
+        return Err(conflict(
+            "This record changed. Refresh and review before saving.",
+        ));
+    }
+    Ok(())
+}
+
+pub(super) fn transition(
+    c: &Connection,
+    kind: &str,
+    item: &mut Value,
+    mut event: Value,
+) -> ApiResult<()> {
+    let id = integer(item, "id")?;
+    let status = text(&event, "status")?.to_owned();
+    event["recorded_by"] = json!(auth::actor_snapshot());
+    event["recorded_at"] = json!(Utc::now().to_rfc3339());
+    item["status"] = json!(status);
+    item["revision"] = json!(integer(item, "revision")? + 1);
+    item["events"]
+        .as_array_mut()
+        .ok_or_else(|| bad("Invalid event history"))?
+        .push(event);
+    save(c, kind, id, item)?;
+    audit(c, &status, kind, id)
+}

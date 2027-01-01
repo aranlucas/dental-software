@@ -122,6 +122,9 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     if matches!(k, "procedure_catalog_versions" | "provider_timing_versions") {
         return ["clinician", "billing"].contains(&role);
     }
+    if care::RECORDS.contains(&k) {
+        return role == "clinician";
+    }
     let clinical = [
         "procedures",
         "notes",
@@ -257,6 +260,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         .unwrap_or("");
     match role {
         "clinician" => [
+            "care",
             "patients",
             "appointments",
             "appointment-queue",
