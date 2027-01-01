@@ -9,9 +9,12 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(team::RECORDS)
         .chain(revenue::RECORDS)
         .chain(cashier::RECORDS)
+        .chain(books::RECORDS)
 }
 pub(super) fn global(kind: &str) -> bool {
-    revenue::GLOBAL.contains(&kind) || cashier::GLOBAL.contains(&kind)
+    revenue::GLOBAL.contains(&kind)
+        || cashier::GLOBAL.contains(&kind)
+        || books::RECORDS.contains(&kind)
 }
 
 pub(super) fn object(v: &Value, keys: &[&str]) -> ApiResult<()> {

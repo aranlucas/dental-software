@@ -47,6 +47,15 @@ This local demonstration provides no public patient-facing service. The tests us
 - **Collections** tracks contact, payment promises, callbacks, holds and releases. The shared task contains no billing note or amount. An open statement hold prevents new individual statements and inclusion in a run, including when a promise is logged after the hold.
 - **Statements** filters by outstanding balance, oldest open charge, patient status, open claims, payment plans and recent statements. One statement is saved per selected patient, with a separate printed page per statement. The run keeps a delivery history for staff to record manual actions. No email is sent. Compare [Open Dental batch billing](https://opendental.com/manual/billing.html).
 
+## End of day and accounting
+
+1. **Finance → Day close** lists charges, adjustments, collections, refunds, open visits, covered services without a claim and missing charges. Choose a service date and compare counted cash with the day's net cash. A variance, missing charge or revised closeout needs an explanation. Each review preserves a snapshot. Later activity displays a warning when you revisit the date. Compare [Dentrix Ascend end-of-day tasks](https://hsps.pro/DentrixAscend/Help/performing_end-of-day_tasks.htm).
+2. In **Deposits**, choose receipts and refunds, enter the independently checked net amount and save a slip for printing. Household splits and payments from one remittance stay together. This posts from undeposited funds to a bank account in the local books. An administrator can void an uncleared slip in an open period. A dated reversing entry releases its receipts for a replacement slip. Compare [Open Dental deposit slips](https://opendental.com/Manual/depositslip.html).
+3. **Books** shows the balance sheet, trial balance, net income and register. A debit is positive and a credit is negative in account balances. Each patient entry produces a pair of journal postings. Account receivables, undeposited funds, service income and patient adjustments accept these automated postings only. Administrators can create accounts, enter balanced journals, record opening balances and post reversals. See [Open Dental accounting](https://www.opendental.com/manual/accounting.html).
+4. In **Reconcile**, select a bank and statement date. Mark cleared items, match the ending balance and confirm. The first opening balance is zero. Record initial funding in the journal. Further statements open with the last closing balance. Outstanding items carry forward. Locking prevents backdated posts to that bank. Compare [Open Dental reconciliation](https://www.opendental.com/manual/reconcile.html).
+
+The practice books are a fictional single-currency exercise. They perform no transfers, account linking, financial filing or bank import. Billing staff can prepare deposits and day closeouts. Journal entry, void and bank reconciliation controls require an administrator.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

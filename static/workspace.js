@@ -124,12 +124,12 @@ const workspace = (() => {
       .map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)
       .join("")}</dl>`;
   }
-  function cents(input) {
+  function cents(input, limit = 100000000) {
     const parts = /^(\d+)(?:\.(\d{1,2}))?$/.exec(input);
     if (!parts) throw Error("Use dollars and up to two decimal places.");
     const amount = Number(parts[1]) * 100 + Number((parts[2] || "").padEnd(2, "0"));
-    if (!Number.isSafeInteger(amount) || amount > 100000000)
-      throw Error("Use an amount up to $1,000,000.");
+    if (!Number.isSafeInteger(amount) || amount > limit)
+      throw Error("Use an amount up to " + money(limit) + ".");
     return amount;
   }
   function events(item) {

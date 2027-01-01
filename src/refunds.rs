@@ -154,6 +154,12 @@ pub(super) async fn create_refund(
         return Err(conflict("Refund exceeds the payment's unallocated credit"));
     }
     let mut ledger_input = json!({"patient_id":v["patient_id"],"kind":"refund","amount_cents":requested,"description":format!("{} of payment #{payment_id}: {}", if payer { "Payer return" } else { "Refund" },text(&v,"reason")?),"refund_payment_id":payment_id,"refund_recipient_type":v["recipient_type"],"provider":payment["provider"].as_str().unwrap_or(""),"service_date":Local::now().date_naive().to_string()});
+    if payment["payment_method"]
+        .as_str()
+        .is_some_and(|s| cashier::METHODS.contains(&s))
+    {
+        ledger_input["payment_method"] = payment["payment_method"].clone();
+    }
     if payer {
         ledger_input["claim_id"] = claim_before["id"].clone();
     }
