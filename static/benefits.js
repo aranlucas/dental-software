@@ -384,11 +384,14 @@
       <p>Estimated from current records in this benefit year. Unpriced claims and missing breakdowns may change these amounts. Verify benefits with the carrier before relying on this summary.</p></article>`,
     );
   });
-  function open(pid, date) {
+  function open(pid, date, enrollmentId) {
     const chosen = records("enrollments")
       .filter(
         (e) =>
-          e.patient_id === pid && e.effective_date <= date && (!e.end_date || date <= e.end_date),
+          (!enrollmentId || e.id === enrollmentId) &&
+          e.patient_id === pid &&
+          e.effective_date <= date &&
+          (!e.end_date || date <= e.end_date),
       )
       .sort((a, b) => a.priority - b.priority)[0];
     selection = chosen ? { patient_id: pid, enrollment_id: chosen.id, service_date: date } : null;

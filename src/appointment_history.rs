@@ -249,11 +249,37 @@ pub(super) fn record_change(
         snapshot(before)
     };
     let next = snapshot(after);
-    if prior == next {
+    // Keep the link date when care moves to a different time. An attachment
+    // to an existing appointment can be much later than its creation.
+    let attached = |v: &Value| {
+        v["procedure_ids"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_i64)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let previous = if prior.is_null() || !active(before) {
+        Default::default()
+    } else {
+        attached(before)
+    };
+    let added = if active(after) {
+        attached(after)
+            .difference(&previous)
+            .copied()
+            .collect::<Vec<_>>()
+    } else {
+        vec![]
+    };
+    if prior == next && added.is_empty() {
         return Ok(());
     }
     let actor = auth::actor_snapshot();
-    let event = json!({"appointment_id":id,"patient_id":after["patient_id"],"recorded_at":Utc::now().to_rfc3339(),"actor":actor,"kind":if prior.is_null(){"created"}else{"changed"},"before":prior,"after":next});
+    let mut event = json!({"appointment_id":id,"patient_id":after["patient_id"],"recorded_at":Utc::now().to_rfc3339(),"actor":actor,"kind":if prior.is_null(){"created"}else{"changed"},"before":prior,"after":next});
+    if !added.is_empty() {
+        event["services_added"] = json!(added);
+    }
     c.execute(
         "INSERT INTO appointment_changes(appointment_id,patient_id,data) VALUES(?,?,?)",
         params![id, integer(after, "patient_id")?, event.to_string()],
@@ -282,6 +308,10 @@ pub(super) async fn changes(
         let (id, raw) = row?;
         let mut value: Value =
             serde_json::from_str(&raw).map_err(|_| bad("Stored appointment change is invalid"))?;
+        // Service identifiers are private to financial and clinical reports.
+        if let Some(fields) = value.as_object_mut() {
+            fields.remove("services_added");
+        }
         value["id"] = json!(id);
         events.push(value);
     }

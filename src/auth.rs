@@ -215,6 +215,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || unbooked::RECORDS.contains(&k) && role == "billing"
         || benefits::RECORDS.contains(&k) && role == "billing"
         || discounts::RECORDS.contains(&k) && role == "billing"
         || dicom::RECORDS.contains(&k) && role == "clinician"
@@ -375,6 +376,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if method == "GET" && path.starts_with("/api/dicom/") && path.ends_with("/samples") {
         return matches!(role, "clinician" | "read_only");
+    }
+    if path == "/api/unbooked/queue" {
+        return method == "GET"
+            && matches!(role, "billing" | "receptionist" | "clinician" | "read_only");
     }
     if method == "GET" && path == "/api/memberships/register" {
         return matches!(role, "billing" | "read_only");
@@ -573,6 +578,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         return method == "POST" && role == "billing";
     }
     if path.starts_with("/api/benefits/") {
+        return method == "POST" && role == "billing";
+    }
+    if path == "/api/unbooked/record" {
+        return method == "POST" && matches!(role, "billing" | "receptionist" | "clinician");
+    }
+    if path == "/api/unbooked/tasks" {
         return method == "POST" && role == "billing";
     }
     if path.starts_with("/api/calendar/") {

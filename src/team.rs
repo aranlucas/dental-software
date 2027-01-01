@@ -67,6 +67,9 @@ pub(super) fn edit_task(c: &Connection, id: i64, mut input: Value) -> ApiResult<
     normalize(&mut input);
     let mut item = record(c, "tasks", id)?;
     defaults("tasks", &mut item);
+    if item["treatment_outreach"] == true && input["status"] == "open" && item["status"] != "open" {
+        unbooked::check_reopen(c, &item)?;
+    }
     // Legacy clients can still toggle a simple task. Every assignment, edit
     // and comment from the team inbox must refer to the revision it displayed.
     if item.get("revision").is_none() {

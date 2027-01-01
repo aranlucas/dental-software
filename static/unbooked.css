@@ -1,0 +1,187 @@
+.ub-fields,
+.ub-detail,
+.ub-row {
+  display: grid;
+  gap: 14px;
+}
+.ub-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.ub-fields label,
+.ub-apply label,
+.ub-row > div,
+.ub-detail > div {
+  min-width: 0;
+}
+.ub-fields label,
+.ub-apply label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ub-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.ub-apply,
+.ub-line,
+.ub-nav {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ub-apply label {
+  min-width: min(234px, 100%);
+  max-width: 100%;
+}
+.ub-apply,
+.ub-nav {
+  margin-top: 12px;
+}
+#ub-page summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent, #126157);
+  padding: 10px 0;
+}
+.ub-more {
+  margin: 12px 0 4px;
+  border-block: 1px solid var(--line);
+}
+.ub-more[open] {
+  padding-bottom: 14px;
+}
+#ub-message:not(:empty) {
+  padding-top: 12px;
+  font-weight: 600;
+}
+#ub-page small,
+.ub-note {
+  display: block;
+  color: var(--muted);
+  line-height: 1.48;
+}
+#ub-page small {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.ub-note {
+  margin: 14px 0 20px;
+  font-size: 13px;
+}
+#ub-results[inert] {
+  opacity: 0.52;
+}
+#ub-results {
+  scroll-margin-top: 76px;
+}
+.ub-card {
+  padding: 20px 0 14px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.ub-card:last-child {
+  border-bottom: 0;
+}
+.ub-row {
+  grid-template-columns: 1.3fr 1fr 1.25fr 1.25fr 1fr;
+  align-items: center;
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+.ub-row .work-check {
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ub-row .work-check input {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: #146559;
+}
+.ub-foot {
+  float: right;
+}
+.ub-card:after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.ub-card details summary {
+  font-size: 13px;
+}
+.ub-detail {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+  clear: both;
+  border-radius: 12px;
+  background: #f5f9f9;
+  padding: 16px;
+  align-items: start;
+}
+.ub-line {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 14px;
+}
+.ub-line > div:last-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ub-line:last-child {
+  border-bottom: 0;
+}
+.ub-card h4 {
+  margin: 8px 0;
+}
+@media (max-width: 1100px) {
+  .ub-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ub-foot {
+    float: none;
+  }
+}
+@media (max-width: 760px) {
+  .ub-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ub-row > div:first-child {
+    grid-column: 1/-1;
+  }
+  .ub-detail {
+    grid-template-columns: 1fr;
+  }
+  .ub-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ub-fields label,
+  .ub-fields :is(input, select) {
+    font-size: 13px;
+  }
+}
+@media (max-width: 480px) {
+  .ub-fields {
+    grid-template-columns: 1fr;
+  }
+  .ub-row {
+    gap: 8px;
+  }
+  .ub-detail {
+    padding: 10px;
+  }
+  .ub-apply label {
+    width: 100%;
+  }
+}
