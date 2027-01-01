@@ -232,6 +232,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || retention::RECORDS.contains(&k) && matches!(role, "clinician" | "receptionist")
         || prior::RECORDS.contains(&k) && role == "clinician"
         || eligibility::RECORDS.contains(&k) && matches!(role, "billing" | "receptionist")
         || acknowledge::RECORDS.contains(&k) && role == "billing"
@@ -255,6 +256,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
+    }
+    if path.starts_with("/api/retention/") && method == "GET" {
+        return matches!(role, "clinician" | "receptionist" | "read_only");
     }
     if path.starts_with("/api/patient-lists/") {
         return method == "POST" && (path == "/api/patient-lists/run" || role != "read_only");
@@ -415,6 +419,11 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/prior/") {
         return role == "clinician" && method == "POST";
+    }
+    if path.starts_with("/api/retention/") {
+        return method == "POST"
+            && path == "/api/retention/record"
+            && matches!(role, "clinician" | "receptionist");
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

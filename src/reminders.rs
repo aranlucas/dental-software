@@ -283,7 +283,7 @@ pub(super) fn portal_stop(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> 
     )?;
     Ok(())
 }
-fn recipient(p: &Value, prefs: &Value, r: &Value, now: NaiveDate) -> ApiResult<String> {
+pub(super) fn recipient(p: &Value, prefs: &Value, r: &Value, now: NaiveDate) -> ApiResult<String> {
     if !matches!(p["status"].as_str(), Some("active" | "prospective") | None) {
         return Err(conflict("Inactive patient"));
     }
@@ -351,6 +351,7 @@ struct Review<'a> {
     office: Value,
     preferences: BTreeMap<i64, Value>,
     existing: BTreeSet<String>,
+    return_holds: BTreeSet<i64>,
 }
 impl<'a> Review<'a> {
     fn new(c: &'a Connection) -> ApiResult<Self> {
@@ -370,6 +371,7 @@ impl<'a> Review<'a> {
             office: office::portal_contact(c)?,
             preferences,
             existing,
+            return_holds: retention::holds(c, Local::now().date_naive())?,
         })
     }
     fn occurrence(
@@ -413,6 +415,11 @@ impl<'a> Review<'a> {
             return Ok(None);
         };
         let pid = integer(source, "patient_id")?;
+        if r["event"] == "recall" && self.return_holds.contains(&integer(source, "id")?) {
+            return Err(conflict(
+                "Recall outreach is on hold. Check the return list first.",
+            ));
+        }
         let p = record(self.db, "patients", pid)?;
         let prefs = self.preferences.get(&pid).unwrap_or(&Value::Null);
         let id = integer(source, "id")?;

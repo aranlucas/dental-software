@@ -226,6 +226,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 4. **Review changes** lets a clinician or administrator inspect matching past completions and revised defaults. Check the suggested patients and dates before applying. Patient-specific intervals persist. Newer source information invalidates the preview. A booked recall uses its saved interval on completion, even after archiving the type. Cancellation or a broken visit returns the same recall to the due list.
 5. Open **Cycle history** as a clinician, administrator or read-only reviewer to trace a patient's changes, previous dates and source procedures.
 
+## Recall follow-up and lapsed patients
+
+The [Open Dental recall list](https://www.opendental.com/manual/recalllist.html), its [recent contact history](https://opendental.com/Manual/recalllistrecentlycontacted.html) and [Dentrix Ascend recare management](https://hsps.pro/DentrixAscend/Help/Recare_Management_Report.htm) informed this workflow.
+
+- Use **Inbox → Return list** for one row per patient. Review overdue or upcoming recalls together, or look for people whose last completed visit was at least 18 months ago with no open or disabled recall. People with upcoming visits, inactive charts or blocked channels stay in separate review statuses. The list does not reactivate a chart. Filter by due date, type, provider, home location, available channel or recency. Save the filtered list or selected rows to CSV.
+- An administrator can set the look-ahead, lapse threshold, retry interval and attempt limit. The initial look-ahead is 30 days. After a recorded attempt allow 14 days before retrying, up to three attempts by default. A requested callback sets an agreed date and creates an assigned task. **Pause** or **Stop outreach** holds these cycles including existing reminder drafts. Restart after review to preserve history and begin counting again. Change the patient's reminder preferences for a continuing opt-out.
+- Send a local portal message or record an outside phone, text or email outcome. Selected letters share neutral text with an individual recipient on each page. Review each address before printing. **Record mailing** rechecks every selection, including appointments, preferences, destination and cycle changes, before adding contacts. No external message or physical mail is sent by the app.
+- Timed reminder attempts for the same recalls count toward the return list. Their own rule windows still apply. General contact notes without a recall link stay in the contact log. The return list keeps staff notes separate from the patient message.
+
 ## Patient booking and changes
 
 **Schedule → Patient booking** uses local passes for staff-approved self-service. Compare [Open Dental Web Sched Recall](https://www.opendental.com/manual/webschedrecallsetup.html). These choices run on the local demo, with no public registration, online identity check or external messages.
