@@ -237,7 +237,13 @@ fn adjustment(
     }
     insert(c, "ledger", item)
 }
-fn apply(c: &Connection, pid: i64, credit: &Value, charge: &Value, n: i64) -> ApiResult<Value> {
+pub(super) fn apply(
+    c: &Connection,
+    pid: i64,
+    credit: &Value,
+    charge: &Value,
+    n: i64,
+) -> ApiResult<Value> {
     insert(
         c,
         "allocations",

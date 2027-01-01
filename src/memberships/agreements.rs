@@ -95,6 +95,7 @@ fn proposal(c: &Connection, q: &Value, own: Option<i64>) -> ApiResult<Value> {
             "plan_id",
             "patient_id",
             "member_ids",
+            "renewal_of",
             "start",
             "valid_through",
             "billing",
@@ -111,6 +112,7 @@ fn proposal(c: &Connection, q: &Value, own: Option<i64>) -> ApiResult<Value> {
         return Err(conflict("Review the current version of this plan."));
     }
     let lead = integer(q, "patient_id")?;
+    register::renewal(c, q)?;
     let household = roster(c, lead, &q["member_ids"], d)?;
     let today = Local::now().date_naive();
     let from = canonical_day(text(q, "start")?)?;
@@ -139,13 +141,15 @@ fn proposal(c: &Connection, q: &Value, own: Option<i64>) -> ApiResult<Value> {
             if own.is_some_and(|n| item["id"] == n)
                 || !matches!(
                     item["status"].as_str(),
-                    Some("offered" | "signed" | "active")
+                    Some("offered" | "signed" | "active" | "ended")
                 )
             {
                 continue;
             }
             let s = &item["snapshot"];
-            if item["status"] != "active" && date(s, "valid_through")? < today {
+            if !matches!(item["status"].as_str(), Some("active" | "ended"))
+                && date(s, "valid_through")? < today
+            {
                 continue;
             }
             if from <= date(s, "through")?
@@ -153,6 +157,7 @@ fn proposal(c: &Connection, q: &Value, own: Option<i64>) -> ApiResult<Value> {
                 && item["selection"]["member_ids"]
                     .as_array()
                     .is_some_and(|a| a.contains(&m["id"]))
+                && ending::holds(c, item, pid, from)?
             {
                 return Err(conflict(
                     "A member already has an overlapping offer or term. Review it before continuing.",
@@ -264,11 +269,18 @@ fn authorized(c: &Connection, r: &Value) -> ApiResult<Value> {
             "Check the household and original agreement before sharing.",
         ));
     }
+    let terms = list(c, TERM)?;
     let members = people["members"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|m| json!({"name":m["name"],"price_cents":m["price_cents"]}))
+        .map(|m| {
+            let ended = terms
+                .iter()
+                .find(|t| t["offer_id"] == r["id"] && t["patient_id"] == m["id"])
+                .and_then(|t| t.get("ended_on"));
+            json!({"name":m["name"],"price_cents":m["price_cents"],"ended_on":ended})
+        })
         .collect::<Vec<_>>();
     let mut terms = json!({});
     for k in [

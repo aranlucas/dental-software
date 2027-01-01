@@ -29,13 +29,15 @@
         .filter((t) => t.patient_id === patientId)
         .sort((a, b) => b.start.localeCompare(a.start) || b.id - a.id),
     status = (t) =>
-      t.status !== "enrolled"
-        ? "Ended"
-        : t.start > localDate()
-          ? "Upcoming"
-          : t.through < localDate()
-            ? "Expired"
-            : "Current",
+      t.status === "void"
+        ? "Voided"
+        : t.status !== "enrolled"
+          ? "Ended"
+          : t.start > localDate()
+            ? "Upcoming"
+            : t.through < localDate()
+              ? "Expired"
+              : "Current",
     period = (t) => `${t.start} – ${t.through}`,
     insured = (t) =>
       records("enrollments").some(
@@ -137,7 +139,9 @@
   }
   function display(t) {
     const { p, d, order, reversed, saved, groups, applied } = summarize(t),
-      bill = byId("membership_signups", t.signup_id);
+      bill = byId("membership_signups", t.signup_id),
+      stopped = t.status !== "enrolled" || t.through < localDate(),
+      price = t.status === "void" ? 0 : t.price_cents;
     return `<section class="member-offer mbt-card">
        <div class="member-heading"><div><small>${esc(period(t))} · Agreement #${t.offer_id}</small><h3>${esc(definitionLabel(p))}</h3></div>${badge(status(t))}</div>
        ${summary([
@@ -148,15 +152,20 @@
          ],
          [
            "Savings left",
-           d.cap_cents ? money(Math.max(0, d.cap_cents - saved)) : "Unlimited",
-           d.cap_cents ? `Of ${money(d.cap_cents)} this term` : "Individual terms apply",
+           stopped ? "—" : d.cap_cents ? money(Math.max(0, d.cap_cents - saved)) : "Unlimited",
+           stopped
+             ? "Term closed"
+             : d.cap_cents
+               ? `Of ${money(d.cap_cents)} this term`
+               : "Individual terms apply",
          ],
-         ["Member fee", money(t.price_cents), "For this person"],
-         ["Savings less fee", money(saved - t.price_cents), "Excludes payment activity"],
+         ["Member fee", money(price), t.status === "void" ? "Offset in full" : "For this person"],
+         ["Savings less fee", money(saved - price), "Excludes payment activity"],
        ])}
-       ${insured(t) ? notice("Insurance overlaps this term. Services covered on their completion date skip membership pricing. Review earlier discounts before billing insurance.") : ""}
-       ${actions(b("Agreement history", `jump:Account:${t.patient_id}:Membership offers`), b(`Charge #${bill.charge_id}`, `jump:Account:${bill.patient_id}:Ledger & insurance`), b(`Payment plan #${bill.payment_plan_id}`, `mbt-plan:${bill.id}`), b("Checkout", `jump:Account:${bill.patient_id}:Checkout`))}
-       ${groupTable(groups)}
+       ${window.enamelEndBenefits.label(t)}
+       ${!stopped && insured(t) ? notice("Insurance overlaps this term. Services covered on their completion date skip membership pricing. Review earlier discounts before billing insurance.") : ""}
+       ${actions(b("Agreement history", `jump:Account:${t.patient_id}:Membership offers`), b(`Charge #${bill.charge_id}`, `jump:Account:${bill.patient_id}:Ledger & insurance`), b(`Payment plan #${bill.payment_plan_id}`, `mbt-plan:${bill.id}`), b("Checkout", `jump:Account:${bill.patient_id}:Checkout`), window.enamelEndBenefits.control(t))}
+       ${groupTable(stopped ? groups.map((g) => ({ ...g, left: 0 })) : groups)}
        <details><summary>Pricing, locations & terms</summary>${window.enamelMemberships.terms(d)}
          <p>${esc(window.enamelMemberships.guidance)}</p><p class="member-contract">${esc(d.terms)}</p></details>
        <h3>Service history</h3>${lines(order, reversed)}</section>`;

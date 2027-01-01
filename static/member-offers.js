@@ -36,7 +36,12 @@
     membershipList = (members) =>
       table(
         ["Member", "Price for term"],
-        members.map((m) => row([esc(m.name), money(m.price_cents)])),
+        members.map((m) =>
+          row([
+            esc(m.name) + (m.ended_on ? `<small>Ended ${esc(m.ended_on)}</small>` : ""),
+            money(m.price_cents),
+          ]),
+        ),
       ),
     schedule = (s) =>
       table(
@@ -59,6 +64,8 @@
     withdrawn: "Withdrawn",
     declined: "Declined",
     expired: "Expired",
+    ended: "Ended",
+    void: "Voided",
   };
   let filter = { status: "all", text: "" };
   window.addEventListener("enamel-logout", () => {
@@ -81,7 +88,7 @@
       personal = h.members.length === 1 && h.guarantor_id === r.patient_id,
       status = step(r);
     return `<section class="member-offer"><div class="member-heading"><div><small>Offer #${r.id} · ${esc(s.code)} · v${s.edition}</small><h3>${esc(s.name)}</h3></div>${badge(labels[status])}</div>
-      <p><strong>${esc(h.signer_name)}</strong> · ${h.members.length === 1 ? esc(h.members[0].name === h.signer_name ? "Personal agreement" : `For ${h.members[0].name}`) : `${h.members.length} members`}</p>
+      ${r.selection.renewal_of ? `<p>Renewal of term #${r.selection.renewal_of}</p>` : ""}<p><strong>${esc(h.signer_name)}</strong> · ${h.members.length === 1 ? esc(h.members[0].name === h.signer_name ? "Personal agreement" : `For ${h.members[0].name}`) : `${h.members.length} members`}</p>
       ${facts({ "Total for term": money(h.price_cents), "Payment schedule": timing(s), "Service dates": dateSpan(s), "Decision by": s.valid_through })}
       <p>${decision ? `${esc(decision.signer_name)} · ${esc(decision.channel)} · ${esc(date(decision.created_at))}` : status === "offered" ? (personal ? "Share a personal offer on a pass or take a signed copy." : "Use a paper agreement for this household.") : ""}</p>
       ${status === "signed" ? notice("Signature received. Review activation before charging the membership fee.") : ""}
@@ -91,7 +98,7 @@
           : "",
 
         editable() && status === "signed" ? b("Review activation", `mbt-activate:${r.id}`, "") : "",
-        status === "active"
+        ["active", "ended", "void"].includes(status)
           ? h.members
               .map((m) =>
                 b(
@@ -138,8 +145,8 @@
       ["Activated", count("active"), "Including past terms"],
       [
         "Closed",
-        count("withdrawn") + count("expired") + count("declined"),
-        "Withdrawn, declined or expired",
+        count("withdrawn") + count("expired") + count("declined") + count("ended") + count("void"),
+        "Ended, void, declined or expired",
       ],
     ])}
     <form class="rcm-filters" id="mbo-filter">${select("status", "Decision", [["all", "All offers"], ...Object.entries(labels)], filter.status)}
@@ -162,10 +169,17 @@
       ${membershipList(h.members)}<h4>${esc(timing(s))}</h4>${schedule(s.schedule)}
       ${displayTerms(d)}`;
   }
-  action("mbo-new", () => {
+  action("mbo-new", (termId) => {
+    const prior = termId ? byId("membership_terms", termId) : null;
+    if (termId && !prior) throw Error("Refresh the register before renewing this term.");
+    const start = prior && prior.through >= localDate() ? dayOffset(prior.through, 1) : localDate();
     const active = records("patients").filter((p) => p.status === "active"),
-      who = active.filter((p) => tab !== "Account" || p.id === patientId),
-      offerings = plans(),
+      who = active.filter((p) =>
+        prior ? p.id === prior.patient_id : tab !== "Account" || p.id === patientId,
+      ),
+      offerings = plans().filter(
+        (o) => !prior || o.definition.code === plan(prior.plan_id).definition.code,
+      ),
       id = requestId(),
       epoch = window.enamelSessionEpoch;
     if (!who.length || !offerings.length)
@@ -173,10 +187,15 @@
     let reviewed = null,
       version = 0;
     dialog(
-      "New membership offer",
-      note(
-        "The first member pays the standard rate. Add people from the same household. The responsible person pays the total. Check for overlapping insurance before offering a self-pay plan.",
-      ) +
+      prior ? "Prepare renewal" : "New membership offer",
+      (prior
+        ? note(
+            `Renew term #${prior.id} after ${prior.through}. The latest published prices apply. Select other household members again and get a new signature.`,
+          )
+        : "") +
+        note(
+          "The first member pays the standard rate. Add people from the same household. The responsible person pays the total. Check for overlapping insurance before offering a self-pay plan.",
+        ) +
         `<div class="wide member-offer-fields" id="mbo-fields">
       ${select(
         "patient_id",
@@ -193,7 +212,7 @@
         "required",
       )}
       <div class="wide" id="mbo-members"></div>
-      ${field("start", "First day of benefits", "date", localDate(), `required min="${localDate()}" max="${dayOffset(localDate(), 90)}"`)}
+      ${field("start", "First day of benefits", "date", start, `required min="${start}" max="${dayOffset(localDate(), 90)}"`)}
       ${field("valid_through", "Decide and activate by", "date", localDate(), `required min="${localDate()}" max="${dayOffset(localDate(), 30)}"`)}
       ${select("billing", "Payment timing", [
         ["once", "In full on the start date"],
@@ -257,6 +276,7 @@
         selection = {
           patient_id: +d.patient_id,
           plan_id: +d.plan_id,
+          ...(prior ? { renewal_of: prior.id } : {}),
           member_ids: [
             +d.patient_id,
             ...active.filter((p) => d["member_" + p.id]).map((p) => p.id),
@@ -357,7 +377,7 @@
       `<article class="member-print"><small>Enamel · Fictional membership agreement #${doc.id} · ${esc(d.code)} · v${doc.edition}</small>
     <h2>${esc(d.name)}</h2><p>${esc(labels[doc.status])} · ${esc(dateSpan(doc))} · Decision & activation by ${esc(doc.valid_through)}</p>
     ${facts({ "Responsible person": doc.signer_name, "Total for term": money(doc.total_cents), Payments: timing(doc) })}
-    ${membershipList(doc.members)}${displayTerms(d)}
+    ${doc.status === "void" ? "<p>Voided agreement. The original fee was offset in full. The schedule below is historical.</p>" : doc.status === "ended" ? "<p>Benefits ended. Original terms and due dates are shown below.</p>" : ""}${membershipList(doc.members)}${displayTerms(d)}
     <h3>Due dates</h3>${schedule(doc.schedule)}
     <div class="member-signature"><p>A signature records the choice. The practice must activate the term separately. No automatic payments are authorized.</p>
     ${x ? `<h3>${x.choice === "signed" ? "Accepted" : "Declined"}</h3><p>${esc(x.name)} · ${esc(date(x.received))} · ${esc(x.channel)}</p>` : `<p>My choice &nbsp; ◯ Accept &nbsp;&nbsp; ◯ Decline</p><p>Signature __________________________________ &nbsp; Date ________________</p>`}</div></article>`,

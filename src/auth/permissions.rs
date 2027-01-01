@@ -597,6 +597,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | memberships::DECISION
         | memberships::TERM
         | memberships::SIGNUP
+        | memberships::PREF
+        | memberships::ENDING
         | memberships::RETURN => "accounts",
         memberships::USE => "complete",
         "ledger" if a.role == "clinician" && v["membership_term_id"].is_i64() => "complete",
