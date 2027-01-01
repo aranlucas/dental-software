@@ -24,6 +24,7 @@ pub(super) async fn create(
 }
 
 pub(super) fn capture(tx: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiResult<Value> {
+    cycles::individual(tx, patient_id, as_of)?;
     let patient = record(tx, "patients", patient_id)?;
     if list(tx, "collection_events")?
         .iter()

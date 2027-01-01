@@ -138,6 +138,8 @@ const sectionDirectory = (() => {
           "Visit checkout",
           "Walkouts",
           "Statements",
+          "Billing cycles",
+          "Family statements",
           "Collections",
           "Plan manager",
           "Membership offers",

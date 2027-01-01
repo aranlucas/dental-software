@@ -567,6 +567,32 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 - **Collections** tracks contact, payment promises, callbacks, holds and releases. The shared task contains no billing note or amount. An open statement hold prevents new individual statements and inclusion in a run, including when a promise is logged after the hold.
 - **Statements** filters by outstanding balance, oldest open charge, patient status, open claims, payment plans and recent statements. One statement is saved per selected patient, with a separate printed page per statement. The run keeps a delivery history for staff to record manual actions. No email is sent. Compare [Open Dental batch billing](https://opendental.com/manual/billing.html).
 
+### Household billing cycles
+
+[Open Dental billing](https://opendental.com/manual/billing.html), the [billing list](https://opendental.com/manual/billinglist.html) and [Dentrix Ascend batch statements](https://hsps.pro/DentrixAscend/Help/Generating_a_batch_of_billing_statements.htm) informed the guarantor worklist.
+
+1. In **Finance → Billing cycles**, find a household by guarantor, member name or chart number. Filter by billing status, oldest net balance, billing type, method and guarantor location. The aging buckets apply unallocated credits oldest first on the same chart. Separate credits stay with their owner. The register changes no balances.
+2. Confirm the recipient, people and permission to combine their statements. Set a monthly start, minimum balance, days between statements, due interval, activity window and optional patient-facing message. Short months use their last day. Each later month counts from the original start. Change the method to **Paused** to stop combined billing.
+3. Open the worklist to calculate current eligibility. A changed household or address requires another review. Statement holds, inactive members, missing address details or blocked mail prevent release. Active payment plans and pending claims on balances require account review by default. A recent individual statement counts toward the household cycle, including a newly prepared historical statement.
+4. Use **Print worklist** and **Export CSV** for staff follow-up. Both respect filters. They omit dependent names, ledger descriptions and patient messages. No scheduled delivery runs in the background.
+
+### Guarantor portion and future installments
+
+[Open Dental’s billing list](https://www.opendental.com/manual/billinglist.html) and [Dentrix Ascend’s outstanding insurance estimates](https://hsps.pro/DentrixAscend/Help/Editing_outstanding_insurance_estimates.htm) informed the distinction between open balances and the amount due.
+
+1. The default cycle leaves positive balances with active payment plans or pending claims in **Account review**. The two switches in **Edit billing** opt in separately for that household. Verify the current schedule, any interest awaiting review, credit allocations and benefit estimates first.
+2. The insurance switch accepts submitted claims with a reviewed payment estimate for the current subscriber in **Account → Benefit balances**. Missing estimates and estimates greater than the open service charges remain in review. The installment switch excludes future principal, retains current and overdue amounts, and includes only posted interest. A service shared between a pending claim and a plan or another pending claim needs review. Apply available credits on the affected chart first.
+3. The requested portion equals open balances less reviewed expected insurance and future installments on each chart. Apply the cycle minimum to that portion. If no payment is due, wait for a subsequent review. The statement shows the gross aging, reductions and estimated amount due. It does not change the account or settle insurance. Recheck the statement if current installments, postings or estimates change.
+
+### Family statements
+
+The [Dentrix Ascend statement date options](https://hsps.pro/DentrixAscend/Help/Generating_a_batch_of_billing_statements.htm) and [Open Dental statement window](https://www.opendental.com/manual/statementwindow.html) informed this local print and delivery workflow.
+
+1. Choose **Prepare families** on the filtered cycle worklist. Select up to 50 eligible guarantors, then review the actual patient-facing pages. Use the activity window on each account, a custom start with balances brought forward, or each chart’s last zero balance. Positive balances appear separately by patient. Each page uses the reviewed office information, due date, age of balances and payment slip. No clinical descriptions, ledger comments or tender references are included.
+2. Confirm the run. If a family, balance or office changed since preview, review again. Every statement and run saves together. Preparing a copy updates the cycle and prevents another personal statement for those charts on the same date. Combined statements stay outside personal portal passes.
+3. In **Finance → Family statements**, search by name, reference or statement number. Preview and print one copy or a filtered set in a run. Use the app’s **Print** button for a second check of eligibility and balances. Each household begins on a new page. Record actual printing or delivery separately. No mail is sent from Enamel.
+4. If the recipient, balance, preferences or hold state changed, withdraw the affected copy and review its billing cycle again. Staff can still inspect the handling history. A delivered copy is final. Changes here leave charges, payments and completed care untouched.
+
 ### Visit checkout
 
 [Dentrix Ascend’s routing workflow](https://hsps.pro/DentrixAscend/Help/Routing_patients.htm) and [exit tasks](https://learn.dentrixascend.com/why-use-the-patient-exit-workflow-in-dentrix-ascend/) connect completed care with a desk handoff. In Enamel, **Schedule → Visit checkout** shares the schedule date and office filter. **Finance → Visit checkout** covers all locations. Refresh to pick up changes at another station.
