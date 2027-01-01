@@ -46,7 +46,7 @@
       admin() ? b("Return for changes", `ep-back:${r.claim_id}`) : "",
     ].join("");
   }
-  window.enamelClaimPackage = { control };
+  window.enamelClaimPackage = { control, manifest };
   const docChoices = (r) =>
     related("documents")
       .filter((d) => ["image/png", "image/jpeg", "application/pdf"].includes(d.media_type))

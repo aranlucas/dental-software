@@ -63,7 +63,7 @@ fn address(v: &Value) -> ApiResult<()> {
     }
     Ok(())
 }
-pub(super) fn profile(v: &Value) -> ApiResult<()> {
+pub(crate) fn profile(v: &Value) -> ApiResult<()> {
     object(v, PROFILE_KEYS)?;
     for k in ["sender", "receiver", "payer_id"] {
         value(v, k, 15)?;

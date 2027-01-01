@@ -80,6 +80,7 @@ const sectionDirectory = (() => {
         [
           "Claim worklist",
           "Claim attachments",
+          "Attachment files",
           "Attachment rules",
           "Unbilled",
           "Preauthorizations",

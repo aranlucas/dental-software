@@ -144,6 +144,11 @@ impl Context {
         }
         let mut packet = revenue::claim_packet(c, claim, &self.activities)?;
         let review = self.evidence.for_file(c, claim)?;
+        if review["paired"] == true && self.profile(claim)?["id"] != review["profile_id"] {
+            return Err(conflict(
+                "The test payer changed. Remove and review the 275 link in Claim attachments.",
+            ));
+        }
         if !review.is_null() {
             packet["support"] = review;
         }
@@ -367,11 +372,11 @@ fn limit_selection(packet: &mut Value, values: &Value) -> ApiResult<()> {
     }
     Ok(())
 }
-fn next_control(c: &Connection) -> ApiResult<i64> {
-    // Both file kinds are kept for the life of the database, including retirements.
+pub(super) fn next_control(c: &Connection) -> ApiResult<i64> {
+    // All three file kinds are kept for the life of the database, including retirements.
     let n: i64 = c.query_row(
-        "SELECT COUNT(*)+1 FROM records WHERE kind IN (?1,?2)",
-        params![FILE, estimate::FILE_KIND],
+        "SELECT COUNT(*)+1 FROM records WHERE kind IN (?1,?2,?3)",
+        params![FILE, estimate::FILE_KIND, evidence::edi::FILE],
         |row| row.get(0),
     )?;
     if n > 999999999 {
@@ -459,8 +464,27 @@ async fn prepare(
     batch["digest"] = v["digest"].clone();
     batch["request"] = v;
     let result = create(&tx, FILE, batch)?;
+    evidence::edi::prepare_for(&tx, &result)?;
     tx.commit()?;
     Ok(Json(result))
+}
+pub(super) fn verify_prepared(c: &Connection, file: &Value) -> ApiResult<()> {
+    let mut context = Context::new(c)?;
+    context.files.retain(|f| f["id"] != file["id"]);
+    verify_batch(c, file, &context)
+}
+fn verify_batch(c: &Connection, file: &Value, context: &Context) -> ApiResult<()> {
+    let verified = context.batch(c, &file["request"]["items"])?;
+    if verified["items"] != file["items"]
+        || verified["profile"] != file["profile"]
+        || file["content"] != encode::encode(file)?
+        || sha256_hex(file["content"].as_str().unwrap_or("")) != file["digest"]
+    {
+        return Err(conflict(
+            "The prepared data changed. Retire this file and review the claims.",
+        ));
+    }
+    Ok(())
 }
 async fn content(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;
@@ -480,7 +504,10 @@ async fn status(
     Json(v): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
-    object(&v, &["target", "revision", "note", "confirm"])?;
+    object(
+        &v,
+        &["target", "revision", "note", "confirm", "attachments"],
+    )?;
     choice(&v, "target", &["recorded", "retired"])?;
     let note = text(&v, "note")?;
     if v["confirm"] != true || note.len() > 150 {
@@ -506,16 +533,8 @@ async fn status(
             return Err(conflict("This batch reference already exists"));
         }
         let context = Context::new(&tx)?;
-        let verified = context.batch(&tx, &file["request"]["items"])?;
-        if verified["items"] != file["items"]
-            || verified["profile"] != file["profile"]
-            || file["content"] != encode::encode(&file)?
-            || sha256_hex(file["content"].as_str().unwrap_or("")) != file["digest"]
-        {
-            return Err(conflict(
-                "The prepared data changed. Retire this file and review the claims.",
-            ));
-        }
+        verify_batch(&tx, &file, &context)?;
+        evidence::edi::record_for(&tx, &file, &v)?;
         let mut packets = vec![];
         for item in file["items"].as_array().unwrap() {
             let packet = &item["source"]["packet"];
@@ -548,6 +567,8 @@ async fn status(
             "claim_batches",
             json!({"reference":note,"status":"submitted","claims":packets,"total_cents":file["total_cents"],"delivery":"manual test record","exchange_file_id":id,"count":packets.len()}),
         )?;
+    } else {
+        evidence::edi::retire_for(&tx, &file, note)?;
     }
     tx.commit()?;
     Ok(Json(file))
