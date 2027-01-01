@@ -143,6 +143,7 @@ pub(super) async fn family(
                 .ok_or_else(|| bad("Family balance exceeds supported range"))?;
         }
     }
+    audit(&c, "read_family", "patients", patient_id)?;
     Ok(Json(
         json!({"guarantor":guarantor,"members":members,"balance_cents":balance}),
     ))

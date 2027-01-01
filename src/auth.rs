@@ -15,6 +15,7 @@ pub(super) struct Actor {
     pub id: i64,
     pub name: String,
     pub role: String,
+    pub station: String,
 }
 tokio::task_local! {static ACTOR:Actor;}
 pub(super) fn current_actor() -> Option<Actor> {
@@ -31,6 +32,7 @@ pub(super) fn patient_scope<T>(patient_id: i64, f: impl FnOnce() -> T) -> T {
             id: 0,
             name: format!("Patient portal #{patient_id}"),
             role: "patient_portal".into(),
+            station: String::new(),
         },
         f,
     )
@@ -232,6 +234,9 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
 fn allowed(role: &str, method: &str, path: &str) -> bool {
     if role == "admin" {
         return true;
+    }
+    if path.starts_with("/api/activity/") {
+        return method == "POST" && path == "/api/activity/section";
     }
     if path.starts_with("/api/access/") {
         return matches!(
@@ -508,6 +513,19 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
         }
     };
     if !allowed(&actor.role, request.method().as_str(), path) {
+        // Log only fixed categories, never request bodies, identifiers or arbitrary URL text.
+        let action = match request.method().as_str() {
+            "GET" => "denied_get",
+            "POST" => "denied_post",
+            "PUT" => "denied_put",
+            "PATCH" => "denied_patch",
+            "DELETE" => "denied_delete",
+            _ => "denied_request",
+        };
+        let id = actor.id;
+        if let Ok(c) = lock(&db) {
+            let _ = ACTOR.sync_scope(actor, || audit(&c, action, "access_denied", id));
+        }
         return forbidden().into_response();
     }
     let financial = can_read_kind(&actor.role, "billed_fee_refreshes");
@@ -582,6 +600,7 @@ fn audit_identity(c: &Connection, action: &str, id: i64) -> ApiResult<()> {
         id,
         name: text(&person, "display_name")?.to_string(),
         role: text(&person, "role")?.to_string(),
+        station: String::new(),
     };
     ACTOR.sync_scope(actor, || audit(c, action, "staff", id))
 }
@@ -701,7 +720,7 @@ async fn logout(State(db): State<Db>, headers: HeaderMap) -> ApiResult<Json<Valu
         "DELETE FROM sessions WHERE token_hash=?",
         [digest(token(&headers)?)],
     )?;
-    audit_identity(&c, "logout", actor.id)?;
+    audit(&c, "logout", "staff", actor.id)?;
     Ok(Json(json!({"ok":true})))
 }
 async fn me(State(db): State<Db>) -> ApiResult<Json<Value>> {

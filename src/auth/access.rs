@@ -74,7 +74,7 @@ pub(super) fn identify(c: &Connection, headers: &HeaderMap, touch: bool) -> ApiR
     let key = digest(token(headers)?);
     let at = now();
     let (minutes, _) = settings(c)?;
-    let record:Option<(Actor,i64,i64)>=c.query_row("SELECT s.id,s.display_name,s.role,t.expires_at,t.last_active FROM sessions t JOIN staff s ON s.id=t.staff_id WHERE t.token_hash=? AND s.active=1",[&key],|r|Ok((Actor{id:r.get(0)?,name:r.get(1)?,role:r.get(2)?},r.get(3)?,r.get(4)?))).optional()?;
+    let record:Option<(Actor,i64,i64)>=c.query_row("SELECT s.id,s.display_name,s.role,t.expires_at,t.last_active,t.station FROM sessions t JOIN staff s ON s.id=t.staff_id WHERE t.token_hash=? AND s.active=1",[&key],|r|Ok((Actor{id:r.get(0)?,name:r.get(1)?,role:r.get(2)?,station:r.get(5)?},r.get(3)?,r.get(4)?))).optional()?;
     let (a, expires, last) = record.ok_or_else(unauthorized)?;
     if expires <= at || last <= at - minutes * 60 {
         c.execute("DELETE FROM sessions WHERE token_hash=?", [key])?;

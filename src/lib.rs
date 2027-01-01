@@ -1,5 +1,6 @@
 mod accounts;
 mod acknowledge;
+mod activity;
 mod answers;
 mod appointment_history;
 mod appointment_queue;
@@ -651,8 +652,10 @@ fn active(v: &Value) -> bool {
 fn audit(c: &Connection, action: &str, k: &str, id: i64) -> ApiResult<()> {
     let actor = auth::current_actor();
     c.execute(
-        "INSERT INTO audit(action,entity,entity_id,created_at,actor_id,actor_name) VALUES(?,?,?,?,?,?)",
-        params![action, k, id, Utc::now().to_rfc3339(), actor.as_ref().map(|a|a.id), actor.as_ref().map(|a|a.name.as_str())],
+        "INSERT INTO audit(action,entity,entity_id,created_at,actor_id,actor_name,actor_role,station,patient_id)
+          VALUES(?1,?2,?3,?4,?5,?6,?7,NULLIF(?8,''),CASE WHEN ?2='patients' THEN ?3 ELSE
+            (SELECT json_extract(data,'$.patient_id') FROM records WHERE kind=?2 AND id=?3 AND json_type(data,'$.patient_id')='integer') END)",
+        params![action, k, id, Utc::now().to_rfc3339(), actor.as_ref().map(|a|a.id), actor.as_ref().map(|a|a.name.as_str()),actor.as_ref().map(|a|a.role.as_str()),actor.as_ref().map(|a|a.station.as_str())],
     )?;
     Ok(())
 }
@@ -1236,6 +1239,7 @@ async fn file(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Response> 
         .optional()?;
     let (mime, bytes) =
         item.ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "File not found".into()))?;
+    audit(&c, "open_document", "documents", id)?;
     Ok((
         [
             (header::CONTENT_TYPE, mime),
@@ -1336,6 +1340,7 @@ fn app(db: Db) -> Router {
         .merge(overlays::routes())
         .merge(calendar::routes())
         .merge(pivot::routes())
+        .merge(activity::routes())
         .merge(retention::routes())
         .merge(patient_lists::routes())
         .merge(transfer::routes())

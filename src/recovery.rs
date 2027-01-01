@@ -281,7 +281,12 @@ pub fn restore_backup(source: &FilePath, destination: &FilePath) -> Result<Value
     }
     no_sidecars(destination)?;
     let (mut db, report) = offline(source)?;
-    audit(&db, "restored", "backup", 0).map_err(|e| e.1)?;
+    // This staging copy may still have an older verified audit schema.
+    db.execute(
+        "INSERT INTO audit(action,entity,entity_id,created_at) VALUES('restored','backup',0,?)",
+        [Utc::now().to_rfc3339()],
+    )
+    .map_err(|e| e.to_string())?;
     let bytes = clean(&mut db).map_err(|e| e.1)?;
     drop(db);
     let directory = destination

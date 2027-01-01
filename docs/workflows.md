@@ -191,6 +191,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 - **Change password** requires your current password and signs out all your sessions. The existing temporary sign-in limit also applies to unsuccessful current-password checks. An administrator can reset another staff member's password through **Practice setup → Staff access**. Editing staff access ends that person's sessions.
 - Upgrading a schema 4 database to schema 5 requires a fresh sign-in. Offline recovery still accepts a verified schema 4 backup and checks it against that version's structure. The recovered copy upgrades the next time it opens. No session credentials are included in an active-session listing.
 
+### Audit trail
+
+[Open Dental's audit trail](https://www.opendental.com/manual/audittrail.html) and [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) informed the practice-wide review.
+
+- Administrators can open **Manage → Audit trail** and filter by dates, patient, actor, role, workstation, category, action, record type and record number. Select a record to show its history, or choose a patient to see activity across that chart. Actor attribution is captured at the time of the event. Patient names use the current chart. System events, patient portal activity and inactive staff can be selected separately.
+- The results stay at the same event number while moving between pages, printing a page or exporting up to 10,000 filtered events. Search again to include new events. The CSV uses UTC timestamps. Dates in the search use the practice server's local calendar. The workstation displays times in its own time zone.
+- Schema 6 links older entries to their source chart where a specific patient record can be identified. Workstation names and roles are available on new events. SQLite triggers reject updates and deletes on the audit table. Backup checks still recognize schema 4 and 5 copies.
+- Dedicated server events include account and family reads, document access, history queries and print preparation, signed form exports, access denials, and searches and exports of the audit trail. The app also reports changes between patient workspaces. These client events record section selection. A user can already have records in a loaded snapshot. A browser preview, local file copy, printed page or external delivery cannot be established from this audit alone. Use the individual appointment, clinical and financial histories for the details of a change.
+
 ## Staff time and coverage
 
 - **Manage → Staff schedule** publishes employee assignments for the week. Create a single shift or repeat it weekly. Scheduling checks the whole series for overlaps and approved leave. Cancelling an assignment keeps its history. This roster concerns staff coverage. Provider and room calendars still control patient appointments. See [Open Dental employees](https://www.opendental.com/manual/employees.html).

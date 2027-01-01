@@ -16,7 +16,7 @@ function panel(title,body,action=''){return `<div class="panel"><div class="pane
 function stat(label,value,note,featured=''){return `<div class="card ${featured}"><small>${label}</small><strong>${value}</strong><span class="muted">${note}</span></div>`}
 function badge(s){return `<span class="badge ${['planned','scheduled'].includes(s)?'warm':s==='cancelled'?'gray':''}">${esc(s)}</span>`}
 function person(p){return `<div class="patient-name"><span class="avatar">${esc((p?.name||'?').split(' ').map(n=>n[0]).slice(0,2).join(''))}</span><b>${esc(p?.name||'Unknown patient')}</b></div>`}
-function toolbar(title,subtitle,actions){return `<div class="toolbar"><div><h2>${title}</h2><p>${subtitle}</p></div><div class="actions">${actions}</div></div>`}
+function toolbar(title,subtitle,actions=''){return `<div class="toolbar"><div><h2>${title}</h2><p>${subtitle}</p></div><div class="actions">${actions}</div></div>`}
 const patientTabs=['Chart','Treatment','Account','Imaging','Forms'];
 function navGroups(){return [['Practice',tabs.filter(t=>!patientTabs.includes(t))],['Patient record',tabs.filter(t=>patientTabs.includes(t))]]}
 function render(){document.title=`${tab} · enamel`;$('#title').textContent=tab;const navButton=t=>`<button data-tab="${t}" class="${tab===t?'active':''}" ${tab===t?'aria-current="page"':''}><span class="nav-icon">${icons[tabs.indexOf(t)]}</span>${t}</button>`;$('nav').innerHTML=navGroups().map(([name,items])=>`<p class="nav-group">${name}</p>${items.filter(t=>window.enamelWorkspace?.canSee(t)!==false).map(navButton).join('')}`).join('');$('#eyebrow').textContent=patientTabs.includes(tab)?'Patient record':'Practice';$('#content').innerHTML=window.enamelWorkspace?.draw(tab)??views[tab]();}

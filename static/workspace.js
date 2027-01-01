@@ -56,6 +56,7 @@ const workspace = (() => {
   }
   function draw(name) {
     window.enamelFinder?.remember(patientId);
+    window.enamelActivity?.opened(name, selected, patientId);
     window.enamelImages?.selectPatient(patientId);
     window.enamelOffice?.updateHeader();
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';

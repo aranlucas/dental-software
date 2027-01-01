@@ -152,7 +152,9 @@ pub(super) async fn account(
         return Err(bad("Account as_of cannot be in the future"));
     }
     let c = lock(&db)?;
-    Ok(Json(summary(&c, id, as_of)?))
+    let result = summary(&c, id, as_of)?;
+    audit(&c, "read_account", "patients", id)?;
+    Ok(Json(result))
 }
 pub(super) fn summary(c: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiResult<Value> {
     record(c, "patients", patient_id)?;

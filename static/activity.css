@@ -1,0 +1,115 @@
+#ah-page {
+  min-width: 0;
+}
+#ah-page .ah-fields {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(216px, 100%), 1fr));
+}
+#ah-page label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #34524a;
+  min-width: 0;
+}
+#ah-page :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+#ah-page details summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: #165e50;
+  cursor: pointer;
+}
+#ah-page .ah-extra {
+  margin: 16px 0;
+}
+#ah-page .ah-extra[open] summary {
+  margin-bottom: 13px;
+}
+#ah-page .ah-commands {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #4c675e;
+}
+#ah-page .ah-commands .actions {
+  margin-right: auto;
+}
+#ah-page :is(.ah-commands span, .ah-commands + small) {
+  display: block;
+  padding: 8px 0 0;
+}
+#ah-page .ah-commands span {
+  line-height: 2;
+}
+#ah-page :is(.ah-commands + small, td small) {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #536c64;
+}
+#ah-page td :is(small, strong) {
+  display: block;
+}
+#ah-page td small {
+  margin-top: 4px;
+}
+#ah-page td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  min-width: 116px;
+  white-space: normal;
+}
+#ah-page .table-wrap {
+  max-height: 65vh;
+  overflow: auto;
+}
+#ah-page .table-wrap thead {
+  position: sticky;
+  top: 0;
+  background: #f4f8f6;
+  z-index: 2;
+}
+#ah-page .ah-link {
+  min-height: 0;
+  text-align: left;
+  white-space: normal;
+  background: none;
+  color: #0f6255;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.45;
+  border: 0;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: #accdc5;
+  text-underline-offset: 3px;
+}
+#ah-page .ah-link:hover {
+  text-decoration-color: currentColor;
+}
+#ah-page .ah-help p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #4d655e;
+}
+#ah-page .rcm-summary span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  #ah-page .ah-commands :is(.actions, label) {
+    flex: 1 1 auto;
+  }
+  #ah-page td {
+    min-width: 122px;
+  }
+}
