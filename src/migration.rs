@@ -35,7 +35,7 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/migration/preview", post(preview))
         .route("/api/migration/apply", post(commit))
 }
-const KEYS: &[&str] = &[
+pub(super) const KEYS: &[&str] = &[
     "external_id",
     "guarantor_id",
     "name",
@@ -77,7 +77,7 @@ pub(super) fn key(s: &str) -> ApiResult<String> {
 fn value<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("").trim()
 }
-fn clean(c: &Connection, v: &Value) -> ApiResult<Value> {
+pub(super) fn clean(c: &Connection, v: &Value) -> ApiResult<Value> {
     object(v, KEYS)?;
     let mut patient = json!({});
     for &k in KEYS {

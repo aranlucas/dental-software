@@ -151,3 +151,30 @@
     width: 100%;
   }
 }
+#transfer .rcm-summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  row-gap: 20px;
+}
+#transfer .work-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #173e36;
+  line-height: 1.4;
+}
+#transfer .work-check input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0;
+  flex: none;
+}
+#transfer .copy-file {
+  border-top: 1px solid #e4ece9;
+  padding-top: 15px;
+}
+#transfer .copy-file p {
+  margin: 3px 0 14px 26px;
+}
+#transfer .migrate-entry {
+  margin-top: 16px;
+}

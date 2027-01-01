@@ -293,6 +293,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/backup"
         || path.starts_with("/api/recovery/")
         || path.starts_with("/api/copies/")
+        || path.starts_with("/api/transfer/")
         || path.starts_with("/api/staff")
     {
         return false;

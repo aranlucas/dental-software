@@ -15,7 +15,7 @@ pub(super) fn aging_key(line: &Value) -> Option<&str> {
         line["service_date"].as_str()
     }
 }
-fn ledger_day(v: &Value) -> ApiResult<NaiveDate> {
+pub(super) fn ledger_day(v: &Value) -> ApiResult<NaiveDate> {
     if v.get("service_date").is_some() {
         return date(v, "service_date");
     }
@@ -23,7 +23,7 @@ fn ledger_day(v: &Value) -> ApiResult<NaiveDate> {
     let prefix = raw.get(..10).ok_or_else(|| bad("Ledger date is invalid"))?;
     NaiveDate::parse_from_str(prefix, "%Y-%m-%d").map_err(|_| bad("Ledger date is invalid"))
 }
-fn allocation_active(v: &Value, as_of: NaiveDate) -> ApiResult<bool> {
+pub(super) fn allocation_active(v: &Value, as_of: NaiveDate) -> ApiResult<bool> {
     Ok(date(v, "effective_date")? <= as_of
         && (v["status"] != "reversed" || date(v, "reversed_date")? > as_of))
 }

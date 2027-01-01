@@ -1,7 +1,4 @@
 use super::*;
-use std::io::{Cursor, Write};
-use zip::{CompressionMethod, ZipWriter, write::SimpleFileOptions};
-
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -169,24 +166,12 @@ pub(super) fn encode(packet: Packet, row: &Value) -> ApiResult<Vec<u8>> {
     view["copy_id"] = row["id"].clone();
     let html = page(&view)?;
     let json = serde_json::to_vec_pretty(&view).map_err(|_| bad("Could not format the record"))?;
-    let mut zip = ZipWriter::new(Cursor::new(vec![]));
-    let options = SimpleFileOptions::default()
-        .compression_method(CompressionMethod::Stored)
-        .unix_permissions(0o600);
-    for (path, bytes) in [
-        ("record.html".to_owned(), html.into_bytes()),
-        ("record.json".to_owned(), json),
-    ]
-    .into_iter()
-    .chain(files)
-    {
-        zip.start_file(path, options)
-            .map_err(|_| bad("Could not create an archive entry"))?;
-        zip.write_all(&bytes)
-            .map_err(|_| bad("Could not write an archive entry"))?;
-    }
-    Ok(zip
-        .finish()
-        .map_err(|_| bad("Could not finish the record archive"))?
-        .into_inner())
+    crate::archive::encode(
+        [
+            ("record.html".to_owned(), html.into_bytes()),
+            ("record.json".to_owned(), json),
+        ]
+        .into_iter()
+        .chain(files),
+    )
 }

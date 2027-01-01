@@ -8,37 +8,39 @@ const { once } = require("node:events");
 const { createInterface } = require("node:readline");
 // The Playwright webServer has already built the current binary. Start an
 // isolated database per workflow so order and retries cannot share patient data.
+async function startPractice(args, use) {
+  const dir = mkdtempSync(join(tmpdir(), "enamel-visit-"));
+  const binary = resolve(
+    process.env.CARGO_TARGET_DIR || "target",
+    "debug",
+    process.platform === "win32" ? "enamel.exe" : "enamel",
+  );
+  const server = spawn(binary, args, {
+    env: { ...process.env, ENAMEL_DB: join(dir, "demo.sqlite3"), ENAMEL_PORT: "0" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  try {
+    const lines = createInterface({ input: server.stdout });
+    const [line] = await Promise.race([
+      once(lines, "line"),
+      once(server, "exit").then(() => {
+        throw Error("Test server exited before startup");
+      }),
+    ]);
+    const url = line.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+    if (!url) throw Error(`Unexpected startup text ${line}`);
+    await use(url);
+  } finally {
+    if (server.exitCode === null && server.signalCode === null && server.kill())
+      await once(server, "close");
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 const test = base.extend({
-  // Playwright requires destructuring even when this fixture has no dependencies.
   // oxlint-disable-next-line no-empty-pattern
-  practiceURL: async ({}, use) => {
-    const dir = mkdtempSync(join(tmpdir(), "enamel-visit-"));
-    const binary = resolve(
-      process.env.CARGO_TARGET_DIR || "target",
-      "debug",
-      process.platform === "win32" ? "enamel.exe" : "enamel",
-    );
-    const server = spawn(binary, ["--demo"], {
-      env: { ...process.env, ENAMEL_DB: join(dir, "demo.sqlite3"), ENAMEL_PORT: "0" },
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    try {
-      const lines = createInterface({ input: server.stdout });
-      const [line] = await Promise.race([
-        once(lines, "line"),
-        once(server, "exit").then(() => {
-          throw Error("Test server exited before startup");
-        }),
-      ]);
-      const url = line.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
-      if (!url) throw Error(`Unexpected startup text ${line}`);
-      await use(url);
-    } finally {
-      if (server.exitCode === null && server.signalCode === null && server.kill())
-        await once(server, "close");
-      rmSync(dir, { recursive: true, force: true });
-    }
-  },
+  practiceURL: async ({}, use) => startPractice(["--demo"], use),
+  // oxlint-disable-next-line no-empty-pattern
+  emptyPracticeURL: async ({}, use) => startPractice([], use),
   practice: async ({ page, request, practiceURL }, use, testInfo) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
