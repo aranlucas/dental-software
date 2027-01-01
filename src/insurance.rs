@@ -18,16 +18,16 @@ pub(super) fn calculate_with(
     v: &Value,
     coordination: Option<&coordination::Context>,
 ) -> ApiResult<Value> {
-    calculation(c, v, coordination, false)
+    calculation(c, v, coordination, None)
 }
-pub(crate) fn planned(c: &Connection, v: &Value) -> ApiResult<Value> {
-    calculation(c, v, None, true)
+pub(crate) fn planned(c: &Connection, v: &Value, pending: bool) -> ApiResult<Value> {
+    calculation(c, v, None, Some(pending))
 }
 fn calculation(
     c: &Connection,
     v: &Value,
     coordination: Option<&coordination::Context>,
-    office: bool,
+    pending: Option<bool>,
 ) -> ApiResult<Value> {
     reference(c, v, "patient_id", "patients")?;
     reference(c, v, "enrollment_id", "enrollments")?;
@@ -63,6 +63,15 @@ fn calculation(
     let deductible_met = cents(v, "deductible_met_cents")?;
     let mut annual_remaining = (annual - annual_used).max(0);
     let mut deductible_remaining = (deductible - deductible_met).max(0);
+    let policies = list(c, benefits::POLICY)?;
+    let month = benefits::latest(&policies, &plan)
+        .and_then(|r| r["terms"]["renewal_month"].as_u64())
+        .unwrap_or(1);
+    let period = benefits::period(month as u32, service)?;
+    let mut limits = match pending {
+        Some(include) => benefits::limits::Limits::load(c, &enrollment, service, period, include)?,
+        None => None,
+    };
     let ids = v["procedure_ids"]
         .as_array()
         .filter(|ids| !ids.is_empty() && ids.len() <= 100)
@@ -84,7 +93,11 @@ fn calculation(
         if p["patient_id"] != v["patient_id"] {
             return Err(bad("Procedure belongs to another patient"));
         }
-        let extra = if office { "proposed" } else { "completed" };
+        let extra = if pending.is_some() {
+            "proposed"
+        } else {
+            "completed"
+        };
         if !matches!(p["status"].as_str(), Some("planned" | "accepted")) && p["status"] != extra {
             return Err(bad("Procedure status is not eligible for estimation"));
         }
@@ -107,7 +120,14 @@ fn calculation(
             .and_then(|l| l.outcome);
         let exclusion =
             insurance_exclusions::select(&exclusion_versions, &enrollment, &plan, &p, service)?;
-        let percent = if exclusion["excluded"] == true {
+        let checks = match limits.as_ref() {
+            Some(r) => r.assess(&p)?,
+            None => Value::Null,
+        };
+        let percent = if exclusion["excluded"] == true
+            || checks["blocked"] == true
+            || checks["review_needed"] == true
+        {
             Some(0)
         } else {
             selection["percent"].as_i64()
@@ -123,7 +143,7 @@ fn calculation(
             None => fee_schedules::select(c, &plan, text(&p, "code")?, service, fee)?,
         };
         let basis = integer(&fee_selection, "allowed_cents")?;
-        let applied = if percent.unwrap_or(0) == 0 {
+        let applied = if percent.unwrap_or(0) == 0 || checks["waived"] == true {
             0
         } else {
             basis.min(deductible_remaining)
@@ -152,13 +172,17 @@ fn calculation(
         deductible_total += applied;
         insurance_total += insurance;
         patient_total += patient;
-        lines.push(json!({"procedure_id":id,"code":p["code"],"description":p["description"],"tooth":p["tooth"],"fee_cents":fee,"allowed_fee":fee_selection,"deductible_cents":applied,"coinsurance":selection,"exclusion":exclusion,"coordination":provenance,"calculated_insurance_cents":calculated_insurance,"supplied_outcome":outcome.is_some(),"supplied_outcome_exceeds_remaining_benefits":exceeds_remaining,"insurance_cents":insurance,"patient_cents":patient}));
+        let mut line = json!({"procedure_id":id,"code":p["code"],"description":p["description"],"tooth":p["tooth"],"fee_cents":fee,"allowed_fee":fee_selection,"deductible_cents":applied,"coinsurance":selection,"exclusion":exclusion,"coordination":provenance,"calculated_insurance_cents":calculated_insurance,"supplied_outcome":outcome.is_some(),"supplied_outcome_exceeds_remaining_benefits":exceeds_remaining,"insurance_cents":insurance,"patient_cents":patient});
+        if !checks.is_null() {
+            line["limits"] = checks;
+        }
+        if insurance > 0
+            && let Some(ctx) = &mut limits
+        {
+            ctx.add(&p)?;
+        }
+        lines.push(line);
     }
-    let policies = list(c, benefits::POLICY)?;
-    let month = benefits::latest(&policies, &plan)
-        .and_then(|r| r["terms"]["renewal_month"].as_u64())
-        .unwrap_or(1);
-    let period = benefits::period(month as u32, service)?;
     let notice = if coordination.is_some() {
         "Coordinated nonposting estimate. This coverage result uses staff-selected rules and prior-payer inputs; see the enclosing coordination summary for assumptions and combined remaining amounts."
     } else {

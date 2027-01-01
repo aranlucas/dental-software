@@ -18,7 +18,14 @@ pub(super) struct Review {
     verified_on: Option<String>,
     valid_through: Option<String>,
 }
-fn with_revisions(target: Value, scope: &str, benefits: &[Value], exclusions: &[Value]) -> Value {
+fn with_revisions(
+    target: Value,
+    scope: &str,
+    benefits: &[Value],
+    exclusions: &[Value],
+    limits: &[Value],
+) -> Value {
+    let target = benefits::limits::stamp(target, scope, limits);
     let mut target = insurance_benefits::with_revision(target, scope, benefits);
     if let Some(event) = exclusions
         .iter()
@@ -32,6 +39,7 @@ fn with_revisions(target: Value, scope: &str, benefits: &[Value], exclusions: &[
 pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value> {
     let versions = list(c, "insurance_benefit_versions")?;
     let exclusions = list(c, "insurance_exclusion_versions")?;
+    let limits = list(c, benefits::limits::EDITION)?;
     match scope {
         "benefits" => Ok(with_revisions(
             benefits::stamp(
@@ -41,6 +49,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
             "plan",
             &versions,
             &exclusions,
+            &limits,
         )),
         "eligibility" => {
             let e = with_revisions(
@@ -48,6 +57,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
                 "enrollment",
                 &versions,
                 &exclusions,
+                &limits,
             );
             let p = with_revisions(
                 benefits::stamp(
@@ -57,6 +67,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
                 "plan",
                 &versions,
                 &exclusions,
+                &limits,
             );
             let patient = record(c, "patients", integer(&e, "patient_id")?)?;
             Ok(eligibility_context(&e, &p, &patient))
@@ -265,6 +276,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
     let benefit_versions = list(c, "insurance_benefit_versions")?;
     let exclusions = list(c, "insurance_exclusion_versions")?;
     let calendars = list(c, benefits::POLICY)?;
+    let limits = list(c, benefits::limits::EDITION)?;
     let plans: HashMap<i64, Value> = list(c, "insurance_plans")?
         .into_iter()
         .map(|p| {
@@ -275,6 +287,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
                     "plan",
                     &benefit_versions,
                     &exclusions,
+                    &limits,
                 ),
             )
         })
@@ -285,7 +298,7 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
         .collect();
     let enrollments: Vec<_> = list(c, "enrollments")?
         .into_iter()
-        .map(|e| with_revisions(e, "enrollment", &benefit_versions, &exclusions))
+        .map(|e| with_revisions(e, "enrollment", &benefit_versions, &exclusions, &limits))
         .collect();
     let events = list(c, "insurance_verifications")?;
     let mut rows: BTreeMap<(String, i64), Value> = BTreeMap::new();

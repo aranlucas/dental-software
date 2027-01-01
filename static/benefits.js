@@ -65,7 +65,10 @@
         `${money(p.annual_max_cents)}<small>Deductible ${money(p.deductible_cents)}</small>`,
         `${price(latest.family_max_cents)}<small>Deductible ${price(latest.family_deductible_cents)}</small>`,
         records("enrollments").filter((e) => e.plan_id === p.id).length,
-        write() ? b("Edit terms", `by-edit:${p.id}`) : "",
+        actions(
+          write() ? b("Edit terms", `by-edit:${p.id}`) : "",
+          b("Plan rules", `bl-show:${p.id}`),
+        ),
       ]);
     });
     return (
@@ -74,6 +77,7 @@
         "Review annual limits and the start of each shared plan year.",
         b("Patient balances", "by-patient"),
       ) +
+      window.enamelBenefitLimits.manage() +
       panel(
         "Insurance plans",
         `<div class="body">${notice("Individual amounts come from the insurance plan. A dash means no family limit is configured. Zero is an explicit limit. Shared amounts use matching subscriber details on the same plan.")}</div>` +
@@ -232,6 +236,7 @@
       ]) +
       warnings(s) +
       window.enamelProjections.mount(s, currentReview) +
+      window.enamelBenefitLimits.patient(s, currentReview) +
       `<div class="by-layout"><div>${panel("Benefit calculation", breakdown(s) + `<div class="body muted">These are current records for the entire year containing the selected date. Any family cap limits the individual balance. Figures do not guarantee payment.</div>`, b("Print summary", "by-print"))}</div><div>${detail(s)}</div></div>`
     );
   }
@@ -244,6 +249,7 @@
         ? `${esc(current().name)} · Planning only. Review the source figures with the payer.`
         : "Select a patient",
       actions(
+        ...(list.length ? [b("Coverage rules", "bl-open")] : []),
         b("Plan years", "by-plans"),
         b("View ledger", "jump:Account:" + patientId + ":Ledger & insurance"),
       ),
@@ -376,6 +382,17 @@
       <p>Estimated from current records in this benefit year. Unpriced claims and missing breakdowns may change these amounts. Verify benefits with the carrier before relying on this summary.</p></article>`,
     );
   });
+  function open(pid, date) {
+    const chosen = records("enrollments")
+      .filter(
+        (e) =>
+          e.patient_id === pid && e.effective_date <= date && (!e.end_date || date <= e.end_date),
+      )
+      .sort((a, b) => a.priority - b.priority)[0];
+    selection = chosen ? { patient_id: pid, enrollment_id: chosen.id, service_date: date } : null;
+    go("Account", "Benefit balances", pid);
+  }
+  window.enamelBalances = { open };
   window.addEventListener("enamel-logout", () => {
     selection = null;
     active = null;

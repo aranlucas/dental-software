@@ -62,7 +62,7 @@ impl Matcher {
         Ok(())
     }
 }
-fn code(s: &str) -> ApiResult<String> {
+pub(crate) fn code(s: &str) -> ApiResult<String> {
     let s = s.trim().to_ascii_uppercase();
     if s.is_empty()
         || s.len() > 24

@@ -195,7 +195,7 @@ fn draft(c: &Connection, id: i64, v: &Value) -> ApiResult<(Value, Value)> {
         return Err(conflict("This patient is inactive"));
     }
     let row = |a: &Value| json!({"start":a["start"],"end":a["end"],"provider":a["provider"],"operatory":a["operatory"],"confirmation":a["confirmation"]});
-    let review = json!({"patient":p["name"],"before":row(&a),"after":row(&item),"old_location":office::public_site(c,&a)?,"location":office::public_site(c,&item)?,"resized":resized});
+    let review = json!({"patient":p["name"],"before":row(&a),"after":row(&item),"old_location":office::public_site(c,&a)?,"location":office::public_site(c,&item)?,"resized":resized,"coverage":benefits::visits::moving(c,&item)?});
     Ok((item, review))
 }
 async fn preview(

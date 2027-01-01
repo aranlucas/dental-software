@@ -591,6 +591,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "patients" | "patient_contacts" | "practice_flags" | "patient_sites"
         | "contact_intakes" => "patient",
         "appointments" => return visit(c, &group, id, v),
+        benefits::visits::REVIEW if a.role == "billing" => "insurance",
+        benefits::visits::REVIEW => "book",
         "appointment_queue" | "booking_groups" | "opening_preferences" | "opening_offers" => "book",
         "attendance_events" => "attendance",
         "communications" => "outreach",
@@ -661,6 +663,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "fee_schedules"
         | "fee_schedule_versions"
         | "fee_schedule_assignments"
+        | benefits::limits::EDITION
+        | benefits::limits::EVENT
         | benefits::POLICY
         | benefits::OUTSIDE
         | benefits::PENDING

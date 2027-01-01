@@ -4,7 +4,9 @@ use super::*;
 use chrono::{Datelike, Duration};
 use workflow::{create, object, on_patient, signed_attempt};
 pub(crate) mod balance;
+pub(crate) mod limits;
 pub(crate) mod projections;
+pub(crate) mod visits;
 pub(crate) const POLICY: &str = "benefit_calendars";
 pub(crate) const OUTSIDE: &str = "benefit_usage";
 pub(crate) const PENDING: &str = "benefit_reserves";
@@ -14,10 +16,15 @@ pub(crate) const RECORDS: &[&str] = &[
     PENDING,
     projections::QUOTE,
     projections::WITHDRAW,
+    limits::EDITION,
+    limits::EVENT,
+    visits::REVIEW,
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(projections::routes())
+        .merge(limits::routes())
+        .merge(visits::routes())
         .route(
             "/benefits.js",
             asset("text/javascript", include_str!("../static/benefits.js")),
