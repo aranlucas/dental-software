@@ -292,7 +292,7 @@ async fn progress(
     let tx = c.transaction()?;
     let mut item = on_patient(&tx, integer(&v, "patient_id")?, "referrals", id)?;
     check_revision(&item, &v)?;
-    consults::check_transition(&item, &v["status"])?;
+    consults::check_transition(&tx, &item, &v["status"])?;
     let due = canonical_day(text(&v, "due_date")?)?;
     let event = json!({"status":v["status"],"note":text(&v,"note")?,"previous_due_date":item["due_date"],"due_date":due});
     item["due_date"] = json!(due);

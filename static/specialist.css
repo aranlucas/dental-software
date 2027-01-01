@@ -1,0 +1,189 @@
+.sp-login,
+.sp-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+  margin-block: 28px;
+}
+.sp-login {
+  align-items: center;
+  gap: 44px;
+  padding: clamp(20px, 5vw, 60px);
+  min-height: 55vh;
+}
+.sp-login form,
+#ack {
+  display: grid;
+  gap: 15px;
+}
+.sp-login label,
+.sp-sheet label {
+  font-weight: 550;
+  display: grid;
+  gap: 7px;
+}
+.sp-login a {
+  color: var(--teal);
+  font-size: 13px;
+}
+.sp-sheet section {
+  padding: 26px;
+}
+.sp-sheet p {
+  margin-block: 13px;
+  line-height: 1.6;
+}
+.sp-sheet h1 {
+  margin-block: 12px;
+  font-size: clamp(25px, 3vw, 34px);
+}
+.sp-sheet h2,
+.sp-login h2 {
+  font-size: 20px;
+}
+.sp-letter,
+.sp-file,
+.sp-login {
+  overflow-wrap: anywhere;
+}
+.sp-letter .mini {
+  font-weight: 650;
+}
+.sp-message {
+  white-space: pre-wrap;
+}
+.sp-file,
+.sp-service {
+  border-top: 1px solid var(--line);
+  padding-block: 15px;
+}
+.sp-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sp-file button {
+  flex: 0 0 auto;
+}
+.sp-letter small,
+.sp-file small,
+.sp-login small,
+.sp-hint,
+#time {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sp-sheet .sp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.sp-check input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+  margin-top: 2px;
+}
+.sp-patient {
+  background: #edf7f2;
+  border-radius: 9px;
+  padding: 18px;
+  margin-block: 24px;
+}
+.sp-patient p {
+  margin: 5px 0 0;
+}
+#time {
+  font-variant-numeric: tabular-nums;
+}
+#session {
+  gap: 12px;
+}
+@media (max-width: 800px) {
+  .sp-login,
+  .sp-sheet {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .sp-sheet section {
+    padding: 18px;
+  }
+  .sp-login {
+    min-height: 0;
+  }
+  .sp-login h1 {
+    font-size: 30px;
+  }
+  header .shell {
+    gap: 8px;
+  }
+  #session {
+    width: 100%;
+  }
+}
+@media print {
+  header #session,
+  form,
+  #problem,
+  button,
+  .sp-hint {
+    display: none;
+  }
+  .sp-sheet {
+    display: block;
+  }
+  .sp-sheet section {
+    box-shadow: none;
+    padding: 10px;
+  }
+}
+#reply {
+  display: grid;
+  gap: 14px;
+}
+#reply fieldset {
+  display: grid;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#reply fieldset[hidden] {
+  display: none;
+}
+#reply p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+#reply input[type="file"] {
+  max-width: 100%;
+  padding-inline: 6px;
+}
+#reply label {
+  min-width: 0;
+}
+#reply textarea {
+  min-height: 125px;
+}
+#reply small {
+  font-size: 13px;
+  color: #425953;
+}
+#reply input,
+#reply textarea,
+#reply select {
+  width: 100%;
+  min-width: 0;
+}
+#reply input[type="checkbox"] {
+  width: 18px;
+}

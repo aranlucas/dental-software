@@ -806,6 +806,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         .as_ref()
         .is_some_and(|a| matches!(a.role.as_str(), "clinician" | "admin" | "read_only"))
     {
+        v["specialist_access"] = json!(consults::specialist::issued(&c)?);
         v["case_estimates"] = case_estimates::offers(&c)?;
         v["case_memberships"] = memberships::estimates::terms(&c)?;
         v["case_discount_updates"] = discounts::updates(&c)?;

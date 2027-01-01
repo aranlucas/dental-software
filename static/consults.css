@@ -87,3 +87,92 @@
     padding-inline: 12px;
   }
 }
+#cr-draft {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+#cr-draft .wide {
+  grid-column: 1/-1;
+}
+.cr-select,
+.cr-letter,
+#cr-review {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.cr-select p,
+.cr-letter small {
+  font-size: 13px;
+  color: #455c56;
+}
+.cr-letter {
+  background: white;
+  border: 1px solid #dae6df;
+  border-radius: 9px;
+  padding: 18px;
+  margin: 14px 0;
+  color: #16382f;
+  font-size: 14px;
+}
+.cr-letter h2 {
+  font-weight: 650;
+  line-height: 1.4;
+  margin: 6px 0 12px;
+  letter-spacing: -0.35px;
+}
+.cr-message {
+  white-space: pre-wrap;
+}
+.cr-select h3,
+.cr-letter h3 {
+  margin: 16px 0 6px;
+}
+.cr-letter li {
+  break-inside: avoid;
+}
+.cr-pick {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  border-top: 1px solid #dce7df;
+  padding: 12px 2px;
+  align-items: center;
+}
+.cr-pick > label:last-child {
+  grid-column: 1/-1;
+}
+.cr-pick a {
+  font-size: 13px;
+  color: #15584b;
+}
+#cr-review > label {
+  margin: 12px 0;
+}
+#cr-review {
+  scroll-margin-top: 22px;
+}
+.consult-report summary {
+  margin-top: 15px;
+  cursor: pointer;
+  font-weight: 650;
+}
+@media (max-width: 690px) {
+  #cr-draft,
+  .cr-pick {
+    grid-template-columns: 1fr;
+  }
+  .cr-letter {
+    padding: 12px;
+  }
+}
+@media print {
+  .cr-letter {
+    padding: 0;
+    font:
+      11pt/1.55 system-ui,
+      sans-serif;
+    margin: 0;
+    border: 0;
+  }
+}

@@ -488,6 +488,7 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
             "exam_addenda" => &["exam_id", "body", "recorded_by"],
             consults::REVIEW => &[
                 "referral_id",
+                "reply_id",
                 "action",
                 "status",
                 "due_date",

@@ -119,6 +119,30 @@ The [Open Dental Referred Procedure Tracking Report](https://opendental.com/Manu
 - For outgoing work, record the provider, date and outside source. You can link a signed report from this referral. Withdraw a linked report only after reopening the corresponding results. Use **Chart → Prior care** separately for a chart entry.
 - Decline or withdraw an unperformed request with a reason. Resolve every outstanding request before closing the referral. Reopen a referral and then **Reopen service** to correct an outcome. The first entry stays in the history. The original treatment and ledger are immutable.
 
+### Referral packets
+
+[CareStack’s outgoing referral workflow](https://carestack.zendesk.com/hc/en-us/articles/52202617666324-Refer-Out) includes recipient review, a letter and attachments. Use **Inbox → Referral follow-up → Review → Prepare packet** for an outgoing referral or a consultation update on incoming care. Preparing and downloading require clinical and document permissions.
+
+1. Enter the sending practice, callback, message and last available day within 30 days. Patient name and birth date are included. Phone is optional. Add up to 24 requested services. For an incoming referral you can include completed work. Omit unrelated notes, contact details and findings from the message.
+2. Select up to ten chart PDFs, PNGs or JPEGs, 5 MiB each and 20 MiB combined. Give each a distinct recipient title. Inspect the full original, including any embedded text, annotations and metadata. Files contain their original bytes. A DICOM display can be shared as a PNG.
+3. **Preview packet** shows what will go in the letter. Directory referrals use the current professional for the same source. Check the destination carefully. Editing the draft clears the preview. Type the recipient as shown, record the internal basis for release, check the originals and approve. Stored copies retain the approval history.
+4. **Print letter** rechecks before printing. **Save ZIP** includes the letter as HTML and JSON with generic attachment paths. The printed copy lists attachments. The ZIP is unencrypted. Changes to the referral, recipient version, released patient details or attachments require a new review. Withdrawn and expired copies are blocked.
+5. **Log delivery** records outside handling. A return allows another attempt after review. Acknowledgment records a receipt. **Withdraw packet** prevents future use in Enamel. It cannot recall a printed or downloaded copy. No email, external transfer or identity verification service is connected.
+
+### Local specialist handoff
+
+[CareStack’s Referral Tracker](https://carestack.zendesk.com/hc/en-us/articles/52193396812948-Referral-Tracker) informed the recipient review step. Enamel runs this exercise on the local device with a separate sign-in at `/specialist.html`.
+
+- A clinician with clinical, document and portal access, or an administrator, can issue **Specialist pass** for one signed packet. Check the recipient outside Enamel. Type their name, copy the pass, then sign out before handing over the device. The code is shown once and expires after ten minutes. There is one open pass or session per packet.
+- The recipient enters the name shown on the packet and the pass. Their new session lasts 15 minutes at most. The screen clears after three minutes without interaction. The letter includes only approved information. The recipient can save the original files by their positions in the list. After requesting every attachment they may acknowledge receipt. That entry is attributed to a specialist pass. It does not establish professional identity, saving success, clinical review or acceptance of treatment.
+- Each request checks the issuing staff member and their permissions, the approved packet and the selected files. The issuer or administrator can end the pass. Withdrawing the packet also ends access. The open screen checks access every 15 seconds while connected. Saved files remain on the device. Credentials are stored as hashes in a temporary table and do not survive server restarts or backup restoration.
+
+### Handling a returned report
+
+- **Allow one reply** and **Allow one attachment** are separate opt-ins when issuing the pass. With permission, an acknowledged recipient can send one message, a report, an outside visit for an outgoing referral, or an explanation of why they cannot see the patient. Submitting signs the recipient out. The sender's name is self-reported.
+- Filter **Inbox → Referral follow-up** by **Specialist reply**. Verify the sender and patient independently. Review a submitted PDF, JPEG or PNG in **File intake** before handling the reply. The 5 MiB size and format checks do not scan for malware. File or decline the upload separately from the reply.
+- Recording the report requires a later clinical review. An outside visit changes referral tracking only. Messages and declines can be acknowledged or dismissed with a reason. No office visit or charge is created automatically. Unresolved replies and unsigned reports block closure, including through the original progress dialog.
+
 ### Visit sequences
 
 [Open Dental planned appointments](https://www.opendental.com/Manual/apptplanned.html) informed the ordering of upcoming care and the handoff from the clinical team to reception.

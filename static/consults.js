@@ -69,19 +69,22 @@
   const hint = (r) =>
     ended(r)
       ? ""
-      : pending(r).length
-        ? `Awaiting review · ${pending(r).length}`
-        : issue(r) ||
-          (retired(r)
-            ? "Reassign"
-            : r.due_date < localDate()
-              ? "Overdue"
-              : r.due_date === localDate()
-                ? "Due today"
-                : "");
+      : window.enamelSpecialist.pending(r)
+        ? "Specialist reply"
+        : pending(r).length
+          ? `Awaiting review · ${pending(r).length}`
+          : issue(r) ||
+            (retired(r)
+              ? "Reassign"
+              : r.due_date < localDate()
+                ? "Overdue"
+                : r.due_date === localDate()
+                  ? "Due today"
+                  : "");
   const stages = {
     active: "All open",
     pending: "Awaiting report review",
+    replies: "Specialist replies",
     urgent: "Urgent",
     mine: "Assigned to me",
     late: "Overdue",
@@ -147,6 +150,8 @@
       return false;
     if (ended(r)) return ["all", "done"].includes(f.show);
     switch (f.show) {
+      case "replies":
+        return window.enamelSpecialist.pending(r);
       case "pending":
         return !!pending(r).length;
       case "urgent":
@@ -282,6 +287,8 @@
     reopen_service: "Service reopened",
     assign: "Assign follow-up",
     accept: "Accept referral",
+    reply_read: "Reply reviewed",
+    reply_declined: "Reply declined",
     decline: "Decline referral",
     link: "Link appointment",
     outside: "Outside visit",
@@ -383,6 +390,8 @@
     ${help(issue(r))}${actions(a ? b("View appointment", `consult-view:${a.id}`) : "", write ? btn(r, incoming ? "link" : "outside") : "", write && v ? btn(r, "unlink") : "")}</div>`,
       ) +
       (window.enamelConsultServices?.card(r) || "") +
+      window.enamelSpecialist.replies(r) +
+      (window.enamelConsultPacket?.card(r) || "") +
       panel(
         `Consult reports · ${reports.length}`,
         `<div class="body">${
