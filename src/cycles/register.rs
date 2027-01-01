@@ -287,6 +287,14 @@ impl Book {
     }
 }
 impl Book {
+    pub(super) fn confirmed(&self, row: &Value) -> bool {
+        row["patient_id"]
+            .as_i64()
+            .and_then(|head| self.prefs.get(&head))
+            .is_some_and(|pref| {
+                pref["identity"] == row["identity"] && pref["id"] == row["preference_id"]
+            })
+    }
     pub(super) fn evidence(&self, r: &Value) -> ApiResult<String> {
         let head = integer(r, "patient_id")?;
         let mut evidence = Vec::new();

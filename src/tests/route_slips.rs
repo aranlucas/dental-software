@@ -70,7 +70,7 @@ async fn route_slips_sort_visits_separate_patients_and_only_include_selected_sec
     assert_eq!(jamie["insurance"], json!([]));
     assert!(alex["alerts"].as_str().unwrap().contains("penicillin"));
     for word in ["penicillin", "Alex", "demo0", "2300", "Example"] {
-        assert!(!jamie.to_string().contains(word), "{word}");
+        assert!(!contains_display_value(jamie, word), "{word}");
     }
     for word in [
         "in person",
@@ -81,7 +81,7 @@ async fn route_slips_sort_visits_separate_patients_and_only_include_selected_sec
         "8500",
         "notes",
     ] {
-        assert!(!full["copies"].to_string().contains(word), "{word}");
+        assert!(!contains_display_value(&full["copies"], word), "{word}");
     }
 }
 #[tokio::test]

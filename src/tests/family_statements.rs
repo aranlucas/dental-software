@@ -59,7 +59,7 @@ async fn family_statements_reconcile_members_preserve_credits_and_avoid_personal
         "phone_number",
         "dob",
     ] {
-        assert!(!snap.to_string().contains(s), "{s}");
+        assert!(!contains_display_value(snap, s), "{s}");
     }
     let copies = issue(&a, &t, &f).await;
     assert_eq!(copies[0]["snapshot"], *snap);

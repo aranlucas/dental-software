@@ -3,6 +3,40 @@ use axum::{body::Body, http::Request};
 use http_body_util::BodyExt;
 use tower::ServiceExt;
 
+/// Inspect the JSON fields shown to a user without confusing incidental
+/// digits in RFC 3339 timestamps or hexadecimal digests with hidden fees.
+fn contains_display_value(value: &Value, needle: &str) -> bool {
+    match value {
+        Value::Object(o) => o.iter().any(|(key, v)| {
+            if key.contains(needle) {
+                return true;
+            }
+            let digest = (key.ends_with("digest") || key == "fingerprint")
+                && v.as_str()
+                    .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()));
+            !digest && contains_display_value(v, needle)
+        }),
+        Value::Array(items) => items.iter().any(|v| contains_display_value(v, needle)),
+        Value::String(s) => s.contains(needle) && chrono::DateTime::parse_from_rfc3339(s).is_err(),
+        Value::Number(n) => n.to_string().contains(needle),
+        _ => false,
+    }
+}
+#[test]
+fn privacy_checks_distinguish_real_values_from_fractional_seconds_and_digests() {
+    let example = json!({"signed_at":"2027-01-01T19:04:36.709985007+00:00","digest":format!("8500{}","f".repeat(60))});
+    assert!(!contains_display_value(&example, "8500"));
+    for exposed in [
+        json!({"fee_cents":8500}),
+        json!([{"lines":[-8500]}]),
+        json!("Charge 8500"),
+        json!({"digest":"8500"}),
+    ] {
+        assert!(contains_display_value(&exposed, "8500"));
+    }
+    assert!(contains_display_value(&json!({"fee_cents":null}), "fee"));
+}
+
 fn test_app() -> Router {
     let c = Connection::open_in_memory().unwrap();
     init(&c).unwrap_or_else(|e| panic!("{}", e.1));
@@ -2293,6 +2327,7 @@ mod intake;
 mod lab_bills;
 mod lab_tracking;
 mod labwork;
+mod late_fees;
 mod letters;
 mod limits;
 mod mailbox;

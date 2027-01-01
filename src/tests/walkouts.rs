@@ -110,7 +110,7 @@ async fn walkouts_check_household_hold_and_recipient_changes_and_allow_balance_o
     let p = call(&a, &t, PREVIEW, v.clone(), 200).await;
     let snap = &p["snapshot"];
     assert!(snap["amounts"]["prior"].is_null() && snap["amounts"]["balance"].is_null());
-    assert!(!snap.to_string().contains("10000"));
+    assert!(!contains_display_value(snap, "10000"));
     assert_eq!(snap["members"][0]["amounts"]["balance"], Value::Null);
     assert_eq!(snap["amounts"]["charges"], 4000);
     assert_eq!(snap["amounts"]["patient_payments"], 2000);

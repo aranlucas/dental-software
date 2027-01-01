@@ -130,6 +130,11 @@ pub(super) async fn reverse(
             "A membership discount stays allocated. Review the discount in Account → Membership benefits.",
         ));
     }
+    if allocation["system_kind"] == "overdue" {
+        return Err(conflict(
+            "An overdue charge correction must stay applied to its original entry.",
+        ));
+    }
     if allocation["system_kind"] == "plan_interest" {
         return Err(conflict(
             "The interest credit stays applied to the original adjustment.",

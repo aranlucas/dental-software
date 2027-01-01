@@ -40,7 +40,7 @@ async fn treatment_outreach_reuses_the_assignment_and_limits_front_desk_data() {
         "procedures",
         "balance",
     ] {
-        assert!(!before.to_string().contains(private));
+        assert!(!contains_display_value(&before, private));
     }
     assert_eq!(before["status"], "due");
     assert_eq!(before["attempts"], 0);
