@@ -298,10 +298,24 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
                 ] {
                     row[key] = d[key].clone();
                 }
+                for key in [
+                    "interest_cents",
+                    "interest_paid_cents",
+                    "interest_remaining_cents",
+                    "interest_for_review_cents",
+                    "future_interest_cap_cents",
+                ] {
+                    row[key] = json!(d[key].as_i64().unwrap_or_default());
+                }
                 rows.push(row);
             }
             keys = vec![
                 "principal_cents",
+                "interest_cents",
+                "interest_paid_cents",
+                "interest_remaining_cents",
+                "interest_for_review_cents",
+                "future_interest_cap_cents",
                 "paid_cents",
                 "remaining_cents",
                 "due_cents",
@@ -317,8 +331,8 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
                 ("title", "string"),
             ];
             notes = vec![
-                "Active zero-interest plans only; underlying ledger debt is not reposted.",
-                "Outside-plan debt reflects reversals of allocations that predate plan creation.",
+                "Active plans on existing charges. Paid, remaining and due amounts include posted interest only.",
+                "For-review and future interest are estimates. Outside-plan debt comes from reversed earlier allocations.",
             ];
         }
         _ => return Err(ApiError(StatusCode::NOT_FOUND, "Unknown report".into())),

@@ -105,6 +105,11 @@ pub(super) async fn reverse(
     let tx = c.transaction()?;
     let mut allocation = record(&tx, "allocations", id)?;
     let target = record(&tx, "ledger", integer(&allocation, "charge_id")?)?;
+    if allocation["system_kind"] == "plan_interest" {
+        return Err(conflict(
+            "The interest credit stays applied to the original adjustment.",
+        ));
+    }
     if allocation["system_kind"] == "opening" {
         return Err(conflict(
             "Corrections remain allocated to the original opening. Post another adjustment to correct the total.",

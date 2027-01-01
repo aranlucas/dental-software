@@ -27,7 +27,7 @@ fn normalized(s: &str) -> String {
         .join(" ")
         .to_lowercase()
 }
-fn require_signer(c: &Connection, x: &Value, v: &Value) -> ApiResult<()> {
+pub(super) fn require_signer(c: &Connection, x: &Value, v: &Value) -> ApiResult<()> {
     let input = text(v, "signer_name")?;
     if input.chars().any(char::is_control)
         || input.chars().count() > 200
@@ -132,7 +132,7 @@ pub(super) fn linked(c: &Connection, x: &Value) -> ApiResult<Value> {
     }
     Ok(d)
 }
-fn selected(x: &Value, d: &Value) -> ApiResult<Value> {
+pub(super) fn selected(x: &Value, d: &Value) -> ApiResult<Value> {
     let index = usize::try_from(integer(d, "choice")?)
         .ok()
         .and_then(|i| i.checked_sub(1));
@@ -167,7 +167,10 @@ async fn agreement(
     let x = on_patient(&c, integer(&v, "patient_id")?, OFFER, id)?;
     check_revision(&x, &v)?;
     check_release(&c, &x)?;
-    if !matches!(x["status"].as_str(), Some("declined" | "signed" | "active")) {
+    if !matches!(
+        x["status"].as_str(),
+        Some("declined" | "signed" | "active" | "closed")
+    ) {
         return Err(conflict("The patient decision is unavailable."));
     }
     let decision = linked(&c, &x)?;
@@ -220,8 +223,10 @@ pub(crate) fn view(c: &Connection, pid: i64, scope: &Value) -> ApiResult<Value> 
             json!({"id":x["id"],"revision":x["revision"],"status":"offered","title":s["title"],"principal_cents":s["principal_cents"],"valid_through":s["valid_through"],"options":s["options"]}),
         );
     }
-    if matches!(x["status"].as_str(), Some("declined" | "signed" | "active"))
-        && check_release(c, &x).is_ok()
+    if matches!(
+        x["status"].as_str(),
+        Some("declined" | "signed" | "active" | "closed")
+    ) && check_release(c, &x).is_ok()
     {
         let d = linked(c, &x)?;
         if d["channel"] == "portal" && d["offer_revision"] == scope["revision"] {

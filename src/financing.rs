@@ -3,13 +3,19 @@
 use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, on_patient, signed_attempt, transition};
+mod activation;
 pub(super) mod agreements;
 mod amortize;
+pub(super) mod interest;
+mod statement;
 pub(super) const OFFER: &str = "financing_offers";
-pub(super) const RECORDS: &[&str] = &[OFFER, agreements::DECISION];
+pub(super) const RECORDS: &[&str] = &[OFFER, agreements::DECISION, interest::EVENT];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(agreements::routes())
+        .merge(activation::routes())
+        .merge(interest::routes())
+        .route("/api/financing/statement/{id}", get(statement::print))
         .route(
             "/financing.js",
             asset("text/javascript", include_str!("../static/financing.js")),
@@ -54,7 +60,7 @@ fn balances(c: &Connection, pid: i64) -> ApiResult<Value> {
                 .ok_or_else(|| bad("Plan balance exceeds range."))?;
             continue;
         }
-        if l["kind"] == "refund" {
+        if l["kind"] == "refund" || !l["finance_plan_id"].is_null() {
             continue;
         }
         choices.push(json!({"id":id,"service_date":accounts::ledger_day(l)?,"description":l["description"],"outstanding_cents":n,"kind":l["kind"]}));
