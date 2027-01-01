@@ -85,7 +85,7 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
     }
     Ok(())
 }
-fn event(status: &str, note: &str) -> Value {
+pub(super) fn event(status: &str, note: &str) -> Value {
     let actor = auth::current_actor();
     json!({"status":status,"note":note,"at":Utc::now().to_rfc3339(),"actor_id":actor.as_ref().map(|a|a.id),"actor_name":actor.as_ref().map(|a|a.name.clone())})
 }
@@ -96,9 +96,19 @@ pub(super) async fn create_case(
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     origin(&headers)?;
     normalize(&mut v);
-    if !v.is_object() {
-        return Err(bad("Expected object"));
-    }
+    workflow::object(
+        &v,
+        &[
+            "patient_id",
+            "laboratory_id",
+            "description",
+            "due_date",
+            "instructions",
+            "appointment_id",
+            "procedure_ids",
+            "document_ids",
+        ],
+    )?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let lab = record(&tx, "laboratories", integer(&v, "laboratory_id")?)?;
@@ -131,6 +141,11 @@ pub(super) async fn update_case(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut case = current(&tx, id, &patch)?;
+    if case["slip_id"].is_i64() {
+        return Err(conflict(
+            "Revise the detailed work order to update this case",
+        ));
+    }
     if !matches!(case["status"].as_str(), Some("draft" | "sent")) {
         return Err(conflict("Only draft or sent lab cases can be edited"));
     }

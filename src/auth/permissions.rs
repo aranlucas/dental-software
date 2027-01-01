@@ -598,6 +598,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "documents" | "image_edits" | "document_revisions" => "documents",
         "patient_forms" => "forms",
         "lab_cases" => "lab",
+        _ if labwork::RECORDS.contains(&k) => "lab",
         "ledger" => match v["kind"].as_str() {
             Some("charge") if a.role == "clinician" => "complete",
             Some("payment") => "payments",

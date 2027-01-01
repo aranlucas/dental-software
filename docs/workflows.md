@@ -269,6 +269,17 @@ The practice books are a fictional single-currency exercise. They perform no tra
 - **Chart → Materials** and **Inventory → View lots** record usage, optionally tied to a patient, visit and procedure. A lot hold applies across locations. Only an administrator can release it. Expired and held stock cannot be issued. Trace a lot to see affected patients and every location. Billing users cannot see usage records. The patient ledger stays unchanged.
 - **Supplies → Lab work** lists open, late and upcoming cases across patients. Create or review a case, print its work order and track it through delivery. Laboratory, vendor and bank activity is recorded locally. The app has no external ordering, device or fulfillment connection.
 
+## Dental laboratory orders
+
+[Open Dental's laboratory directory](https://opendental.com/manual/laboratories.html) describes published service turnaround and extra time for travel. Its [lab cases](https://opendental.com/manual/labcaseedit.html) connect orders to delivery appointments. [CareStack's lab workflow](https://carestack.com/dental-software/features/lab-case-management) also informed the practice worklist.
+
+1. In **Supplies → Lab services**, an administrator creates laboratories and defines each service's code, fee, default instructions, material, shade guide, working weekdays and closure dates. A revised or archived service leaves previous orders intact. Use **Details** for the current calendar and change history, or export the filtered catalog as CSV.
+2. Select a chart, then choose **Order** on a service or **Detailed order** in **Supplies → Lab work** or **Chart → Lab cases**. Add services from the same laboratory. Enter units, individual teeth or an arch, shade and instructions. Optionally attach chart references to procedures, documents and a delivery appointment. A cost override requires a reason.
+3. Published work days and travel days both count from the day after dispatch, skipping closed dates. The latest expected line sets the proposed return. Review any due date override, linked visit conflict or same-day return without a time. Explain timing exceptions before confirming.
+4. The review checks for changes to the order, case, lab, patient, linked information and service revisions. A saved version keeps the reviewed details, signer and earlier order link. Revise before receipt, or add a detailed order to an open simple case. Use **Print order** for the lab copy. Internal estimates, timing decisions, patient file links and override reasons stay in the app. Earlier copies are marked superseded.
+
+The fictional order is recorded locally. It sends no files or messages, purchases no goods and creates no patient charge.
+
 ## Product notices
 
 [Sowingo’s implant inventory](https://sowingo.com/implants/) links patients to device lots for recall searches. Enamel’s **Supplies → Product notices** adds a manual hold and review queue. There is no automatic manufacturer feed, clinical decision, message delivery or regulatory reporting.
