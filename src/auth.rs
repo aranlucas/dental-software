@@ -111,6 +111,9 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
+    if prospects::RECORDS.contains(&k) {
+        return matches!(role, "admin" | "receptionist");
+    }
     if k == portal::representatives::GRANT
         || income::compensation::RECORDS.contains(&k)
         || k == evidence::PROOF
@@ -675,6 +678,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             };
     }
     if path.starts_with("/api/sources/") {
+        return method == "POST" && role == "receptionist";
+    }
+    if path.starts_with("/api/prospects/") {
         return method == "POST" && role == "receptionist";
     }
     if path.starts_with("/api/calendar/") {

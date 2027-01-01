@@ -328,6 +328,16 @@ Use fictional exercises only. No clinical recommendations, automated translation
 - Choose phone and email, outstanding recalls and the next visit, or checklist status. Clinical roles can add scheduled and unbooked service details and the chart alert field. Review health records and treatment decisions separately. Billing roles can add guarantor name, patient balance and plan names. Administrator and read-only accounts can preview all sections. The slips omit subscriber IDs, internal handoff notes and fee details.
 - **Print** rechecks patient and visit links and the contents of the chosen sections. A changed selection requires another preview. The audit records previews and checks by appointment. The application cannot verify a physical printout. It creates no statement, treatment, message or portal release.
 
+## First inquiries and registration
+
+[CareStack’s lead inbox](https://carestack.com/en-AU/dental-software/dental-crm) and [Open Dental’s new-patient matching checks](https://opendental.com/manual/webschednewpatsetup.html) informed **Inbox → Inquiries**. Administrators and receptionists can work a first inquiry before opening a chart. Use fictional details only. Phone, email, social and website entries describe where the office received the inquiry. Enamel does not import or send messages on these channels.
+
+- **New inquiry** records an interest, channel, optional contact and source, office, owner and review date. Set a callback preference only when requested. **Stop contact** prevents further outbound attempts on this inquiry. Inbound conversations remain available. The inquiry does not grant text or reminder consent on a chart.
+- Filter the worklist by name, owner, channel, source, location, status or due date. Review the activity history, record outside conversations and attempts, correct a detail with a note or assign the next contact. Close with an outcome or reopen a closed inquiry. No staff task or ledger charge is required to record a call.
+- **Review registration** matches names, preferred names, phone numbers and email addresses against current charts. Verify identity independently. A phone or email may be shared. Resolve conflicting birth dates before linking. Linking preserves the existing patient’s status, contact information and preferences. For a new chart verify the birth date and confirm any apparent match is a different person.
+- Choose whether to assign the reviewed source and book an appointment. An existing source stays in place until explicitly corrected in **Patients → Referral sources**. Registration checks matches again, then saves the chart link, source and appointment together. When a match changes or a chair is taken, review the inquiry again. Do not create a second patient as a workaround.
+- Permission groups can restrict inquiry updates, new charts, patient changes and bookings independently. A blocked step rolls back the whole registration.
+
 ## Referral sources
 
 [Open Dental referral setup](https://www.opendental.com/manual/referralsetup.html) separates the referral list from [clinical referral activity](https://www.opendental.com/manual/referrals.html). [Dentrix’s referral analysis](https://hsps.pro/Dentrix/Help/mergedProjects/Office%20Manager/Referral%20Analysis/Analyzing_referrals_by_doctors.htm) also tracks sources across patients and time periods.

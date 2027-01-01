@@ -2363,6 +2363,7 @@ mod preparation;
 mod pricing;
 mod prior;
 mod projections;
+mod prospects;
 mod prostheses;
 mod provider_ar;
 mod recare;
@@ -2395,3 +2396,10 @@ mod walkouts;
 mod windowing;
 mod workforce;
 mod worksheets;
+#[test]
+fn dedicated_workflows_have_unique_names_separate_from_generic_routes() {
+    let mut seen = std::collections::BTreeSet::new();
+    for &kind in KINDS.iter().chain(workflow::kinds()) {
+        assert!(seen.insert(kind), "Duplicate workflow collection {kind}");
+    }
+}

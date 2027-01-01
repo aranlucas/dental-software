@@ -4,77 +4,82 @@ use super::*;
 /// Extra collections have dedicated write handlers. Including them in the
 /// read projection must never opt them into the generic create/update API.
 pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
-    care::RECORDS
-        .iter()
-        .chain(team::RECORDS)
-        .chain(revenue::RECORDS)
-        .chain(cashier::RECORDS)
-        .chain(books::RECORDS)
-        .chain(supplies::RECORDS)
-        .chain(office::RECORDS)
-        .chain(insights::RECORDS)
-        .chain(chairside::RECORDS)
-        .chain(notes::RECORDS)
-        .chain(series::RECORDS)
-        .chain(overlays::RECORDS)
-        .chain(intake::RECORDS)
-        .chain(medical::RECORDS)
-        .chain(calendar::RECORDS)
-        .chain(sources::RECORDS)
-        .chain(evidence::RECORDS)
-        .chain([&income::credits::RUN])
-        .chain(income::compensation::RECORDS)
-        .chain(cycles::RECORDS)
-        .chain(sequences::RECORDS)
-        .chain(preparation::RECORDS)
-        .chain(mailbox::RECORDS)
-        .chain(uploads::RECORDS)
-        .chain(sharing::RECORDS)
-        .chain(letters::RECORDS)
-        .chain(unbooked::RECORDS)
-        .chain(benefits::RECORDS)
-        .chain(discounts::RECORDS)
-        .chain(dicom::RECORDS)
-        .chain(memberships::RECORDS)
-        .chain(payment_requests::RECORDS)
-        .chain(installments::RECORDS)
-        .chain(financing::RECORDS)
-        .chain(departures::RECORDS)
-        .chain(aftercare::RECORDS)
-        .chain(predet::RECORDS)
-        .chain(diagnosis::RECORDS)
-        .chain(dentition::RECORDS)
-        .chain(prostheses::RECORDS)
-        .chain(labwork::RECORDS)
-        .chain(rx::RECORDS)
-        .chain(vitals::RECORDS)
-        .chain(notices::RECORDS)
-        .chain(implants::RECORDS)
-        .chain(ortho_claims::RECORDS)
-        .chain(ortho_billing::RECORDS)
-        .chain(ortho::RECORDS)
-        .chain(retention::RECORDS)
-        .chain(copies::RECORDS)
-        .chain(prior::RECORDS)
-        .chain(migration::RECORDS)
-        .chain(eligibility::RECORDS)
-        .chain(acknowledge::RECORDS)
-        .chain(exchange::RECORDS)
-        .chain(era::RECORDS)
-        .chain(cob::RECORDS)
-        .chain(recare::RECORDS)
-        .chain(reminders::RECORDS)
-        .chain(groups::RECORDS)
-        .chain(openings::RECORDS)
-        .chain(relatives::RECORDS)
-        .chain([&portal::representatives::GRANT])
-        .chain(packets::RECORDS)
+    // Keep the iterator type flat as additional workflows join the state projection.
+    const GROUPS: &[&[&str]] = &[
+        care::RECORDS,
+        team::RECORDS,
+        revenue::RECORDS,
+        cashier::RECORDS,
+        books::RECORDS,
+        supplies::RECORDS,
+        office::RECORDS,
+        insights::RECORDS,
+        chairside::RECORDS,
+        notes::RECORDS,
+        series::RECORDS,
+        overlays::RECORDS,
+        intake::RECORDS,
+        medical::RECORDS,
+        calendar::RECORDS,
+        prospects::RECORDS,
+        sources::RECORDS,
+        evidence::RECORDS,
+        &[income::credits::RUN],
+        income::compensation::RECORDS,
+        cycles::RECORDS,
+        sequences::RECORDS,
+        preparation::RECORDS,
+        mailbox::RECORDS,
+        uploads::RECORDS,
+        sharing::RECORDS,
+        letters::RECORDS,
+        unbooked::RECORDS,
+        benefits::RECORDS,
+        discounts::RECORDS,
+        dicom::RECORDS,
+        memberships::RECORDS,
+        payment_requests::RECORDS,
+        installments::RECORDS,
+        financing::RECORDS,
+        departures::RECORDS,
+        aftercare::RECORDS,
+        predet::RECORDS,
+        diagnosis::RECORDS,
+        dentition::RECORDS,
+        prostheses::RECORDS,
+        labwork::RECORDS,
+        rx::RECORDS,
+        vitals::RECORDS,
+        notices::RECORDS,
+        implants::RECORDS,
+        ortho_claims::RECORDS,
+        ortho_billing::RECORDS,
+        ortho::RECORDS,
+        retention::RECORDS,
+        copies::RECORDS,
+        prior::RECORDS,
+        migration::RECORDS,
+        eligibility::RECORDS,
+        acknowledge::RECORDS,
+        exchange::RECORDS,
+        era::RECORDS,
+        cob::RECORDS,
+        recare::RECORDS,
+        reminders::RECORDS,
+        groups::RECORDS,
+        openings::RECORDS,
+        relatives::RECORDS,
+        &[portal::representatives::GRANT],
+        packets::RECORDS,
+    ];
+    GROUPS.iter().flat_map(|kinds| kinds.iter())
 }
 pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)
         || cashier::GLOBAL.contains(&kind)
         || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
+        || kind == prospects::INQUIRY
         || kind == sources::SOURCE
         || kind == evidence::POLICY
         || kind == income::credits::RUN

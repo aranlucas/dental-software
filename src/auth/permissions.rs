@@ -592,7 +592,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
     };
     let key = match k {
         sources::SOURCE | sources::LINK => "patient",
-        sources::THANKS => "outreach",
+        prospects::MATCH => "patient",
+        prospects::INQUIRY | sources::THANKS => "outreach",
         "patients" if id.is_none() => "new_patient",
         "patients" | "patient_contacts" | "practice_flags" | "patient_sites"
         | "contact_intakes" => "patient",
