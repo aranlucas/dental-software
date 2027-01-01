@@ -1,0 +1,353 @@
+"use strict";
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const html = (s) =>
+    String(s ?? "").replace(
+      /[&<>"']/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    );
+  const app = $("#app"),
+    tools = $("#tools"),
+    modal = $("#modal"),
+    status = $("#status"),
+    problem = $("#problem");
+  const button = (label, key, primary = false) =>
+    `<button type="button" data-do="${html(key)}" class="${primary ? "" : "secondary"}">${html(label)}</button>`;
+  const when = (s) =>
+    new Date(s).toLocaleString([], {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  const time = (s) => new Date(s).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const money = (n) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n / 100);
+  const actions = (...actions) => `<div class="actions">${actions.join("")}</div>`;
+  let token = "",
+    view = null,
+    finish = null,
+    busy = false,
+    epoch = 0,
+    lastActivity = 0;
+  function closeModal() {
+    finish = null;
+    modal.close();
+    $("#fields").replaceChildren();
+    $("#modal-title").textContent = "";
+    problem.textContent = "";
+  }
+  modal.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeModal();
+  });
+  function login(message = "") {
+    epoch++;
+    token = "";
+    view = null;
+    busy = false;
+    closeModal();
+    tools.innerHTML = '<a href="/">Staff sign-in</a>';
+    status.textContent = message;
+    app.innerHTML = `<section class="welcome"><div class="intro"><div class="mini">Welcome</div><h1>Ready for your visit?</h1><p>Use the one-time pass from the front desk to check in, review upcoming visits and fill out forms.</p></div><form id="enter" autocomplete="off"><label>Patient pass<input name="pass" placeholder="Paste your one-time pass" minlength="32" maxlength="32" required autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Open my portal</button><small>Passes expire after 10 minutes. Ask the front desk for a new pass if yours has expired.</small></form></section>`;
+  }
+  function error(err) {
+    const target = modal.open ? problem : status;
+    target.textContent = err.message;
+    target.classList.add("error");
+    target.scrollIntoView({ block: "nearest" });
+  }
+  async function send(data, pass = "", leaving = false) {
+    const seq = epoch;
+    const headers = { "Content-Type": "application/json" };
+    if (!pass) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch("/api/portal/" + (pass ? "enter" : "action"), {
+      method: "POST",
+      headers,
+      body: JSON.stringify(pass ? { pass } : data),
+      cache: "no-store",
+      keepalive: leaving,
+    });
+    if (leaving || seq !== epoch) return;
+    const out = await res.json();
+    if (seq !== epoch) return;
+    if (res.status === 401) {
+      login(out.error || "Your session has ended.");
+      return;
+    }
+    if (!res.ok) throw Error(out.error || "Unable to save. Please try again.");
+    return out;
+  }
+  function leave(reason) {
+    if (token) send({ action: "exit" }, "", true).catch(() => {});
+    login(reason);
+  }
+  function touch() {
+    lastActivity = Date.now();
+  }
+  for (const event of ["pointerdown", "input", "keydown", "scroll"])
+    document.addEventListener(event, touch, { passive: true });
+  function checkExpiry() {
+    if (token && (Date.now() >= view.expires * 1000 || Date.now() - lastActivity > 5 * 60 * 1000)) {
+      leave("Your session ended. Ask the front desk for a new pass.");
+    }
+  }
+  window.addEventListener("pagehide", () => leave(""));
+  document.addEventListener("visibilitychange", checkExpiry);
+  setInterval(checkExpiry, 1000);
+  // Verify access between interactions without replacing a partly filled form.
+  setInterval(async () => {
+    if (token && !busy && !document.hidden) {
+      try {
+        await send({ action: "refresh" });
+      } catch {
+        /* An interaction will surface connection errors. */
+      }
+    }
+  }, 30000);
+  function visitCard(v) {
+    const today = v.start.startsWith(view.today),
+      d = new Date(v.start),
+      arrived = v.arrived;
+    return `<article class="visit ${today ? "today" : ""}">
+   <div class="calendar"><span>${html(d.toLocaleString([], { month: "short" }))}</span><b>${d.getDate()}</b></div>
+   <div class="main"><div class="mini">${today ? "Today" : html(d.toLocaleDateString([], { weekday: "long", year: "numeric" }))}</div>
+   <h3>${html(time(v.start))} – ${html(time(v.end))}</h3><p>${html(v.provider)}</p>
+   <span class="tag ${!arrived && !v.confirmed ? "pending" : ""}">${arrived ? "Checked in" : v.confirmed ? "Confirmed" : "Awaiting confirmation"}</span></div>
+   ${arrived ? "" : actions(today ? button("Check in", `arrive:${v.id}`, true) : "", !v.confirmed ? button("Confirm visit", `confirm:${v.id}`, !today) : "", button("Request change", `change:${v.id}`))}
+   </article>`;
+  }
+
+  function treatment(c) {
+    if (!c) return "";
+    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>Total ${html(money(o.total_cents))}${o.insurance_cents !== null ? ` · Estimated insurance ${html(money(o.insurance_cents))}<br><strong>Estimated patient share ${html(money(o.total_cents - o.insurance_cents))}</strong>` : " · No insurance estimate"}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
+  }
+  function decide(index) {
+    const c = view.treatment,
+      chosen = c.options[index];
+    ask(
+      chosen ? "Record your choice?" : "Decline all options?",
+      `<p>${html(c.name)}</p><h3>${chosen ? `${html(chosen.name)} · ${html(money(chosen.total_cents))}` : "All options will be declined."}</h3><p>${chosen ? "This selects your preferred option. Other alternatives will close." : "Contact the practice to reconsider."} No payment will be taken. Treatment consent and scheduling are separate.</p><label>Your full name<input name="signer" required maxlength="200"></label><label class="check"><input name="attest" type="checkbox" required>I have reviewed these options and costs. Record my decision with my typed name.</label>`,
+      chosen ? "Accept option" : "Confirm decline",
+      (d) =>
+        save(
+          {
+            action: "decision",
+            id: c.id,
+            revision: c.revision,
+            option_index: chosen ? index : null,
+            signer: d.signer,
+            attest: !!d.attest,
+            status: chosen ? "accepted" : "declined",
+          },
+          "Your decision has been recorded. The team will review the next steps.",
+        ),
+    );
+  }
+  function statements(billing) {
+    return billing.statements
+      .map(
+        (s) =>
+          `<details><summary>Statement · ${html(s.as_of)} · #${s.id}</summary>${s.entries.map((l) => `<div class="line"><span>${html(l.service_date)} · ${html(l.kind)}</span><strong>${html(money(l.amount_cents))}</strong></div>`).join("")}<p>Balance on ${html(s.as_of)} · <b>${html(money(s.balance_cents))}</b></p></details>`,
+      )
+      .join("");
+  }
+  function render(message = "") {
+    closeModal();
+    status.classList.remove("error");
+    status.textContent = message;
+    tools.innerHTML = actions(
+      button("Refresh", "refresh"),
+      button("Finish & sign out", "leave", true),
+    );
+    const { visits, forms, offers, billing, messages } = view;
+    const whenEnds = time(new Date(view.expires * 1000));
+    const formsList = forms
+      .map(
+        (f) =>
+          `<div class="line"><h3>${html(f.title)}</h3>${button("Review form", `form:${f.id}`)}</div>`,
+      )
+      .join("");
+    const openings = offers.length
+      ? `<section><h2>Book a visit</h2><p>${html(offers[0].reason)} with ${html(offers[0].provider)}. Choose one available time.</p>${offers.map((o) => `<div class="line"><strong>${html(when(o.start))} – ${html(time(o.end))}</strong>${button("Choose", `offer:${o.index}`)}</div>`).join("")}</section>`
+      : "";
+    const account = billing
+      ? `<section><div class="mini">Current balance</div><h2 class="amount">${html(money(billing.balance_cents))}</h2>${billing.lines.length ? `<details><summary>Recent activity</summary>${billing.lines.map((l) => `<div class="line"><span>${html(l.service_date)} · ${html(l.kind)}</span><strong>${html(money(l.amount_cents))}</strong></div>`).join("")}</details>` : ""}${statements(billing)}${actions(button("Ask about billing", "billing"))}</section>`
+      : "";
+    const thread = messages
+      .slice()
+      .reverse()
+      .map(
+        (m) =>
+          `<article class="message"><div class="mini">${m.direction === "inbound" ? "You" : "Practice"} · ${html(when(m.created_at))}</div><h3>${html(m.subject)}</h3><p>${html(m.body)}</p></article>`,
+      )
+      .join("");
+    app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
+ <div class="layout"><div><section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
+ <div><section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section></div></div>`;
+  }
+  async function run(fn) {
+    if (busy) return;
+    busy = true;
+    const seq = epoch;
+    for (const btn of document.querySelectorAll("button")) btn.disabled = true;
+    try {
+      await fn();
+    } catch (err) {
+      if (seq === epoch) error(err);
+    } finally {
+      if (seq === epoch) busy = false;
+      for (const btn of document.querySelectorAll("button")) btn.disabled = false;
+    }
+  }
+  async function save(data, success) {
+    const result = await send(data);
+    if (!result) return;
+    view = result;
+    render(success);
+    document.documentElement.scrollTop = 0;
+  }
+  function ask(title, body, label, callback) {
+    $("#modal-title").textContent = title;
+    $("#fields").innerHTML = body;
+    $("#submit").textContent = label;
+    problem.textContent = "";
+    finish = callback;
+    modal.showModal();
+    modal.scrollTop = 0;
+  }
+  function compose(subject = "", body = "") {
+    ask(
+      "Write to the office",
+      `<p>For non-urgent messages only. Use fictional information. Do not include card numbers or payment details.</p><label>Subject<input name="subject" required maxlength="160" value="${html(subject)}"></label><label>Message<textarea name="body" required maxlength="3000" rows="4">${html(body)}</textarea></label>`,
+      "Send message",
+      (d) =>
+        save(
+          { action: "message", subject: d.subject, body: d.body },
+          "Your message was added to the practice inbox.",
+        ),
+    );
+  }
+  function answerField(f) {
+    const key = `answer-${html(f.key)}`,
+      caption = html(f.label) + (f.required ? "" : " (optional)"),
+      req = f.required ? "required" : "";
+    if (f.type === "checkbox")
+      return `<label class="check"><input name="${key}" type="checkbox" ${req}>${caption}</label>`;
+    let input = `<input name="${key}" type="date" ${req}>`;
+    if (f.type === "select")
+      input = `<select name="${key}" ${req}><option value="">Choose an option</option>${f.options.map((o) => `<option value="${html(o)}">${html(o)}</option>`).join("")}</select>`;
+    if (f.type === "text")
+      input = `<textarea rows="2" name="${key}" maxlength="20000" ${req}></textarea>`;
+    return `<label>${caption}${input}</label>`;
+  }
+  function sign(f) {
+    ask(
+      f.title,
+      `<div class="copy">${html(f.body)}</div>${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Signing as<select name="signer_role"><option value="patient">Patient</option><option value="guardian">Guardian</option></select></label><label hidden id="relationship">Relationship to patient<input name="guardian_relationship" maxlength="200"></label><label>Your full name<input name="signer_name" maxlength="200" required></label><label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form and confirm my answers. Use my typed name as my signature.</label>`,
+      "Sign & submit",
+      (d) => {
+        const answers = {};
+        for (const field of f.fields) {
+          const answer = d[`answer-${field.key}`];
+          if (field.type === "checkbox") answers[field.key] = !!answer;
+          else if (answer) answers[field.key] = answer;
+        }
+        return save(
+          {
+            action: "sign",
+            id: f.id,
+            answers,
+            signer_role: d.signer_role,
+            signer_name: d.signer_name,
+            guardian_relationship: d.guardian_relationship,
+            acknowledged: !!d.acknowledged,
+            signature_method: "typed",
+            strokes: [],
+          },
+          `${f.title} signed and filed.`,
+        );
+      },
+    );
+    const role = $("#fields select[name=signer_role]");
+    role.onchange = () => {
+      const guardian = role.value === "guardian";
+      $("#relationship").hidden = !guardian;
+      $("#relationship input").required = guardian;
+    };
+  }
+  document.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const d = Object.fromEntries(new FormData(event.target));
+    if (event.target.id === "enter") {
+      run(async () => {
+        const result = await send(null, d.pass.trim());
+        if (result) {
+          token = result.token;
+          view = result.view;
+          touch();
+          render();
+        }
+      });
+    } else if (event.target.id === "details" && finish) run(() => finish(d));
+  });
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-do]");
+    if (!btn || busy || !token) return;
+    const [key, id] = btn.dataset.do.split(":");
+    const item = (list) => list.find((i) => i.id === Number(id));
+    if (key === "cancel") return closeModal();
+    if (key === "leave")
+      return leave("You’ve signed out. You may return this device to the front desk.");
+    if (key === "refresh")
+      return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
+    if (key === "form") return sign(item(view.forms));
+    if (key === "message") return compose();
+    if (key === "billing") return compose("Question about my account");
+    if (key === "offer") {
+      const slot = view.offers.find((i) => i.index === Number(id));
+      return ask(
+        "Book this appointment?",
+        `<p>${html(slot.reason)} with ${html(slot.provider)}</p><h3>${html(when(slot.start))} – ${html(time(slot.end))}</h3><p>Booking this opening will remove the other choices in this offer.</p>`,
+        "Book visit",
+        () =>
+          save(
+            { action: "book", index: slot.index, start: slot.start },
+            "Your new visit is booked and confirmed.",
+          ),
+      );
+    }
+
+    if (key === "discuss") return compose(`Question about case #${view.treatment.id}`);
+    if (key === "accept" || key === "decline") return decide(key === "accept" ? Number(id) : -1);
+    const v = item(view.visits);
+    if (key === "change")
+      return compose(
+        "Request an appointment change",
+        `My visit with ${v.provider} is on ${when(v.start)}. `,
+      );
+    if (key === "confirm" || key === "arrive") {
+      const checking = key === "arrive";
+      return ask(
+        checking ? "Check in now?" : "Confirm your visit?",
+        `<p>${html(v.provider)}</p><h3>${html(when(v.start))}</h3>${checking ? "<p>Let the office know you’re here and ready to be seen.</p>" : ""}`,
+        checking ? "I’m here" : "Yes, confirm",
+        () =>
+          save(
+            {
+              action: key,
+              id: v.id,
+              start: v.start,
+              revision: checking ? v.attendance_revision : v.confirmation_revision,
+            },
+            checking
+              ? "You’re checked in. The front desk can see your arrival."
+              : "Your visit is confirmed.",
+          ),
+      );
+    }
+  });
+  login();
+})();

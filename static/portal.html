@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Use a one-time pass from the practice to check in, review visits and complete forms for a fictional patient."
+    />
+    <title>Patient portal · enamel</title>
+    <link rel="stylesheet" href="/portal.css" />
+    <script src="/desktop.js" defer></script>
+    <script src="/portal.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell">
+        <div class="brand">
+          <div class="mark" aria-hidden="true">e</div>
+          enamel<span>Patient portal</span>
+        </div>
+        <div id="tools"></div>
+      </div>
+    </header>
+    <main class="shell">
+      <p id="status" role="status"></p>
+      <div id="app"></div>
+    </main>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <form id="details" autocomplete="off">
+        <h2 id="modal-title"></h2>
+        <div id="fields"></div>
+        <p id="problem" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="secondary" data-do="cancel">Cancel</button
+          ><button type="submit" id="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <footer class="shell">Local demonstration · Use fictional information only</footer>
+  </body>
+</html>
