@@ -468,7 +468,11 @@ async fn exported_backup_opens_as_a_database_with_the_same_records() {
     let token = login["token"].as_str().unwrap();
     let (_, state) =
         authenticated_request(&restored, token, "GET", "/api/state", json!(null)).await;
-    for kind in KINDS.iter().chain(crate::care::RECORDS) {
+    for kind in KINDS
+        .iter()
+        .chain(crate::care::RECORDS)
+        .chain(crate::team::RECORDS)
+    {
         assert_eq!(state[*kind], source_state[*kind], "{kind}");
     }
     let (_, account) =
@@ -2203,3 +2207,5 @@ fn argon2_hash_from_independent_reference_implementation_still_verifies() {
 }
 
 mod care;
+
+mod team;

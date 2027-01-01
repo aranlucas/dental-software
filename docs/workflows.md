@@ -13,6 +13,13 @@ Enamel is a local development app for a fictional practice. This comparison uses
 
 A case uses unassigned planned procedures. Procedures already booked, queued or attached to an unresolved recall stay under those workflows. Presented care is held for review. A deferred case retains the hold and a follow-up date. Withdrawal releases the procedures. Acceptance releases only the chosen care for scheduling and marks the remaining procedures declined. Reconsideration needs a reason. Charges are posted on completion. Prior treatment and ledger entries are preserved.
 
+## Schedule and inbox
+
+- **Schedule → Daily huddle** shows active visits, operational flags, waiting patients, due follow-ups, assigned work and role-appropriate financial totals for the chosen date. The pending queue and open-claim totals span all dates. See the [Dentrix daily huddle scheduling report](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/D_through_E/Daily_Huddle_Report_-_Scheduling.htm).
+- **Chair view** lays visits out by room and local time. Select a visit for its actions or an open half hour to prefill a draft. Saving still checks working hours, conflicts and linked care. The waiting room keeps attendance and billing independent.
+- **Inbox → Team tasks** supports patient-linked and unassigned tasks, staff ownership, due dates, priority and handoff history. **Outreach** brings together unconfirmed visits and recalls. A contact entry can change one visit's confirmation and assign a callback in a single transaction. An error leaves all three unchanged. See the [Open Dental communication log](https://www.opendental.com/manual/commlog.html).
+- The administrative contact log and task list are visible across staff roles. Use the clinical chart for medical details. A phone, text, letter or email entry records activity by staff. It does not send anything.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |
