@@ -32,6 +32,7 @@ mod labs;
 mod notes;
 mod office;
 mod overlays;
+mod packets;
 mod patient_matches;
 mod patients;
 mod payment_plans;
@@ -1270,6 +1271,7 @@ fn app(db: Db) -> Router {
         .merge(revenue::routes())
         .merge(portal::routes())
         .merge(intake::routes())
+        .merge(packets::routes())
         .merge(care::routes())
         .route("/api/state", get(state))
         .route("/api/form-templates/create", post(forms::create_template))
