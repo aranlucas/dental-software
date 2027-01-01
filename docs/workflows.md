@@ -11,6 +11,15 @@ Enamel is a local development app for a fictional practice. This comparison uses
 - Weekly hours apply the same recurring windows to each provider and room pair, up to 40 pairs. An optional break divides the day. Extend the schedule before its last day. Leave hours off to add separate working schedules later. The rehearsal checks existing appointments and room holds before enabling hours. The optional visit types are editable scheduling presets. They do not add procedures or post charges.
 - Review all settings and confirm the final step. Setup saves the office, roster, selected hours and visit types together, preserving current bookings and charges. A preview writes nothing. The unfinished draft survives moving between workspaces in the same open session. Discarding, reloading or signing out clears it.
 
+## Procedure code directory
+
+[Open Dental’s procedure list](https://opendental.com/manual/procedurecodes.html), [procedure buttons](https://www.opendental.com/manual/procedurebuttonedit.html) and [Dentrix Ascend multi-codes](https://hsps.pro/DentrixAscend/Help/Editing_multi-codes.htm) informed this design. Enamel includes no licensed code set or automatic annual code updates.
+
+- Open **Manage → Procedure codes** to find practice-owned entries by code, description, category, medical reference or hygiene status. The directory shows the latest revision. Each code’s history includes earlier descriptions, timing and mappings. Print a filtered list or export up to 2,000 matches as a reusable CSV.
+- Staff with fee access can choose up to three specific price versions, a service day and an exact provider and pricing clinic scope. A dash indicates no entry for that combination. Treatment pricing applies its own separate fallback and assignment rules.
+- Administrators can add and revise individual codes or **Import codes** from a fictional CSV or tab file. Include column headers, use UTF-8 and keep the file within 1.5 MB and 2,000 rows. New codes require descriptions. Optional columns include category, medical code, five-minute X or / timing pattern, hygiene and active flags. Use yes or no for flags. Unmapped fields preserve the existing version’s details. Empty mapped cells can explicitly clear optional text fields.
+- **Select matches** or choose records across filters, then **Edit selection** to change category, timing, classification or active status. Review every change, including effects on chart buttons using older versions. Deactivation needs separate confirmation. Each batch publishes all its changes together, keeping existing treatment and historical versions unchanged.
+
 ## Maintaining prices
 
 [Dentrix Ascend fee imports](https://hsps.pro/DentrixAscend/Help/Importing_fee_schedules.htm), [its fee report](https://hsps.pro/DentrixAscend/Help/Fee_Schedule_Report.htm) and [Open Dental fee tools](https://opendental.com/manual/feescheduletools.html) informed the workflow. Use practice-owned fictional codes and amounts.

@@ -66,7 +66,7 @@
     groups: ["Manage", "Permission groups"],
     notes: ["Manage", "Note templates"],
     fees: ["Manage", "Fee tools"],
-    codes: ["Manage", "Practice setup", "Procedure code catalog"],
+    codes: ["Manage", "Procedure codes"],
     recall: ["Schedule", "Recall center"],
     reminders: ["Inbox", "Reminders"],
     patients: ["Patients", "Directory"],
