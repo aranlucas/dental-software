@@ -49,6 +49,7 @@ pub(super) fn global(kind: &str) -> bool {
         || reminders::GLOBAL.contains(&kind)
         || books::RECORDS.contains(&kind)
         || supplies::RECORDS.contains(&kind)
+        || kind == office::SETUP
         || auth::permissions::PRIVATE.contains(&kind)
         || workforce::PRIVATE.contains(&kind)
         || office::GLOBAL.contains(&kind)

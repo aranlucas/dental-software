@@ -73,6 +73,7 @@ const workspace = (() => {
         ? `<div class="find-strip"><button type="button" class="find-shift" data-shift="-1" aria-label="Previous sections" hidden>‹</button><div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div><button type="button" class="find-shift" data-shift="1" aria-label="More sections" hidden>›</button></div>`
         : "") +
       (name === "Schedule" ? window.enamelOffice?.scheduleBar() || "" : "") +
+      (name === "Schedule" && active === items[0] ? window.enamelSetup?.invitation() || "" : "") +
       banners +
       active.draw()
     );

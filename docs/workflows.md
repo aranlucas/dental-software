@@ -2,6 +2,15 @@
 
 Enamel is a local development app for a fictional practice. This comparison uses public product documentation to identify work a practice needs to do. A working local feature means the workflow can be exercised with a demo database. It does not establish implementation equivalence, regulatory readiness or a live service connection.
 
+## Starting a practice
+
+[Open Dental’s setup wizard](https://opendental.com/Manual/setupwizard.html), [Dentrix Ascend’s setup sequence](https://hsps.pro/DentrixAscend/Help/setting_up_dentrix_ascend.htm) and [Dentally’s practice settings](https://help.dentally.com/en/articles/3568826-how-to-set-up-your-practice-details) informed the setup guide.
+
+- Administrators can open **Manage → Setup guide**. An empty practice also offers **Set up practice** on the schedule. The checklist links to office details and locations, providers, rooms, recurring hours, visit types, staff access, security, pricing, clinical templates, forms, recall settings, patients, bookings and backup checks. It counts records already present. Review actual coverage and prices for your fictional office.
+- **Start guided setup** is available until office, roster or calendar settings have been added. Choose a practice name, the first location and its permanent code. Enter providers with unique abbreviations, then rooms with optional provider and hygiene defaults. Keep any resource names already in use. A room’s location applies from today. Calendar providers and staff sign-ins are managed separately.
+- Weekly hours apply the same recurring windows to each provider and room pair, up to 40 pairs. An optional break divides the day. Extend the schedule before its last day. Leave hours off to add separate working schedules later. The rehearsal checks existing appointments and room holds before enabling hours. The optional visit types are editable scheduling presets. They do not add procedures or post charges.
+- Review all settings and confirm the final step. Setup saves the office, roster, selected hours and visit types together, preserving current bookings and charges. A preview writes nothing. The unfinished draft survives moving between workspaces in the same open session. Discarding, reloading or signing out clears it.
+
 ## Finding records and workspaces
 
 - Select **Search** or press **⌘K / Ctrl+K**. Search by name, preferred name, phone digits, email, birth date or record number such as **#4**. Try a workspace name or a task such as “allergies” or “surfaces”. Use the arrow keys and Enter to open a result. Escape closes search. The star pins a workspace in this browser for the signed-in staff account. Patient search results and recent history live in the current session only. Compare [Open Dental patient search](https://www.opendental.com/manual/patientselect.html) and [Dentrix Ascend recent patient history](https://hsps.pro/DentrixAscend/Help/Accessing_patient_records_recently_viewed.htm).
