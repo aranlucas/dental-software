@@ -139,10 +139,20 @@
     }
   });
   action("close-pass", conceal);
-  action("make-pass", () => {
+  action("make-pass", (preselect = "", target) => {
+    if (target && Number(target) !== patientId) {
+      if (!patient(Number(target))) throw Error("Refresh the patient roster.");
+      go("Forms", "Forms due", Number(target));
+    }
+    const selected = preselect.split(",").filter(Boolean).map(Number);
     const p = current(),
       drafts = forms(),
       epoch = window.enamelSessionEpoch;
+
+    if (selected.some((id) => !drafts.some((f) => f.id === id)))
+      throw Error(
+        "One of the requested forms changed. Refresh and review the patient’s outstanding forms.",
+      );
     const prev = related("appointments").at(-1);
     const providers = (state.providers || []).filter((i) => i.active),
       rooms = (state.operatories || []).filter((i) => i.active);
@@ -167,7 +177,7 @@
     const choices = drafts
       .map(
         (d) =>
-          `<label><input type="checkbox" name="release_${d.id}">${esc(d.template_snapshot.title)} · #${d.id}</label>`,
+          `<label><input type="checkbox" name="release_${d.id}" ${selected.includes(d.id) ? "checked" : ""}>${esc(d.template_snapshot.title)} · #${d.id}</label>`,
       )
       .join("");
     dialog(

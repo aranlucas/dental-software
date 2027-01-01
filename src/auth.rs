@@ -164,6 +164,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         || notes::RECORDS.contains(&k)
         || series::RECORDS.contains(&k)
         || overlays::RECORDS.contains(&k)
+        || packets::RECORDS.contains(&k)
     {
         return role == "clinician";
     }
@@ -237,6 +238,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
+    }
+    if path.starts_with("/api/packets/") {
+        return (role == "clinician" && path == "/api/packets/prepare" && method == "POST")
+            || (matches!(role, "clinician" | "read_only")
+                && path == "/api/packets/due"
+                && method == "GET");
     }
     if path.starts_with("/api/insights/") {
         return (path == "/api/insights/capacity" && method == "GET")

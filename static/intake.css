@@ -85,3 +85,15 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.fp-question {
+  break-inside: avoid;
+  margin-block: 1.75em;
+  overflow-wrap: anywhere;
+}
+.fp-question p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#fp-filters {
+  margin-bottom: 14px;
+}

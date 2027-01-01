@@ -64,6 +64,12 @@ The [CareStack patient portal](https://carestack.com/dental-software/features/pa
 
 This local demonstration provides no public patient-facing service. The tests use a private loopback server and fictitious records. Review [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) before considering a connected deployment.
 
+## Form packets and renewals
+
+- **Forms → Patient forms** holds the signed records, draft answers, versioned templates and corrections. Under **Packets** administrators can group up to 20 active consent and intake templates. Choose new, returning or all patients. Returning means the patient has a completed visit by the review date. Choose one request, a new request per visit, or an interval in calendar months or days. New template versions can trigger an early renewal. Revising or retiring a packet preserves the previous assignments. Compare [Dentrix Ascend form frequency and patient types](https://hsps.pro/DentrixAscend/Help/Creating_patient_forms.htm).
+- **Forms due** shows each scheduled, confirmed, arrived and seated visit for a date. The selected patient view also permits preparing non-visit paperwork without booking. Frequencies use the local date of the original signed form, including the last valid date in shorter months. Corrections preserve that date. Each per-visit request matches an explicit appointment. An interval request can use a current blank draft, a started draft or a signature from another visit.
+- **Prepare packet** rechecks the preview and creates the missing drafts together. Retired or unavailable templates block the packet. Started forms stay with staff for completion. **Share ready forms** checks only the listed blank forms in the pass dialog. Verify the selection and issue the one-time pass. **Print packet** prints blank worksheets for the due and ready forms. A printout does not record a signature or create drafts. See [Dentrix Ascend requesting patient forms](https://hsps.pro/DentrixAscend/Help/Requesting_patient_forms.htm) and [Open Dental registration forms](https://www.opendental.com/manual/registrationforms.html).
+
 ## Patient intake review
 
 - In **Patient portal → Create patient pass**, choose **Share current contact details** to let the patient check phone numbers, email, mailing address, preferred name, language and communication preferences. Without this choice the pass discloses none of those fields. A change to the patient’s details invalidates the original contact snapshot.

@@ -262,22 +262,25 @@ pub(super) async fn create_form(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let patient = record(&tx, "patients", integer(&v, "patient_id")?)?;
-    let template = record(&tx, "form_templates", integer(&v, "template_id")?)?;
+    let form = start(&tx, &patient, integer(&v, "template_id")?)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(form)))
+}
+pub(super) fn start(tx: &Connection, patient: &Value, template_id: i64) -> ApiResult<Value> {
+    let template = record(tx, "form_templates", template_id)?;
     if template["active"] != true {
         return Err(conflict("Template is inactive"));
     }
     let snapshot = record(
-        &tx,
+        tx,
         "form_template_versions",
         integer(&template, "current_version_id")?,
     )?;
-    let form = insert(
-        &tx,
+    insert(
+        tx,
         "patient_forms",
         json!({"patient_id":patient["id"],"template_id":template["id"],"template_snapshot":snapshot,"patient_snapshot":{"id":patient["id"],"name":patient["name"],"dob":patient["dob"]},"answers":{},"status":"draft","revision":1}),
-    )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(form)))
+    )
 }
 /// A correction is a new unsigned record; the signed source remains byte-for-byte intact.
 pub(super) async fn correct_form(
