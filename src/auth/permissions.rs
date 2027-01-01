@@ -154,7 +154,7 @@ const RIGHTS: &[(&str, &str, &str, &[&str])] = &[
     (
         "accounts",
         "Manage statements and installments",
-        "Issue statements, change payment plans and record collection activity.",
+        "Issue statements, set orthodontic fees, change payment plans and record collection activity.",
         BILL,
     ),
     (
@@ -626,6 +626,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "statements"
         | "statement_runs"
         | "collection_events" => "accounts",
+        _ if ortho_billing::RECORDS.contains(&k) => "accounts",
         _ if retention::RECORDS.contains(&k) || reminders::RECORDS.contains(&k) => "outreach",
         _ if eligibility::RECORDS.contains(&k) => "eligibility",
         _ if recare::RECORDS.contains(&k) => "recall",

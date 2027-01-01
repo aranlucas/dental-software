@@ -57,6 +57,15 @@ A case uses unassigned planned procedures. Procedures already booked, queued or 
 3. Use **Practice cases** to find cases by patient, provider, stage and follow-up need. The newest effective plan or current visit supplies the follow-up date. The displayed date is a target, independent of the appointment book. **Schedule follow-up** opens the regular appointment editor for staff review. Signing clinical records never completes a procedure, creates a charge or sends a reminder.
 4. Older single-entry orthodontic visits stay available in Specialty records. Clinical write access is required to sign plans or cards. The billing and front desk roles have no access to case notes.
 
+### Orthodontic billing
+
+Use **Account → Ortho billing** for a case started by a clinician. The workflow draws on [Open Dental’s case fee split](https://www.opendental.com/manual/orthocase.html) and [Dentrix Ascend future payment plans](https://hsps.pro/DentrixAscend/Help/Future_payment_plans_overview.htm). The billing role can see dates, stage, provider and service references. It cannot read the consultation, appliance details or clinical instructions.
+
+1. Enter the local case fee, placement and removal amounts and number of interim visits. Placement is zero on a transfer. The remaining cents go to the earliest visits first. Stage dates are evenly spaced targets. Adjust the coverage estimates, down payment, frequency and first due date to preview the patient share. Review each revision before saving. Print the current estimate or an earlier version.
+2. Link a stage to a planned, accepted or completed service on the same patient. Each service can be linked once. The account compares the procedure fee to the target, then shows the actual charge and its active allocations. Insurance totals include applied receipts with a claim reference. Other applied credits are reported separately. Unallocated funds stay on the ledger.
+3. Use **Create payment plan** for unpaid posted charges. A fresh review recalculates the outstanding principal and checks existing plan reservations. The transaction records one interest-free schedule on the ledger without collecting money or reposting principal. Review coverage and apply payments before creating a plan. A charge reserved by a case plan remains linked until that plan closes.
+4. Releasing a link, revising estimates or closing the billing schedule preserves earlier versions. These actions have no effect on clinical completion, existing payment plans or the ledger. Billing staff with the accounts restriction cannot approve changes. No signed financial agreement or automatic withdrawal is created.
+
 ## Prior care and historical notes
 
 [Open Dental’s procedure guide](https://opendental.com/manual/procedureedit.html) distinguishes existing work by other providers. In **Chart → Prior care**, record a previous procedure, visit or transcribed note with its actual date, original provider, reference and source. Link a document or referral from the same chart. Use fictional records only. No appointment, charge or active treatment is created.

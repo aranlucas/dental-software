@@ -45,7 +45,7 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value) -> ApiResult<()> {
     }
     Ok(())
 }
-fn build_schedule(
+pub(super) fn build_schedule(
     first: NaiveDate,
     frequency: &str,
     count: i64,
@@ -77,9 +77,18 @@ fn build_schedule(
 pub(super) async fn create(
     State(db): State<Db>,
     headers: HeaderMap,
-    Json(mut v): Json<Value>,
+    Json(v): Json<Value>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let plan = prepare(&tx, v)?;
+    let result = insert(&tx, "payment_plans", plan)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(result)))
+}
+/// Validate existing unpaid principal and compute a fixed schedule without posting it.
+pub(super) fn prepare(tx: &Connection, mut v: Value) -> ApiResult<Value> {
     normalize(&mut v);
     text(&v, "title")?;
     let first = date(&v, "first_due_date")?;
@@ -102,10 +111,8 @@ pub(super) async fn create(
         .as_array()
         .filter(|a| !a.is_empty() && a.len() <= 100)
         .ok_or_else(|| bad("Select 1–100 charges"))?;
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let patient = record(&tx, "patients", integer(&v, "patient_id")?)?;
-    let plans = list(&tx, "payment_plans")?;
+    let patient = record(tx, "patients", integer(&v, "patient_id")?)?;
+    let plans = list(tx, "payment_plans")?;
     let mut seen = HashSet::new();
     let mut snapshots = Vec::new();
     let mut total = 0i64;
@@ -126,14 +133,14 @@ pub(super) async fn create(
                 "Charge is already reserved by an active payment plan",
             ));
         }
-        let mut charge = record(&tx, "ledger", id)?;
+        let mut charge = record(tx, "ledger", id)?;
         let amount = integer(&charge, "amount_cents")?;
         if charge["patient_id"] != v["patient_id"] || amount <= 0 || charge["kind"] == "refund" {
             return Err(bad(
                 "Select positive non-refund ledger entries for this patient",
             ));
         }
-        let baseline = used(&tx, id)?;
+        let baseline = used(tx, id)?;
         let outstanding = amount - baseline;
         if outstanding <= 0 {
             return Err(bad("Charge has no outstanding balance"));
@@ -171,9 +178,7 @@ pub(super) async fn create(
     }
     let mut plan = json!({"patient_id":v["patient_id"],"title":v["title"],"first_due_date":first.to_string(),"frequency":frequency,"installment_count":count,"down_payment_cents":down,"interest_rate_bps":0,"status":"active","revision":1,"principal_cents":total,"charge_snapshots":snapshots,"patient_snapshot":patient_snapshot,"schedule":schedule});
     actor_fields(&mut plan);
-    let result = insert(&tx, "payment_plans", plan)?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(result)))
+    Ok(plan)
 }
 pub(super) fn details(c: &Connection, id: i64) -> ApiResult<Value> {
     let plan = record(c, "payment_plans", id)?;
