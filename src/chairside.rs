@@ -2,6 +2,7 @@
 //! goes through the ordinary finding or procedure validators. Buttons contain
 //! practice defaults only, never patient identifiers or observation notes.
 use super::*;
+mod buttons;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, on_patient, optional, past_day};
 pub(super) const RECORDS: &[&str] = &["chart_buttons", "chart_sessions"];
@@ -16,7 +17,7 @@ pub(super) fn routes() -> Router<Db> {
             "/chairside.css",
             asset("text/css", include_str!("../static/chairside.css")),
         )
-        .route("/api/care/chart-buttons", post(button))
+        .merge(buttons::routes())
         .route("/api/care/chart-buttons/{id}/archive", post(archive))
         .route("/api/care/quick-chart/preview", post(preview))
         .route("/api/care/quick-chart", post(commit))
@@ -69,65 +70,6 @@ fn procedure(c: &Connection, line: &Value) -> ApiResult<Value> {
         }
     }
     Ok(v)
-}
-async fn button(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
-    origin(&headers)?;
-    object(&v, &["name", "category", "lines"])?;
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let title = text(&v, "name")?;
-    let category = optional(&v, "category")?;
-    if title.len() > 80 || category.len() > 60 {
-        return Err(bad(
-            "Keep button names within 80 bytes and categories within 60",
-        ));
-    }
-    if list(&tx, "chart_buttons")?.iter().any(|b| {
-        b["status"] == "active"
-            && b["name"]
-                .as_str()
-                .is_some_and(|n| n.eq_ignore_ascii_case(title))
-    }) {
-        return Err(conflict("This chart button is already in use"));
-    }
-    let mut steps = vec![];
-    for item in lines(&v, 12)? {
-        match text(item, "kind")? {
-            "finding" => {
-                object(item, &["kind", "finding"])?;
-                choice(item, "finding", FINDINGS)?;
-            }
-            "procedure" => {
-                object(
-                    item,
-                    &[
-                        "kind",
-                        "status",
-                        "code",
-                        "description",
-                        "fee_cents",
-                        "priority",
-                        "catalog_version_id",
-                    ],
-                )?;
-                procedure(&tx, item)?;
-            }
-            _ => return Err(bad("Choose a finding or a procedure")),
-        }
-        let mut step = item.clone();
-        normalize(&mut step);
-        if steps.contains(&step) {
-            return Err(bad("Remove repeated defaults from this button"));
-        }
-        steps.push(step);
-    }
-    let out = create(
-        &tx,
-        "chart_buttons",
-        json!({"name":title,"category":category,"lines":steps,"status":"active","events":[]}),
-    )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(out)))
 }
 async fn archive(
     State(db): State<Db>,

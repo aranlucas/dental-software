@@ -311,11 +311,58 @@
     );
   }
   function buttonShelf() {
-    const set = buttons();
-    const groups = [...new Set(set.map((s) => s.category).filter(Boolean))].sort();
-    const active = set.filter((s) => !draft().category || draft().category === s.category);
-    return `<div class="qc-shelf">${groups.length ? select("qc-category", "Category", [["", "All buttons"], ...groups], draft().category, 'id="qc-category"') : ""}${active.map((s) => b(s.name, `qc-apply:${s.id}`, "secondary", `title="${esc(s.lines.map(kind).join(" · "))}"`)).join("")}${set.length ? b("Manage buttons", "qc-buttons") : "<span class='muted'>Save frequently used entries as a button from your draft.</span>"}</div>`;
+    const set = buttons(),
+      q = draft(),
+      groups = [...new Set(set.map((s) => s.category).filter(Boolean))].sort();
+    if (!groups.includes(q.category)) q.category = "";
+    const favorites = set.filter((s) => s.favorite);
+    if (!favorites.length) q.pinned = false;
+    const active = chartButtonModel.shelf(set, q.category, q.pinned),
+      catalog = currentProcedureCatalog();
+    const controls = active
+      .map((s) => {
+        const problem = chartButtonModel.issues(s, catalog).length > 0;
+        const text = (s.favorite ? "★ " : "") + s.name + (problem ? " · Update" : "");
+        return b(
+          text,
+          problem ? "cb-fix:" + s.id : "qc-apply:" + s.id,
+          "secondary" + (problem ? " cb-warning" : ""),
+          'aria-label="' +
+            esc(s.name + (problem ? " · Update" : "")) +
+            '" title="' +
+            esc(s.lines.map(kind).join(" · ")) +
+            '"',
+        );
+      })
+      .join("");
+    return (
+      '<div class="qc-shelf">' +
+      (groups.length
+        ? select(
+            "qc-category",
+            "Category",
+            [["", "All categories"], ...groups],
+            q.category,
+            'id="qc-category"',
+          )
+        : "") +
+      (favorites.length
+        ? b("Favorites", "qc-pinned", "secondary", 'aria-pressed="' + !!q.pinned + '"')
+        : "") +
+      (controls ||
+        '<span class="muted">' +
+          (set.length
+            ? "No buttons in this filter."
+            : "Build reusable groups here or save entries from your draft.") +
+          "</span>") +
+      b("Manage buttons", "cb-open") +
+      "</div>"
+    );
   }
+  action("qc-pinned", () => {
+    draft().pinned = !draft().pinned;
+    refresh("qc-pinned");
+  });
   function sheet() {
     if (!current()) return notice("Select a patient to start charting.");
     const q = draft();
@@ -610,58 +657,26 @@
       "Save button",
     );
   });
-  action("qc-buttons", () => {
-    const active = buttons();
-    dialog(
-      "Manage buttons",
-      select(
-        "id",
-        "Button to archive",
-        active.map((s) => [s.id, s.name]),
-      ) +
-        field("reason", "Reason for archiving", "textarea", "", "required") +
-        `<div class="wide">${table(
-          ["Button", "Entries"],
-          active.map((s) => row([esc(s.name), s.lines.map(shorthand).join("<br>")])),
-        )}</div>` +
-        confirm("Archive the selected button. Saved chart entries stay unchanged."),
-      async (d) => {
-        const s = get("chart_buttons", d.id);
-        await api(`care/chart-buttons/${s.id}/archive`, { revision: s.revision, reason: d.reason });
-        draft().category = "";
-      },
-      "Archive button",
-      true,
-    );
-  });
-  action("qc-apply", (id) => {
-    const group = get("chart_buttons", id),
-      items = toList();
+  action("qc-apply", async (id) => {
+    const group = get("chart_buttons", id);
     if (!group || group.status !== "active") throw Error("This button has been archived.");
-    if (!items.length) {
-      if (group.lines.some((l) => l.kind === "finding"))
-        throw Error("Select teeth before adding findings.");
-      items.push({ tooth: "", surfaces: "" });
-    }
-    assertRoom(group.lines.length * items.length);
-    const next = [];
-    for (const item of items) {
-      for (const line of group.lines) {
-        if (line.catalog_version_id && !versions().some((v) => v.id === line.catalog_version_id))
-          throw Error(
-            "This button uses an old catalog entry. Rebuild it from the current catalog.",
-          );
-        const prev = next.findLastIndex((s) => s.kind === "finding" && s.tooth === item.tooth);
-        next.push({
-          ...line,
-          ...item,
-          ...(line.kind === "procedure" && prev >= 0
-            ? { finding_line: draft().lines.length + prev }
-            : {}),
-        });
-      }
-    }
-    stage(next);
+    const q = draft(),
+      items = toList(),
+      epoch = window.enamelSessionEpoch,
+      key = q.request;
+    const result = await api("care/chart-buttons/" + id + "/use", { revision: group.revision });
+    if (
+      epoch !== window.enamelSessionEpoch ||
+      tab !== "Chart" ||
+      !$("#quick-chart") ||
+      $("#dialog").open ||
+      q.pid !== patientId ||
+      draft() !== q
+    )
+      return;
+    if (q.request !== key || JSON.stringify(items) !== JSON.stringify(toList()))
+      throw Error("The selection changed. Apply the button again.");
+    stage(chartButtonModel.expand(result.lines, items, q.lines.length));
   });
   function duplicateNotes(list) {
     return list.length
