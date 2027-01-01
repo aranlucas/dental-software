@@ -3,11 +3,13 @@
 use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, on_patient, signed_attempt, transition};
+pub(super) mod agreements;
 mod amortize;
 pub(super) const OFFER: &str = "financing_offers";
-pub(super) const RECORDS: &[&str] = &[OFFER];
+pub(super) const RECORDS: &[&str] = &[OFFER, agreements::DECISION];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(agreements::routes())
         .route(
             "/financing.js",
             asset("text/javascript", include_str!("../static/financing.js")),
@@ -206,6 +208,27 @@ fn ensure_current(c: &Connection, item: &Value) -> ApiResult<()> {
             "This offer is no longer open. Prepare a current comparison.",
         ));
     }
+    check_release(c, item)?;
+    if !comparison(c, &item["selection"]).is_ok_and(|s| s == item["snapshot"]) {
+        return Err(conflict(
+            "The patient, balance or terms changed. Prepare a fresh offer.",
+        ));
+    }
+    Ok(())
+}
+fn check_release(c: &Connection, item: &Value) -> ApiResult<()> {
+    let p = record(c, "patients", integer(item, "patient_id")?)?;
+    if p["name"] != item["snapshot"]["patient_name"]
+        || p["guarantor_id"] != item["snapshot"]["guarantor_id"]
+        || matches!(
+            p["status"].as_str(),
+            Some("deceased" | "inactive" | "archived")
+        )
+    {
+        return Err(conflict(
+            "The patient or guarantor changed. Prepare a fresh offer.",
+        ));
+    }
     if list(c, "collection_events")?
         .iter()
         .rev()
@@ -214,11 +237,6 @@ fn ensure_current(c: &Connection, item: &Value) -> ApiResult<()> {
     {
         return Err(conflict(
             "A statement hold blocks release. Review Collections.",
-        ));
-    }
-    if !comparison(c, &item["selection"]).is_ok_and(|s| s == item["snapshot"]) {
-        return Err(conflict(
-            "The patient, balance or terms changed. Prepare a fresh offer.",
         ));
     }
     Ok(())
@@ -251,8 +269,10 @@ async fn withdraw(
     let tx = c.transaction()?;
     let mut x = on_patient(&tx, integer(&v, "patient_id")?, OFFER, id)?;
     check_revision(&x, &v)?;
-    if x["status"] != "offered" {
-        return Err(conflict("Only an outstanding offer can be withdrawn."));
+    if !matches!(x["status"].as_str(), Some("signed" | "offered")) {
+        return Err(conflict(
+            "Withdraw only an open offer or a signed choice awaiting activation.",
+        ));
     }
     let note = text(&v, "note")?;
     if v["confirm"] != true || note.chars().count() > 600 {

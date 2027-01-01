@@ -2242,6 +2242,7 @@ mod access;
 mod acknowledge;
 mod activity;
 mod aftercare;
+mod agreements;
 mod answers;
 mod balances;
 mod booking;

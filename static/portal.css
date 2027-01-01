@@ -549,3 +549,34 @@ dialog h3 {
 .patient-sheet button {
   margin: 4px 7px 4px 0;
 }
+.portal-financing {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-financing .portal-term {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 15px 0;
+  padding: 14px;
+}
+.portal-financing details {
+  margin: 15px 0;
+  font-size: 14px;
+}
+.portal-financing summary {
+  color: var(--teal);
+  font-weight: 650;
+  cursor: pointer;
+}
+.portal-financing ol {
+  padding-left: 24px;
+  max-height: 275px;
+  overflow: auto;
+}
+.portal-financing li {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.portal-financing .portal-term button {
+  width: 100%;
+}

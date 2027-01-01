@@ -224,3 +224,22 @@ dialog.work-wide:has(#fn-input) {
     font-size: 9pt;
   }
 }
+.fn-decision {
+  margin: 12px 0;
+  background: #f4f8f7;
+  padding: 12px;
+  border-radius: 10px;
+}
+#fn-evidence {
+  min-width: 0;
+}
+.fn-signature {
+  break-inside: avoid;
+  border-top: 1px solid #9eaca9;
+  margin-top: 1.2em;
+  font-size: 10pt;
+}
+.fn-signature span {
+  display: inline-block;
+  margin-right: 1.2em;
+}
