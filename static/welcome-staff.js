@@ -139,6 +139,23 @@
           prior?.source_version_id || "",
         ) +
         select(
+          "professional",
+          "Form for",
+          [
+            ["visitor", "New patient"],
+            ["doctor", "Referring office · clinical intake"],
+          ],
+          prior?.professional ? "doctor" : "visitor",
+        ) +
+        workspace.check(
+          "allow_files",
+          "Allow up to five referral files (5 MiB total)",
+          prior?.allow_files ? "checked" : "",
+        ) +
+        note(
+          "For a referring office, select its current professional source above. Confirm the sender separately. Reception will see contact and scheduling details, and the clinical team will review the referral.",
+        ) +
+        select(
           "groups",
           "Time options",
           [
@@ -165,6 +182,8 @@
       async (d) => {
         const plan = {
           label: d.label,
+          professional: d.professional === "doctor",
+          allow_files: !!d.allow_files,
           site_id: +d.site_id || null,
           source_version_id: +d.source_version_id || null,
           ...inq.assigneeBody(d),
@@ -223,7 +242,7 @@
       .join("");
     return panel(
       "Review visitor options",
-      `<div class="body">${facts({ "Public visit label": r.label, Location: r.office?.name || "Practice", Address: r.office?.address, "Office phone": r.office?.phone, Owner: r.route ? "By office rules" : r.owner?.name || "Unassigned", "Internal source": r.source?.name, Provider: r.times[0]?.provider, Room: r.times[0]?.operatory })}
+      `<div class="body">${facts({ "Public visit label": r.label, Files: r.allow_files ? "Allow up to five" : "No attachments", Form: r.professional ? "Referring office · clinical intake" : "New patient", Location: r.office?.name || "Practice", Address: r.office?.address, "Office phone": r.office?.phone, Owner: r.route ? "By office rules" : r.owner?.name || "Unassigned", "Internal source": r.source?.name, Provider: r.times[0]?.provider, Room: r.times[0]?.operatory })}
     ${slots ? `<p>Choose specific times to offer. A time is held for up to ${r.hold_minutes} minutes once requested. ${r.unavailable ? `${r.unavailable} unavailable times excluded.` : ""}</p>${slots}` : notice("Contact only. This pass offers no appointments.")}
     <div class="booking-footer"><strong id="welcome-count" role="status">${slots ? "0 times selected" : "Contact only"}</strong>${actions(b("Change options", "welcome-edit"), b("Discard", "welcome-cancel"), b("Review pass", "welcome-review", ""))}</div></div>`,
     );
@@ -245,7 +264,7 @@
     if (!choice.length && r.times.length) throw Error("Select at least one available time.");
     dialog(
       "Confirm welcome pass",
-      `<div class="wide">${facts({ Visit: r.label, Location: r.office?.name || "Practice", Address: r.office?.address, "Office phone": r.office?.phone, "Internal source": r.source?.name, Owner: r.route ? "By office rules" : r.owner?.name || "Unassigned", Hold: choice.length ? `${r.hold_minutes} minutes` : null })}
+      `<div class="wide">${facts({ Visit: r.label, Files: r.allow_files ? "Allow up to five" : "No attachments", Form: r.professional ? "Referring office · clinical intake" : "New patient", Location: r.office?.name || "Practice", Address: r.office?.address, "Office phone": r.office?.phone, "Internal source": r.source?.name, Owner: r.route ? "By office rules" : r.owner?.name || "Unassigned", Hold: choice.length ? `${r.hold_minutes} minutes` : null })}
     ${choice.map((t) => `<p>${esc(t.start.replace("T", " "))}–${esc(t.end.slice(11))} · ${esc(t.provider)} · ${esc(t.operatory)}</p>`).join("")}</div>` +
         note(
           "This local pass opens a visitor form once. It cannot open an existing patient chart. Sign out before handing over the device.",

@@ -452,6 +452,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if method == "GET" && path == "/api/memberships/register" {
         return matches!(role, "billing" | "read_only");
     }
+    if path == "/api/consults/incoming" {
+        return method == "GET" && role == "clinician";
+    }
     if method == "GET" {
         if path.starts_with("/api/books/") {
             return matches!(role, "billing" | "read_only");

@@ -405,6 +405,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
     match k {
         k if k == office::SETUP
             || auth::permissions::PRIVATE.contains(&k)
+            || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
             || matches!(k, "report_views" | "analysis_views")

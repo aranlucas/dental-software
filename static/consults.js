@@ -375,6 +375,13 @@
           Phone: r.phone,
           Tooth: r.tooth,
           Reason: r.reason,
+          ...(r.origin
+            ? {
+                "From intake":
+                  "#" + r.origin.form_id + " · " + r.origin.author + " · " + r.origin.received_on,
+                "Referred teeth": r.origin.teeth.join(", ") || "Not specified",
+              }
+            : {}),
           Status: r.status,
           Decision: r.followup?.decision,
           Owner: ownerName(r),
@@ -390,6 +397,7 @@
     ${help(issue(r))}${actions(a ? b("View appointment", `consult-view:${a.id}`) : "", write ? btn(r, incoming ? "link" : "outside") : "", write && v ? btn(r, "unlink") : "")}</div>`,
       ) +
       (window.enamelConsultServices?.card(r) || "") +
+      window.enamelIntakeFiles(r) +
       window.enamelSpecialist.replies(r) +
       (window.enamelConsultPacket?.card(r) || "") +
       panel(

@@ -193,7 +193,21 @@ async fn enter(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiR
 }
 
 fn submit(c: &Connection, scope: &Value, v: &Value) -> ApiResult<Value> {
-    object(v, &["action", "contact", "preference", "start", "confirm"])?;
+    object(
+        v,
+        &[
+            "action",
+            "contact",
+            "preference",
+            "start",
+            "confirm",
+            "referral",
+        ],
+    )?;
+    let professional = scope["professional"] == true;
+    if professional != v.get("referral").is_some() {
+        return Err(bad("Use the form authorized by the office."));
+    }
     if v["confirm"] != true {
         return Err(bad("Review the request before sending it to reception."));
     }
@@ -206,13 +220,20 @@ fn submit(c: &Connection, scope: &Value, v: &Value) -> ApiResult<Value> {
     }
     let slot = slots::request(c, scope, &v["start"])?;
     let day = Local::now().date_naive();
-    let arranged = routing::assign(c, scope, &json!("kiosk"), &info, !slot.is_null(), Some(day))?;
+    let channel = if professional { "referral" } else { "kiosk" };
+    let arranged = routing::assign(c, scope, &json!(channel), &info, !slot.is_null(), Some(day))?;
     let item = create(
         c,
         INQUIRY,
-        json!({"details":info,"received_on":day,"channel":"kiosk","status":"new","routing":arranged,"assignee":arranged["assignee"],
+        json!({"details":info,"received_on":day,"channel":channel,"professional":professional,"status":"new","routing":arranged,"assignee":arranged["assignee"],
         "next_on":arranged["next_on"],"note":"","events":[],"requested_time":slot["start"]}),
     )?;
+    if professional {
+        if scope["allow_files"] != true && v["referral"].get("files").is_some() {
+            return Err(bad("This pass does not accept files."));
+        }
+        consults::incoming::submit(c, &item, &v["referral"])?;
+    }
     if !slot.is_null() {
         holds::place(c, &item, &slot, integer(scope, "hold_minutes")?)?;
     }

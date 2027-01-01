@@ -119,6 +119,8 @@ pub(super) fn proposal(c: &Connection, plan: &Value) -> ApiResult<Value> {
         plan,
         &[
             "label",
+            "professional",
+            "allow_files",
             "site_id",
             "source_version_id",
             "assignee_id",
@@ -141,8 +143,20 @@ pub(super) fn proposal(c: &Connection, plan: &Value) -> ApiResult<Value> {
     if !matches!(integer(plan, "hold_minutes")?, 15 | 30 | 60 | 120) {
         return Err(bad("Choose a hold of 15, 30, 60 or 120 minutes."));
     }
+    if plan.get("professional").is_some_and(|b| !b.is_boolean())
+        || plan["professional"] == true && source["kind"] != "doctor"
+    {
+        return Err(bad(
+            "Choose a current professional referral source for a referring office.",
+        ));
+    }
+    if plan.get("allow_files").is_some_and(|b| !b.is_boolean())
+        || plan["allow_files"] == true && plan["professional"] != true
+    {
+        return Err(bad("Only a referring office can attach referral files."));
+    }
     let slots = generate(c, plan)?;
-    let mut scope = json!({"label":label,"office":office,"site_id":plan["site_id"],"source_version_id":plan["source_version_id"],
+    let mut scope = json!({"allow_files":plan["allow_files"]==true,"professional":plan["professional"]==true,"label":label,"office":office,"site_id":plan["site_id"],"source_version_id":plan["source_version_id"],
         "source":source,"assignee_id":assignee["id"],"owner":assignee,"route":plan["route"]==true,"policy_id":plan["policy_id"],"hold_minutes":plan["hold_minutes"],"times":slots["times"],"unavailable":slots["unavailable"]});
     scope["digest"] = json!(sha256_hex(&json!([plan, scope]).to_string()));
     Ok(scope)
@@ -185,9 +199,12 @@ pub(super) fn view(c: &Connection, scope: &Value, expires: i64) -> ApiResult<Val
             times.push(json!({"start":slot["start"],"end":slot["end"]}));
         }
     }
-    Ok(
-        json!({"label":scope["label"],"office":scope["office"],"hold_minutes":scope["hold_minutes"],"times":times,"expires":expires}),
-    )
+    let mut result = json!({"label":scope["label"],"office":scope["office"],"hold_minutes":scope["hold_minutes"],"times":times,"expires":expires});
+    if scope["professional"] == true {
+        result["professional"] = json!(true);
+        result["allow_files"] = json!(scope["allow_files"] == true);
+    }
+    Ok(result)
 }
 
 pub(super) fn request(c: &Connection, scope: &Value, start: &Value) -> ApiResult<Value> {

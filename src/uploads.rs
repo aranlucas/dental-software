@@ -102,7 +102,45 @@ fn valid(mime: &str, bytes: &[u8]) -> bool {
 fn pending_duplicate(c: &Connection, pid: i64, digest: &str) -> ApiResult<bool> {
     Ok(c.query_row("SELECT EXISTS(SELECT 1 FROM staged_uploads s JOIN records r ON r.id=s.id WHERE json_extract(r.data,'$.patient_id')=? AND json_extract(r.data,'$.digest')=?)",params![pid,digest],|r|r.get(0))?)
 }
+pub(crate) fn decode(v: &Value) -> ApiResult<Vec<u8>> {
+    let mime = text(v, "media_type")?;
+    let encoded = v["content_base64"]
+        .as_str()
+        .filter(|s| s.len() <= MAX.div_ceil(3) * 4)
+        .ok_or_else(|| bad("Choose a file up to 5 MiB."))?;
+    let data = STANDARD
+        .decode(encoded)
+        .map_err(|_| bad("Could not read this file."))?;
+    if !valid(mime, &data) {
+        return Err(bad(
+            "Use a complete PNG, JPEG or PDF up to 5 MiB. Check the file and its type.",
+        ));
+    }
+    Ok(data)
+}
+pub(crate) fn from_office(
+    c: &Connection,
+    p: &Value,
+    file: &Value,
+    bytes: &[u8],
+    link: Value,
+) -> ApiResult<Value> {
+    let mut g = grant(p, true);
+    let input = json!({"title":file["title"],"media_type":file["media_type"],"content_base64":STANDARD.encode(bytes),"kind":"referral",
+ "comment":"Received with a professional referral. Verify the file separately before filing.","confirm":true,"request_id":portal::secret()?});
+    receive(c, p, &mut g, &input, link)?;
+    Ok(g["items"][0].clone())
+}
 pub(crate) fn submit(c: &Connection, p: &Value, grant: &mut Value, v: &Value) -> ApiResult<()> {
+    receive(c, p, grant, v, Value::Null)
+}
+fn receive(
+    c: &Connection,
+    p: &Value,
+    grant: &mut Value,
+    v: &Value,
+    intake: Value,
+) -> ApiResult<()> {
     object(
         v,
         &[
@@ -130,18 +168,7 @@ pub(crate) fn submit(c: &Connection, p: &Value, grant: &mut Value, v: &Value) ->
         return Err(bad("Limit the comment to 500 characters."));
     }
     let mime = text(v, "media_type")?;
-    let encoded = v["content_base64"]
-        .as_str()
-        .filter(|s| s.len() <= MAX.div_ceil(3) * 4)
-        .ok_or_else(|| bad("Choose a file up to 5 MiB."))?;
-    let data = STANDARD
-        .decode(encoded)
-        .map_err(|_| bad("Could not read this file."))?;
-    if !valid(mime, &data) {
-        return Err(bad(
-            "Use a complete PNG, JPEG or PDF up to 5 MiB. Check the file and its type.",
-        ));
-    }
+    let data = decode(v)?;
     let digest = sha256_bytes(&data);
     let (fingerprint, replay) = signed_attempt(
         c,
@@ -171,7 +198,7 @@ pub(crate) fn submit(c: &Connection, p: &Value, grant: &mut Value, v: &Value) ->
         c,
         UPLOAD,
         json!({"patient_id":pid,"title":title,"kind":kind,"comment":note,
-     "media_type":mime,"byte_count":data.len(),"digest":digest,"identity":identity(p),
+     "media_type":mime,"byte_count":data.len(),"digest":digest,"identity":identity(p),"intake":intake,
      "request_id":v["request_id"],"fingerprint":fingerprint}),
     )?;
     c.execute(
@@ -189,7 +216,7 @@ fn mismatch() -> ApiError {
         "The staged file does not match the submitted record. Review practice storage before continuing.",
     )
 }
-fn content(c: &Connection, u: &Value) -> ApiResult<Vec<u8>> {
+pub(crate) fn content(c: &Connection, u: &Value) -> ApiResult<Vec<u8>> {
     let data: Option<Vec<u8>> = c
         .query_row(
             "SELECT content FROM staged_uploads WHERE id=?",
@@ -209,7 +236,7 @@ fn content(c: &Connection, u: &Value) -> ApiResult<Vec<u8>> {
 pub(crate) fn verify(c: &Connection) -> ApiResult<i64> {
     let n = |sql: &str| c.query_row(sql, [], |r| r.get::<_, i64>(0));
     let missing = n(
-        "SELECT count(*) FROM staged_uploads s LEFT JOIN records r ON r.id=s.id AND r.kind='patient_uploads' WHERE r.id IS NULL",
+        "SELECT count(*) FROM staged_uploads s LEFT JOIN records r ON r.id=s.id AND r.kind IN ('patient_uploads','professional_attachments') WHERE r.id IS NULL",
     )?;
     if missing != 0 {
         return Err(mismatch());
@@ -228,7 +255,7 @@ pub(crate) fn verify(c: &Connection) -> ApiResult<i64> {
             return Err(mismatch());
         }
     }
-    let mut count = 0i64;
+    let mut count = consults::incoming::files::verify(c)?;
     for r in list(c, UPLOAD)? {
         if done.contains(&integer(&r, "id")?) {
             continue;

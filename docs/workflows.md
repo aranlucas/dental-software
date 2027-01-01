@@ -143,6 +143,21 @@ The [Open Dental Referred Procedure Tracking Report](https://opendental.com/Manu
 - Filter **Inbox → Referral follow-up** by **Specialist reply**. Verify the sender and patient independently. Review a submitted PDF, JPEG or PNG in **File intake** before handling the reply. The 5 MiB size and format checks do not scan for malware. File or decline the upload separately from the reply.
 - Recording the report requires a later clinical review. An outside visit changes referral tracking only. Messages and declines can be acknowledged or dismissed with a reason. No office visit or charge is created automatically. Unresolved replies and unsigned reports block closure, including through the original progress dialog.
 
+### Incoming referrals before registration
+
+[CareStack's external referral form](https://carestack.zendesk.com/hc/en-us/articles/37842431140116-Fill-Out-a-Referral-Form) and [incoming referral review](https://carestack.zendesk.com/hc/en-us/articles/56813983208212-Manage-Incoming-Inbound-Referrals) informed the two staff reviews.
+
+1. Create a professional source in **Patients → Referral sources**. In **Schedule → Welcome passes** choose the current professional and select **Referring office**. Verify the sender independently. The local one-time pass can offer specific times or accept a request without one. It provides no patient search or chart access.
+2. On the welcome screen enter the patient's contact details, the requested specialty and service, optional permanent and primary teeth, priority and clinical notes. Confirm authorization and review the form. The urgency flag sorts the local clinical queue. No live alert or message is delivered.
+3. Reception uses **Inbox → Inquiries** to follow up, review possible matches, link or create the chart and optionally schedule. The clinical form remains separate. A request for a callback applies to that inquiry only.
+4. A clinician or administrator uses **Inbox → Referral intake** to compare the original submission, registered chart and current directory contact. Check the name and birth date again and record the open referral or dismiss the form with a reason. The decision leaves the inquiry, visit, source attribution and finances unchanged. The open referral is available in **Referral follow-up** for acceptance and continued care.
+
+#### Files from the referring office
+
+- The welcome pass must explicitly allow attachments. A professional sender may include up to five fictional PNG, JPEG or PDF files, totaling at most 5 MiB. Give each original a title and optional date. The local filename stays on the sender’s device.
+- At **Referral intake**, confirm the patient before selecting items to move to **File intake**. A confirmed decision removes any unselected originals from staging. Dismissing the referral removes all its staged originals. Metadata and decisions stay in the history. Older backup copies may retain originals.
+- From **Referral follow-up**, open **Review office files**. Review and file or decline each selected original before closing the referral. Intake does not scan for malware. Backup checks count staged files before and after registration and verify their bytes and transfer links.
+
 ### Visit sequences
 
 [Open Dental planned appointments](https://www.opendental.com/Manual/apptplanned.html) informed the ordering of upcoming care and the handoff from the clinical team to reception.

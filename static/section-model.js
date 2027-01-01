@@ -103,6 +103,7 @@ const sectionDirectory = (() => {
           "Claim requests",
           "Aftercare review",
           "Rx review",
+          "Referral intake",
           "Referral follow-up",
           "Referred services",
           "Imaging review",
