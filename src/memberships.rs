@@ -4,8 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, signed_attempt};
 pub(super) mod agreements;
 pub(super) mod benefits;
+mod ending;
 pub(super) mod estimates;
+mod register;
 mod savings;
+pub(super) const PREF: &str = "membership_preferences";
+pub(super) const ENDING: &str = "membership_endings";
 pub(super) const SIGNUP: &str = "membership_signups";
 pub(super) const TERM: &str = "membership_terms";
 pub(super) const USE: &str = "membership_uses";
@@ -13,11 +17,15 @@ pub(super) const RETURN: &str = "membership_returns";
 pub(super) const OFFER: &str = "membership_offers";
 pub(super) const DECISION: &str = "membership_decisions";
 pub(super) const PLAN: &str = "membership_plans";
-pub(super) const RECORDS: &[&str] = &[PLAN, OFFER, DECISION, SIGNUP, TERM, USE, RETURN];
+pub(super) const RECORDS: &[&str] = &[
+    PLAN, OFFER, DECISION, SIGNUP, TERM, USE, RETURN, ENDING, PREF,
+];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(agreements::routes())
+        .merge(register::routes())
         .merge(benefits::routes())
+        .merge(ending::routes())
         .merge(estimates::routes())
         .route(
             "/memberships.js",

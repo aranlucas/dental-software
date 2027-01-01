@@ -254,14 +254,14 @@
        ${d.groups.map((g) => `<p class="portal-term"><strong>${html(g.label)}</strong> · ${g.discount_bps ? `${pct(g.discount_bps)} off · ${g.limit ? `up to ${g.limit} uses shared across this group` : "unlimited uses"}` : "Excluded"}<br>${html(g.codes.join(", "))}</p>`).join("")}
        <p>Other procedures use ${d.schedule ? `the ${html(d.schedule.name)} price list (v${d.schedule.revision}) when available, otherwise ` : ""}the default discount of ${pct(d.default_bps)}. Each discounted procedure in a group counts as one use. A group that runs out has no further discount.</p>
        <p class="portal-membership-terms">${html(d.terms)}</p>
-       <h3>Payment schedule</h3><ol>${x.schedule.map((i) => `<li>${html(i.due_date)} · ${money(i.amount_cents)}</li>`).join("")}</ol>`;
+       <h3>${x.status === "void" ? "Original schedule · voided" : "Payment schedule"}</h3><ol>${x.schedule.map((i) => `<li>${html(i.due_date)} · ${money(i.amount_cents)}</li>`).join("")}</ol>`;
   }
   function membershipCard(x) {
     if (!x) return "";
     return `<section class="portal-financing" id="my-membership"><h2>Membership offer</h2>
     ${
       x.decision
-        ? `<p><strong>${x.status === "active" ? "Activated" : x.decision.choice === "signed" ? "Signed for review" : "Declined"}</strong> · ${html(x.decision.name)} · ${html(when(x.decision.received))}</p>`
+        ? `<p><strong>${x.status === "ended" ? "Benefits ended" : x.status === "void" ? "Voided · fee offset" : x.status === "active" ? "Activated" : x.decision.choice === "signed" ? "Signed for review" : "Declined"}</strong> · ${html(x.decision.name)} · ${html(when(x.decision.received))}</p>`
         : `<p>Decision and practice activation by ${html(x.valid_through)}.</p>`
     }
     ${clubTerms(x)}

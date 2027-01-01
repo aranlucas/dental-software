@@ -415,11 +415,23 @@ pub(super) async fn close(
     let reason = text(&v, "reason")?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let mut plan = record(&tx, "payment_plans", id)?;
-    if plan["status"] != "active" || integer(&plan, "revision")? != integer(&v, "revision")? {
+    let plan = close_record(&tx, id, integer(&v, "revision")?, reason)?;
+    tx.commit()?;
+    Ok(Json(plan))
+}
+
+/// Freeze the last allocation snapshot within the caller's transaction.
+pub(super) fn close_record(
+    tx: &Connection,
+    id: i64,
+    revision: i64,
+    reason: &str,
+) -> ApiResult<Value> {
+    let mut plan = record(tx, "payment_plans", id)?;
+    if plan["status"] != "active" || integer(&plan, "revision")? != revision {
         return Err(conflict("Plan is closed or revision is stale"));
     }
-    let mut settlement = details(&tx, id)?;
+    let mut settlement = details(tx, id)?;
     settlement
         .as_object_mut()
         .ok_or_else(|| bad("Invalid settlement snapshot"))?
@@ -435,7 +447,7 @@ pub(super) async fn close(
     plan["close_reason"] = json!(reason);
     if let Some(offer_id) = plan["financing"]["offer_id"].as_i64() {
         let mut offer = workflow::on_patient(
-            &tx,
+            tx,
             integer(&plan, "patient_id")?,
             financing::OFFER,
             offer_id,
@@ -444,16 +456,15 @@ pub(super) async fn close(
             return Err(conflict("Review the link to the signed financing record."));
         }
         workflow::transition(
-            &tx,
+            tx,
             financing::OFFER,
             &mut offer,
             json!({"status":"closed","plan_id":id,"note":reason}),
         )?;
     }
-    save(&tx, "payment_plans", id, &plan)?;
-    audit(&tx, "close", "payment_plans", id)?;
-    tx.commit()?;
-    Ok(Json(plan))
+    save(tx, "payment_plans", id, &plan)?;
+    audit(tx, "close", "payment_plans", id)?;
+    Ok(plan)
 }
 
 #[cfg(test)]

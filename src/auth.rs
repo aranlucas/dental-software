@@ -370,6 +370,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if method == "GET" && path.starts_with("/api/enrollments/") && path.ends_with("/history") {
         return ["billing", "read_only"].contains(&role);
     }
+    if method == "GET" && path == "/api/memberships/register" {
+        return matches!(role, "billing" | "read_only");
+    }
     if method == "GET" {
         if path.starts_with("/api/books/") {
             return matches!(role, "billing" | "read_only");
