@@ -1,0 +1,54 @@
+"use strict";
+const { test, expect } = require("./practice.cjs");
+test("custom review items carry lead time and reveal old decisions after an administrator revises the rule", async ({
+  page,
+  practice,
+}) => {
+  const { click, modal, button, save, fill, shot, api } = practice;
+  await click("Visit preparation");
+  await click("Checklist setup");
+  await click("New checklist item");
+  await fill("Item title", "Confirm supplies for visit");
+  await fill("Calendar days before visit", "3");
+  await modal.getByLabel("Responsible team").selectOption("care");
+  await fill("What to check", "Review supplies with the coordinator.");
+  await modal.getByRole("checkbox").check();
+  await save("Publish step");
+  const item = page.locator("tr").filter({ hasText: "Confirm supplies for visit" });
+  await expect(item).toContainText("Clinical");
+  await expect(item).toContainText("3 calendar days before");
+  await click("View preparation");
+  const card = page.locator('[data-vp-step^="office-"]');
+  await expect(card).toContainText("Review supplies with the coordinator.");
+  await expect(card).toContainText("Due now");
+  await button("Mark reviewed", card).click();
+  await fill("Review note", "Checked with supplies.");
+  await modal.getByRole("checkbox").check();
+  await save("Save review");
+  await expect(card).toContainText("Reviewed");
+  await click("Checklist setup");
+  await button("Revise", item).click();
+  await expect(modal.getByLabel("Responsible team")).toBeDisabled();
+  await fill("What to check", "Review the stock and preparation log.");
+  await modal.getByRole("checkbox").check();
+  await save("Publish step");
+  await expect(item).toContainText("Version 2");
+  await shot("visit-checklists");
+  await click("View preparation");
+  await expect(card).toContainText("Recheck");
+  await card.locator("summary").click();
+  await expect(card).toContainText("Checked with supplies.");
+  await expect(card).toContainText("Review supplies with the coordinator.");
+  await button("Assign", card).click();
+  await modal.getByRole("checkbox").check();
+  await save("Save assignment");
+  await click("Checklist setup");
+  await button("Retire", item).click();
+  await fill("Reason", "Move to a new list.");
+  await modal.getByRole("checkbox").check();
+  await save("Retire item");
+  await click("View preparation");
+  await expect(card).toHaveCount(0);
+  await expect(page.locator("#vp-detail")).toContainText("Open tasks from earlier checklist items");
+  expect((await api("state")).tasks.at(-1).status).toBe("open");
+});

@@ -7,7 +7,7 @@ async fn send(app: &Router, t: &str, path: &str, v: Value, status: u16) -> Value
     assert_eq!(s, status, "{path} {out}");
     out
 }
-async fn read(app: &Router, t: &str, date: NaiveDate, status: u16) -> Value {
+pub(super) async fn read(app: &Router, t: &str, date: NaiveDate, status: u16) -> Value {
     let (s, out) = authenticated_request(
         app,
         t,
@@ -19,7 +19,7 @@ async fn read(app: &Router, t: &str, date: NaiveDate, status: u16) -> Value {
     assert_eq!(s, status, "{out}");
     out["rows"].clone()
 }
-async fn template(app: &Router, t: &str, label: &str) -> Value {
+pub(super) async fn template(app: &Router, t: &str, label: &str) -> Value {
     send(
         app,
         t,
@@ -29,14 +29,14 @@ async fn template(app: &Router, t: &str, label: &str) -> Value {
     )
     .await
 }
-async fn sign(app: &Router, t: &str, id: &Value) -> Value {
+pub(super) async fn sign(app: &Router, t: &str, id: &Value) -> Value {
     send(app,t,&format!("/api/patient-forms/{id}/finalize"),json!({"revision":1,"signer_name":"Alex Rivera","signer_role":"patient","guardian_relationship":"",
     "acknowledged":true,"signature_method":"typed","strokes":[]}),200).await
 }
-fn packet(template: &Value) -> Value {
+pub(super) fn packet(template: &Value) -> Value {
     json!({"name":"First visit","audience":"new","frequency":"visit","interval":0,"on_update":true,"template_ids":[template["id"]]})
 }
-fn request_forms(q: &Value) -> Value {
+pub(super) fn request_forms(q: &Value) -> Value {
     json!({"request_id":"test-enamel-prepare-1","preview":q})
 }
 fn today() -> NaiveDate {

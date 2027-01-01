@@ -38,7 +38,7 @@ test("assign a patient reply, open from a task, retain an internal note and reop
   await click("Inbox");
   await click("Conversations");
   const grid = page.locator("#cv-grid"),
-    cards = grid.locator(".cv-card"),
+    cards = grid.locator(".conversation-card"),
     filter = page.getByLabel("Conversation view");
   await expect(cards).toHaveCount(2);
   await page.getByLabel("Search conversations").fill("parking");
@@ -110,7 +110,7 @@ test("a concurrent assignment stops archival and preserves the staff note for re
   await page.evaluate(() => load());
   await click("Inbox");
   await click("Conversations");
-  await page.locator(".cv-card").click();
+  await page.locator(".conversation-card").click();
   await click("Archive conversation");
   await modal.getByLabel("Internal note").fill("Answered in person");
   await modal.getByRole("checkbox").check();

@@ -20,12 +20,12 @@
   padding: 16px;
   color: #5e736d;
 }
-#cv-cards {
+#conversation-cards {
   max-height: max(440px, 65vh);
   overflow: auto;
   overscroll-behavior: contain;
 }
-#cv-cards .cv-card {
+#conversation-cards .conversation-card {
   box-shadow: none;
   display: grid;
   width: 100%;
@@ -41,41 +41,41 @@
   line-height: 1.4;
   color: #243d37;
 }
-#cv-cards .cv-card:hover {
+#conversation-cards .conversation-card:hover {
   background: #f2f7f5;
 }
-#cv-cards .cv-card[aria-pressed="true"] {
+#conversation-cards .conversation-card[aria-pressed="true"] {
   background: #e8f4ee;
   box-shadow: inset 4px 0 0 #137159;
 }
-#cv-cards .cv-card:focus-visible {
+#conversation-cards .conversation-card:focus-visible {
   outline-offset: -3px;
 }
-.cv-card b,
-.cv-card span,
-.cv-card small {
+.conversation-card b,
+.conversation-card span,
+.conversation-card small {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
   font-size: 13px;
 }
-.cv-card span,
-.cv-card small {
+.conversation-card span,
+.conversation-card small {
   font-weight: 400;
   color: #526a63;
 }
-.cv-card .cv-meta {
+.conversation-card .cv-meta {
   font-size: 14px;
   color: #153a31;
   font-weight: 650;
 }
-.cv-card .mb-unread {
+.conversation-card .mb-unread {
   font-size: 11px;
   margin-left: 6px;
   font-weight: 650;
   color: #05634c;
 }
-.cv-card small,
+.conversation-card small,
 .cv-thread small {
   font-size: 12px;
   line-height: 1.5;
@@ -148,7 +148,7 @@
   #cv-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  #cv-cards {
+  #conversation-cards {
     max-height: 260px;
   }
   .cv-nav {

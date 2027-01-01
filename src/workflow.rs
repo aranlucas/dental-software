@@ -20,6 +20,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(intake::RECORDS)
         .chain(medical::RECORDS)
         .chain(calendar::RECORDS)
+        .chain(preparation::RECORDS)
         .chain(mailbox::RECORDS)
         .chain(uploads::RECORDS)
         .chain(sharing::RECORDS)
@@ -65,6 +66,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
 pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)
         || cashier::GLOBAL.contains(&kind)
+        || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
         || letters::GLOBAL.contains(&kind)
         || kind == unbooked::BATCH

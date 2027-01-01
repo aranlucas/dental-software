@@ -72,6 +72,12 @@
       can ? b("Retire", `elig-retire:${q.id}`) : "",
     );
   }
+  window.enamelVisitInsurance = (pid, when) => {
+    from = when;
+    to = when;
+    mode = "member";
+    go("Schedule", "Eligibility", pid);
+  };
   function draw() {
     from = from || day || localDate();
     to = to || dayOffset(from, 6);

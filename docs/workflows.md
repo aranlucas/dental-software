@@ -283,6 +283,32 @@ Use fictional exercises only. No clinical recommendations, automated translation
 - **Inbox → Team tasks** supports patient-linked and unassigned tasks, staff ownership, due dates, priority and handoff history. **Outreach** brings together unconfirmed visits and recalls. A contact entry can change one visit's confirmation and assign a callback in a single transaction. An error leaves all three unchanged. See the [Open Dental communication log](https://www.opendental.com/manual/commlog.html).
 - The administrative contact log and task list are visible across staff roles. Use the clinical chart for medical details. A phone, text, letter or email entry records activity by staff. It does not send anything.
 
+### Visit preparation
+
+[CareStack's appointment preparation workflow](https://carestack.zendesk.com/hc/en-us/articles/52154133944980-Appointment-Preparations-Expanded-Workflows) and [Dentrix appointment checklists](https://hsps.pro/Dentrix/Help/mergedProjects/apptbook/Scheduling_Appointments/Creating_follow-up_checklists.htm) informed the worklist.
+
+1. Open **Schedule → Visit preparation**, or use **Prepare** in **Daily huddle**. The list follows the schedule date and office. Narrow by provider, items that need review, open warnings, due tasks, ownership or exceptions. Selecting a visit changes the active chart. Completed, broken and cancelled visits leave this list.
+2. Front desk staff review phone and email availability, pending contact changes and confirmation. Clinical staff see due packet items, medical history and list changes, attached services and linked lab cases. Received lab orders require an approved review to clear this flag. Reception and billing can check whether eligibility and benefits were verified for the appointment date. Billing sees the patient's current balance status. Administrators can review each part. Counts are limited to visible checks.
+3. **Assign** creates one team task per item. Choose an eligible owner or leave the item unassigned. Follow-up must be due by the appointment date. From **Inbox → Team tasks**, use **Prepare visit** to return. A manual task completion leaves the checklist decision open. Assignment history and staff notes stay with each check. Shared tasks identify only the patient, visit and team, with no account amounts or clinical note.
+4. Verify the source records first. **Mark reviewed** records the check and closes an open linked task. A flagged check needs a documented exception or a change in the underlying record. Exceptions retain the flag. Reopen a decision with a reason. Changing the evidence, timing, provider or room prompts another review. Refresh to see activity at another station.
+5. These are operational checks for fictional data. A reviewed visit may still have recorded exceptions. Reviews never post charges, approve lab work, change a form signature, verify coverage or alter clinical records.
+
+### Custom checklists
+
+**Manage → Visit checklists** adds manual steps to **Visit preparation**. An administrator selects the responsible team, all visits or a saved visit type, an instruction and up to 90 calendar days of lead time. Use general instructions suitable for every affected appointment. The practice can publish up to 24 active items for all visits and another 24 per type. The lead date is a checklist target. Follow-up tasks are created manually.
+
+- **Checklist step due** shows outstanding items whose target has arrived. The visit remains on its scheduled date. The selected team sees the added step and can record its review or assign work. Administrative and read-only views include all teams.
+- Revising a step prompts a new review and retains the earlier wording and decision. The type and team remain fixed. Copy the step to use it for another team or type. Retiring it removes the check from active visits. Any existing task stays open until a staff member reviews it. Restoring a step reconnects its task.
+- A visit type rename keeps the existing identifier. A changed visit type uses the current checklist for its new identifier. No checklist suspends booking, determines whether care is appropriate or sends a reminder.
+
+### Routing slips
+
+[Open Dental routing slips](https://opendental.com/manual/routingslips.html) support a single appointment or a group. [Dentrix route slips](https://hsps.pro/DentrixCanada/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/P_through_Q/Patient_Route_Slip.htm) bring together contact, account, insurance, continuing care and appointment details for staff.
+
+- Choose **Schedule → Visit preparation → Routing slips**. Confirm one to fifty appointments from the current filtered list. Review names and dates. Each appointment starts on its own printed page. These staff worksheets include patient identifiers. Keep them inside the fictional practice.
+- Choose phone and email, outstanding recalls and the next visit, or checklist status. Clinical roles can add scheduled and unbooked service details and the chart alert field. Review health records and treatment decisions separately. Billing roles can add guarantor name, patient balance and plan names. Administrator and read-only accounts can preview all sections. The slips omit subscriber IDs, internal handoff notes and fee details.
+- **Print** rechecks patient and visit links and the contents of the chosen sections. A changed selection requires another preview. The audit records previews and checks by appointment. The application cannot verify a physical printout. It creates no statement, treatment, message or portal release.
+
 ## Family contacts and office alerts
 
 - **Patients → Family & contacts** lists emergency contacts, guardians, caregivers and people authorized for scheduling or billing conversations. Use an existing patient or enter a separate contact. Record a verification source, effective dates, phone, relationship and each purpose independently. This records staff-verified information for the demo. Family membership and role labels do not confer portal access. Compare [Dentrix Ascend emergency contacts](https://hsps.pro/DentrixAscend/Help/Adding_emergency_contact_information_to_patients.htm).

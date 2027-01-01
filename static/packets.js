@@ -163,6 +163,12 @@
       "Retire packet",
     );
   });
+  window.enamelVisitForms = (pid, when) => {
+    focus = when;
+    scope = "patient";
+    filter = "all";
+    go("Forms", "Forms due", pid);
+  };
   function due() {
     focus ||= localDate();
     queue = [];

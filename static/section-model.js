@@ -2,7 +2,10 @@
 const sectionDirectory = (() => {
   const groups = {
     Manage: [
-      ["Offices & appointments", ["Practice setup", "Setup guide", "Offices", "Visit types"]],
+      [
+        "Offices & appointments",
+        ["Practice setup", "Setup guide", "Offices", "Visit types", "Visit checklists"],
+      ],
       ["Team & hours", ["Staff schedule", "Time clock", "Time cards"]],
       ["Security", ["Sign-in & sessions", "Permission groups", "Audit trail"]],
       [
@@ -31,7 +34,10 @@ const sectionDirectory = (() => {
     Schedule: [
       ["Today", ["Appointments", "Chair view", "Waiting room", "Visit checkout", "Daily huddle"]],
       ["Booking", ["Group booking", "Patient booking", "Fill openings"]],
-      ["Preparation & follow-up", ["Eligibility", "Coverage review", "Recall center"]],
+      [
+        "Preparation & follow-up",
+        ["Visit preparation", "Eligibility", "Coverage review", "Recall center"],
+      ],
     ],
     Chart: [
       [

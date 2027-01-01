@@ -95,6 +95,10 @@ window.enamelSearchModel = (() => {
       "balances receipts refunds bills claims payments benefits enrollments charges",
     "Claim worklist": "insurance carrier outstanding claims denial appeals",
     Remittances: "insurance payment posting explanation benefits EOB adjustments",
+    "Visit checklists":
+      "setup preparation custom steps appointment requirements specialty lead days",
+    "Visit preparation":
+      "preparation checks pre-visit checklist huddle due forms incomplete patient tasks routing slips",
     "Visit checkout":
       "patient exit handoff front desk chair routing missing contact recall dismissal",
     "Payment worksheets":

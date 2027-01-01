@@ -314,7 +314,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if (path.starts_with("/api/era/") || path.starts_with("/api/exchange/")) && method == "GET" {
         return matches!(role, "billing" | "read_only");
     }
-    if path == "/api/departures/day" && method == "GET" {
+    if (path == "/api/departures/day" || path == "/api/preparation/day") && method == "GET" {
         return true;
     }
     if path.starts_with("/api/cashier/walkouts/") && method == "GET" {
@@ -448,7 +448,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/memberships/simulate" {
         return method == "POST" && matches!(role, "billing" | "read_only");
     }
-    if matches!(path, "/api/letters/check" | "/api/letters/word") {
+    if matches!(
+        path,
+        "/api/letters/check" | "/api/letters/word" | "/api/preparation/slips"
+    ) {
         return method == "POST"
             && matches!(role, "billing" | "receptionist" | "clinician" | "read_only");
     }
@@ -607,6 +610,11 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/mailbox/") {
         return method == "POST" && matches!(role, "clinician" | "receptionist" | "billing");
+    }
+    if path.starts_with("/api/preparation/") {
+        return method == "POST"
+            && path == "/api/preparation/update"
+            && matches!(role, "clinician" | "billing" | "receptionist");
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")
