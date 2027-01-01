@@ -16,6 +16,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(chairside::RECORDS)
         .chain(notes::RECORDS)
         .chain(series::RECORDS)
+        .chain(overlays::RECORDS)
 }
 pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)

@@ -30,6 +30,7 @@ mod insurance_verification;
 mod labs;
 mod notes;
 mod office;
+mod overlays;
 mod patient_matches;
 mod patients;
 mod payment_plans;
@@ -1263,6 +1264,7 @@ fn app(db: Db) -> Router {
         .merge(chairside::routes())
         .merge(notes::routes())
         .merge(series::routes())
+        .merge(overlays::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

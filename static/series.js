@@ -40,6 +40,7 @@
     version = 0;
   function selectPatient(pid) {
     if (pid === owner) return;
+    window.dispatchEvent(new Event("enamel-image-context"));
     for (const entry of cache.values()) {
       entry.controller.abort();
       if (entry.url) URL.revokeObjectURL(entry.url);
@@ -258,6 +259,7 @@
         esc(documentDay(d)),
         actions(
           imageDoc(d) ? btn("View image", `image-view:${d.id}`, "secondary") : "",
+          imageDoc(d) ? b("Measure", "ov-open:" + d.id) : "",
           canWrite() ? btn("Metadata", `document-meta:${d.id}`, "secondary") : "",
           `<a data-document="${d.id}" href="/api/documents/${d.id}/file" data-filename="${esc(d.name)}">Original</a>`,
         ),
