@@ -63,6 +63,7 @@ impl Sources {
         let mut pending = 0;
         let mut later = 0;
         let mut plan_due = 0;
+        let mut missed = 0usize;
         let mut plan_ids = Vec::new();
         let mut claim_ids = Vec::new();
         let head = p["guarantor_id"].as_i64().unwrap_or(pid);
@@ -88,6 +89,12 @@ impl Sources {
                     "Review pending installment interest before billing.",
                 ));
             }
+            missed += d["schedule"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|v| v["overdue"] == true)
+                .count();
             let future = integer(&d, "future_cents")?;
             let due = integer(&d, "due_cents")?;
             let mut checked = 0;
@@ -180,7 +187,7 @@ impl Sources {
             ));
         }
         Ok(
-            json!({"future_cents":later,"pending_cents":pending,"installments_due_cents":plan_due,
+            json!({"missed":missed,"future_cents":later,"pending_cents":pending,"installments_due_cents":plan_due,
          "request_cents":open-reserved,"evidence":sha256_hex(&json!([plan_ids,claim_ids]).to_string())}),
         )
     }

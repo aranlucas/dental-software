@@ -125,10 +125,10 @@ fn copy(book: &Book, head: i64, form: &Value, office: &Value) -> ApiResult<Value
     } else {
         Value::Null
     };
-    let snapshot = json!({"office":office,"name":r["name"],"address":address,"as_of":book.day,"due_date":r["due_date"],"from":start,"people":people,"aging":r["aging"],"open_balance_cents":total,"net_due_cents":r["request_cents"],"pending_cents":r["pending_cents"],"future_cents":r["future_cents"],"installments_due_cents":r["installments_due_cents"],"message":t["message"]});
+    let snapshot = json!({"office":office,"name":r["name"],"address":address,"as_of":book.day,"due_date":r["due_date"],"from":start,"people":people,"aging":r["aging"],"open_balance_cents":total,"net_due_cents":r["request_cents"],"pending_cents":r["pending_cents"],"future_cents":r["future_cents"],"installments_due_cents":r["installments_due_cents"],"message":t["message"],"notice":r["notice"]["body"],"emphasis":r["notice"]["emphasis"]});
     let review = book.evidence(&r)?;
     Ok(
-        json!({"patient_id":head,"member_ids":ids,"cycle":r["cycle"],"preference_id":r["preference_id"],"method":t["method"],"evidence":review,"snapshot":snapshot}),
+        json!({"patient_id":head,"member_ids":ids,"cycle":r["cycle"],"preference_id":r["preference_id"],"method":t["method"],"evidence":review,"notice_rule_id":r["notice"]["rule_id"],"snapshot":snapshot}),
     )
 }
 

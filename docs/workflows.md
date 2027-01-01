@@ -576,6 +576,14 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 3. **Assign reviews** lists eligible charts on the current results page. Select up to 100 and choose an active billing or administrative staff member. A hold, inactive household member, zero balance or existing open collection, plan or receivables review excludes the affected chart. Saving rechecks the household, ledger, tasks and selected account. A change cancels the entire batch for review. The shared task includes the patient, owner and review date. The financial amounts, private comments and household relationship stay in Finance. Use **Task assigned to** to filter work or **Task** to update the earliest open review.
 4. **Print aging** and **Export CSV** cover the filtered report. The grouped export contains guarantor names only. Both exclude contact details, private comments and ledger descriptions. Aging includes open insurance amounts and future installment principal. Use **Billing cycles** to review the portion to request.
 
+### Statement messages
+
+The rules combine [Open Dental’s statement filters](https://www.opendental.com/manual/billingdunningmsg.html) with the aging and payment history modeled in [Dentrix dunning messages](https://hsps.pro/Dentrix/Help/mergedProjects/Office%20Manager/Practice_Setup/Dunning_Messages/Dunning_messages.htm).
+
+1. An administrator can publish, revise, duplicate, retire or restore an edition in **Finance → Statement messages**. Give each active rule a distinct priority from 1 to 999. The first match, starting at 1, contributes one regular or bold reminder. Finance staff can review rules, history, matches and sample wording.
+2. In **Billing cycles**, opt in each household separately. The rules match on guarantor office and billing type, the oldest positive age bucket before reductions, minimum requested amount, open claims, active plans, overdue installments on charts with balances, and the date of the last net patient receipt across the household. The number of days since payment includes households without receipts. Installments due today do not count as overdue.
+3. The fields `{amount}` and `{due_date}` use the requested amount after approved reductions and the actual due date. Review the result alongside the usual household note. Internal rule names and priorities stay off the family copy. Saving freezes the wording. A different winning edition blocks printing or marking the copy delivered until staff withdraw it and review a new statement. Individual statements are unchanged. Nothing sends automatically.
+
 ### Household billing cycles
 
 [Open Dental billing](https://opendental.com/manual/billing.html), the [billing list](https://opendental.com/manual/billinglist.html) and [Dentrix Ascend batch statements](https://hsps.pro/DentrixAscend/Help/Generating_a_batch_of_billing_statements.htm) informed the guarantor worklist.

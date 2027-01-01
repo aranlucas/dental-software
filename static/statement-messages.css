@@ -1,0 +1,87 @@
+.stm-card {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.stm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.stm-head h3 {
+  font-size: 17px;
+  margin: 3px 0;
+  color: #153d37;
+}
+.stm-head small,
+.stm-fields small,
+.stm-selected small {
+  display: block;
+  color: #547169;
+  font-size: 12px;
+}
+.stm-history summary,
+.stm-retired > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #165547;
+  font-size: 13px;
+  padding-block: 9px;
+}
+.stm-history {
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+.stm-history details > div {
+  padding: 10px 12px;
+  background: #f8faf8;
+  margin: 5px 0;
+  font-size: 13px;
+}
+.stm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.stm-tags span {
+  color: #15594a;
+  background: #ebf5ef;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.stm-card p,
+.stm-selected p,
+.stm-reminder {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.stm-fields,
+.stm-selected {
+  font-size: 13px;
+  align-self: center;
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #f4f8f6;
+}
+.stm-selected {
+  margin: 9px 0;
+}
+.stm-selected p {
+  margin: 5px 0 0;
+}
+.stm-bold,
+.fbs-page .stm-bold {
+  font-weight: 700;
+}
+.fbs-page .stm-reminder {
+  break-inside: avoid;
+}
