@@ -149,6 +149,7 @@ const sectionDirectory = (() => {
           "Treatment results",
           "Referral analysis",
           "Inquiry results",
+          "Campaign results",
         ],
       ],
     ],

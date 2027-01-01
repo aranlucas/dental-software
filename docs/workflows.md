@@ -432,6 +432,16 @@ Each inquiry counts once. Entries explicitly closed as duplicates are excluded b
 
 The response clock starts at data entry. An attempt counts even without a reply. Conversations are also counted separately. The median uses only inquiries with a logged attempt or conversation. The on-target percentage includes only measured responses with a target. Open requests past target and registrations or closures without a recorded response are shown separately. No response time is inferred from a registration.
 
+## Campaign costs and results
+
+[All In One’s marketing report](https://docs.allinone.dental/docs/marketing-roi) and [acquisition costs](https://docs.allinone.dental/docs/marketing-roi/cost-metrics) informed the comparison of first inquiries, attended visits and expenses.
+
+1. As an administrator, set up a marketing, community or other public source in **Patients → Referral sources**. Use **Reports → Campaign results** to record individual dated expenses with unique references and optional monthly budgets. Enter zero only for a verified free source. Use **Expense history** for changes, voids and budget revisions. Nothing is imported from an advertising account or posted to the books.
+2. Run a report for up to two years. It groups inquiries by their received dates and expenses by their reported dates. The observation window begins on the first contact date. Budgets show complete months even if the selection includes part of a month. Recent inquiries may still turn into visits.
+3. The earliest registered inquiry across all dates receives credit for a chart. Ties use inquiry ID. Other inquiries remain visible as repeats. Earlier completed visits or care exclude an established chart. Bookings come from the tracked first visits on that chart. The first completed visit takes precedence over future times. Broken and cancelled visits do not count.
+4. Only completed procedure fees from the attended visit date through the end of the window count. Patient and insurer payments applied to those fees reflect credits and reversals through today. Payments on unrelated charges and noncash offsets are excluded. Receipts less recorded expense is a comparison before other costs. Missing expenses in any source month with inquiries suppress the combined cost rates and return multiples.
+5. Open **Details** to inspect a source, then **Open inquiry** to follow up. The CSV and print view summarize groups and omit caller information and internal notes. Source names may still identify a professional or community organization. Use fictional data throughout.
+
 ## Referral sources
 
 [Open Dental referral setup](https://www.opendental.com/manual/referralsetup.html) separates the referral list from [clinical referral activity](https://www.opendental.com/manual/referrals.html). [Dentrix’s referral analysis](https://hsps.pro/Dentrix/Help/mergedProjects/Office%20Manager/Referral%20Analysis/Analyzing_referrals_by_doctors.htm) also tracks sources across patients and time periods.

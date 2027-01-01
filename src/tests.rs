@@ -2339,6 +2339,7 @@ mod limits;
 mod mailbox;
 mod mailing;
 mod manager;
+mod marketing;
 mod medical;
 mod member_benefits;
 mod member_end;
