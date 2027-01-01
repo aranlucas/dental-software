@@ -50,6 +50,7 @@ mod recalls;
 mod recurring;
 mod refunds;
 mod relatives;
+mod reminders;
 mod remit;
 mod reports;
 mod revenue;
@@ -1298,6 +1299,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(reminders::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

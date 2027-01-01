@@ -364,7 +364,7 @@ impl Session {
         };
         Ok(
             json!({"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
-          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
+          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
         )
     }
 }
@@ -488,6 +488,7 @@ async fn action(
             "refresh" => object(&v, &["action"])?,
             "arrive" | "confirm" => update_visit(&tx, pid, &v, kind == "arrive")?,
             "opening" => openings::patient_reply(&tx, pid, &v)?,
+            "stop_reminders" => reminders::portal_stop(&tx, pid, &v)?,
             "book" => {
                 object(&v, &["action", "index", "start"])?;
                 let slot =
