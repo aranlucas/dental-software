@@ -38,6 +38,7 @@ mod reports;
 mod scheduling;
 mod statements;
 mod storage;
+mod team;
 mod teeth;
 mod tooth_positions;
 mod tooth_visibility;
@@ -326,7 +327,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        k if care::RECORDS.contains(&k) => {
+        k if care::RECORDS.contains(&k) || team::RECORDS.contains(&k) => {
             // Constructed only by the dedicated endpoints, never by generic writes.
             integer(v, "revision")?;
         }
@@ -664,7 +665,8 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;
     let mut v = json!({});
     let actor = auth::current_actor();
-    for k in KINDS.iter().chain(care::RECORDS) {
+    v["team"] = json!(team::directory(&c)?);
+    for k in KINDS.iter().chain(care::RECORDS).chain(team::RECORDS) {
         if actor
             .as_ref()
             .is_some_and(|a| !auth::can_read_kind(&a.role, k))
@@ -843,6 +845,11 @@ async fn create(
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
+    if k == "tasks" {
+        let item = team::create_task(&tx, v)?;
+        tx.commit()?;
+        return Ok((StatusCode::CREATED, Json(item)));
+    }
     if k == "procedures"
         && let Some(item) = billed_fees::replay_initial(&tx, &v)?
     {
@@ -967,6 +974,11 @@ async fn update(
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
+    if k == "tasks" {
+        let item = team::edit_task(&tx, id, patch)?;
+        tx.commit()?;
+        return Ok(Json(item));
+    }
     let mut v = record(&tx, &k, id)?;
     if k == "appointments" {
         // Match the snapshot returned by /state, including defaults for older rows.
@@ -1215,6 +1227,15 @@ fn app(db: Db) -> Router {
             "/workspace.css",
             asset("text/css", include_str!("../static/workspace.css")),
         )
+        .route(
+            "/team.js",
+            asset("text/javascript", include_str!("../static/team.js")),
+        )
+        .route(
+            "/team.css",
+            asset("text/css", include_str!("../static/team.css")),
+        )
+        .route("/api/team/contacts", post(team::contact))
         .merge(care::routes())
         .route("/api/state", get(state))
         .route("/api/form-templates/create", post(forms::create_template))

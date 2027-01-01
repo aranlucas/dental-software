@@ -158,3 +158,48 @@ const workspace = (() => {
   };
 })();
 window.enamelWorkspace = workspace;
+(() => {
+  const menu = $("#menu-toggle");
+  function setMenu(open) {
+    menu.setAttribute("aria-expanded", String(open));
+    $("aside").classList.toggle("expanded-menu", open);
+  }
+  menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+  $("nav").addEventListener("click", (event) => {
+    if (event.target.closest("[data-tab]")) setMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  window.addEventListener("enamel-logout", () => setMenu(false));
+  const phone = matchMedia("(max-width:650px)");
+  function labelRows() {
+    if (!phone.matches) return;
+    // Give simple data tables an explicit cell label on narrow displays.
+    // Measurement grids and printable documents keep their original structure.
+    for (const t of document.querySelectorAll("#content .table-wrap > table:not(.phone-rows)")) {
+      const header = t.tHead?.rows[0];
+      if (
+        !header ||
+        !t.tBodies[0] ||
+        header.cells.length < 3 ||
+        header.cells.length > 8 ||
+        t.closest("#clinical-print-document,[data-provider-time-editor],.perio-grid")
+      )
+        continue;
+      const labels = Array.from(header.cells, (cell) => cell.textContent);
+      const lines = Array.from(t.tBodies[0].rows);
+      if (lines.some((line) => line.cells.length !== labels.length)) continue;
+      for (const line of lines)
+        Array.from(line.cells).forEach((cell, index) => {
+          cell.dataset.caption = labels[index];
+        });
+      t.classList.add("phone-rows");
+    }
+  }
+  phone.addEventListener("change", labelRows);
+  new MutationObserver(labelRows).observe($("#content"), { childList: true, subtree: true });
+})();

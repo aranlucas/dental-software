@@ -183,7 +183,8 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         "schedules",
         "recurring_schedules",
     ];
-    common.contains(&k)
+    team::RECORDS.contains(&k)
+        || common.contains(&k)
         || (role == "clinician" && clinical.contains(&k))
         || (role == "billing" && financial.contains(&k))
 }
@@ -258,6 +259,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         .split('/')
         .next()
         .unwrap_or("");
+    if path == "/api/team/contacts" {
+        return ["clinician", "receptionist", "billing"].contains(&role);
+    }
     match role {
         "clinician" => [
             "care",
