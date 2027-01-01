@@ -81,6 +81,11 @@
         facts({
           Subjective: e.subjective,
           Objective: e.objective,
+          "Vital signs at signing": e.vital_reading,
+          "Later correction":
+            e.vital_id && related("vital_signs").some((v) => v.supersedes_id === e.vital_id)
+              ? "See Vital signs for the updated history."
+              : "",
           Assessment: e.assessment,
           Plan: e.plan,
         }) +
@@ -119,6 +124,7 @@
             b("Print", "print") + (clinicalRole() ? b("New exam", "exam", "") : ""),
           ) +
           healthPanel() +
+          (window.enamelVitals?.panel() || "") +
           (exams().map(examCard).join("") || notice("No signed examinations yet.")),
     canRead,
   );
@@ -164,6 +170,7 @@
         ]) +
         `<p class="muted">${review() ? `Health review #${review().id} · Allergies: ${esc(review().allergies)}` : "No structured health history on file."}</p>` +
         (window.enamelMedical?.evidence(model.medical_snapshot) || "") +
+        (window.enamelVitals?.select() || "") +
         (findings.length
           ? `<details class="wide"><summary>Link chart findings</summary>${findings
               .filter((f) => !replaced.has(f.id))
@@ -186,6 +193,7 @@
           ...model,
           ...d,
           appointment_id: Number(d.appointment_id) || null,
+          vital_id: Number(d.vital_id) || null,
           finding_ids: checkedIds("exam_finding"),
           attest: d.attest === "on",
         });
@@ -338,7 +346,8 @@
         toolbar(
           "Specialty records",
           `${esc(current().name)} · Device tracking, visits and historical documentation`,
-          b("Open implants", "imp-back") +
+          b("Open vitals", "vs-show") +
+            b("Open implants", "imp-back") +
             b("Open orthodontics", "ortho-back") +
             (clinicalRole() ? b("Add record", "specialty", "") : ""),
         ) +

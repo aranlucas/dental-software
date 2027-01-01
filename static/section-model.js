@@ -42,6 +42,7 @@ const sectionDirectory = (() => {
         [
           "Exams & health",
           "Medical lists",
+          "Vital signs",
           "Periodontal",
           "Orthodontics",
           "Implants",

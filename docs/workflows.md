@@ -92,6 +92,15 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 - The review queue spans patients. Open the correct chart and review the source. A clinician or administrator may mark a procedure on its tooth as existing work. A procedure without this explicit review stays off the chart. Visits and notes remain history only.
 - Review decisions retain the author and reason. A correction links a new record back to the source and retires the previous display. Entered-in-error items remain visible with that status. Review changes and source entries are searchable in clinical history and printable by patient.
 
+## Vital signs
+
+**Chart → Vital signs** combines the [Open Dental vital signs history](https://www.opendental.com/manual/vitalsignsenter.html) and [Dentrix Ascend reading categories](https://hsps.pro/DentrixAscend/Help/Recording_vital_signs.htm) with signed corrections. Use fictional observations only. Enamel gives no clinical interpretation, device readings, growth percentiles or treatment advice.
+
+1. Record one or more observations and their units, local date, time, context and source. A blood pressure reading requires both numbers. Link a same-day appointment and a document if useful. Outside or patient-reported readings may omit an unknown time. Transcribe an existing Specialty note while preserving the original.
+2. Repeat a set with empty measurements. Use **Additional readings** for manually recorded values. Height and weight in the same set give a calculated [BMI in kg/m²](https://www.cdc.gov/bmi/faq/index.html). The record keeps the original readings, including zero values. Measurement charts use centimeters, kilograms and degrees Celsius across entries.
+3. Filter by dates, visit or text. Choose a measurement, select a point or use the previous and next controls. The graph uses local date and time. Unknown times appear at the start of their date. Only current signed readings contribute to the graph. Print the selected history or export a CSV with original units. Include corrections to see replaced and voided entries.
+4. From **Exams & health**, select a signed set taken by the exam date. The exam retains those values. Correcting or voiding a linked set flags the later change on the exam and in clinical history. Signing with a stale selection requires another review.
+
 ## Medical lists and chart alerts
 
 - In **Chart → Medical lists**, record a reported allergy, condition or medication. Use a practice term or a custom name. Record the source, optional prior health review, reported start, provider and details. Allergies also record the reaction and reported severity. Medication entries document reported use. There is no prescribing or automated interaction checking. Compare [Open Dental medical information](https://www.opendental.com/manual/medical.html) and [Dentrix Ascend patient medications](https://hsps.pro/DentrixAscend/Help/Editing_a_patient_s_medications.htm).

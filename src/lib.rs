@@ -86,6 +86,7 @@ mod teeth;
 mod tooth_positions;
 mod tooth_visibility;
 mod transfer;
+mod vitals;
 mod workflow;
 mod workforce;
 use axum::{
@@ -746,6 +747,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    v["vital_measures"] = vitals::catalog();
     if let Some(a) = actor.as_ref() {
         v["my_permissions"] = auth::permissions::personal(&c, a)?;
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
@@ -1383,6 +1385,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(vitals::routes())
         .merge(notices::routes())
         .merge(implants::routes())
         .merge(ortho_claims::routes())
