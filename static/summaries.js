@@ -44,6 +44,7 @@
     corrected: "Replaced",
     withdraw: "Withdrawn",
     portal_release: "Released on a personal pass",
+    structured: "FHIR file prepared",
     portal_open: "Summary opened in portal",
     portal_print: "Print requested in portal",
     portal_receipt: "Receipt confirmed in portal",
@@ -70,12 +71,21 @@
 
   function timeline(s) {
     const portal = related("summary_actions")
-      .filter((e) => e.summary_id === s.id && e.action.startsWith("portal_"))
+      .filter(
+        (e) =>
+          e.summary_id === s.id && (e.action.startsWith("portal_") || e.action === "structured"),
+      )
       .map((e) => ({
         ...e,
         recorded_at: e.created_at,
         note:
-          e.action === "portal_release" ? (e.allow_print ? "Printing allowed" : "View only") : "",
+          e.action === "portal_release"
+            ? e.allow_print
+              ? "Printing allowed"
+              : "View only"
+            : e.action === "structured"
+              ? [e.recipient, e.purpose, e.document_id].join(" · ")
+              : "",
       }));
     return [...s.events, ...portal].sort((a, b) => a.recorded_at.localeCompare(b.recorded_at));
   }
@@ -88,6 +98,7 @@
         b("All summaries", "hs-home"),
         live && available() ? b("Share on portal", "hs-pass:" + s.id) : "",
         live ? b("Print copy", "hs-print:" + s.id) : "",
+        live && available() ? b("Export FHIR", "hs-structured:" + s.id) : "",
         live && available() ? b("Log paper delivery", "hs-action:" + s.id + ":paper") : "",
         live && available() ? b("Correct", "hs-new:" + s.id) : "",
         live && write() ? b("Withdraw", "hs-action:" + s.id + ":withdraw") : "",
@@ -247,6 +258,7 @@
      <div class="hs-period" id="hs-period">${field("from", "From (optional)", "date", q.from || "", `max="${localDate()}"`)}${field("through", "Through", "date", q.through || localDate(), `required max="${localDate()}"`)}</div>
      <p id="hs-coverage" class="hs-hint"></p>
      ${group("Care in this history", ["visits", "completed", "vitals"], defaults)}
+     ${check("performers", "Include the recorded providers as measurement performers")}
      ${group("Current plans", ["accepted", "upcoming"], defaults)}
      ${group("Current medical lists", medical, defaults, blocked)}
      ${blocked ? notice("A current signed list review is required to include medical lists. Check Medical lists before sharing them.") : notice(`Lists reviewed ${review.service_date}. Check each result and any follow-up findings in the preview.`)}
@@ -280,7 +292,7 @@
       true,
     );
     $("#hs-edit").addEventListener("change", (e) => {
-      if (["visit", "from", "through"].includes(e.target.name)) scope();
+      if (["visit", "from", "through", "hs_vitals"].includes(e.target.name)) scope();
     });
     scope();
   }
@@ -289,6 +301,10 @@
     $("#hs-period").hidden = !!v;
     const dates = $("#hs-period").querySelectorAll("input");
     dates.forEach((x) => (x.disabled = !!v));
+    const providerBox = $('#hs-edit [name="performers"]');
+    providerBox.disabled = !$('#hs-edit [name="hs_vitals"]').checked;
+    providerBox.closest("label").hidden = providerBox.disabled;
+    if (providerBox.disabled) providerBox.checked = false;
     const encounters = $('#hs-edit [name="hs_visits"]');
     encounters.disabled = !!v;
     encounters.closest("label").hidden = !!v;
@@ -325,6 +341,7 @@
         from: f.get("from") || "",
         through: f.get("through") || "",
         sections: keys,
+        performers: f.has("performers"),
         instruction_ids,
         office: f.has("office"),
         message: f.get("message"),
@@ -361,7 +378,11 @@
     box.innerHTML =
       actions(b("Change selection", "hs-change")) +
       documentHTML(review) +
-      confirm("I checked the patient, selected information and wording in this copy.");
+      confirm(
+        request.query.performers
+          ? "I verified the patient, wording and that each named provider performed the listed measurements."
+          : "I checked the patient, selected information and wording in this copy.",
+      );
     box.hidden = false;
     $("#dialog").scrollTop = 0;
     $("#fields").scrollTop = 0;

@@ -28,7 +28,7 @@
       ),
     );
   const measures = (v) =>
-    `<div class="hs-measures"><h4>${compact(v.day, v.time, v.context)}</h4><dl>${v.readings.map((m) => `<div><dt>${escape(m.title)}${m.calculated ? " (calculated)" : ""}</dt><dd>${escape(m.value)} ${escape(m.unit)}</dd></div>`).join("")}</dl></div>`;
+    `<div class="hs-measures"><h4>${compact(v.day, v.time, v.context, v.performer)}</h4><dl>${v.readings.map((m) => `<div><dt>${escape(m.title)}${m.calculated ? " (calculated)" : ""}</dt><dd>${escape(m.value)} ${escape(m.unit)}</dd></div>`).join("")}</dl></div>`;
   function medical(title, section) {
     if (!section) return "";
     return block(

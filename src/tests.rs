@@ -2324,6 +2324,7 @@ mod factor;
 mod family_statements;
 mod fee_tools;
 mod feedback;
+mod fhir_document;
 mod financing;
 mod groups;
 mod implants;

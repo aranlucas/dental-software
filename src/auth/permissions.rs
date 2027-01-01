@@ -788,6 +788,10 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         _ if eligibility::RECORDS.contains(&k) => "eligibility",
         _ if recare::RECORDS.contains(&k) => "recall",
         _ if packets::RECORDS.contains(&k) => "forms",
+        summaries::EVENT if v["action"] == "structured" => {
+            restrict(&group, "clinical")?;
+            "documents"
+        }
         aftercare::PROMPT if id.is_none() => "complete",
         _ if summaries::RECORDS.contains(&k)
             || aftercare::RECORDS.contains(&k)

@@ -4,6 +4,7 @@
 use super::*;
 use workflow::{create, object, on_patient, optional, signed_attempt, transition};
 mod content;
+mod fhir;
 pub(crate) mod passes;
 pub(crate) const COPY: &str = "clinical_summaries";
 pub(crate) const EVENT: &str = "summary_actions";
@@ -11,6 +12,7 @@ pub(super) const RECORDS: &[&str] = &[COPY, EVENT];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(fhir::routes())
         .route(
             "/summaries.js",
             asset("text/javascript", include_str!("../static/summaries.js")),
