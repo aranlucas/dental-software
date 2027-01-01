@@ -21,6 +21,7 @@ mod fee_schedules;
 mod finance;
 mod forms;
 mod imaging;
+mod insights;
 mod insurance;
 mod insurance_benefits;
 mod insurance_exclusions;
@@ -336,7 +337,10 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        k if workforce::PRIVATE.contains(&k) || workflow::kinds().any(|kind| *kind == k) => {
+        k if workforce::PRIVATE.contains(&k)
+            || k == "report_views"
+            || workflow::kinds().any(|kind| *kind == k) =>
+        {
             // Constructed only by the dedicated endpoints, never by generic writes.
             integer(v, "revision")?;
         }
@@ -684,6 +688,12 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    if let Some(a) = actor
+        .as_ref()
+        .filter(|a| matches!(a.role.as_str(), "admin" | "billing" | "read_only"))
+    {
+        v["report_views"] = json!(insights::personal(&c, a.id)?);
+    }
     if actor.as_ref().is_some_and(|a| a.role == "billing") {
         v["billable_services"] = revenue::billable_services(&c)?;
     }
@@ -1280,6 +1290,7 @@ fn app(db: Db) -> Router {
         .merge(supplies::routes())
         .merge(workforce::routes())
         .merge(office::routes())
+        .merge(insights::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

@@ -12,6 +12,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(books::RECORDS)
         .chain(supplies::RECORDS)
         .chain(office::RECORDS)
+        .chain(insights::RECORDS)
 }
 pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)
@@ -20,6 +21,8 @@ pub(super) fn global(kind: &str) -> bool {
         || supplies::RECORDS.contains(&kind)
         || workforce::PRIVATE.contains(&kind)
         || office::GLOBAL.contains(&kind)
+        || insights::RECORDS.contains(&kind)
+        || kind == "report_views"
 }
 
 pub(super) fn object(v: &Value, keys: &[&str]) -> ApiResult<()> {
