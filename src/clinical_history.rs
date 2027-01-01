@@ -19,7 +19,7 @@ fn filter_date(value: &Option<String>) -> ApiResult<Option<NaiveDate>> {
         .transpose()
 }
 /// Entered dates are already local. Recorded times are stored in UTC.
-fn clinical_day(value: &str) -> Option<NaiveDate> {
+pub(super) fn clinical_day(value: &str) -> Option<NaiveDate> {
     if let Ok(at) = chrono::DateTime::parse_from_rfc3339(value) {
         return Some(at.with_timezone(&Local).date_naive());
     }
@@ -177,7 +177,17 @@ pub(super) async fn print_snapshot(
     }
     let c = lock(&db)?;
     let patient = record(&c, "patients", id)?;
-    let mut events = collect(&c, id, &q)?;
+    let events = projected(&c, id, &q)?;
+    Ok(Json(json!({
+        "patient":{"id":id,"name":patient["name"],"dob":patient["dob"]},
+        "generated_at":Utc::now().to_rfc3339(),
+        "filters":{"date_from":q.date_from,"date_to":q.date_to,"kind":q.kind,"q":q.q},
+        "total":events.len(),"events":events
+    })))
+}
+
+fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
+    let mut events = collect(c, id, q)?;
     if events.len() > 10000 {
         return Err(bad(
             "More than 10000 matching records; narrow the print filters",
@@ -332,12 +342,26 @@ pub(super) async fn print_snapshot(
             .collect::<serde_json::Map<_, _>>();
         event["record"] = Value::Object(projection);
     }
-    Ok(Json(json!({
-        "patient":{"id":id,"name":patient["name"],"dob":patient["dob"]},
-        "generated_at":Utc::now().to_rfc3339(),
-        "filters":{"date_from":q.date_from,"date_to":q.date_to,"kind":q.kind,"q":q.q},
-        "total":events.len(),"events":events
-    })))
+    Ok(events)
+}
+pub(super) fn copy_events(
+    c: &Connection,
+    id: i64,
+    from: Option<String>,
+    to: Option<String>,
+) -> ApiResult<Vec<Value>> {
+    projected(
+        c,
+        id,
+        &HistoryQuery {
+            date_from: from,
+            date_to: to,
+            kind: None,
+            q: None,
+            offset: None,
+            limit: None,
+        },
+    )
 }
 
 #[cfg(test)]

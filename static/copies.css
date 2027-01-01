@@ -1,0 +1,92 @@
+#copies .copy-fields,
+#copies .copy-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 14px 18px;
+  margin: 18px 0;
+}
+#copies .copy-tools,
+#copies .copy-file,
+#copies .copy-review-row {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+}
+#copies .copy-review-row,
+#copies .copy-file {
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid #e8efeb;
+}
+#copies .copy-review-row details {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+#copies .copy-tools {
+  margin-top: 17px;
+}
+#copies h4 {
+  font-size: 13px;
+  margin-top: 22px;
+}
+#copies .copy-files {
+  margin: 14px 0;
+}
+#copies summary {
+  padding: 5px 0;
+}
+#copies a {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0c6255;
+}
+#copies dl,
+#copies dd,
+#copies summary,
+.copy-digest,
+#copies .work-check {
+  overflow-wrap: anywhere;
+}
+#copies .copy-review-row dl {
+  display: grid;
+  grid-template-columns: minmax(80px, 24%) minmax(0, 1fr);
+  gap: 7px 12px;
+  background: #f4f8f6;
+  padding: 12px;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+#copies .copy-review-row dt {
+  color: #48675f;
+  text-transform: capitalize;
+}
+#copies .copy-review-row dd {
+  margin: 0;
+  white-space: pre-wrap;
+  color: #172f29;
+}
+#copies .copy-review-row ol {
+  padding-left: 18px;
+}
+#copies .copy-review-row dd dl {
+  padding: 0;
+  margin: 0;
+}
+#copies .copy-review-row dd dl dl {
+  display: block;
+}
+@media (max-width: 640px) {
+  #copies .copy-review-row dl {
+    display: block;
+  }
+  #copies .copy-review-row dt {
+    margin-top: 7px;
+  }
+  #copies .copy-review-row dd {
+    margin-left: 8px;
+  }
+  #copies .copy-file label {
+    min-width: 0;
+  }
+}

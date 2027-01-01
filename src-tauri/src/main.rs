@@ -176,6 +176,41 @@ async fn save_backup(
     save_reply(app, reply, "enamel-backup.sqlite3".into()).await
 }
 
+async fn record_copy_reply(
+    router: Router,
+    id: i64,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    if id <= 0 {
+        return Err("Record copy ID must be positive".into());
+    }
+    let reply = dispatch(
+        router,
+        "GET",
+        &format!("/api/copies/{id}/archive"),
+        None,
+        token,
+    )
+    .await?;
+    if reply.status != 200
+        || reply.headers.get("content-type").map(String::as_str) != Some("application/zip")
+        || !reply.body.starts_with(b"PK\x03\x04")
+    {
+        return Err("Unable to prepare this record copy. Check its approval and review the selected records again.".into());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_record_copy(
+    app: tauri::AppHandle,
+    id: i64,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = record_copy_reply(router.inner().clone(), id, session_token.as_deref()).await?;
+    save_reply(app, reply, format!("enamel-record-{id}.zip")).await
+}
+
 #[tauri::command]
 async fn save_document(
     app: tauri::AppHandle,
@@ -428,6 +463,7 @@ fn main() {
             api_request,
             save_backup,
             save_document,
+            save_record_copy,
             save_rendered_image,
             save_rendered_chart,
             save_report,
@@ -612,6 +648,33 @@ mod tests {
             .await
             .unwrap();
         let artifact: Value = serde_json::from_slice(&exported.body).unwrap();
+        let selection = serde_json::json!({"patient_id":patient["id"],"sections":["forms","originals"],"recipient":"Example patient","purpose":"Fixture request","document_ids":[id],"exclude":[]});
+        let preview = dispatch(
+            router.clone(),
+            "POST",
+            "/api/copies/preview",
+            Some(selection.clone()),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(preview.status, 200);
+        let review: Value = serde_json::from_slice(&preview.body).unwrap();
+        assert_eq!(review["preview"]["counts"]["forms"], 1);
+        let approved=dispatch(router.clone(),"POST","/api/copies/approve",Some(serde_json::json!({"request_id":"desktop-fixture-copy","confirmed":true,"digest":review["digest"],"selection":selection})),Some(token)).await.unwrap();
+        assert_eq!(approved.status, 201);
+        let row: Value = serde_json::from_slice(&approved.body).unwrap();
+        let copy_id = row["id"].as_i64().unwrap();
+        assert!(
+            record_copy_reply(router.clone(), copy_id, None)
+                .await
+                .is_err()
+        );
+        let archive = record_copy_reply(router.clone(), copy_id, Some(token))
+            .await
+            .unwrap();
+        assert_eq!(archive.headers["content-type"], "application/zip");
+        assert!(archive.body.windows(original.len()).any(|a| a == original));
         assert_eq!(artifact["valid"], true);
         assert_eq!(artifact["sha256"].as_str().unwrap().len(), 64);
         assert!(
