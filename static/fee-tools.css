@@ -1,0 +1,174 @@
+.ft-layout,
+.ft-source,
+.ft-pages {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 22px;
+}
+.ft-layout > label:not(.work-check),
+.ft-source > label {
+  display: grid;
+  gap: 7px;
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.ft-layout input:not([type="checkbox"]),
+.ft-layout select,
+.ft-source input {
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+.ft-layout .work-check {
+  padding: 8px 0;
+}
+.ft-layout > div:not(.actions) {
+  display: grid;
+  gap: 5px;
+  align-self: center;
+}
+.ft-layout .actions {
+  max-width: 100%;
+}
+.ft-hint {
+  padding: 0 22px 20px;
+  color: #476359;
+  font-size: 13px;
+}
+.ft-pad,
+.ft-welcome,
+.ft-report-name,
+.ft-omitted {
+  padding: 20px 22px;
+  overflow-wrap: anywhere;
+}
+.ft-welcome,
+.ft-report-name,
+.ft-omitted {
+  border: 1px solid #d8e3de;
+  background: white;
+  border-radius: 14px;
+  margin: 0 0 18px;
+}
+.ft-omitted summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.ft-report-name p,
+.ft-pad p,
+.ft-welcome p {
+  margin: 5px 0 14px;
+  color: #50665f;
+  font-size: 13px;
+}
+.ft-report-name p:last-child,
+.ft-pad p:last-child {
+  margin-bottom: 0;
+}
+.ft-pad .ft-layout {
+  padding: 10px 0;
+}
+.ft-pages {
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #3f564f;
+}
+.ft .work-note {
+  margin: 10px 0 17px;
+}
+.ft .panel > .work-note {
+  margin: 0 22px 20px;
+}
+.ft .migrate-map {
+  margin: 12px 0;
+}
+.ft .panel td small {
+  display: block;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+  color: #61776e;
+}
+.ft .actions {
+  flex-wrap: wrap;
+}
+.ft-added,
+.ft-increased,
+.ft-decreased,
+.ft-removed,
+.ft-unchanged {
+  border-radius: 6px;
+  font-weight: 600;
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.ft-added,
+.ft-increased {
+  background: #e0f6ed;
+  color: #105e4a;
+}
+.ft-decreased {
+  background: #e3effd;
+  color: #255788;
+}
+.ft-removed {
+  background: #fff0e4;
+  color: #923d19;
+}
+.ft-unchanged {
+  background: #eff3f2;
+  color: #456559;
+}
+.ft-source {
+  padding: 0 0 20px;
+}
+.ft-source > label {
+  flex-basis: 280px;
+}
+@media screen and (max-width: 650px) {
+  .ft .ft-layout,
+  .ft-pad,
+  .ft-pages {
+    padding: 14px;
+  }
+  .ft .ft-layout > label:not(.work-check) {
+    flex-basis: 100%;
+  }
+  .ft .ft-pad .ft-layout {
+    padding: 7px 0;
+  }
+  .ft .ft-hint {
+    padding: 0 14px 15px;
+  }
+  .ft .toolbar > .actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .ft .ft-layout .actions {
+    justify-content: flex-start;
+  }
+}
+.ft .migrate-map label {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.ft .migrate-map select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.ft .migrate-map small {
+  overflow-wrap: anywhere;
+}
+.ft #ft-prices .table-wrap {
+  overscroll-behavior-inline: contain;
+}
+.ft table td:first-child {
+  overflow-wrap: anywhere;
+}
+.ft .ft-pad dl {
+  margin: 0;
+}

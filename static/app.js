@@ -1390,8 +1390,9 @@ function feeSchedulePage(s){
  return toolbar('Fee schedules','Plan assignments pin a version. New versions never change assignments automatically.',btn('Back to Manage','fees-back','secondary')+(write?btn('New schedule','fees-new'):''))+panel('Schedules',table(['Schedule / purpose','Current version','Source / staff',''],schedules))+panel('Plan assignments',table(['Plan','Pinned version',''],assignments))+panel('Version history',history)+panel('Assignment history',table(['Recorded','Plan','Version','Reason / staff'],assignmentHistory));
 }
 
+function actionsForFees(){return btn('Manage fee schedules','fees-open','secondary')+(window.enamelWorkspace?.button('Import or compare fees','ft-open')||'')}
 const feeManageBase=views.Manage;
-views.Manage=function(){if(feeScheduleValid(feeScheduleView))return feeSchedulePage(feeScheduleView);return feeManageBase()+(['admin','billing','read_only'].includes(window.enamelStaff?.role)?panel('Fee schedules','<p class="body muted">Maintain distinct allowed and billed fee schedules. Allowed versions drive estimates; billed versions support an explicit planned-treatment fee preview.</p>',btn('Manage fee schedules','fees-open','secondary')):'')};
+views.Manage=function(){if(feeScheduleValid(feeScheduleView))return feeSchedulePage(feeScheduleView);return feeManageBase()+(['admin','billing','read_only'].includes(window.enamelStaff?.role)?panel('Fee schedules','<p class="body muted">Maintain distinct allowed and billed fee schedules. Allowed versions drive estimates; billed versions support an explicit planned-treatment fee preview.</p>',actionsForFees()):'')};
 const feeRenderBase=render;
 render=function(){if(feeScheduleView&&!feeScheduleValid(feeScheduleView))feeScheduleView=null;return feeRenderBase()};
 window.addEventListener('enamel-logout',()=>{feeScheduleView=null});

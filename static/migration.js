@@ -208,11 +208,11 @@
       "csv",
     ),
   );
-  async function fileData(input) {
+  async function fileData(input, limit = 500) {
     const file = input.files[0];
     if (!file || file.size > 1500000) throw Error("Select a CSV or tab file up to 1.5 MB.");
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-    return { filename: file.name, data: model.parse(text) };
+    return { filename: file.name, data: model.parse(text, limit) };
   }
   action("migration-load", async () => {
     const input = $("#migration-file"),

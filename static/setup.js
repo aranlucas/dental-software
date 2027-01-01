@@ -65,7 +65,7 @@
     access: ["Manage", "Sign-in & sessions"],
     groups: ["Manage", "Permission groups"],
     notes: ["Manage", "Note templates"],
-    fees: ["Manage", "Practice setup", "Fee schedules"],
+    fees: ["Manage", "Fee tools"],
     codes: ["Manage", "Practice setup", "Procedure code catalog"],
     recall: ["Schedule", "Recall center"],
     reminders: ["Inbox", "Reminders"],

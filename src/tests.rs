@@ -2254,6 +2254,7 @@ mod eligibility;
 mod era;
 mod exchange;
 mod factor;
+mod fee_tools;
 mod groups;
 mod insights;
 mod intake;

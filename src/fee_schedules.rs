@@ -2,7 +2,9 @@
 use super::*;
 use serde::{Deserialize, Serialize};
 
-#[derive(Deserialize, Serialize)]
+pub(super) mod tools;
+
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Fee {
     code: String,
@@ -74,9 +76,17 @@ pub(super) async fn catalog(State(db): State<Db>) -> ApiResult<Json<Value>> {
 pub(super) async fn save_schedule(
     State(db): State<Db>,
     headers: HeaderMap,
-    Json(mut q): Json<SaveSchedule>,
+    Json(q): Json<SaveSchedule>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let result = publish(&tx, q, None)?;
+    tx.commit()?;
+    Ok(Json(result))
+}
+
+fn validate_rows(q: &mut SaveSchedule) -> ApiResult<()> {
     reason(&q.reason)?;
     q.name = q.name.trim().to_owned();
     if !["allowed", "billed"].contains(&q.purpose.as_str()) {
@@ -131,26 +141,29 @@ pub(super) async fn save_schedule(
             return Err(conflict("Fee dates for the same code cannot overlap"));
         }
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
+    Ok(())
+}
+
+fn publish(tx: &Connection, mut q: SaveSchedule, bulk: Option<Value>) -> ApiResult<Value> {
+    validate_rows(&mut q)?;
     for fee in &q.fees {
         if let Some(id) = fee.provider_id {
-            record(&tx, "providers", id)?;
+            record(tx, "providers", id)?;
         }
         if let Some(id) = fee.clinic_id {
-            record(&tx, "clinics", id)?;
+            record(tx, "clinics", id)?;
         }
     }
-    let versions = list(&tx, "fee_schedule_versions")?;
+    let versions = list(tx, "fee_schedule_versions")?;
     let (schedule, prior) = if let Some(id) = q.schedule_id {
-        (record(&tx, "fee_schedules", id)?, latest(&versions, id))
+        (record(tx, "fee_schedules", id)?, latest(&versions, id))
     } else {
         if q.expected_version_id.is_some() {
             return Err(bad("New schedules cannot specify an existing version"));
         }
         (
             insert(
-                &tx,
+                tx,
                 "fee_schedules",
                 json!({"name":q.name,"purpose":q.purpose}),
             )?,
@@ -172,19 +185,18 @@ pub(super) async fn save_schedule(
         return Err(conflict("No schedule changes to save"));
     }
     let actor = auth::actor_snapshot();
-    let result = insert(
-        &tx,
-        "fee_schedule_versions",
-        json!({"purpose":q.purpose,"is_global":q.is_global,"schedule_id":schedule["id"],"revision":prior.and_then(|v|v["revision"].as_i64()).unwrap_or(0)+1,"previous_id":q.expected_version_id,"name":q.name,"fees":fees,"reason":q.reason.trim(),"actor":actor}),
-    )?;
+    let mut value = json!({"purpose":q.purpose,"is_global":q.is_global,"schedule_id":schedule["id"],"revision":prior.and_then(|v|v["revision"].as_i64()).unwrap_or(0)+1,"previous_id":q.expected_version_id,"name":q.name,"fees":fees,"reason":q.reason.trim(),"actor":actor});
+    if let Some(info) = bulk {
+        value["bulk"] = info;
+    }
+    let result = insert(tx, "fee_schedule_versions", value)?;
     audit(
-        &tx,
+        tx,
         "fee_schedule_version_saved",
         "fee_schedules",
         integer(&schedule, "id")?,
     )?;
-    tx.commit()?;
-    Ok(Json(result))
+    Ok(result)
 }
 pub(super) async fn assign(
     State(db): State<Db>,
