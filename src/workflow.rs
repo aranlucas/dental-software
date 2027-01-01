@@ -53,7 +53,7 @@ pub(super) fn global(kind: &str) -> bool {
         || office::GLOBAL.contains(&kind)
         || insights::RECORDS.contains(&kind)
         || patient_lists::PRIVATE.contains(&kind)
-        || kind == "report_views"
+        || matches!(kind, "report_views" | "analysis_views")
         || kind == "chart_buttons"
         || kind == "progress_templates"
         || kind == "image_mounts"

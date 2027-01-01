@@ -2262,6 +2262,7 @@ mod openings;
 mod overlays;
 mod packets;
 mod patient_lists;
+mod pivot;
 mod portal;
 mod prior;
 mod recare;

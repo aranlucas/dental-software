@@ -1,0 +1,319 @@
+#pv-page {
+  min-width: 0;
+}
+#pv-page .pv-saved,
+#pv-page .pv-tools,
+#pv-page .pv-heading,
+#pv-page .pv-metrics,
+#pv-page .pv-value {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#pv-page .pv-saved {
+  margin: 0 0 18px;
+}
+#pv-page .pv-saved label {
+  min-width: min(100%, 260px);
+}
+#pv-page label,
+#pv-page select,
+#pv-page input {
+  min-width: 0;
+  max-width: 100%;
+}
+#pv-page .pv-form > * + * {
+  margin-top: 16px;
+}
+#pv-page .pv-top,
+#pv-page .pv-groups,
+#pv-page .pv-filter {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(172px, 100%), 1fr));
+}
+#pv-page .pv-groups {
+  border-top: 1px solid #e3eae7;
+  padding-top: 16px;
+}
+#pv-page .pv-value {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+#pv-page label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #344e45;
+  font-weight: 500;
+}
+#pv-page .pv-value button {
+  padding-inline: 13px;
+  font-size: 17px;
+}
+#pv-page .pv-filter {
+  background: #f2f7f5;
+  border-radius: 9px;
+  padding: 14px;
+}
+#pv-page .pv-tools {
+  align-items: center;
+  justify-content: space-between;
+}
+#pv-page .pv-tools small,
+#pv-page .pv-heading p,
+#pv-page .pv-definition,
+#pv-page .pv-caption,
+.pv-chart small {
+  font-size: 13px;
+  color: #566f66;
+  line-height: 1.5;
+}
+#pv-page .pv-heading {
+  justify-content: space-between;
+  align-items: center;
+  margin: 22px 0 12px;
+  overflow-wrap: anywhere;
+}
+#pv-page .pv-heading h2,
+#pv-page .pv-heading p {
+  margin: 0;
+}
+#pv-page .pv-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.35px;
+}
+#pv-page .pv-heading p {
+  margin-top: 4px;
+}
+#pv-page .pv-definition {
+  margin: 0 0 14px;
+}
+#pv-page .pv-definition summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: #196252;
+}
+#pv-page .pv-caption {
+  margin: 10px 0 14px;
+}
+#pv-page .rcm-summary {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+#pv-page .rcm-summary b {
+  overflow-wrap: anywhere;
+}
+.pv-chart {
+  padding-bottom: 10px;
+}
+.pv-chart h3 {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.pv-chart .pv-data {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 2fr minmax(90px, 0.65fr);
+  gap: 12px;
+  align-items: center;
+  padding: 9px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: #21433b;
+  text-align: left;
+  line-height: 1.35;
+  height: auto;
+  min-height: 0;
+  box-shadow: none;
+  white-space: normal;
+}
+.pv-chart button.pv-data:hover,
+.pv-chart button.pv-data:focus-visible {
+  background: #f1f7f5;
+}
+.pv-chart .pv-data > span,
+.pv-chart strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pv-chart strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pv-chart .pv-track {
+  display: block;
+  position: relative;
+  background: #e9f1ed;
+  border-radius: 4px;
+  height: 15px;
+}
+.pv-chart .pv-zero,
+.pv-chart .pv-bar {
+  display: block;
+  position: absolute;
+  background: #15806c;
+  height: 100%;
+  border-radius: 4px;
+}
+.pv-chart .pv-zero {
+  background: #93aba3;
+  width: 1px;
+  margin-left: -0.5px;
+}
+.pv-chart .pv-negative {
+  background: #bc6339;
+}
+#pv-page .pv-scroll {
+  overflow: auto;
+  max-height: 65vh;
+  border: 1px solid #dce6e2;
+  border-radius: 9px;
+}
+#pv-page .pv-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 0;
+}
+#pv-page .pv-table tr:hover td {
+  background: #f3f9f6;
+}
+#pv-page .pv-table td,
+#pv-page .pv-table th {
+  padding: 9px 12px;
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#pv-page .pv-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: white;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 155px;
+  min-width: 125px;
+  max-width: 240px;
+  color: #23463d;
+}
+#pv-page .pv-table .pv-parent th,
+#pv-page .pv-table .pv-total > * {
+  background: #e6f2ee;
+}
+#pv-page .pv-table tr.pv-child th {
+  padding-left: 32px;
+  font-weight: 400;
+}
+#pv-page .pv-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#pv-page .pv-table thead th {
+  background: #f2f6f5;
+}
+#pv-page .pv-table thead th[scope="colgroup"] {
+  border-left: 1px solid #dce8e3;
+}
+#pv-page .pv-cell,
+#pv-page .pv-expand,
+#pv-page .pv-link {
+  display: inline-block;
+  width: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 6px 0;
+  min-height: 0;
+  color: #0f6555;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: #b0d4cc;
+  text-underline-offset: 4px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-size: inherit;
+  white-space: normal;
+}
+#pv-page .pv-cell:hover,
+#pv-page .pv-expand:hover,
+#pv-page .pv-link:hover {
+  text-decoration-color: currentColor;
+}
+#pv-page .pv-link {
+  overflow-wrap: anywhere;
+}
+#pv-page .pv-blank {
+  color: #81938d;
+}
+#pv-detail {
+  scroll-margin-top: 20px;
+}
+#work-paper .pv-print .pv-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+#work-paper .pv-print .pv-table :is(th, td) {
+  font-size: 11px;
+  padding: 6px 4px;
+  white-space: normal;
+  width: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#work-paper .pv-print .pv-table td {
+  text-align: right;
+}
+#work-paper .pv-print .pv-parent,
+#work-paper .pv-print .pv-total {
+  font-weight: 700;
+  background: #ecf3f0;
+}
+#work-paper .pv-print .pv-child th {
+  padding-left: 12px;
+}
+#work-paper .pv-chart .pv-data {
+  break-inside: avoid;
+  print-color-adjust: exact;
+}
+@media (max-width: 580px) {
+  .pv-chart .pv-data {
+    grid-template-columns: 1.3fr 1fr;
+    gap: 5px;
+  }
+  .pv-chart .pv-track {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  #pv-page .pv-value {
+    width: 100%;
+  }
+  #pv-page .pv-value label {
+    flex: 1;
+  }
+  #pv-page .pv-tools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #pv-page .pv-table th:first-child {
+    min-width: 104px;
+    max-width: 116px;
+  }
+}
