@@ -2228,6 +2228,7 @@ mod books;
 mod calendar;
 mod cashier;
 mod chairside;
+mod cob;
 mod groups;
 mod insights;
 mod intake;

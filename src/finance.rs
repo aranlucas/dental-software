@@ -165,13 +165,19 @@ pub(super) async fn create_claim(
     normalize(&mut v);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    reference(&tx, &v, "enrollment_id", "enrollments")?;
-    let enrollment = record(&tx, "enrollments", integer(&v, "enrollment_id")?)?;
+    let item = create_draft(&tx, &v)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(item)))
+}
+
+pub(super) fn create_draft(tx: &Connection, v: &Value) -> ApiResult<Value> {
+    reference(tx, v, "enrollment_id", "enrollments")?;
+    let enrollment = record(tx, "enrollments", integer(v, "enrollment_id")?)?;
     if enrollment["patient_id"] != v["patient_id"] {
         return Err(bad("Enrollment belongs to another patient"));
     }
     let service_date = if v.get("service_date").is_some() {
-        date(&v, "service_date")?
+        date(v, "service_date")?
     } else {
         Local::now().date_naive()
     };
@@ -185,18 +191,18 @@ pub(super) async fn create_claim(
         return Err(bad("Enrollment does not cover the claim service date"));
     }
     let plan_id = integer(&enrollment, "plan_id")?;
-    let plan = record(&tx, "insurance_plans", plan_id)?;
-    let (lines, total) = selected_lines(&tx, &v, &["completed"])?;
+    let plan = record(tx, "insurance_plans", plan_id)?;
+    let (lines, total) = selected_lines(tx, v, &["completed"])?;
     if v.get("expected_lines").is_some() && v["expected_lines"].as_array() != Some(&lines) {
         return Err(conflict(
             "Service details changed. Refresh before creating the claim.",
         ));
     }
-    let authorizations = revenue::matching_approvals(&tx, &enrollment, service_date, &lines)?;
-    let revisions = list(&tx, "enrollment_revisions")?;
-    let enrollments = list(&tx, "enrollments")?;
+    let authorizations = revenue::matching_approvals(tx, &enrollment, service_date, &lines)?;
+    let revisions = list(tx, "enrollment_revisions")?;
+    let enrollments = list(tx, "enrollments")?;
     let target_aliases = member_aliases(&enrollment, &revisions);
-    for claim in list(&tx, "claims")? {
+    for claim in list(tx, "claims")? {
         if claim["status"] == "void" {
             continue;
         }
@@ -230,14 +236,13 @@ pub(super) async fn create_claim(
         }
     }
     let coverage_order =
-        claim_outcomes::coverage_order(&tx, integer(&v, "patient_id")?, service_date)?;
+        claim_outcomes::coverage_order(tx, integer(v, "patient_id")?, service_date)?;
     let item = insert(
-        &tx,
+        tx,
         "claims",
         json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":plan_id,"plan_snapshot":plan,"priority":enrollment["priority"],"coverage_order_snapshot":coverage_order,"service_date":service_date.to_string(),"enrollment_snapshot":enrollment,"procedure_ids":v["procedure_ids"],"lines":lines,"total_cents":total,"status":"draft","transmission":"manual tracking only","authorizations":authorizations}),
     )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(item)))
+    Ok(item)
 }
 
 pub(super) async fn claim_status(
@@ -268,6 +273,7 @@ pub(super) fn set_status(tx: &Connection, id: i64, target: &str) -> ApiResult<Va
         ));
     }
     if target != "void" {
+        cob::packet(tx, &claim)?;
         let enrollment = record(tx, "enrollments", integer(&claim, "enrollment_id")?)?;
         if !coverage_contains(&enrollment, date(&claim, "service_date")?)? {
             return Err(conflict(
