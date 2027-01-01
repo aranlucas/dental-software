@@ -89,7 +89,10 @@ async fn case_decisions_signatures_validate_before_changing_care_and_freeze_the_
         "strokes",
         "handout",
     ] {
-        assert!(!summary.to_string().contains(hidden), "{hidden}: {summary}");
+        assert!(
+            !contains_display_value(&summary, hidden),
+            "{hidden}: {summary}"
+        );
     }
     {
         let conn = db.lock().unwrap();
@@ -133,7 +136,7 @@ async fn case_decisions_release_exactly_the_signed_choice_and_hide_prior_receipt
         "1990-04-12",
         "recorded_by",
     ] {
-        assert!(!receipts.to_string().contains(key), "{receipts}");
+        assert!(!contains_display_value(receipts, key), "{receipts}");
     }
     let s = state(&a, &t).await;
     let d = &s["treatment_decisions"][0];

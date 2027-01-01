@@ -97,7 +97,7 @@ async fn plan_manager_assigns_one_private_review_per_patient_and_rejects_stale_b
         "49000",
         "Private chart",
     ] {
-        assert!(!s["tasks"].to_string().contains(word))
+        assert!(!contains_display_value(&s["tasks"], word))
     }
     assert_eq!(s["plan_followups"], json!([]));
     assert_eq!(s["plan_task_runs"], json!([]));

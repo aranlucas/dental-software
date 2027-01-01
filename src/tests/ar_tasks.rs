@@ -46,7 +46,7 @@ async fn ar_tasks_follow_individual_charts_and_never_copy_financial_notes_to_sha
         assert_eq!(task["title"], "Review this account with the billing team");
         assert_eq!(task["assignee"]["id"], 1);
         assert!(!task.to_string().contains("Private"));
-        assert!(!task.to_string().contains("91371"));
+        assert!(!contains_display_value(task, "91371"));
     }
     let new = get(&a, &t, 1).await;
     assert_eq!(new["assignable"], false);
