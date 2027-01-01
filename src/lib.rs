@@ -52,6 +52,7 @@ mod patient_lists;
 mod patient_matches;
 mod patients;
 mod payment_plans;
+mod pivot;
 mod portal;
 mod pricing_preferences;
 mod prior;
@@ -368,7 +369,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
     match k {
         k if workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
-            || k == "report_views"
+            || matches!(k, "report_views" | "analysis_views")
             || workflow::kinds().any(|kind| *kind == k) =>
         {
             // Constructed only by the dedicated endpoints, never by generic writes.
@@ -728,6 +729,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     v["team"] = json!(team::directory(&c)?);
     if let Some(a) = actor.as_ref() {
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
+        pivot::project(&c, a, &mut v)?;
     }
     if let Some(a) = actor
         .as_ref()
@@ -1333,6 +1335,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(pivot::routes())
         .merge(retention::routes())
         .merge(patient_lists::routes())
         .merge(transfer::routes())
