@@ -73,7 +73,7 @@ const sectionDirectory = (() => {
       ["Care team", ["Contacts", "Referrals", "Materials"]],
     ],
     Patients: [
-      ["Patients", ["Directory", "Overview", "Patient lists", "Home office", "Letters", "Referral sources"]],
+      ["Patients", ["Directory", "Overview", "Patient lists", "Home office", "Letters", "Referral sources","Campaign preferences"]],
       ["Access & intake", ["Family & contacts", "Representatives", "Patient portal", "Intake", "Record copies"]],
     ],
     Claims: [
@@ -126,6 +126,7 @@ const sectionDirectory = (() => {
           "Correspondence",
           "Conversations",
           "Survey passes",
+          "Patient campaigns",
           "Feedback review",
         ],
       ],
@@ -154,6 +155,7 @@ const sectionDirectory = (() => {
           "Referral analysis",
           "Inquiry results",
           "Campaign results",
+          "Message results",
           "Survey results",
         ],
       ],

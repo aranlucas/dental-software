@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, signed_attempt};
 mod delivery;
 mod merge;
+pub(crate) use merge::campaign_text;
 mod word;
 pub(crate) const TEMPLATE: &str = "letter_templates";
 pub(crate) const LETTER: &str = "patient_letters";

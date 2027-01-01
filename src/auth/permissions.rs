@@ -52,7 +52,7 @@ const RIGHTS: &[(&str, &str, &str, &[&str])] = &[
     (
         "outreach",
         "Record patient contact",
-        "Send portal replies, create contact records and record return or reminder activity.",
+        "Send portal replies, record campaign choices, create contact records and record return or reminder activity.",
         ROLES,
     ),
     (
@@ -643,6 +643,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             restrict(&group, "documents")?;
             "clinical"
         }
+        campaigns::PREF if v["origin"] == "staff" => "outreach",
         sources::SOURCE | sources::LINK => "patient",
         prospects::MATCH => "patient",
         prospects::HOLD => "book",

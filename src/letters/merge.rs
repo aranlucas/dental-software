@@ -18,6 +18,24 @@ pub(super) fn expand(raw: &str, fields: &Value) -> ApiResult<String> {
         "recall_date",
         "recall_type",
     ];
+    substitute(raw, fields, TAGS)
+}
+pub(crate) fn campaign_text(raw: &str, fields: &Value) -> ApiResult<String> {
+    substitute(
+        raw,
+        fields,
+        &[
+            "name",
+            "greeting",
+            "first_name",
+            "last_name",
+            "practice",
+            "phone",
+            "office_email",
+        ],
+    )
+}
+fn substitute(raw: &str, fields: &Value, allowed: &[&str]) -> ApiResult<String> {
     let mut tail = raw;
     let mut text = String::new();
     while let Some((prefix, rest)) = tail.split_once('{') {
@@ -28,8 +46,8 @@ pub(super) fn expand(raw: &str, fields: &Value) -> ApiResult<String> {
         let (key, next) = rest
             .split_once('}')
             .ok_or_else(|| bad("Close each letter field with a brace."))?;
-        if !TAGS.contains(&key) {
-            return Err(bad("Use fields from the letter editor."));
+        if !allowed.contains(&key) {
+            return Err(bad("Choose a supported field from the editor."));
         }
         if !fields.is_null() {
             let value = fields[key]

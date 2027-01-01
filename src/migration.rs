@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, optional};
 mod balances;
 mod care;
+pub(crate) use care::RUNS as CARE_RUNS;
 const BATCH: &str = "patient_imports";
 pub(super) const LINK: &str = "patient_source_ids";
 pub(super) const RECORDS: &[&str] = &[

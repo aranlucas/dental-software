@@ -427,7 +427,7 @@ impl Session {
         let messages = mailbox::view(c, pid)?;
         let finances = billing::view(c, &self.patient, &self.scope["finances"], now.date())?;
         Ok(
-            json!({"surveys":feedback::invitations::view(c,pid,&self.scope)?,"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
+            json!({"campaigns":campaigns::portal_view(c,pid)?,"surveys":feedback::invitations::view(c,pid,&self.scope)?,"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
           "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
         )
     }
@@ -578,6 +578,7 @@ async fn action(
             "answer_survey" | "decline_survey" | "stop_surveys" => {
                 feedback::invitations::respond(&tx, pid, &session.scope, &v)?
             }
+            "stop_campaigns" => campaigns::portal_stop(&tx, pid, &v)?,
             "stop_reminders" => reminders::portal_stop(&tx, pid, &v)?,
             "booking" => {
                 booking::respond(&tx, pid, &session.scope["booking"], &v)?;

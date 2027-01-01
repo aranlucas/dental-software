@@ -13,6 +13,7 @@ mod billed_fees;
 mod booking;
 mod books;
 mod calendar;
+mod campaigns;
 mod care;
 mod case_estimates;
 mod cases;
@@ -728,6 +729,7 @@ fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
         "arrived_at",
         "seated_at",
         "completed_at",
+        "completed_visit_id",
         "confirmation_updated_at",
         "confirmation_revision",
         "dismissed_at",
@@ -778,6 +780,9 @@ fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
         discounts::guard_service(c, id, v)?;
     }
     auth::permissions::guard(c, k, Some(id), v)?;
+    if k == "patients" {
+        campaigns::on_change(c, id, v)?;
+    }
     persist_record(c, k, id, v)
 }
 fn persist_record(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
@@ -1290,6 +1295,7 @@ fn apply_change(tx: &Connection, k: &str, id: i64, patch: Value) -> ApiResult<Va
             "arrived_at",
             "seated_at",
             "completed_at",
+            "completed_visit_id",
             "confirmation_updated_at",
             "confirmation_revision",
             "dismissed_at",
@@ -1390,8 +1396,38 @@ fn complete_procedure(c: &Connection, id: i64, appointment: Option<&Value>) -> A
     } else if let Some(tag) = office::home_tag(c, &v["patient_id"], Local::now().date_naive())? {
         v["service_location"] = tag;
     }
+    // Pin the originating visit during completion. Later links to a historical
+    // service never move its production. Standalone completion can also have
+    // one attached visit today (the chairside workflow).
+    let now = Utc::now();
+    let completed_visit = match appointment {
+        Some(visit) => Some(integer(visit, "id")?),
+        None => {
+            let today = now.with_timezone(&Local).date_naive();
+            let mut found = None;
+            for a in list(c, "appointments")? {
+                if active(&a)
+                    && a["patient_id"] == v["patient_id"]
+                    && a["procedure_ids"]
+                        .as_array()
+                        .is_some_and(|p| p.contains(&v["id"]))
+                    && timestamp(&a, "start")?.date() == today
+                {
+                    if found.is_some() {
+                        found = None;
+                        break;
+                    }
+                    found = Some(integer(&a, "id")?);
+                }
+            }
+            found
+        }
+    };
+    if let Some(visit) = completed_visit {
+        v["completed_visit_id"] = json!(visit);
+    }
     v["status"] = json!("completed");
-    v["completed_at"] = json!(Utc::now().to_rfc3339());
+    v["completed_at"] = json!(now.to_rfc3339());
     save(c, "procedures", id, &v)?;
     if integer(&v, "fee_cents")? > 0 {
         let mut charge = json!({"patient_id":v["patient_id"],"kind":"charge","amount_cents":v["fee_cents"],"description":v["description"],"procedure_id":id,"provider":v["provider"]});
@@ -1547,6 +1583,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(campaigns::routes())
         .merge(feedback::routes())
         .merge(consults::routes())
         .merge(prospects::routes())

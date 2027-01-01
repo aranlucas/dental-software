@@ -24,6 +24,15 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/patient-lists/archive", post(archive))
         .route("/api/patient-lists/tasks", post(batch))
 }
+pub(crate) fn campaign(c: &Connection, scope: &Value) -> ApiResult<Value> {
+    if !auth::current_actor().is_some_and(|a| a.role == "admin") {
+        return Err(ApiError(
+            StatusCode::FORBIDDEN,
+            "Administrator required.".into(),
+        ));
+    }
+    report::build(c, "admin", scope)
+}
 fn staff() -> ApiResult<auth::Actor> {
     auth::current_actor().ok_or_else(|| {
         ApiError(
