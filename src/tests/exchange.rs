@@ -17,7 +17,7 @@ async fn get(app: &Router, t: &str, path: &str) -> Value {
 pub(super) fn profile(plan: &Value) -> Value {
     json!({"plan_id":plan["id"],"last_id":null,"confirm":true,"values":{"sender":"FICTDEMO","receiver":"TESTRECEIVER","receiver_name":"Example Clearing","payer_id":"DEMO300","organization":"Example Demo Center","tax_id":"000000000","billing_npi":"0000000000","phone":"2095550146","street":"11 Test Place","city":"Exampleston","region":"CA","zip":"900009999","dentist_given":"Toby","dentist_family":"Example","dentist_npi":"0000000010","taxonomy":"000000000X"}})
 }
-async fn plan(app: &Router, t: &str) -> Value {
+pub(super) async fn plan(app: &Router, t: &str) -> Value {
     post(
         app,
         t,
@@ -27,7 +27,7 @@ async fn plan(app: &Router, t: &str) -> Value {
     )
     .await
 }
-async fn create(app: &Router, t: &str, p: &Value, id: i64, relationship: &str) -> Value {
+pub(super) async fn create(app: &Router, t: &str, p: &Value, id: i64, relationship: &str) -> Value {
     let e=post(app,t,"/api/enrollments",json!({"patient_id":id,"plan_id":p["id"],"subscriber_name":"Alex Rivera","subscriber_id":"EX-1","relationship":relationship,"effective_date":"2020-01-01"}),201).await;
     let procedure = id + 2;
     post(

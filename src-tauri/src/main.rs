@@ -308,6 +308,44 @@ async fn save_transfer(
 }
 
 #[tauri::command]
+async fn save_claim_attachment(
+    app: tauri::AppHandle,
+    id: i64,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply =
+        claim_attachment_reply(router.inner().clone(), id, session_token.as_deref()).await?;
+    save_reply(app, reply, format!("enamel-attachments-{id}.zip")).await
+}
+async fn claim_attachment_reply(
+    router: Router,
+    id: i64,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    if id <= 0 {
+        return Err("Choose an approved attachment.".into());
+    }
+    let reply = dispatch(
+        router,
+        "GET",
+        &format!("/api/evidence/{id}/archive"),
+        None,
+        token,
+    )
+    .await?;
+    if reply.status != 200
+        || reply.headers.get("content-type").map(String::as_str) != Some("application/zip")
+        || !reply.body.starts_with(b"PK\x03\x04")
+    {
+        return Err(
+            "The selected package is unavailable. Check the approval and clinical records.".into(),
+        );
+    }
+    Ok(reply)
+}
+
+#[tauri::command]
 async fn save_record_copy(
     app: tauri::AppHandle,
     id: i64,
@@ -619,6 +657,7 @@ fn main() {
             save_portal_file,
             save_pending_upload,
             save_record_copy,
+            save_claim_attachment,
             save_letters,
             save_transfer,
             save_rendered_image,
@@ -678,6 +717,80 @@ mod tests {
             )
             .await
             .is_err()
+        );
+    }
+    #[tokio::test]
+    async fn bridge_rechecks_claim_attachment_approval_and_payload() {
+        use serde_json::json;
+        let dir = tempfile::tempdir().unwrap();
+        let router = enamel::open_app(&dir.path().join("clinical-test.sqlite3"), true).unwrap();
+        async fn send(router: &Router, path: &str, data: Value, token: Option<&str>) -> Value {
+            let r = dispatch(
+                router.clone(),
+                if data.is_null() { "GET" } else { "POST" },
+                path,
+                (!data.is_null()).then_some(data),
+                token,
+            )
+            .await
+            .unwrap();
+            let out: Value = serde_json::from_slice(&r.body).unwrap();
+            assert!((200..300).contains(&r.status), "{path} {out}");
+            out
+        }
+        let auth=send(&router,"/api/auth/bootstrap",json!({"username":"attachments","display_name":"Example Admin","password":"Fictional-claim-passphrase!"}),None).await;
+        let token = auth["token"].as_str();
+        let p = send(
+            &router,
+            "/api/insurance_plans",
+            json!({"carrier":"Example","plan_name":"Fictional"}),
+            token,
+        )
+        .await;
+        let e=send(&router,"/api/enrollments",json!({"patient_id":1,"plan_id":p["id"],"subscriber_name":"Alex Rivera","subscriber_id":"DEMO1","effective_date":"2020-01-01"}),token).await;
+        send(&router, "/api/procedures/3/complete", json!({}), token).await;
+        let c = send(
+            &router,
+            "/api/claims/create",
+            json!({"patient_id":1,"enrollment_id":e["id"],"procedure_ids":[3]}),
+            token,
+        )
+        .await;
+        let work = send(&router, "/api/evidence/work", Value::Null, token).await;
+        let req=send(&router,"/api/evidence/event",json!({"claim_id":c["id"],"patient_id":1,"digest":work["rows"][0]["digest"],"status":"requested","needs":["narrative"],"assignee_id":1,"due_date":work["today"],"confirm":true,"request_id":"desktop-request-1","note":"Fictional example"}),token).await;
+        let work = send(&router, "/api/evidence/work", Value::Null, token).await;
+        let mut input = json!({"claim_id":c["id"],"patient_id":1,"digest":work["rows"][0]["digest"],"event_id":req["id"],"selection":{"documents":[],"narrative":{"text":"Signed desktop fixture"}}});
+        let view = send(&router, "/api/evidence/preview", input.clone(), token).await;
+        input["packet_digest"] = view["packet_digest"].clone();
+        input["confirm"] = json!(true);
+        input["request_id"] = json!("desktop-proposal-1");
+        send(&router, "/api/evidence/propose", input, token).await;
+        let work = send(&router, "/api/evidence/work", Value::Null, token).await;
+        let row = &work["rows"][0];
+        let decision=send(&router,"/api/evidence/decision",json!({"patient_id":1,"claim_id":c["id"],"digest":row["digest"],"event_id":row["event_id"],"packet_digest":view["packet_digest"],"recipient":"Example recipient","note":"Checked","status":"approved","request_id":"desktop-attachment-approval","confirm":true}),token).await;
+        let id = decision["id"].as_i64().unwrap();
+        assert!(
+            claim_attachment_reply(router.clone(), -1, token)
+                .await
+                .is_err()
+        );
+        assert!(
+            claim_attachment_reply(router.clone(), id, None)
+                .await
+                .is_err()
+        );
+        assert!(
+            claim_attachment_reply(router.clone(), req["id"].as_i64().unwrap(), token)
+                .await
+                .is_err()
+        );
+        let archive = claim_attachment_reply(router, id, token).await.unwrap();
+        assert!(archive.body.windows(11).any(|s| s == b"packet.html"));
+        assert!(
+            archive
+                .body
+                .windows(22)
+                .any(|s| s == b"Signed desktop fixture")
         );
     }
     #[tokio::test]

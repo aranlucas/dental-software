@@ -119,6 +119,10 @@ window.enamelSearchModel = (() => {
     "Payment requests": "deposit text to pay patient portal pay link payment inbox reconcile",
     "Outside payments":
       "recurring authorization external receipt failed declined installments processing",
+    "Claim attachments": "claim supporting documentation images xray narrative periodontics EOB",
+    "Claim support": "clinical documents evidence claims request",
+    "Claim requests": "assigned attachment review material",
+    "Attachment rules": "payer plan procedure code checklist guideline",
     "Statement messages":
       "dunning aged billing payment reminders rules balance guarantor statements",
     "Billing cycles":

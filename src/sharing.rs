@@ -37,7 +37,7 @@ fn unavailable() -> ApiError {
         "This release has changed, expired or been withdrawn. Please ask the practice to review it.",
     )
 }
-fn file(c: &Connection, id: i64, doc: &Value) -> ApiResult<Vec<u8>> {
+pub(super) fn file(c: &Connection, id: i64, doc: &Value) -> ApiResult<Vec<u8>> {
     let data:Option<(String,Vec<u8>)>=c.query_row("SELECT media_type, content FROM files WHERE id=? AND length(content) BETWEEN 1 AND 5242880",[id],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
     let Some((mime, bytes)) = data else {
         return Err(unavailable());

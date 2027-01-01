@@ -1,0 +1,126 @@
+.ep-box,
+.ep-source,
+.ep-packet {
+  border: 1px solid var(--line);
+  padding: 16px 17px;
+  background: #fbfcfb;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.ep-box {
+  background: #f2f8f5;
+  border-color: #c9e3d8;
+  color: #163f35;
+}
+#ep-pick > label,
+#ep-pick > h3,
+#ep-pick > button {
+  margin-top: 13px;
+}
+#ep-pick > small,
+#ep-pick label,
+.ep-source p,
+.ep-packet p,
+.ep-box p {
+  overflow-wrap: anywhere;
+}
+.ep-packet figure {
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 10px;
+}
+.ep-packet figcaption,
+.ep-box small,
+.ep-fields small,
+#ep-pick small,
+.ep-packet small,
+#ep-download-state {
+  display: block;
+  margin: 6px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #405d54;
+}
+.ep-packet img {
+  display: block;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #112925;
+  max-height: 390px;
+  width: 100%;
+  margin: 10px 0;
+}
+.ep-source p,
+.ep-packet p,
+.ep-box p {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.ep-source {
+  max-height: 220px;
+  overflow: auto;
+  margin: 10px 0;
+}
+.ep-packet a {
+  color: #156050;
+  font-weight: 630;
+}
+.ep-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 12px;
+  max-height: 250px;
+  overflow: auto;
+}
+.ep-document {
+  min-width: 0;
+  padding: 10px;
+  background: #f6f9f7;
+  border-radius: 9px;
+}
+.ep-document label {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ep-packet h3 {
+  font-size: 16px;
+  margin: 8px 0;
+}
+.ep-tooth {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.ep-measures {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(6, minmax(24px, 1fr));
+  font-size: 12px;
+}
+.ep-measures span {
+  text-align: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ep-measures span:nth-child(7n + 1) {
+  text-align: left;
+}
+.ep-measures span:nth-child(-n + 7) {
+  font-weight: 600;
+  background: #eef6f1;
+}
+@media (max-width: 560px) {
+  .ep-box,
+  .ep-packet,
+  .ep-source {
+    padding: 10px;
+  }
+  .ep-measures {
+    grid-template-columns: 1.9fr repeat(6, minmax(22px, 1fr));
+    font-size: 11px;
+  }
+}

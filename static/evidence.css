@@ -1,0 +1,111 @@
+.ev-work {
+  font-size: 13px;
+}
+.ev-card {
+  background: white;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  margin: 13px 0;
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+}
+.ev-card h3 {
+  margin: 5px 0;
+  font-size: 17px;
+  color: #123b33;
+}
+.ev-card small {
+  display: block;
+  font-size: 12px;
+  color: #526a64;
+  font-weight: 450;
+}
+.ev-card h3 small {
+  display: inline;
+}
+.ev-top {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 13px;
+  align-items: center;
+}
+.ev-activity {
+  min-width: 28%;
+  line-height: 1.6;
+}
+.ev-activity .ev-stop {
+  color: #973c18;
+  font-weight: 630;
+}
+.ev-card summary {
+  font-size: 13px;
+  color: #165446;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.ev-card details {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}
+.ev-card details section,
+.ev-basis {
+  background: #f5f8f6;
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin: 7px 0;
+}
+.ev-card .actions {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.ev-card ul,
+.ev-basis ul {
+  padding-left: 17px;
+  line-height: 1.6;
+  margin: 6px 0;
+}
+.ev-card .ev-codes {
+  margin: 13px 0;
+}
+.ev-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.ev-tags span {
+  font-size: 12px;
+  background: #e9f5ef;
+  color: #125446;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+#ev-filters,
+#ev-needs:not([hidden]),
+#ev-clinician:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+  gap: 9px;
+}
+#ev-needs .work-check {
+  margin: 0;
+  min-height: 30px;
+}
+#ev-info {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .ev-card {
+    padding: 15px;
+  }
+  .ev-top > .actions {
+    margin-top: 0;
+  }
+  .ev-activity {
+    width: 100%;
+  }
+}

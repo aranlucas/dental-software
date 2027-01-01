@@ -288,6 +288,9 @@ pub(super) fn set_status(tx: &Connection, id: i64, target: &str) -> ApiResult<Va
             "This claim is in a prepared test file. Record or retire the file before changing the claim.",
         ));
     }
+    if target == "submitted" {
+        evidence::gate(tx, &claim)?;
+    }
     if target != "void" {
         cob::packet(tx, &claim)?;
         let enrollment = record(tx, "enrollments", integer(&claim, "enrollment_id")?)?;

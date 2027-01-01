@@ -94,6 +94,7 @@ pub(super) fn reserved(c: &Connection, claim_id: i64) -> ApiResult<bool> {
     Ok(active(&list(c, FILE)?, claim_id).is_some())
 }
 struct Context {
+    evidence: evidence::Registry,
     profiles: Vec<Value>,
     details: Vec<Value>,
     activities: Vec<Value>,
@@ -105,6 +106,7 @@ struct Context {
 impl Context {
     fn new(c: &Connection) -> ApiResult<Self> {
         Ok(Self {
+            evidence: evidence::Registry::load(c)?,
             profiles: list(c, PROFILE)?,
             details: list(c, DETAIL)?,
             activities: list(c, "claim_activities")?,
@@ -141,6 +143,10 @@ impl Context {
             ));
         }
         let mut packet = revenue::claim_packet(c, claim, &self.activities)?;
+        let review = self.evidence.for_file(c, claim)?;
+        if !review.is_null() {
+            packet["support"] = review;
+        }
         line::attach(&self.devices, &mut packet)?;
         self.statuses.attach(&mut packet)?;
         coding::attach(&self.coding, &mut packet)?;
