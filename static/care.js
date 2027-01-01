@@ -224,7 +224,18 @@
     return panel(
       `${esc(r.contact)} · ${esc(r.specialty)}`,
       `<div class="body">${badge(r.status)} · ${esc(r.direction)} · ${author(r)} ${closed ? "" : `· Follow up ${esc(r.due_date)}`}` +
-        facts({ Phone: r.phone, Tooth: r.tooth, "Linked exam": r.exam_id, Reason: r.reason }) +
+        facts({
+          ...(r.directory
+            ? {
+                Organization: r.directory.organization,
+                Directory: "Source #" + r.directory.source_id,
+              }
+            : {}),
+          Phone: r.phone,
+          Tooth: r.tooth,
+          "Linked exam": r.exam_id,
+          Reason: r.reason,
+        }) +
         events(r) +
         "</div>",
       `<div class="actions">${b("Referral letter", `letter:${r.id}`)}${clinicalRole() && !closed ? b("Log progress", `refer-progress:${r.id}`, "") : ""}</div>`,
@@ -247,6 +258,9 @@
           ) +
           `<article class="panel body work-letter"><h2>${esc($(".practice")?.firstChild?.textContent || "Dental practice")}</h2><p>${esc(localDate())}</p><h3>${esc(letter.direction === "outgoing" ? "To" : "From")} ${esc(letter.contact)} · ${esc(letter.specialty)}</h3><p>${esc(current().name)} · Born ${esc(current().dob || "Unknown")}</p>` +
           facts({
+            ...(letter.directory
+              ? { Organization: letter.directory.organization, Address: letter.directory.address }
+              : {}),
             Tooth: letter.tooth,
             "Reason for referral": letter.reason,
             "Recorded by": letter.recorded_by?.name,
@@ -285,6 +299,7 @@
       "New referral",
       select("direction", "Direction", ["outgoing", "incoming"]) +
         examSelect(exam) +
+        (window.enamelSources?.doctors() || "") +
         field("contact", "Referral contact", "text", "", "required") +
         field("specialty", "Specialty or service", "text", "", "required") +
         field("phone", "Contact phone", "tel") +
@@ -294,6 +309,7 @@
       async (d) => {
         const result = await api("care/referrals", {
           ...d,
+          source_version_id: Number(d.source_version_id) || null,
           exam_id: Number(d.exam_id) || null,
           patient_id: patientId,
         });

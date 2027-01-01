@@ -4,6 +4,7 @@
 use super::*;
 use std::collections::BTreeMap;
 use workflow::{object, past_day};
+mod acquisition;
 pub(crate) mod compensation;
 pub(crate) mod credits;
 mod history;
@@ -14,6 +15,7 @@ pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(credits::routes())
         .merge(receivables::routes())
+        .merge(acquisition::routes())
         .merge(compensation::routes())
         .route(
             "/income-model.js",

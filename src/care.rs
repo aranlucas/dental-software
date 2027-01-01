@@ -236,6 +236,7 @@ async fn referral(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Va
             "patient_id",
             "exam_id",
             "direction",
+            "source_version_id",
             "contact",
             "specialty",
             "phone",
@@ -250,11 +251,12 @@ async fn referral(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Va
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     linked(&tx, &v, "exam_id", "examinations")?;
+    let directory = sources::clinical(&tx, &v)?;
     let item = workflow::create(
         &tx,
         "referrals",
         json!({
-            "patient_id":v["patient_id"],"exam_id":v["exam_id"],"direction":v["direction"],
+            "patient_id":v["patient_id"],"exam_id":v["exam_id"],"direction":v["direction"],"directory":directory,
             "contact":text(&v,"contact")?, "phone":optional(&v,"phone")?, "specialty":text(&v,"specialty")?,
             "tooth":tooth(&v)?,"reason":text(&v,"reason")?,"due_date":due,"status":"open","events":[]
         }),

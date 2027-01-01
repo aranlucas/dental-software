@@ -1,0 +1,89 @@
+.src-host .actions,
+.src-pick,
+.src-chart {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.src-host > .actions {
+  margin: 18px 0 12px;
+}
+.src-pick {
+  align-items: end;
+}
+.src-pick label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #465d5a;
+}
+.src-pick select {
+  background: white;
+  min-height: 36px;
+  min-width: 166px;
+  padding: 7px 12px;
+}
+.src-host .panel-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.src-chart,
+.src-change {
+  padding: 16px 20px;
+  overflow-wrap: anywhere;
+}
+.src-chart {
+  justify-content: space-between;
+}
+.src-change {
+  border-left: 2px solid #a7cfc4;
+  margin: 12px 0 10px;
+  padding: 4px 15px;
+}
+.src-extra {
+  display: block;
+  color: #54716b;
+  line-height: 1.6;
+  font-size: 12px;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.src-ack {
+  margin-top: 12px;
+  border-radius: 7px;
+  background: #eef6f1;
+  padding: 10px;
+}
+.src-host .rcm-filters {
+  gap: 14px;
+}
+.src-host td:first-child {
+  min-width: 130px;
+}
+.src-host td:nth-child(3) {
+  max-width: min(100%, 270px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  .src-pick {
+    width: 100%;
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .src-chart {
+    padding: 14px;
+  }
+  .src-host .rcm-filters > label {
+    width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .src-host td:nth-child(3) {
+    max-width: none;
+  }
+}

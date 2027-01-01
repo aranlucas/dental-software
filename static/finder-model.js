@@ -33,6 +33,7 @@ window.enamelSearchModel = (() => {
     "Practice transfer": "export data migration csv archive",
     "Patient import": "csv roster migration family transfer",
     "Record copies": "patient export archive release records documents",
+    "Referral analysis": "referring doctor first visit new patient marketing performance production collections sources",
     "Treatment results": "follow up return scheduled conversion booked fees attempts contacts",
     "Treatment outreach": "callbacks phone due follow up attempts unscheduled patient tasks",
     "Treatment finder":
@@ -78,6 +79,7 @@ window.enamelSearchModel = (() => {
     "Family & contacts": "relatives guardian emergency permissions flags alerts caregiver",
     Conversations:
       "inbox patient messages portal replies archive assign read unread threads private note",
+    "Referral sources": "referred by specialist directory marketing acquisition source acknowledgment doctor thank you",
     "Representatives": "family portal pass authorized access proxy caregivers guardian billing scheduling representative",
     "Patient portal": "kiosk check in pass patient messaging",
     "Intake review": "demographics contact changes health history",

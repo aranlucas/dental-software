@@ -2275,6 +2275,7 @@ mod case_estimates;
 
 mod access;
 mod acknowledge;
+mod acquisition;
 mod activation;
 mod activity;
 mod aftercare;
@@ -2379,6 +2380,7 @@ mod sequences;
 mod series;
 mod setup;
 mod sharing;
+mod sources;
 mod statement_messages;
 mod supplies;
 mod team;

@@ -102,6 +102,7 @@ mod scheduling;
 mod sequences;
 mod series;
 mod sharing;
+mod sources;
 mod statements;
 mod storage;
 mod supplies;
@@ -1526,6 +1527,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(sources::routes())
         .merge(income::routes())
         .merge(evidence::routes())
         .merge(cycles::routes())
