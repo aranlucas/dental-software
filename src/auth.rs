@@ -153,7 +153,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     {
         return role == "billing";
     }
-    if care::RECORDS.contains(&k) {
+    if care::RECORDS.contains(&k) || chairside::RECORDS.contains(&k) {
         return role == "clinician";
     }
     let clinical = [
