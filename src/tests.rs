@@ -2228,6 +2228,7 @@ mod balances;
 mod booking;
 mod books;
 mod calendar;
+mod care_import;
 mod cashier;
 mod chairside;
 mod cob;
