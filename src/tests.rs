@@ -2263,6 +2263,7 @@ mod intake;
 mod medical;
 mod migration;
 mod notes;
+mod notices;
 mod office;
 mod openings;
 mod ortho;

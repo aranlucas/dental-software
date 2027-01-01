@@ -16,6 +16,10 @@ test("keyboard search, patient overview, pinned routes and mobile navigation sta
   await expect(page.locator(".ov-heading")).toContainText("Jamie Chen");
   await expect(page.locator(".ov-next")).toContainText("10:00");
   await shot("patient-overview");
+  await click("Visit summary");
+  await expect(page.locator("#work-paper")).toContainText("Jamie Chen");
+  await expect(page.locator("#work-paper")).toContainText("Visit summary");
+  await click("Close preview");
   await click("Open visit");
   await expect(page.locator(".team-visit-detail")).toContainText("Jamie Chen");
   await click("Search patients and workspaces");

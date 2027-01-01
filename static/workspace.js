@@ -24,6 +24,7 @@ const workspace = (() => {
     return `<button type="button" data-work="${esc(key)}" class="${esc(cls)}" ${attrs}>${esc(label)}</button>`;
   }
   function action(name, run) {
+    if (handlers.has(name)) throw new Error("Duplicate workspace action " + name);
     handlers.set(name, run);
   }
   function go(name, label = "", id = patientId) {

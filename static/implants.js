@@ -154,6 +154,7 @@
           .map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`)
           .join("") || "No product identifiers recorded"
       }</div>
+      ${window.enamelNotices?.links(d) || ""}
       <div class="imp-actions"><div>${b("Device details", `imp-detail:${d.id}`)}${active ? b("Schedule review", `imp-book:${d.id}`) : ""}</div>
       ${active ? actions(d.component === "fixture" ? b("Add component", `imp-add:${d.id}`) : "", b("Record event", `imp-event:${d.id}`, "")) : ""}</div>
       <details class="imp-history"><summary>Signed history · ${records(d).length}</summary>${timeline(d)}</details>

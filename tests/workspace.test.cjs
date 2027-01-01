@@ -24,3 +24,20 @@ for (const page of ["index.html", "portal.html"]) {
     }
   });
 }
+test("workspace button handlers are unique across all loaded modules", () => {
+  const handlers = new Map();
+  for (const [, file] of read("index.html").matchAll(/<script\s+src="\/([\w.-]+\.js)"/g)) {
+    for (const [, key] of read(file).matchAll(
+      /\b(?:action|careAction)\(\s*["']([a-z][a-z0-9_-]+)["']\s*,/g,
+    )) {
+      assert.equal(
+        handlers.has(key),
+        false,
+        `${key} is registered in ${handlers.get(key)} and ${file}`,
+      );
+      handlers.set(key, file);
+    }
+  }
+  assert.equal(handlers.get("ov-print"), "overlays.js");
+  assert.equal(handlers.get("pn-open"), "progress.js");
+});

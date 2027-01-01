@@ -464,10 +464,11 @@
                   actions(
                     usable(l) && clinical() ? b("Record use", `stock-use:${l.id}`, "") : "",
                     admin() ? b("Adjust", `stock-move:${l.id}`) : "",
-                    clinical() && (!held(l) || admin())
+                    clinical() && (!held(l) || (admin() && !window.enamelNotices?.blocks(l)))
                       ? b(held(l) ? "Release" : "Hold", `stock-hold:${l.id}`)
                       : "",
                     b("Trace", `stock-trace:${l.id}`),
+                    window.enamelNotices?.links(l, true) || "",
                   ),
                 ]),
               ),
@@ -493,9 +494,10 @@
                     esc(l.expiry || "—"),
                     actions(
                       b("Trace", `stock-trace:${l.id}`),
-                      clinical() && (!held(l) || admin())
+                      clinical() && (!held(l) || (admin() && !window.enamelNotices?.blocks(l)))
                         ? b(held(l) ? "Release" : "Hold", "stock-hold:" + l.id)
                         : "",
+                      window.enamelNotices?.links(l, true) || "",
                       i.active && admin() ? b("Correct count", `stock-move:${l.id}`) : "",
                     ),
                   ]),
@@ -790,6 +792,7 @@
       ),
     )}
     <h3>All movements</h3>${movementTable(moves, false)}</article>`,
+      window.enamelNotices?.links(l, true) || "",
     );
   });
   function patientMaterials() {
