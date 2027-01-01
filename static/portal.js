@@ -860,7 +860,7 @@
     const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map((v) => visitCard(v)).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
- <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -986,6 +986,7 @@
     if (view.representatives) return representativeAction(key, id);
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
+    if (key.startsWith("survey-")) return window.enamelPortalSurveys.action(key,id,view.surveys,ask,save);
     if (key === "add-file") return uploadFile();
     if (key === "ask-upload") return compose("Files I submitted");
     if (key === "share-open") return run(() => getFile(+id, false));

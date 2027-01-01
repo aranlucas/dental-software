@@ -6,7 +6,13 @@ use super::*;
 async fn assets_for_staff_and_portal_are_served_exactly_as_linked() {
     let (a, _, _) = demo_with_admin().await;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("static");
-    for path in ["/", "/portal.html", "/welcome.html", "/specialist.html"] {
+    for path in [
+        "/",
+        "/portal.html",
+        "/welcome.html",
+        "/specialist.html",
+        "/survey.html",
+    ] {
         let response = a
             .clone()
             .oneshot(Request::get(path).body(Body::empty()).unwrap())
