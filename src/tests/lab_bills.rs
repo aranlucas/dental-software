@@ -4,22 +4,22 @@ use super::ortho::{call, date_at};
 use super::*;
 const PREVIEW: &str = "/api/supplies/lab-preview";
 const MATCH: &str = "/api/supplies/lab-invoice";
-async fn receipt(a: &Router, t: &str) -> Value {
+pub(super) async fn receipt(a: &Router, t: &str) -> Value {
     let mut c = fixture(a, t).await;
     for op in ["dispatch", "receive"] {
         c = track(a, t, &c, op).await;
     }
     c
 }
-fn invoice(c: &Value) -> Value {
+pub(super) fn invoice(c: &Value) -> Value {
     json!({"laboratory_id":c["laboratory_id"],"reference":"Fictional 1002","day":date_at(0),"due":date_at(10),"charges_cents":200,
       "total_cents":21000,"lines":[{"receipt_id":c["receipt_id"],"billed_cents":20800}]})
 }
-async fn verify(a: &Router, t: &str, v: &Value) -> Value {
+pub(super) async fn verify(a: &Router, t: &str, v: &Value) -> Value {
     let preview = call(a, t, PREVIEW, v.clone(), 200).await;
     json!({"input":v,"digest":preview["digest"],"confirm":true,"request_id":"receipt-invoice-match-0001"})
 }
-fn payment(kind: &str, rev: i64, cents: i64) -> Value {
+pub(super) fn payment(kind: &str, rev: i64, cents: i64) -> Value {
     json!({"request_id":format!("lab-match-{kind}-000{rev}"),"revision":rev,"kind":kind,"day":date_at(0),
         "reference":format!("Practice {kind} {rev}"),"amount_cents":cents,"bank":if kind=="payment"{json!("1000")}else{Value::Null},
         "note":"Fictional entry","confirm":true})

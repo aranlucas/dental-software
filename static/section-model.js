@@ -6,7 +6,7 @@ const sectionDirectory = (() => {
         "Offices & appointments",
         ["Practice setup", "Setup guide", "Offices", "Visit types", "Visit checklists"],
       ],
-      ["Team & hours", ["Staff schedule", "Time clock", "Time cards"]],
+      ["Team & hours", ["Staff schedule", "Time clock", "Time cards", "Pay profiles"]],
       ["Security", ["Sign-in & sessions", "Permission groups", "Audit trail"]],
       [
         "Clinical setup",
@@ -125,7 +125,15 @@ const sectionDirectory = (() => {
     Reports: [
       [
         "Reports",
-        ["Practice reports", "Report builder", "Performance", "Income allocation", "Goals"],
+        [
+          "Practice reports",
+          "Report builder",
+          "Performance",
+          "Income allocation",
+          "Provider A/R",
+          "Provider pay",
+          "Goals",
+        ],
       ],
       [
         "Patient care",
