@@ -1,4 +1,5 @@
 mod accounts;
+mod acknowledge;
 mod answers;
 mod appointment_history;
 mod appointment_queue;
@@ -35,6 +36,7 @@ mod insurance_benefits;
 mod insurance_exclusions;
 mod insurance_verification;
 mod intake;
+mod interchange;
 mod labs;
 mod medical;
 mod notes;
@@ -1305,6 +1307,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(acknowledge::routes())
         .merge(exchange::routes())
         .merge(era::routes())
         .merge(cob::routes())

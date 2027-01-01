@@ -94,8 +94,18 @@ impl Context {
             files: list(c, FILE)?,
         })
     }
+    // A rejected, unpaid transaction can be corrected in another test file.
+    // The original submission and every previous response stay in history.
+    fn retry(&self, claim: &Value) -> bool {
+        claim["status"] == "submitted"
+            && claim["payment_id"].is_null()
+            && claim["outcome_id"].is_null()
+            && claim["exchange_file_id"].is_i64()
+            && latest(&self.activities, "claim_id", &claim["id"])
+                .is_some_and(|x| x["open_issue"] == "rejected")
+    }
     fn source(&self, c: &Connection, claim: &Value) -> ApiResult<Value> {
-        if !matches!(claim["status"].as_str(), Some("draft" | "ready")) {
+        if !matches!(claim["status"].as_str(), Some("draft" | "ready")) && !self.retry(claim) {
             return Err(conflict("Use an open draft or ready claim"));
         }
         let patient = record(c, "patients", integer(claim, "patient_id")?)?;
@@ -152,7 +162,7 @@ impl Context {
         }
         let contact = json!({"given":patient["first_name"],"family":patient["last_name"],"street":patient["address"],"city":patient["city"],"region":patient["region"],"zip":patient["postal_code"]});
         Ok(
-            json!({"packet":packet,"prior":prior,"contact":contact,"plan_id":claim["plan_id"],"last_activity_id":latest(&self.activities,"claim_id",&claim["id"]).map(|v|&v["id"])}),
+            json!({"packet":packet,"prior":prior,"contact":contact,"resubmission_of":claim["exchange_file_id"],"plan_id":claim["plan_id"],"last_activity_id":latest(&self.activities,"claim_id",&claim["id"]).map(|v|&v["id"])}),
         )
     }
     fn profile(&self, claim: &Value) -> ApiResult<&Value> {
@@ -171,7 +181,7 @@ impl Context {
         let detail = latest(&self.details, "claim_id", &claim["id"]);
         let current = detail.filter(|d| d["source_digest"] == signature);
         let mut issues = vec![];
-        if claim["status"] != "ready" {
+        if claim["status"] != "ready" && !self.retry(claim) {
             issues.push("Mark the draft ready in the claim worklist".to_string())
         }
         if let Err(e) = self.profile(claim) {
@@ -256,7 +266,7 @@ async fn queue(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut rows = vec![];
     for claim in list(&c, "claims")?
         .iter()
-        .filter(|x| matches!(x["status"].as_str(), Some("draft" | "ready")))
+        .filter(|x| matches!(x["status"].as_str(), Some("draft" | "ready")) || ctx.retry(x))
     {
         match ctx.entry(&c, claim) {
             Ok(item) => rows.push(item),
@@ -434,7 +444,8 @@ async fn status(
         }) {
             return Err(conflict("This batch reference already exists"));
         }
-        let verified = Context::new(&tx)?.batch(&tx, &file["request"]["items"])?;
+        let context = Context::new(&tx)?;
+        let verified = context.batch(&tx, &file["request"]["items"])?;
         if verified["items"] != file["items"]
             || verified["profile"] != file["profile"]
             || file["content"] != encode::encode(&file)?
@@ -448,7 +459,24 @@ async fn status(
         for item in file["items"].as_array().unwrap() {
             let packet = &item["source"]["packet"];
             let id = integer(packet, "claim_id")?;
-            let mut claim = finance::set_status(&tx, id, "submitted")?;
+            let current = record(&tx, "claims", id)?;
+            let mut claim = if context.retry(&current) {
+                if item["source"]["resubmission_of"] != current["exchange_file_id"] {
+                    return Err(conflict("This test claim has already been resubmitted"));
+                }
+                create(
+                    &tx,
+                    "claim_activities",
+                    json!({"claim_id":id,"patient_id":current["patient_id"],
+              "kind":"resubmitted","open_issue":"resubmitted","claim_status":"submitted","attachments":[],
+              "prior_id":item["source"]["last_activity_id"],"reference":note,"exchange_file_id":file["id"],
+              "follow_up":Local::now().date_naive(),"note":format!("Corrected test file after rejection of file #{}",current["exchange_file_id"])}),
+                )?;
+                audit(&tx, "claim_resubmitted", "claims", id)?;
+                current
+            } else {
+                finance::set_status(&tx, id, "submitted")?
+            };
             claim["exchange_file_id"] = file["id"].clone();
             claim["export_codes"] = item["values"]["codes"].clone();
             save(&tx, "claims", id, &claim)?;

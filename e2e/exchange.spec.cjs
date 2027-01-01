@@ -61,6 +61,44 @@ test("validate a ready claim, inspect a test file, download and record an outsid
   const state = await api("state");
   expect(state.claims[0].status).toBe("submitted");
   expect(state.ledger).toHaveLength(1);
+
+  await click("View responses");
+  const response = async (content, label) => {
+    await click("Import response");
+    await fill("Or paste response", content);
+    await modal.getByLabel(/verified that this file/).check();
+    await click("Preview responses");
+    await expect(root.locator(".ack-report")).toContainText(label);
+    await click("Confirm responses");
+    await modal.getByLabel(/I verified each test/).check();
+    await save("Record responses");
+  };
+  await response("ST*999*9991*005010X231A1~AK1*HC*1~AK9*A*1*1*1~SE*4*9991~", "format accepted");
+  const day = c.service_date.replaceAll("-", "");
+  const reply = `BHT*0085*08*EXAMPLE*${day}*0930*TH~HL*1**20*1~NM1*PR*2*Example Dental*****PI*TESTPAY~HL*2*1*21*1~NM1*41*2*Practice Example*****46*TESTOFFICE~TRN*2*0000000010001~HL*3*2*19*1~NM1*85*2*Practice Example*****XX*0000000000~HL*4*3*PT~NM1*QC*1*Rivera*Alex****MI*TRAINING-1~TRN*2*ENAMEL-${c.id}~STC*A7:21*${day}*U*85~DTP*472*D8*${day}~`;
+  await response(
+    `ST*277*2771*005010X214~${reply}SE*${reply.split("~").length + 1}*2771~`,
+    "rejected",
+  );
+  await shot("ack-history");
+  await click("Review corrections");
+  await expect(root).toContainText("Correction");
+  await click("Claim details");
+  await fill("Group number (optional)", "UPDATED");
+  await modal.getByLabel(/I reviewed/).check();
+  await save("Save claim details");
+  await root.getByLabel(`#${c.id}`, { exact: true }).check();
+  await click("Preview 837D");
+  await modal.getByLabel(/verified the test file/).check();
+  await save("Prepare file");
+  await click("Record submission");
+  await fill("Submission reference", "SIMULATED-203");
+  await modal.getByLabel(/I verified the outside/).check();
+  await save("Record submission");
+  const again = await api("state");
+  expect(again.claim_files).toHaveLength(2);
+  expect(again.claim_activities.at(-1).kind).toBe("resubmitted");
+  expect(again.ledger).toEqual(state.ledger);
   await page.setViewportSize({ width: 390, height: 860 });
   await shot("exchange-mobile");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

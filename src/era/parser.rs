@@ -47,72 +47,7 @@ pub(super) struct Adjustment {
     pub amount_cents: i64,
 }
 
-fn money(s: &str) -> ApiResult<i64> {
-    let (dollars, cents) = s.split_once('.').unwrap_or((s, ""));
-    if dollars.is_empty()
-        || !dollars.bytes().all(|b| b.is_ascii_digit())
-        || cents.len() > 2
-        || !cents.bytes().all(|b| b.is_ascii_digit())
-        || s.ends_with('.')
-    {
-        return Err(bad(
-            "Use nonnegative remittance amounts with up to two decimal places",
-        ));
-    }
-    let value = format!("{dollars}{cents:0<2}")
-        .parse::<i64>()
-        .ok()
-        .filter(|n| *n <= 5_000_000_000)
-        .ok_or_else(|| bad("Remittance amount is out of range"))?;
-    Ok(value)
-}
-fn day(s: &str) -> ApiResult<String> {
-    if s.len() != 8 || !s.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(bad("Expected an eight-digit remittance date"));
-    }
-    NaiveDate::parse_from_str(s, "%Y%m%d")
-        .map(|d| d.to_string())
-        .map_err(|_| bad("Invalid remittance date"))
-}
-fn field<'a>(s: &[&'a str], i: usize) -> &'a str {
-    s.get(i).copied().unwrap_or("").trim()
-}
-fn required<'a>(s: &[&'a str], i: usize) -> ApiResult<&'a str> {
-    let value = field(s, i);
-    if value.is_empty() || value.len() > 150 {
-        return Err(bad("Missing or oversized remittance field"));
-    }
-    Ok(value)
-}
-fn number(s: &[&str], i: usize) -> ApiResult<usize> {
-    required(s, i)?
-        .parse::<usize>()
-        .map_err(|_| bad("Invalid remittance control count"))
-}
-fn delimiters(raw: &str) -> ApiResult<(char, char, char, bool)> {
-    let bytes = raw.as_bytes();
-    let wrapped = raw.starts_with("ISA");
-    let (element, component, terminator) = if wrapped && raw.len() >= 106 {
-        (bytes[3] as char, bytes[104] as char, bytes[105] as char)
-    } else if raw.starts_with("ST*835*") {
-        ('*', ':', '~')
-    } else {
-        return Err(bad(
-            "Select one 835 transaction beginning with an ISA envelope or ST*835",
-        ));
-    };
-    if ![element, component, terminator]
-        .iter()
-        .all(|x| x.is_ascii_punctuation())
-        || element == component
-        || component == terminator
-        || element == terminator
-        || !raw.ends_with(terminator)
-    {
-        return Err(bad("Invalid element, component or segment separator"));
-    }
-    Ok((element, component, terminator, wrapped))
-}
+use interchange::{day, field, money, required};
 fn service(claim: &mut Option<Claim>) -> ApiResult<&mut Line> {
     claim
         .as_mut()
@@ -213,77 +148,14 @@ fn finish(claim: &mut Option<Claim>, a: &mut Advice) -> ApiResult<()> {
     Ok(())
 }
 pub(super) fn parse(content: &str) -> ApiResult<Advice> {
-    let raw = content.trim();
-    if content.len() > 1_000_000
-        || raw.is_empty()
-        || !raw
-            .bytes()
-            .all(|b| b.is_ascii_graphic() || matches!(b, b' ' | b'\n' | b'\r'))
-    {
-        return Err(bad("Choose one nonempty ASCII remittance up to 1 MB"));
-    }
-    let (element, component, end, wrapped) = delimiters(raw)?;
-    let mut parts = vec![];
-    for row in raw.split_terminator(end) {
-        let row = row.trim_matches(['\n', '\r']);
-        if row.is_empty()
-            || row.len() > 2500
-            || parts.len() >= 6000
-            || row.contains(['\n', '\r'])
-            || row.matches(element).count() > 40
-        {
-            return Err(bad("Invalid or oversized 835 segment"));
-        }
-        parts.push(row.split(element).collect::<Vec<_>>());
-    }
-    if parts.len() < 6 {
-        return Err(bad("Incomplete 835 transaction"));
-    }
-    let mut segments = &parts[..];
-    if wrapped {
-        let (isa, gs, ge, iea) = (
-            &parts[0],
-            &parts[1],
-            &parts[parts.len() - 2],
-            &parts[parts.len() - 1],
-        );
-        if isa.len() != 17
-            || field(isa, 12) != "00501"
-            || field(isa, 15) != "T"
-            || field(gs, 0) != "GS"
-            || field(gs, 1) != "HP"
-            || !matches!(field(gs, 8), "005010X221" | "005010X221A1")
-            || field(ge, 0) != "GE"
-            || field(iea, 0) != "IEA"
-            || number(ge, 1)? != 1
-            || number(iea, 1)? != 1
-            || required(isa, 13)? != required(iea, 2)?
-            || required(gs, 6)? != required(ge, 2)?
-        {
-            return Err(bad(
-                "Use one test-mode 5010 835 group with matching interchange controls",
-            ));
-        }
-        segments = &parts[2..parts.len() - 2];
-    }
-    let (st, se) = (&segments[0], segments.last().unwrap());
-    if field(st, 0) != "ST"
-        || field(st, 1) != "835"
-        || !matches!(field(st, 3), "" | "005010X221" | "005010X221A1")
-        || field(se, 0) != "SE"
-        || number(se, 1)? != segments.len()
-        || required(st, 2)? != required(se, 2)?
-    {
-        return Err(bad(
-            "Expected one 835 with matching transaction number and segment count",
-        ));
-    }
+    let input = interchange::read(content, &["835"])?;
+    let component = input.component;
     let mut a = Advice {
-        control: required(st, 2)?.into(),
+        control: input.control.into(),
         ..Advice::default()
     };
     let mut claim = None;
-    for s in &segments[1..segments.len() - 1] {
+    for s in &input.rows {
         match s[0] {
             "BPR" if a.method.is_empty() && claim.is_none() => {
                 if field(s, 3) != "C" {

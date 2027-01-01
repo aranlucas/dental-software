@@ -303,3 +303,22 @@ async fn secondary_file_uses_reviewed_prior_reimbursement_and_balanced_reason_co
         assert!(data.contains(check), "{check}")
     }
 }
+pub(super) async fn recorded(app: &Router, t: &str, count: usize) -> Value {
+    let p = plan(app, t).await;
+    create(app, t, &p, 1, "self").await;
+    if count == 2 {
+        create(app, t, &p, 4, "child").await;
+    }
+    post(app, t, PROFILE, profile(&p), 200).await;
+    record_ready(app, t, 1).await
+}
+pub(super) async fn record_ready(app: &Router, t: &str, seq: i64) -> Value {
+    let v = ready(app, t).await;
+    let preview = post(app, t, PREVIEW, v.clone(), 200).await;
+    let mut input = prepare(&v, &preview);
+    input["request_id"] = json!(format!("EXAMPLE-TRANSFER-{seq}"));
+    let file = post(app, t, PREPARE, input, 200).await;
+    let mut recorded = action("recorded");
+    recorded["note"] = json!(format!("SEPARATE-HANDOFF-{seq}"));
+    post(app, t, &(path(&file) + "/status"), recorded, 200).await
+}

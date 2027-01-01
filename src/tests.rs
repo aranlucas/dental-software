@@ -2222,6 +2222,7 @@ fn argon2_hash_from_independent_reference_implementation_still_verifies() {
 
 mod care;
 
+mod acknowledge;
 mod answers;
 mod booking;
 mod books;
