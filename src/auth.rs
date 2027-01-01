@@ -89,29 +89,8 @@ fn token(headers: &HeaderMap) -> ApiResult<&str> {
         .filter(|t| t.len() <= 128)
         .ok_or_else(unauthorized)
 }
-fn session(c: &Connection, id: i64) -> ApiResult<Value> {
-    let mut random = [0u8; 32];
-    SysRng
-        .try_fill_bytes(&mut random)
-        .map_err(|_| bad("Unable to generate session token"))?;
-    let value = STANDARD.encode(random);
-    let expiry = Utc::now().timestamp() + 8 * 3600;
-    c.execute(
-        "DELETE FROM sessions WHERE expires_at<=?",
-        [Utc::now().timestamp()],
-    )?;
-    c.execute(
-        "INSERT INTO sessions(token_hash,staff_id,expires_at) VALUES(?,?,?)",
-        params![digest(&value), id, expiry],
-    )?;
-    Ok(
-        json!({"token":value,"expires_at":chrono::DateTime::from_timestamp(expiry,0).unwrap().to_rfc3339(),"staff":staff(c,id)?}),
-    )
-}
-fn identify(c: &Connection, headers: &HeaderMap) -> ApiResult<Actor> {
-    let hashed = digest(token(headers)?);
-    c.query_row("SELECT s.id,s.display_name,s.role FROM sessions t JOIN staff s ON s.id=t.staff_id WHERE t.token_hash=? AND t.expires_at>? AND s.active=1",params![hashed,Utc::now().timestamp()],|r|Ok(Actor{id:r.get(0)?,name:r.get(1)?,role:r.get(2)?})).optional()?.ok_or_else(unauthorized)
-}
+use access::start as session;
+pub(super) mod access;
 fn role(v: &Value) -> ApiResult<()> {
     choice(
         v,
@@ -253,6 +232,19 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
 fn allowed(role: &str, method: &str, path: &str) -> bool {
     if role == "admin" {
         return true;
+    }
+    if path.starts_with("/api/access/") {
+        return matches!(
+            (method, path),
+            ("GET", "/api/access/sessions")
+                | (
+                    "POST",
+                    "/api/access/activity"
+                        | "/api/access/sign-out"
+                        | "/api/access/label"
+                        | "/api/access/password"
+                )
+        );
     }
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
@@ -510,7 +502,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
             Ok(c) => c,
             Err(e) => return e.into_response(),
         };
-        match identify(&c, request.headers()) {
+        match access::identify(&c, request.headers(), path != "/api/access/activity") {
             Ok(a) => a,
             Err(e) => return e.into_response(),
         }
@@ -594,7 +586,7 @@ fn audit_identity(c: &Connection, action: &str, id: i64) -> ApiResult<()> {
     ACTOR.sync_scope(actor, || audit(c, action, "staff", id))
 }
 pub(super) fn protect(router: Router, db: Db) -> Router {
-    let auth = Router::new()
+    let auth = access::routes()
         .route("/api/auth/status", get(status))
         .route("/api/auth/bootstrap", post(bootstrap))
         .route("/api/auth/login", post(login))
@@ -642,19 +634,27 @@ async fn login(
     origin(&headers)?;
     let name = v["username"].as_str().unwrap_or("").trim().to_lowercase();
     let password = v["password"].as_str().unwrap_or("");
-    let c = lock(&db)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let Some(id) = verify(&tx, &name, password)? else {
+        tx.commit()?;
+        return Err(unauthorized());
+    };
+    let result = session(&tx, id)?;
+    audit_identity(&tx, "login", id)?;
+    tx.commit()?;
+    Ok(Json(result))
+}
+/// Login and self-service credential checks share one attempt limit.
+fn verify(c: &Connection, name: &str, password: &str) -> ApiResult<Option<i64>> {
     let found: Option<(i64, String, bool)> = c
         .query_row(
             "SELECT id,password_hash,active FROM staff WHERE username=?",
-            [&name],
+            [name],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()?;
-    let key = if found.is_some() {
-        name.as_str()
-    } else {
-        "*unknown*"
-    };
+    let key = if found.is_some() { name } else { "*unknown*" };
     let now = Utc::now().timestamp();
     let attempts: Option<(i64, i64)> = c
         .query_row(
@@ -664,7 +664,7 @@ async fn login(
         )
         .optional()?;
     if attempts.is_some_and(|(_, until)| until > now) {
-        return Err(unauthorized());
+        return Ok(None);
     }
     let valid = found.as_ref().is_some_and(|(_, hash, active)| {
         *active
@@ -683,18 +683,20 @@ async fn login(
         let failures = prior + 1;
         let until = if failures >= 5 { now + 300 } else { 0 };
         c.execute("INSERT INTO auth_attempts(username,failures,locked_until) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET failures=excluded.failures,locked_until=excluded.locked_until",params![key,failures,until])?;
-        return Err(unauthorized());
+        if failures == 5
+            && let Some((id, _, _)) = found.as_ref()
+        {
+            audit(c, "temporary_login_block", "staff", *id)?;
+        }
+        return Ok(None);
     }
     c.execute("DELETE FROM auth_attempts WHERE username=?", [key])?;
-    let id = found.unwrap().0;
-    let result = session(&c, id)?;
-    audit_identity(&c, "login", id)?;
-    Ok(Json(result))
+    Ok(found.map(|item| item.0))
 }
 async fn logout(State(db): State<Db>, headers: HeaderMap) -> ApiResult<Json<Value>> {
     origin(&headers)?;
     let c = lock(&db)?;
-    let actor = identify(&c, &headers)?;
+    let actor = access::identify(&c, &headers, false)?;
     c.execute(
         "DELETE FROM sessions WHERE token_hash=?",
         [digest(token(&headers)?)],
@@ -768,6 +770,11 @@ async fn staff_update(
         return Err(bad("Expected object"));
     }
     let password = if patch.get("password").is_some() {
+        if current_actor().is_some_and(|a| a.id == id) {
+            return Err(bad(
+                "Use Change password in Sign-in & sessions to change your own password",
+            ));
+        }
         Some(hash_password(&patch)?)
     } else {
         None

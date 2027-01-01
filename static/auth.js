@@ -43,9 +43,20 @@
     window.dispatchEvent(new Event('enamel-logout'));
     showLogin(message);
   }
-  window.enamelLogout = async () => {
-    try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { resetSession(); }
+  window.enamelLogout = async (message = '') => {
+    // The request captures this session. Conceal the workspace immediately,
+    // even if the transport is delayed or the server is unreachable.
+    const leaving = token && fetch('/api/auth/logout', { method: 'POST' });
+    const leavingEpoch = epoch;
+    resetSession(message);
+    try { await leaving; }
+    catch {
+      if (!token && epoch === leavingEpoch + 1)
+        showLogin('Signed out locally. The server could not confirm revocation.');
+    }
   };
+  window.addEventListener('enamel-password-changed', () =>
+    resetSession('Password changed. Sign in with your new password.'));
   document.querySelector('#auth-form').addEventListener('submit', async event => {
     event.preventDefault();
     const button = event.target.querySelector('button'); button.disabled = true;
@@ -59,8 +70,12 @@
       document.querySelector('#auth-display-label').hidden = true;
       document.querySelector('#auth-form [name=display_name]').required = false;
       document.querySelector('#auth-title').textContent = 'Sign in';
+      document.querySelector('#auth-description').textContent = 'Your local practice workspace.';
+      document.querySelector('#auth-form [name=password]').autocomplete = 'current-password';
       button.textContent = 'Sign in';
       event.target.reset(); screen.hidden = true; document.body.classList.remove('auth-locked');
+      const { idle_minutes, remaining_seconds, absolute_seconds } = result;
+      window.dispatchEvent(new CustomEvent('enamel-session-start', { detail: { idle_minutes, remaining_seconds, absolute_seconds } }));
       if (firstLogin) { firstLogin = false; resolveReady(); } else window.dispatchEvent(new Event('enamel-authenticated'));
     } catch (error) { document.querySelector('#auth-error').textContent = error.message; }
     finally { button.disabled = false; }

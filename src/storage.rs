@@ -1,10 +1,25 @@
 //! Transactional, versioned upgrades for local practice databases.
 use super::*;
 
-pub(super) const SCHEMA_VERSION: i64 = 4;
+pub(super) const SCHEMA_VERSION: i64 = 5;
 
 pub(super) fn initialize(c: &Connection) -> ApiResult<()> {
     c.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;")?;
+    migrate(c, SCHEMA_VERSION)
+}
+/// Compare an offline copy with the exact migrations that produced its version
+/// before allowing any schema changes to that copy.
+pub(super) fn reference(version: i64) -> ApiResult<Connection> {
+    if !(4..=SCHEMA_VERSION).contains(&version) {
+        return Err(bad(&format!(
+            "Backup schema {version} does not match supported schemas 4–{SCHEMA_VERSION}"
+        )));
+    }
+    let c = Connection::open_in_memory()?;
+    migrate(&c, version)?;
+    Ok(c)
+}
+fn migrate(c: &Connection, target: i64) -> ApiResult<()> {
     let tx = c.unchecked_transaction()?;
     let version: i64 = tx.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     if version > SCHEMA_VERSION {
@@ -61,7 +76,17 @@ pub(super) fn initialize(c: &Connection) -> ApiResult<()> {
             ],
         )?;
     }
-    tx.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+    if version < 5 && target >= 5 {
+        auth::access::migrate(&tx)?;
+        tx.execute(
+            "INSERT INTO schema_migrations VALUES(5,?,?)",
+            params![
+                Utc::now().to_rfc3339(),
+                "Staff session activity and idle timeout"
+            ],
+        )?;
+    }
+    tx.pragma_update(None, "user_version", target)?;
     tx.commit()?;
     Ok(())
 }
