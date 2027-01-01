@@ -7,6 +7,7 @@ mod coding;
 mod encode;
 mod estimate;
 mod line;
+mod status;
 mod supplement;
 pub(super) mod validation;
 pub(super) const PROFILE: &str = "exchange_profiles";
@@ -19,11 +20,13 @@ pub(super) const RECORDS: &[&str] = &[
     FILE,
     estimate::FILE_KIND,
     estimate::DETAIL_KIND,
+    status::KIND,
 ];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(estimate::routes())
+        .merge(status::routes())
         .route(
             "/exchange.js",
             asset("text/javascript", include_str!("../static/exchange.js")),
@@ -376,7 +379,7 @@ fn stamp(batch: &mut Value, control: i64) {
     batch["time"] = json!(now.format("%H%M").to_string());
     batch["control"] = json!(control);
 }
-fn verified_content(batch: &mut Value, v: &Value) -> ApiResult<String> {
+fn verify_stamp(batch: &mut Value, v: &Value) -> ApiResult<()> {
     let stamp = NaiveDateTime::parse_from_str(
         &format!("{}{}", text(v, "date")?, text(v, "time")?),
         "%Y%m%d%H%M",
@@ -394,6 +397,10 @@ fn verified_content(batch: &mut Value, v: &Value) -> ApiResult<String> {
     }
     batch["date"] = v["date"].clone();
     batch["time"] = v["time"].clone();
+    Ok(())
+}
+fn verified_content(batch: &mut Value, v: &Value) -> ApiResult<String> {
+    verify_stamp(batch, v)?;
     let data = encode::encode(batch)?;
     if sha256_hex(&data) != v["digest"] {
         return Err(conflict("File contents or control changed. Preview again."));

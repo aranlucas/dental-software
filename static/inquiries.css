@@ -1,0 +1,165 @@
+.ci-row.work-details {
+  padding: 0;
+  background: white;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ci-row > summary {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1.2fr 1fr;
+  align-items: center;
+  padding: 14px 18px;
+  gap: 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.ci-row > summary:hover {
+  background: #f4f8f6;
+}
+.ci-row > summary > span:first-child::before {
+  content: "›";
+  display: inline-block;
+  margin-right: 7px;
+  color: #416b5a;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ci-row[open] > summary > span:first-child::before {
+  transform: rotate(90deg);
+}
+.ci-row > summary small,
+.ci-state small {
+  display: block;
+  font-size: 12px;
+  color: #536e66;
+  margin-top: 4px;
+}
+.ci-detail {
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--line);
+}
+.ci-detail p,
+.ci-reply p {
+  margin: 6px 0 12px;
+  font-size: 13px;
+}
+.ci-history {
+  background: #f7faf8;
+  border: 1px solid #cdded7;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 14px;
+}
+.ci-history details > summary {
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ci-history .actions {
+  margin: 12px 0;
+}
+.ci-trace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.ci-reply {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ci-reply h4 {
+  margin: 14px 0 8px;
+}
+.ci-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  font-size: 14px;
+  border-top: 1px solid #cee2db;
+}
+.ci-state b {
+  text-transform: capitalize;
+  color: #214d43;
+}
+.ci-line {
+  padding: 10px 12px 0;
+  margin: 8px 0 14px;
+  background: #fff;
+  border: 1px solid #cee2db;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ci-line > .ci-state {
+  margin-top: 10px;
+}
+#ci-source,
+#ci-output {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#ci-source input,
+#ci-source select,
+#ci-output input,
+#ci-output select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+#ci-output input[type="checkbox"] {
+  width: auto;
+}
+#ci-output:empty {
+  display: none;
+}
+#ci-output summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 680px) {
+  .ci-row > summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 12px;
+  }
+  #ci-source,
+  #ci-output {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ci-detail,
+  .ci-history {
+    padding: 12px;
+  }
+  .ci-history .actions button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+@media print {
+  .ci-state,
+  .ci-line {
+    break-inside: avoid;
+  }
+}
+.ci-alert .badge {
+  background: #fbe8df;
+  color: #863511;
+}
+.ci-wait .badge {
+  background: #fbf2d5;
+  color: #77530b;
+}
+.ci-state.ci-alert b {
+  color: #863511;
+}
+.ci-state.ci-wait b {
+  color: #77530b;
+}
