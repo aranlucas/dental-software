@@ -64,6 +64,13 @@ The practice books are a fictional single-currency exercise. They perform no tra
 - **Chart → Materials** and **Inventory → View lots** record usage, optionally tied to a patient, visit and procedure. A lot hold applies across locations. Only an administrator can release it. Expired and held stock cannot be issued. Trace a lot to see affected patients and every location. Billing users cannot see usage records. The patient ledger stays unchanged.
 - **Supplies → Lab work** lists open, late and upcoming cases across patients. Create or review a case, print its work order and track it through delivery. Laboratory, vendor and bank activity is recorded locally. The app has no external ordering, device or fulfillment connection.
 
+## Staff time and coverage
+
+- **Manage → Staff schedule** publishes employee assignments for the week. Create a single shift or repeat it weekly. Scheduling checks the whole series for overlaps and approved leave. Cancelling an assignment keeps its history. This roster concerns staff coverage. Provider and room calendars still control patient appointments. See [Open Dental employees](https://www.opendental.com/manual/employees.html).
+- **Inbox → Time clock** and **Manage → Time clock** use the active staff identity and server time for punches. Start and end paid or unpaid breaks before clocking out. Review recorded times, request missed shifts or corrections, and request leave. Staff see the on-duty list and scheduled coverage. Detailed time, leave and review records are private to the staff member and administrators. See [Open Dental time clock](https://opendental.com/manual/timeclock.html).
+- In **Manage → Time cards**, choose a period of up to 93 days and a staff member. Resolve outstanding requests and open shifts. A shift belongs to its start date. Paid leave minutes apply to each selected calendar day. Submitting freezes the period, including today when selected. An administrator can approve, return or reopen it with a reason. Old snapshots stay visible. Reopening allows a fresh submission after correction.
+- **Export approved cards** includes whole approved cards inside the selected dates. The estimate uses a manually entered hourly rate and optional premium rate for designated minutes of working time. Time off uses the ordinary rate. This exercise excludes payroll processing, deductions and automatic overtime rules. See the [Dentrix time clock summary](https://hsps.pro/DentrixAscend/Help/Time_Clock_Summary_Report.htm) and [Dentrix payroll report](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/P_through_Q/Payroll_Report.htm).
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

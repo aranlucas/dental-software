@@ -49,6 +49,7 @@ mod teeth;
 mod tooth_positions;
 mod tooth_visibility;
 mod workflow;
+mod workforce;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, State},
@@ -334,7 +335,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        k if workflow::kinds().any(|kind| *kind == k) => {
+        k if workforce::PRIVATE.contains(&k) || workflow::kinds().any(|kind| *kind == k) => {
             // Constructed only by the dedicated endpoints, never by generic writes.
             integer(v, "revision")?;
         }
@@ -1257,6 +1258,7 @@ fn app(db: Db) -> Router {
         .route("/api/team/contacts", post(team::contact))
         .merge(books::routes())
         .merge(supplies::routes())
+        .merge(workforce::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())
