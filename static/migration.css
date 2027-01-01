@@ -1,0 +1,153 @@
+.migration {
+  min-width: 0;
+}
+.migration .panel-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.migrate-card {
+  background: var(--paper, #fff);
+  border: 1px solid #dce5e1;
+  border-radius: 14px;
+  padding: clamp(15px, 2.5vw, 30px);
+  margin-bottom: 22px;
+}
+.migration p,
+.migrate-card details {
+  color: #526a63;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.migrate-card p {
+  margin: 8px 0 16px;
+  max-width: 88ch;
+}
+.migrate-card summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #11645b;
+}
+.migrate-steps,
+.migrate-steps span,
+.migrate-tools,
+.migrate-entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.migrate-steps {
+  gap: 8px 26px;
+  color: #72847d;
+  font-size: 13px;
+  margin-bottom: 21px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e6ece9;
+}
+.migrate-steps b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef2f0;
+  width: 24px;
+  height: 24px;
+}
+.migrate-steps [aria-current] {
+  color: #075f54;
+  font-weight: 700;
+}
+.migrate-steps [aria-current] b {
+  background: #0f7165;
+  color: #fff;
+}
+.migrate-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.migrate-map > div,
+.migrate-row > div,
+.migration label,
+.migration input,
+.migration select {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.migration label {
+  display: grid;
+  gap: 6px;
+  color: #38564e;
+  font-size: 13px;
+  font-weight: 600;
+}
+.migration input,
+.migration select {
+  width: 100%;
+  font-weight: 400;
+}
+.migrate-map small,
+.migrate-row small {
+  display: block;
+  color: #60746e;
+  margin-block: 7px;
+}
+.migrate-entry {
+  margin: 20px 0;
+  align-items: end;
+  gap: 15px;
+}
+.migrate-entry > label {
+  flex: 1 1 210px;
+}
+.migrate-entry input[type="file"] {
+  height: auto;
+  padding: 7px 10px;
+}
+.migrate-tools {
+  justify-content: space-between;
+  align-items: end;
+  background: #eff5f2;
+  padding: 13px;
+  border-radius: 9px;
+  margin-bottom: 5px;
+}
+.migrate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(215px, 1fr);
+  gap: 16px;
+  border-bottom: 1px solid #e0e9e4;
+  padding: 18px 4px;
+}
+.migrate-row label + label {
+  margin-top: 12px;
+}
+.migrate-row .work-facts {
+  grid-template-columns: 1fr;
+}
+.migrate-error {
+  color: #a23821;
+}
+#migration-rows {
+  margin-bottom: 16px;
+}
+#migration-rows > .actions {
+  justify-content: center;
+  margin-top: 16px;
+}
+@media (max-width: 910px) {
+  .migrate-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .migrate-row p {
+    margin: 3px 0 6px;
+  }
+  .migrate-steps {
+    gap: 8px 14px;
+  }
+  .migrate-tools label {
+    width: 100%;
+  }
+}

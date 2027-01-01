@@ -18,14 +18,14 @@ pub(super) struct Search {
     exclude_id: Option<i64>,
     offset: usize,
 }
-fn name_key(s: &str) -> String {
+pub(super) fn name_key(s: &str) -> String {
     s.replace(['’', '‘'], "'")
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase()
 }
-fn phone_key(s: &str) -> Option<String> {
+pub(super) fn phone_key(s: &str) -> Option<String> {
     // Do not silently discard extensions or compare arbitrary suffixes.
     if s.chars()
         .any(|c| !c.is_ascii_digit() && !" +().-".contains(c))
@@ -38,7 +38,7 @@ fn phone_key(s: &str) -> Option<String> {
     }
     (digits.len() >= 10 && digits.len() <= 15).then_some(digits)
 }
-fn names(name: &str, first: &str, last: &str, preferred: &str) -> Vec<String> {
+pub(super) fn names(name: &str, first: &str, last: &str, preferred: &str) -> Vec<String> {
     let mut keys = vec![name_key(name)];
     if !last.trim().is_empty() {
         for given in [first, preferred] {

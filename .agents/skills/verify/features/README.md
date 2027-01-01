@@ -14,7 +14,7 @@ ready() { [ -n "${CHECKED:-}" ] && [ "$CHECKED" = "${RUN:-}" ] || { echo "REFUSE
 cli() { in_run "$EVIDENCE" "$RUN/cli/node_modules/.bin/playwright-cli" --raw -s="$(basename "$RUN")" "$@" < /dev/null; }
 js() { jq -n --arg text "$1" '$text'; }
 act() { local out; ready || return 1; out=$(cli run-code "async page => { page.setDefaultTimeout(10000); $1 }" 2>&1) && echo "$out" || { echo "FAILED: $1"; echo "$out"; return 1; }; }
-tap() { act "await page.getByRole('button', { name: $(js "$1") }).click(); return 'tapped'"; }
+tap() { act "await page.getByRole('button', { name: $(js "$1"), exact: true }).click(); return 'tapped'"; }
 fill() { act "const f = page.getByLabel($(js "$1"), { exact: true }); await f.fill($(js "$2")); return await f.inputValue()"; }
 pick() { act "const f = page.getByLabel($(js "$1"), { exact: true }); await f.selectOption($(js "$2")); return await f.locator('option:checked').innerText()"; }
 page_text() { act "const c = page.locator($(js "${1:-#content}")); await c.waitFor(); return await c.innerText()"; }
