@@ -65,6 +65,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "referrals",
         "specialty_records",
         "implant_events",
+        "prosthetic_events",
         "vital_signs",
         "rx_history",
         "ortho_plans",
@@ -101,7 +102,14 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         if q.kind.as_ref().is_some_and(|k| k != kind) {
             continue;
         }
-        for mut item in list(c, kind)? {
+        let items = list(c, kind)?;
+        let devices = matches!(kind, "prosthetic_events" | "implant_events");
+        let changes = items
+            .iter()
+            .filter(|i| devices && i["patient_id"] == id)
+            .filter_map(|i| Some((i["supersedes_id"].as_i64()?, i["id"].clone())))
+            .collect::<std::collections::BTreeMap<_, _>>();
+        for mut item in items {
             if item["patient_id"] != id || kind == "image_series" && item["status"] != "final" {
                 continue;
             }
@@ -120,10 +128,27 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             }
             if matches!(
                 kind,
-                "ortho_plans" | "ortho_visits" | "implant_events" | "vital_signs" | "rx_history"
+                "ortho_plans"
+                    | "ortho_visits"
+                    | "implant_events"
+                    | "prosthetic_events"
+                    | "vital_signs"
+                    | "rx_history"
             ) {
                 for key in ["request_id", "fingerprint"] {
                     item.as_object_mut().unwrap().remove(key);
+                }
+            }
+            if devices {
+                if let Some(next) = changes.get(&integer(&item, "id")?) {
+                    item["status"] = json!("superseded");
+                    item["replacement_id"] = next.clone();
+                } else {
+                    item["status"] = json!(if item["void"] == true {
+                        "void"
+                    } else {
+                        "signed"
+                    });
                 }
             }
             if kind == "rx_history" {
@@ -153,9 +178,9 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
-                "rx_history" | "vital_signs" | "implant_events" | "ortho_plans"
-                | "ortho_visits" | "specialty_records" | "signed_notes" | "image_series"
-                | "medical_entries" | "list_reviews" => &item["service_date"],
+                "rx_history" | "vital_signs" | "implant_events" | "prosthetic_events"
+                | "ortho_plans" | "ortho_visits" | "specialty_records" | "signed_notes"
+                | "image_series" | "medical_entries" | "list_reviews" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -171,6 +196,14 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "reaction",
                 "severity",
                 "component",
+                "label",
+                "arch",
+                "coverage",
+                "material",
+                "shade",
+                "maker",
+                "replacement_reason",
+                "laboratory",
                 "manufacturer",
                 "system",
                 "serial",
@@ -394,7 +427,49 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "status",
                 "recorded_by",
             ],
+            "prosthetic_events" => &[
+                "status",
+                "replacement_id",
+                "prosthesis_id",
+                "sequence",
+                "label",
+                "kind",
+                "arch",
+                "coverage",
+                "source",
+                "action",
+                "service_date",
+                "void",
+                "serial",
+                "maker",
+                "reference",
+                "material",
+                "shade",
+                "warranty_end",
+                "laboratory",
+                "lab_case_id",
+                "placed_on",
+                "placement",
+                "prior_date",
+                "previous_id",
+                "replacement_reason",
+                "review_date",
+                "notes",
+                "provider",
+                "appointment_id",
+                "code",
+                "procedure_ids",
+                "implant_ids",
+                "document_id",
+                "document_name",
+                "legacy_id",
+                "reason",
+                "supersedes_id",
+                "recorded_by",
+            ],
             "implant_events" => &[
+                "status",
+                "replacement_id",
                 "device_id",
                 "sequence",
                 "action",

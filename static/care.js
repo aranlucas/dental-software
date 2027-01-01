@@ -348,6 +348,7 @@
           `${esc(current().name)} · Device tracking, visits and historical documentation`,
           b("Open vitals", "vs-show") +
             b("Open implants", "imp-back") +
+            b("Open prostheses", "prost-open") +
             b("Open orthodontics", "ortho-back") +
             (clinicalRole() ? b("Add record", "specialty", "") : ""),
         ) +
