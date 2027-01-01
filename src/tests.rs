@@ -2230,6 +2230,7 @@ mod notes;
 mod office;
 mod portal;
 mod revenue;
+mod series;
 mod supplies;
 mod team;
 mod workforce;

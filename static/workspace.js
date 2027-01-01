@@ -40,6 +40,7 @@ const workspace = (() => {
     window.scrollTo(0, 0);
   }
   function draw(name) {
+    window.enamelImages?.selectPatient(patientId);
     window.enamelOffice?.updateHeader();
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
     const items = (sections.get(name) || []).filter((s) => s.allowed());
