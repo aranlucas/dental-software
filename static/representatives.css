@@ -1,0 +1,138 @@
+.rep-grid,
+.rep-picks {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rep-grid > div,
+.rep-list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.rep-grid .panel {
+  margin: 0;
+}
+.rep-item {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+  border: 1px solid #d6e2e2;
+  background: #fff;
+  color: #29484b;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.rep-item strong {
+  font-size: 16px;
+  color: #142f33;
+}
+.rep-item small {
+  font-size: 12px;
+  color: #52686b;
+  display: block;
+}
+.rep-item summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: #235f60;
+}
+.rep-item p {
+  margin: 4px 0;
+}
+.rep-item-top,
+.rep-item-foot,
+.rep-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rep-choice > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.rep-choice + .rep-choice {
+  margin-top: 10px;
+}
+.rep-tag {
+  border-radius: 16px;
+  padding: 3px 10px;
+  background: #f5f1e2;
+  color: #77552a;
+  font-size: 12px;
+  font-weight: 650;
+}
+.rep-current {
+  background: #def5ed;
+  color: #14694e;
+}
+.rep-choices {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid #dce6e6;
+  border-radius: 9px;
+}
+.rep-choices legend {
+  padding: 0 5px;
+  color: #2c5656;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rep-picks {
+  margin: 16px 0;
+}
+.rep-instructions {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+@media (max-width: 1030px) {
+  .rep-grid,
+  .rep-picks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rep-item {
+    padding: 12px;
+  }
+}
+.rep-grid {
+  margin-bottom: 16px;
+}
+.rep-list,
+.rep-grid .rep-choice {
+  margin: 16px;
+}
+#rep-choose {
+  padding: 0 18px 18px;
+}
+#rep-choose > .work-note {
+  padding: 16px 0 0;
+}
+#rep-choose .work-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+#rep-choose .work-check input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--teal);
+}
+@media (max-width: 520px) {
+  .rep-list,
+  .rep-grid .rep-choice {
+    margin: 10px;
+  }
+  #rep-choose {
+    padding: 0 10px 12px;
+  }
+}

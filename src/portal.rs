@@ -7,11 +7,13 @@ use chrono::Duration;
 use rand::{TryRng, rngs::SysRng};
 use workflow::object;
 pub(super) mod billing;
+pub(crate) mod representatives;
 
 pub(super) const PATIENT_ROUTES: &[&str] = &["/api/portal/enter", "/api/portal/action"];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(representatives::routes())
         .route(
             "/portal.html",
             get(|| async { Html(include_str!("../static/portal.html")) }),
@@ -126,6 +128,19 @@ fn offers(c: &Connection, pid: i64, v: &Value) -> ApiResult<Vec<Value>> {
     Ok(slots)
 }
 
+fn store_pass(
+    tx: &Connection,
+    pid: i64,
+    scope: &Value,
+) -> ApiResult<(String, chrono::DateTime<Utc>)> {
+    let staff = auth::current_actor().ok_or_else(invalid)?;
+    let code = secret()?;
+    let expiry = Utc::now() + Duration::minutes(10);
+    tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
+    tx.execute("INSERT INTO temp.patient_access(digest,patient_id,issued_by,issuer_role,expires,active,scope) VALUES(?,?,?,?,?,0,?)",
+        params![sha256_hex(&code),pid,staff.id,staff.role,expiry.timestamp(),scope.to_string()])?;
+    Ok((code, expiry))
+}
 async fn issue(
     State(db): State<Db>,
     headers: HeaderMap,
@@ -257,11 +272,7 @@ async fn issue(
     let decision = cases::decisions::release(&tx, &patient, &v)?;
     let share = sharing::release(&tx, &patient, &v)?;
     let scope = json!({"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
-    let code = secret()?;
-    let expiry = Utc::now() + Duration::minutes(10);
-    tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
-    tx.execute("INSERT INTO temp.patient_access(digest,patient_id,issued_by,issuer_role,expires,active,scope) VALUES(?,?,?,?,?,0,?)",
-        params![sha256_hex(&code),pid,staff.id,staff.role,expiry.timestamp(),scope.to_string()])?;
+    let (code, expiry) = store_pass(&tx, pid, &scope)?;
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
@@ -281,7 +292,7 @@ async fn revoke(
     prepare(&c)?;
     let tx = c.transaction()?;
     record(&tx, "patients", pid)?;
-    tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
+    representatives::expire(&tx, pid)?;
     audit(&tx, "portal_access_revoked", "patients", pid)?;
     tx.commit()?;
     Ok(Json(json!({"revoked":true})))
@@ -308,11 +319,15 @@ impl Session {
         ) {
             return Err(invalid());
         }
-        Ok(Self {
+        let s = Self {
             patient,
             scope: serde_json::from_str(&scope).map_err(|_| invalid())?,
             expires,
-        })
+        };
+        if s.scope.get("representatives").is_some() {
+            representatives::validate_access(c, &s)?;
+        }
+        Ok(s)
     }
     fn id(&self) -> i64 {
         self.patient["id"].as_i64().unwrap()
@@ -363,6 +378,9 @@ impl Session {
         Ok(())
     }
     fn overview(&self, c: &Connection) -> ApiResult<Value> {
+        if self.scope.get("representatives").is_some() {
+            return representatives::view(c, self);
+        }
         let pid = self.id();
         let now = Local::now().naive_local();
         let mut visits = Vec::new();
@@ -439,7 +457,13 @@ async fn enter(
     tx.commit()?;
     Ok(Json(json!({"token":access,"view":view})))
 }
-fn update_visit(c: &Connection, pid: i64, v: &Value, arriving: bool) -> ApiResult<()> {
+fn update_visit(
+    c: &Connection,
+    pid: i64,
+    v: &Value,
+    arriving: bool,
+    portal_id: i64,
+) -> ApiResult<()> {
     object(v, &["action", "id", "start", "revision"])?;
     let id = integer(v, "id")?;
     let mut visit = workflow::on_patient(c, pid, "appointments", id)
@@ -479,7 +503,11 @@ fn update_visit(c: &Connection, pid: i64, v: &Value, arriving: bool) -> ApiResul
             &mut visit,
             &previous,
             "portal",
-            "Confirmed in the patient portal",
+            if pid == portal_id {
+                "Confirmed in the patient portal"
+            } else {
+                "Confirmed by an authorized representative in the patient portal"
+            },
         )?;
     }
     save(c, "appointments", id, &visit)
@@ -506,6 +534,9 @@ async fn action(
     let pid = session.id();
     let result = auth::patient_scope(pid, || -> ApiResult<Response> {
         let kind = text(&v, "action")?;
+        if session.scope.get("representatives").is_some() && kind != "exit" {
+            return representatives::act(&tx, &mut session, &v);
+        }
         match kind {
             "exit" => {
                 object(&v, &["action"])?;
@@ -542,7 +573,7 @@ async fn action(
             "acknowledge-instructions" => {
                 aftercare::acknowledge(&tx, pid, &session.scope["instructions"], &v)?
             }
-            "arrive" | "confirm" => update_visit(&tx, pid, &v, kind == "arrive")?,
+            "arrive" | "confirm" => update_visit(&tx, pid, &v, kind == "arrive", pid)?,
             "opening" => openings::patient_reply(&tx, pid, &v)?,
             "stop_reminders" => reminders::portal_stop(&tx, pid, &v)?,
             "booking" => {

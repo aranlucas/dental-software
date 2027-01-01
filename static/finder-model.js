@@ -78,6 +78,7 @@ window.enamelSearchModel = (() => {
     "Family & contacts": "relatives guardian emergency permissions flags alerts caregiver",
     Conversations:
       "inbox patient messages portal replies archive assign read unread threads private note",
+    "Representatives": "family portal pass authorized access proxy caregivers guardian billing scheduling representative",
     "Patient portal": "kiosk check in pass patient messaging",
     "Intake review": "demographics contact changes health history",
     "Form packets": "paperwork bundle forms",
