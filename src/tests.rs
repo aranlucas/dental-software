@@ -2226,6 +2226,7 @@ mod books;
 mod cashier;
 mod chairside;
 mod insights;
+mod intake;
 mod notes;
 mod office;
 mod overlays;

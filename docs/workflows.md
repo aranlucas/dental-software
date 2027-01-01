@@ -64,6 +64,13 @@ The [CareStack patient portal](https://carestack.com/dental-software/features/pa
 
 This local demonstration provides no public patient-facing service. The tests use a private loopback server and fictitious records. Review [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) before considering a connected deployment.
 
+## Patient intake review
+
+- In **Patient portal → Create patient pass**, choose **Share current contact details** to let the patient check phone numbers, email, mailing address, preferred name, language and communication preferences. Without this choice the pass discloses none of those fields. A change to the patient’s details invalidates the original contact snapshot.
+- An administrator or clinician can separately select **Collect health history**. The patient enters allergies, medications, conditions and concerns without receiving a copy of staff records. Both sections ask for a typed attestation. Representatives record their relationship. Each released section accepts one submission. A new request waits for any pending review to be resolved.
+- **Inbox → Intake review** lists waiting submissions. **Patients → Intake** shows the selected patient’s history. Contact review compares the original, current and requested values. Choose the changes to apply and explain any omissions. A text opt-out applies immediately. Opt-ins await review. Any change while the review is open requires a fresh comparison. See [Dentrix Ascend demographic updates](https://hsps.pro/DentrixAscend/Help/Reviewing_demographic_information_changes_from_patient_forms.htm).
+- Clinical staff compare each health response with the latest chart review. Use a response, use a prior value or enter a verified answer. Saving creates a new health history entry linked to the untouched patient report. The form can also be closed without a chart update. Only administrators, clinicians and read-only chart reviewers see the clinical submission. Compare [Open Dental patient forms and medical histories](https://www.opendental.com/manual/patientformsimport.html).
+
 ## Insurance operations
 
 - **Claims → Preauthorizations** assembles an estimated date, payer, frozen procedure fees, supporting document references and a follow-up date. Record an information request, approval, partial approval, denial or withdrawal. A new claim captures still-valid references with matching services and coverage. A preauthorization is no guarantee of payment. See [Open Dental preauthorizations](https://www.opendental.com/Manual/preauth.html).

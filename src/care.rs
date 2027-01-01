@@ -56,25 +56,29 @@ async fn health(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
             "notes",
         ],
     )?;
-    let day = past_day(&v, "reviewed_on")?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    if let Some(last) = current_review(&tx, &v)?
+    let item = add_review(&tx, &v, None)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(item)))
+}
+
+pub(super) fn add_review(c: &Connection, v: &Value, intake_id: Option<i64>) -> ApiResult<Value> {
+    let day = past_day(v, "reviewed_on")?;
+    if let Some(last) = current_review(c, v)?
         && day < date(&last, "reviewed_on")?
     {
         return Err(bad("The review cannot predate the latest health review"));
     }
-    let item = workflow::create(
-        &tx,
+    workflow::create(
+        c,
         "health_reviews",
         json!({
-            "patient_id":v["patient_id"], "previous_id":v["health_review_id"],"reviewed_on":day,
-            "allergies":text(&v,"allergies")?,"medications":text(&v,"medications")?,
-            "conditions":text(&v,"conditions")?,"notes":optional(&v,"notes")?
+            "patient_id":v["patient_id"], "previous_id":v["health_review_id"],"reviewed_on":day,"intake_id":intake_id,
+            "allergies":text(v,"allergies")?,"medications":text(v,"medications")?,
+            "conditions":text(v,"conditions")?,"notes":optional(v,"notes")?
         }),
-    )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(item)))
+    )
 }
 
 async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>) -> Created {
