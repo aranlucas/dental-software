@@ -42,6 +42,7 @@ mod groups;
 mod imaging;
 mod implants;
 mod insights;
+mod installments;
 mod insurance;
 mod insurance_benefits;
 mod insurance_exclusions;
@@ -1441,6 +1442,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(installments::routes())
         .merge(financing::routes())
         .merge(departures::routes())
         .merge(aftercare::routes())

@@ -138,7 +138,7 @@ fn split(c: &Connection, v: &Value, head: i64) -> ApiResult<Value> {
         "allocations":items,"unallocated_cents":remaining}),
     )
 }
-fn quote(c: &Connection, v: &Value) -> ApiResult<Value> {
+pub(super) fn quote(c: &Connection, v: &Value) -> ApiResult<Value> {
     object(
         v,
         &[
@@ -241,19 +241,27 @@ async fn post_receipt(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Va
             "The account changed after review. Preview this payment again.",
         ));
     }
+    let item = record_reviewed(&tx, q, &review)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(item)))
+}
+
+/// Keep ledger rows, allocations and the family receipt in one transaction
+/// with the caller's plan application or checkout decision.
+pub(super) fn record_reviewed(tx: &Connection, q: &Value, review: &Value) -> ApiResult<Value> {
     let mut entries = Vec::new();
     for item in review["splits"].as_array().unwrap() {
         let payment = insert(
-            &tx,
+            tx,
             "ledger",
             json!({"patient_id":item["patient_id"],"kind":"payment","checkout_id":q["request_id"],
-          "description":format!("Patient payment · {}",text(&review,"method")?),"amount_cents":item["amount_cents"],
+          "description":format!("Patient payment · {}",text(review,"method")?),"amount_cents":item["amount_cents"],
           "payment_method":review["method"],"service_date":review["received_on"],"payment_reference":review["reference"]}),
         )?;
         let mut ids = vec![];
         for line in item["allocations"].as_array().unwrap() {
             let allocation = insert(
-                &tx,
+                tx,
                 "allocations",
                 json!({"patient_id":item["patient_id"],"status":"active","credit_id":payment["id"],
                 "charge_id":line["charge_id"],"amount_cents":line["amount_cents"],"effective_date":Local::now().date_naive()}),
@@ -263,12 +271,11 @@ async fn post_receipt(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Va
         entries.push(json!({"patient_id":item["patient_id"],"payment_id":payment["id"],"allocation_ids":ids}));
     }
     let item = workflow::create(
-        &tx,
+        tx,
         "family_receipts",
         json!({"patient_id":review["guarantor_id"],"request":q,"review":review,"entries":entries,"status":"posted"}),
     )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(item)))
+    Ok(item)
 }
 
 async fn transfer(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {

@@ -1,0 +1,84 @@
+#op-page .rcm-summary {
+  margin-bottom: 14px;
+}
+#op-page .rcm-filters {
+  margin-top: 12px;
+  align-items: end;
+}
+.op-item {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.op-item:first-child {
+  border: 0;
+  padding-top: 6px;
+}
+.op-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.op-line strong {
+  font-size: 16px;
+}
+.op-item small {
+  display: block;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.op-item .work-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px 16px;
+}
+.op-item .work-facts div {
+  display: block;
+  min-width: 0;
+}
+.op-item .work-facts dd {
+  margin: 3px 0 0;
+}
+.op-item .actions {
+  justify-content: flex-start;
+  margin: 12px 0;
+}
+.op-item summary {
+  font-weight: 650;
+  color: #18645b;
+  cursor: pointer;
+}
+#op-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+#op-choice [hidden] {
+  display: none;
+}
+#op-summary > .work-facts {
+  margin: 12px 0;
+}
+#op-page,
+#op-choice label,
+#op-choice select,
+#op-choice input {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  #op-page .rcm-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .op-item .work-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 13px;
+  }
+  .op-item .work-facts dd {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+}
