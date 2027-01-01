@@ -215,6 +215,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || dicom::RECORDS.contains(&k) && role == "clinician"
         || memberships::RECORDS.contains(&k) && role == "billing"
         || payment_requests::RECORDS.contains(&k) && role == "billing"
         || installments::RECORDS.contains(&k) && role == "billing"
@@ -369,6 +370,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if method == "GET" && path.starts_with("/api/enrollments/") && path.ends_with("/history") {
         return ["billing", "read_only"].contains(&role);
+    }
+    if method == "GET" && path.starts_with("/api/dicom/") && path.ends_with("/samples") {
+        return matches!(role, "clinician" | "read_only");
     }
     if method == "GET" && path == "/api/memberships/register" {
         return matches!(role, "billing" | "read_only");
@@ -537,6 +541,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/payment-requests/") {
         return role == "billing";
+    }
+    if path.starts_with("/api/dicom/") {
+        return method == "POST" && role == "clinician";
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

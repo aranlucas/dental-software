@@ -258,6 +258,7 @@ async fn save_document(
         Some("image/png") => "png",
         Some("image/jpeg") => "jpg",
         Some("application/pdf") => "pdf",
+        Some("application/dicom") => "dcm",
         _ => "bin",
     };
     let name = format!("enamel-document-{id}.{extension}");

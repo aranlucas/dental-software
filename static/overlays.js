@@ -223,9 +223,10 @@
   }
   section("Imaging", "Gallery", "Compare & measure", page, allowed);
   action("ov-files", () => go("Imaging", "Documents"));
-  action("ov-open", (id) => {
-    if (!doc(id)) throw Error("Reopen an image for this patient.");
-    choices.set(patientId, [+id, null]);
+  action("ov-open", (id, compare) => {
+    if (!doc(id) || (compare && (!doc(compare) || +compare === +id)))
+      throw Error("Reopen images for this patient.");
+    choices.set(patientId, [+id, compare ? +compare : null]);
     active = 0;
     go("Imaging", "Compare & measure");
   });

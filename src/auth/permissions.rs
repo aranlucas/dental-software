@@ -626,6 +626,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             "clinical"
         }
         "documents" | "image_edits" | "document_revisions" => "documents",
+        _ if dicom::RECORDS.contains(&k) => "documents",
         "patient_forms" => "forms",
         "lab_cases" => "lab",
         _ if labwork::RECORDS.contains(&k) => "lab",

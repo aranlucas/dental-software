@@ -58,6 +58,7 @@ fn original(
         "application/pdf" => "pdf",
         "image/jpeg" => "jpg",
         "image/png" => "png",
+        "application/dicom" => "dcm",
         _ => return Err(bad("Unsupported original file type")),
     };
     let data=c.query_row("SELECT content FROM files WHERE id=? AND media_type=? AND length(content) BETWEEN 1 AND ?",params![id,text(doc,"media_type")?,*budget as i64],|r|r.get::<_,Vec<u8>>(0)).optional()?.ok_or_else(||bad("Original unavailable or over the 48 MiB limit. Review the files or make smaller copies."))?;

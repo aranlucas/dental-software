@@ -90,6 +90,8 @@ window.enamelSearchModel = (() => {
       "members renewals savings history usage expiring in house discount report subscribers subscriptions dues",
     "Membership benefits":
       "membership enrollment allowance benefits savings self pay discount usage credit reverse",
+    "DICOM studies":
+      "dental X-ray xray DICOM IO DX intraoral import radiograph grayscale scan study",
     "Membership offers": "in house self pay club household savings discount join subscription",
     "Membership plans":
       "in house savings discount membership benefits fees caps code allowance simulation",

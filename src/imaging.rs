@@ -136,6 +136,13 @@ pub(super) async fn update_metadata(
     if integer(&patch, "revision")? != integer(&doc, "revision")? {
         return Err(conflict("Document changed; reload before saving"));
     }
+    if doc["media_type"] == "application/dicom"
+        && patch
+            .get("name")
+            .is_some_and(|n| !n.as_str().is_some_and(|s| s.ends_with(".dcm")))
+    {
+        return Err(bad("Keep the .dcm extension on DICOM originals."));
+    }
     let before = metadata(&doc);
     for key in ["name", "category", "note", "tooth"] {
         if let Some(value) = patch.get(key) {

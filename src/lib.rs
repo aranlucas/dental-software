@@ -30,6 +30,7 @@ mod copies;
 mod dentition;
 mod departures;
 mod diagnosis;
+mod dicom;
 mod eligibility;
 mod enrollments;
 mod era;
@@ -657,7 +658,12 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             choice(
                 v,
                 "media_type",
-                &["image/png", "image/jpeg", "application/pdf"],
+                &[
+                    "image/png",
+                    "image/jpeg",
+                    "application/pdf",
+                    "application/dicom",
+                ],
             )?;
         }
         "insurance_plans" | "enrollments" | "claims" | "treatment_plans" => {
@@ -1473,6 +1479,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(dicom::routes())
         .merge(memberships::routes())
         .merge(payment_requests::routes())
         .merge(installments::routes())
