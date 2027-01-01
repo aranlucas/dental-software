@@ -543,6 +543,20 @@ This fictional exercise models the claim-level reference described in [Anthem’
 4. Download the 837D in **File history**. An administrator can download each 275 from **Attachment files** during the original approval window. Every download rechecks the claim, receiver, approval, clinical selection, source bytes and output digest. Keep these unencrypted test files private. The export log records a file request and cannot establish that a save or outside delivery succeeded.
 5. After a simulated handoff, **Record submission** in the 837D file history checks all the links and records the whole set in one transaction. To discard a stale set, **Retire** the 837D and discard local copies. This retires the associated 275s. **Remove 275 link** restores the previous approval with its original expiry. Expired or outdated material needs a new review.
 
+### Attachment responses
+
+Use **Claims → Attachment files → Import 824** on one recorded 275. This local profile follows the application advice example in [TMHP's guide, sections 4.4 and 5.2](https://www.tmhp.com/sites/default/files/file-library/edi/acute-care-companion-guides/pdf/275_Acute_Care_Companion_Guide.pdf#page=13).
+
+- As billing staff or an administrator, paste one fictional 005010X186 ST/SE transaction or choose a file up to 1 MB. A full envelope must use test mode and identify the reversed sender and receiver. Select **Preview response** to match the instance, payer, submitter, original group, timestamp, transaction number and 275 reference.
+- The supported results are acceptance without edits and rejection with coded TED/RED edits. Check the individual codes and any repeated occurrences. Confirm once. The file list can filter for pending, accepted and rejected responses. An obsolete submission is marked historical at review.
+- The saved response holds references, a digest and edit codes. Neither the raw input nor a free-text message is copied into the file record. This is a receipt for the attachment only. Claim decisions, patient balances, insurance payments and financial adjustments stay separate.
+
+### Correcting a rejected attachment
+
+1. Use **Review rejected 275** in **Attachment files** to locate a current rejection. Check the coded edits and choose **Claim attachments** for that patient. Request new clinical material and have it signed after the rejection.
+2. Approve the updated selection for the original recipient. On the same submitted claim, an administrator can choose **Prepare replacement 275**. Review the rejected file, test receiver and new contents. Changes to the original submission, patient identity, covered member or routing profile require manual review. An 837D rejection follows the claim correction workflow.
+3. **Open replacement** shows both 275 controls. The shared reference still matches the original 837D. An administrator can download and record the new file alone or retire it to release the selection. Only one replacement can be prepared at a time. The original claim, ledger, 837D and 824 stay in history. Import a separate 824 for the replacement.
+
 ### Dental claim file validation
 
 **Claims → Claim files** is a local test workflow informed by [Open Dental claim validation](https://www.opendental.com/manual/claimsend.html) and X12's [commercial dental](https://x12.org/examples/005010x224/example-01-commercial-health-insurance), [second-payer](https://x12.org/examples/005010x224/example-2b-claim-billing-provider-payer-b) and [service line](https://x12.org/examples/005010x224/example-07-quantity-greater-1) examples.

@@ -35,11 +35,13 @@
       throw Error("Open the claim’s patient and refresh this review.");
     return r;
   };
-  const linked = (f) => files().filter((x) => x.exchange_file_id === f.id);
+  const linked = (f) => files().filter((x) => x.exchange_file_id === f.id && !x.replaces_id);
   const titles = { prepared: "Prepared", recorded: "Handoff recorded", retired: "Retired" };
   const control = (n) => String(n).padStart(9, "0");
   const open = (view, id) => window.enamelFileReview.visit(view, +id || patientId);
   function controls(r) {
+    if (r.claim_status === "submitted" && r.stage === "approved")
+      return window.enamelRetry.control(r);
     if (r.paired)
       return [
         b("Attachment files", "jump:Claims:0:Attachment files"),
@@ -58,6 +60,13 @@
       ? b("Link test 275", `at-pair:${r.claim_id}`)
       : b("Set up test payer", `at-open:Payer profiles:${r.patient_id}`);
   }
+  action("at-link", (id) => {
+    const target = byId("claim_attachment_files", id);
+    status = "";
+    search = target.reference;
+    page = 0;
+    go("Claims", "Attachment files", target.patient_id);
+  });
   function summaryFor(f) {
     const rows = f.items.filter((x) => x.source.packet.support?.paired);
     if (!rows.length) return "";
@@ -154,9 +163,9 @@
         : "";
     return `<article class="ev-card"><div class="ev-top"><div><small>Claim #${f.claim_id} · ${esc(batch.profile.carrier)}</small><h3>${esc(label(f))}</h3><small>For ${esc(e.recipient)}</small></div><div class="ev-activity"><strong>${esc(titles[f.status])}</strong><small>${esc(date(f.created_at))} · ${esc(f.recorded_by.name)}</small></div></div>
  ${facts({ "275 control": control(f.control), "837D control": control(batch.control), Reference: f.reference, Payload: `${f.format} · ${f.byte_count.toLocaleString()} bytes`, Receiver: batch.profile.values.receiver, "Approval ends": date(f.expires_at) })}
- ${tip ? notice(tip) : ""}
+ ${tip ? notice(tip) : ""}${window.enamelRetry.details(f)}
  <details><summary>File history</summary><section><p>SHA-256 · ${esc(f.digest)}</p><p>Test profile #${f.profile_id} · ${esc(batch.profile.values.receiver_name)}</p>${f.events.map((x) => `<p>${esc(date(x.recorded_at))} · ${esc(x.recorded_by.name)} · ${esc(titles[x.status])} · ${esc(x.note)}</p>`).join("")}</section></details>
- ${actions(admin() && f.status === "prepared" && !expired ? b("Download 275", `at-file:${f.id}`, "") : "", b("View 837D files", `at-open:File history:${f.patient_id}`), b("Claim attachments", `jump:Claims:${f.patient_id}:Claim attachments`))}
+ ${actions(window.enamelAttachmentAdvice.badge(f), window.enamelRetry.actions(f), admin() && f.status === "prepared" && !expired ? b("Download 275", `at-file:${f.id}`, "") : "", b("View 837D files", `at-open:File history:${f.patient_id}`), b("Claim attachments", `jump:Claims:${f.patient_id}:Claim attachments`))}
  </article>`;
   }
   function pending() {
@@ -180,7 +189,10 @@
     ];
     const shown = all.filter(
       (f) =>
-        (!status || f.status === status) &&
+        (!status ||
+          f.status === status ||
+          window.enamelAttachmentAdvice.result(f) === status ||
+          (status === "replace" && window.enamelRetry.needsReview(f))) &&
         [
           label(f),
           `#${f.claim_id}`,
@@ -213,8 +225,8 @@
    ["Recorded", count("recorded"), "Joint handoffs"],
    ["Retired", count("retired"), "History only"],
  ])}
- ${notice("Fictional 005010X210 test files only. Download each active 275 separately. Record or retire the full set in Claim files. Nothing is transmitted.")}
- <div class="rcm-filters">${field("at-search", "Find patient, payer or control", "search", search, "id=at-search autocomplete=off")}${select("at-status", "File status", [["", "All files"], ["waiting", "Awaiting 837D"], ...Object.entries(titles)], status, "id=at-status")}</div>
+ ${notice("Fictional 005010X210 test files only. Download each active 275 separately. Record or retire the initial set in Claim files. Handle replacement 275s here. Nothing is transmitted.")}
+ <div class="rcm-filters">${field("at-search", "Find patient, payer or control", "search", search, "id=at-search autocomplete=off")}${select("at-status", "File status", [["", "All files"], ["waiting", "Awaiting 837D"], ...Object.entries(titles), ["pending", "Awaiting 824"], ["accepted", "824 accepted"], ["rejected", "824 rejected"], ["replace", "Review rejected 275"]], status, "id=at-status")}</div>
  <div id="at-list">${results()}</div></div>`;
   }
   section("Claims", "Claim worklist", "Attachment files", draw, read);

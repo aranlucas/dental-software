@@ -55,6 +55,7 @@ pub(super) fn money(s: &str) -> ApiResult<i64> {
 }
 fn version(kind: &str, code: &str, status: bool) -> bool {
     match kind {
+        "824" => code == "005010X186",
         "835" => matches!(code, "005010X221" | "005010X221A1"),
         "999" => matches!(code, "005010X231" | "005010X231A1"),
         "277" => code == if status { "005010X212" } else { "005010X214" },
@@ -136,7 +137,7 @@ fn packet<'a>(content: &'a str, allowed: &[&str], status: bool) -> ApiResult<Pac
             || field(gs, 0) != "GS"
             || !matches!(
                 (kind, field(gs, 1)),
-                ("835", "HP") | ("999", "FA") | ("277", "HN") | ("271", "HB")
+                ("824", "AG") | ("835", "HP") | ("999", "FA") | ("277", "HN") | ("271", "HB")
             )
             || !version(kind, field(gs, 8), status)
             || field(ge, 0) != "GE"
@@ -152,6 +153,11 @@ fn packet<'a>(content: &'a str, allowed: &[&str], status: bool) -> ApiResult<Pac
         }
         sender = required(isa, 6)?;
         receiver = required(isa, 8)?;
+        if kind == "824" && (required(gs, 2)? != sender || required(gs, 3)? != receiver) {
+            return Err(bad(
+                "The 824 group and interchange identify different parties.",
+            ));
+        }
         parts.truncate(parts.len() - 2);
         parts.drain(0..2);
     }

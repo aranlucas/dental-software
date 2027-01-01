@@ -4,12 +4,16 @@
 //! No clinical payload is stored in a file record or the shared state.
 use super::*;
 use workflow::transition;
+pub(crate) mod advice;
 mod content;
 mod encode;
+pub(crate) mod replacement;
 pub(crate) const FILE: &str = "claim_attachment_files";
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(advice::routes())
+        .merge(replacement::routes())
         .route(
             "/claim-275.js",
             asset("text/javascript", include_str!("../../static/claim-275.js")),
@@ -210,17 +214,21 @@ fn checked(c: &Connection, batch: &Value, item: &Value, file: &Value) -> ApiResu
 async fn download(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<impl IntoResponse> {
     let c = lock(&db)?;
     let f = record(&c, FILE, id)?;
-    let batch = record(&c, exchange::FILE, integer(&f, "exchange_file_id")?)?;
-    if batch["status"] != "prepared" {
-        return Err(conflict(
-            "Only active prepared attachments can be downloaded.",
-        ));
-    }
-    let item = paired(&batch)
-        .find(|i| i["source"]["packet"]["claim_id"] == f["claim_id"])
-        .ok_or_else(stale)?;
-    exchange::verify_prepared(&c, &batch)?;
-    let data = checked(&c, &batch, item, &f)?;
+    let data = if f["replaces_id"].is_i64() {
+        replacement::checked(&c, &f)?
+    } else {
+        let batch = record(&c, exchange::FILE, integer(&f, "exchange_file_id")?)?;
+        if batch["status"] != "prepared" {
+            return Err(conflict(
+                "Only active prepared attachments can be downloaded.",
+            ));
+        }
+        let item = paired(&batch)
+            .find(|i| i["source"]["packet"]["claim_id"] == f["claim_id"])
+            .ok_or_else(stale)?;
+        exchange::verify_prepared(&c, &batch)?;
+        checked(&c, &batch, item, &f)?
+    };
     audit(&c, "exported", FILE, id)?;
     Ok((
         [(header::CACHE_CONTROL, "no-store")],

@@ -141,6 +141,99 @@ test("a returned selection stays private and the assignee can review a new selec
   expect(await modal.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await practice.shot("ev-modal-small");
 });
+
+async function rejectedAdvice(page, practice, current) {
+  const { modal, click, save, api, shot } = practice;
+  const f = current.claim_attachment_files[0];
+  const raw = `ST*824*0001*005010X186~BGN*11*ACK-TEST-01*${f.date}*131415**${String(f.control).padStart(9, "0")}**U~N1*41*Fictional*PI*TESTPAY~N1*40**46*TESTOFFICE~OTI*TR*TN*NA***${f.date}*${f.time}*${f.control}*0001*275*005010X210~TED*024~RED*NA**94**IBP*E054~SE*8*0001~`;
+  await click("Import 824");
+  const text = modal.getByLabel("Paste one 824 transaction");
+  await text.fill(raw.replace("TESTPAY", "WRONG"));
+  await click("Preview response");
+  await expect(modal).toContainText("Check the payer and submitter");
+  await text.fill(raw);
+  await click("Preview response");
+  await expect(modal).toContainText("Attachment rejected");
+  await expect(modal).toContainText("E054");
+  const check = modal.getByLabel(/I checked the 275/);
+  await check.check();
+  await text.fill("");
+  await expect(check).toBeDisabled();
+  await expect(check).not.toBeChecked();
+  await expect(modal.locator("#aa-preview")).toBeEmpty();
+  await modal
+    .locator("#aa-file")
+    .setInputFiles({ name: "test-advice.824", mimeType: "text/plain", buffer: Buffer.from(raw) });
+  await click("Preview response");
+  await expect(modal).toContainText("Attachment rejected");
+  await check.check();
+  await shot("at-advice");
+  await save("Record response");
+  await page.locator("#at-status").selectOption("accepted");
+  await expect(page.locator("#at-list")).toContainText("No matching");
+  await page.locator("#at-status").selectOption("rejected");
+  await click("824 rejected");
+  await expect(modal).toContainText("ACK-TEST-01");
+  await expect(modal).toContainText("E054");
+  await page.keyboard.press("Escape");
+  const after = await api("state");
+  expect(after.ledger).toEqual(current.ledger);
+  expect(after.claims).toEqual(current.claims);
+  expect(after.claim_attachment_responses[0].result).toBe("rejected");
+}
+
+async function replacement(page, practice, claim) {
+  const { click, modal, api, save, shot } = practice;
+  await page.locator("#at-status").selectOption("replace");
+  await page.locator("#at-list").getByRole("button", { name: "Claim attachments" }).click();
+  await click("Review attachments");
+  await modal.getByLabel("Radiograph").uncheck();
+  await modal
+    .getByLabel("Request or review reason")
+    .fill("Review replacement wording for test response");
+  await modal.getByLabel("Clinical reviewer").selectOption("1");
+  await modal.getByLabel(/I checked the patient/).check();
+  await save("Save review");
+  await click("Prepare material");
+  await modal.getByLabel("Clinical narrative").fill("Replacement clinical wording only");
+  await click("Preview selection");
+  await expect(modal.locator("#ep-preview")).toContainText("Replacement clinical wording");
+  await modal.getByLabel(/I reviewed each original/).check();
+  await save("Sign selection");
+  await click("Review selection");
+  await modal.getByLabel("Intended recipient").fill("Fictional Clearing for Virtual Dental");
+  await modal.getByLabel("Approval note").fill("Replacement review");
+  await modal.getByLabel(/I checked the recipient/).check();
+  await save("Approve package");
+  await click("Prepare replacement 275");
+  await expect(modal).toContainText("E054");
+  await expect(modal).toContainText("REVIEW-A1");
+  await expect(modal).toContainText("Replacement clinical wording");
+  await modal.getByLabel(/I checked the rejection/).check();
+  await save("Prepare replacement");
+  await click("Open replacement");
+  const [dl] = await Promise.all([page.waitForEvent("download"), click("Download 275")]);
+  const body = await fs.readFile(await dl.path(), "utf8");
+  expect(body).toContain("TRN*1*REVIEW-A1~");
+  expect(body).toContain("BGN*02*000000003*");
+  const rtf = Buffer.from(body.match(/<FileData>(.+)<\/FileData>/)[1], "base64").toString();
+  expect(rtf).toContain("Replacement clinical wording");
+  expect(rtf).not.toContain("Reviewed wording only.");
+  await click("Record replacement");
+  await modal.getByLabel("Replacement handoff reference").fill("SIM-REPLACE");
+  await modal.getByLabel(/I verified the replacement/).check();
+  await save("Record replacement");
+  await expect(page.locator("#at-list")).toContainText("Replacement 000000003 is recorded");
+  await page
+    .locator("#at-list")
+    .getByRole("button", { name: "Import 824" })
+    .scrollIntoViewIfNeeded();
+  await shot("at-replacement");
+  const state = await api("state");
+  expect(state.claims).toEqual([claim]);
+  expect(state.claim_files).toHaveLength(1);
+  expect(state.claim_attachment_files).toHaveLength(2);
+}
 test("link a clinical selection, inspect the exported 275 and record the pair with its 837D", async ({
   practice,
   page,
@@ -240,4 +333,6 @@ test("link a clinical selection, inspect the exported 275 and record the pair wi
   const current = await api("state");
   expect(current.claims[0].status).toBe("submitted");
   expect(current.claim_attachment_files[0].status).toBe("recorded");
+  await rejectedAdvice(page, practice, current);
+  await replacement(page, practice, current.claims[0]);
 });

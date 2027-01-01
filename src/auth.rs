@@ -639,6 +639,11 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         return method == "POST"
             && match path {
                 "/api/evidence/event" => role == "billing",
+                path if path.starts_with("/api/evidence/files/")
+                    && (path.ends_with("/advice") || path.ends_with("/preview")) =>
+                {
+                    role == "billing"
+                }
                 "/api/evidence/preview" | "/api/evidence/propose" | "/api/evidence/review" => {
                     role == "clinician"
                 }
