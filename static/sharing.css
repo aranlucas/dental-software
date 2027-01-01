@@ -1,0 +1,129 @@
+.share-search,
+.share-doc,
+.share-heading,
+.share-doc label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.share-search {
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.share-search label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  font-size: 13px;
+  color: #44635b;
+  width: min(420px, 100%);
+}
+.share-search input {
+  width: 100%;
+  min-width: 0;
+}
+#share-list {
+  max-height: 380px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.share-doc {
+  padding: 9px;
+  gap: 8px;
+}
+.share-doc[hidden] {
+  display: none;
+}
+.share-doc:has(:checked) {
+  background: #eef7f3;
+}
+.share-doc label {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  cursor: pointer;
+  margin: 0;
+  padding: 5px;
+}
+.share-doc input {
+  width: 17px;
+  flex: none;
+  margin: 0;
+  accent-color: #146452;
+}
+.share-doc + .share-doc,
+.share-entry + .share-entry {
+  border-top: 1px solid var(--line);
+}
+.share-doc span,
+.share-entry,
+.share-review {
+  overflow-wrap: anywhere;
+}
+.share-original {
+  flex: none;
+  font-size: 13px;
+  color: #006551;
+  text-underline-offset: 3px;
+}
+#share-count,
+#share-page small,
+.share-review small {
+  display: block;
+  color: #55726b;
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.share-review {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.share-review img {
+  display: block;
+  max-width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  background: #132c26;
+  margin: auto;
+}
+.share-entry {
+  padding: 16px 0;
+}
+.share-entry h3 {
+  margin: 3px 0;
+  font-size: 17px;
+}
+.share-entry li {
+  margin-block: 9px;
+}
+.share-entry p {
+  font-size: 14px;
+  color: #516761;
+}
+.share-entry .actions {
+  margin-top: 14px;
+}
+@media (max-width: 560px) {
+  .share-doc,
+  .share-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .share-doc label {
+    flex-direction: row;
+  }
+  .share-doc .share-original {
+    margin-left: 35px;
+  }
+  .share-heading > .badge {
+    align-self: flex-start;
+  }
+}

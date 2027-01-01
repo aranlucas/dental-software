@@ -200,6 +200,63 @@ async fn record_copy_reply(
     }
     Ok(reply)
 }
+async fn portal_file_reply(
+    router: Router,
+    index: usize,
+    token: Option<&str>,
+) -> Result<(ApiReply, String), String> {
+    let reply = dispatch(
+        router,
+        "POST",
+        "/api/portal/action",
+        Some(serde_json::json!({"action":"open_file","index":index})),
+        token,
+    )
+    .await?;
+    checked_file(reply, "enamel-file")
+}
+async fn upload_reply(
+    router: Router,
+    body: Value,
+    token: Option<&str>,
+) -> Result<(ApiReply, String), String> {
+    let reply = dispatch(router, "POST", "/api/uploads/open", Some(body), token).await?;
+    checked_file(reply, "enamel-incoming")
+}
+#[tauri::command]
+async fn save_pending_upload(
+    app: tauri::AppHandle,
+    body: Value,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let (reply, name) =
+        upload_reply(router.inner().clone(), body, session_token.as_deref()).await?;
+    save_reply(app, reply, name).await
+}
+fn checked_file(reply: ApiReply, stem: &str) -> Result<(ApiReply, String), String> {
+    if reply.status != 200 || reply.body.len() > 5 * 1024 * 1024 {
+        return Err("Check the current patient file and access.".into());
+    }
+    let extension = match reply.headers.get("content-type").map(String::as_str) {
+        Some("image/png") if reply.body.starts_with(b"\x89PNG\r\n\x1a\n") => "png",
+        Some("image/jpeg") if reply.body.starts_with(&[0xff, 0xd8, 0xff]) => "jpg",
+        Some("application/pdf") if reply.body.starts_with(b"%PDF-") => "pdf",
+        _ => return Err("Unsupported patient file.".into()),
+    };
+    Ok((reply, format!("{stem}.{extension}")))
+}
+#[tauri::command]
+async fn save_portal_file(
+    app: tauri::AppHandle,
+    index: usize,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let (reply, name) =
+        portal_file_reply(router.inner().clone(), index, session_token.as_deref()).await?;
+    save_reply(app, reply, name).await
+}
 async fn letter_reply(
     router: Router,
     body: Value,
@@ -559,6 +616,8 @@ fn main() {
             api_request,
             save_backup,
             save_document,
+            save_portal_file,
+            save_pending_upload,
             save_record_copy,
             save_letters,
             save_transfer,
@@ -722,6 +781,72 @@ mod tests {
         assert_eq!(uploaded.status, 201);
         let document: Value = serde_json::from_slice(&uploaded.body).unwrap();
         let id = document["id"].as_i64().unwrap();
+        let release=dispatch(router.clone(),"POST","/api/sharing/prepare",Some(serde_json::json!({
+            "patient_id":patient["id"],"patient":{"name":patient["name"],"dob":patient["dob"]},"title":"Display",
+            "through":latest["patient_letters"][0]["copy"]["issued"],"files":[{"document_id":id,"revision":1,"title":"Image"}],
+            "reviewed_originals":true,"confirm":true,"request_id":"test-view-patient-file"
+        })),Some(token)).await.unwrap();
+        assert_eq!(
+            release.status,
+            200,
+            "{}",
+            String::from_utf8_lossy(&release.body)
+        );
+        let release: Value = serde_json::from_slice(&release.body).unwrap();
+        let pass=dispatch(router.clone(),"POST","/api/portal/issue",Some(serde_json::json!({"patient_id":patient["id"],"form_ids":[],"show_balance":false,"share_id":release["id"],"allow_uploads":true})),Some(token)).await.unwrap();
+        assert_eq!(pass.status, 200);
+        let pass: Value = serde_json::from_slice(&pass.body).unwrap();
+        let enter = dispatch(
+            router.clone(),
+            "POST",
+            "/api/portal/enter",
+            Some(serde_json::json!({"pass":pass["pass"]})),
+            None,
+        )
+        .await
+        .unwrap();
+        assert_eq!(enter.status, 200);
+        let view: Value = serde_json::from_slice(&enter.body).unwrap();
+        let user = view["token"].as_str();
+        assert!(
+            portal_file_reply(router.clone(), 0, Some(token))
+                .await
+                .is_err()
+        );
+        assert!(portal_file_reply(router.clone(), 1, user).await.is_err());
+        let (saved, name) = portal_file_reply(router.clone(), 0, user).await.unwrap();
+        assert_eq!(saved.body, original);
+        assert_eq!(name, "enamel-file.png");
+        let sample = b"%PDF-1.4\nFictional insurance\n%%EOF";
+        let sent=dispatch(router.clone(),"POST","/api/portal/action",Some(serde_json::json!({"action":"upload_file","kind":"insurance","title":"Sample","media_type":"application/pdf","content_base64":STANDARD.encode(sample),"request_id":"desktop-upload-test-id","confirm":true})),user).await.unwrap();
+        assert_eq!(sent.status, 200);
+        let refreshed = dispatch(router.clone(), "GET", "/api/state", None, Some(token))
+            .await
+            .unwrap();
+        let s: Value = serde_json::from_slice(&refreshed.body).unwrap();
+        let pending = &s["patient_uploads"][0];
+        let open = serde_json::json!({"patient_id":patient["id"],"upload_id":pending["id"],"digest":pending["digest"]});
+        assert!(
+            upload_reply(router.clone(), open.clone(), user)
+                .await
+                .is_err()
+        );
+        let (file, filename) = upload_reply(router.clone(), open, Some(token))
+            .await
+            .unwrap();
+        assert_eq!(file.body, sample);
+        assert_eq!(filename, "enamel-incoming.pdf");
+        let exit = dispatch(
+            router.clone(),
+            "POST",
+            "/api/portal/action",
+            Some(serde_json::json!({"action":"exit"})),
+            user,
+        )
+        .await
+        .unwrap();
+        assert_eq!(exit.status, 200);
+        assert!(portal_file_reply(router.clone(), 0, user).await.is_err());
         let rendered = STANDARD.encode(b"\x89PNG\r\n\x1a\nrendered-transport-fixture");
         assert!(
             rendered_reply(router.clone(), id, None, &rendered)

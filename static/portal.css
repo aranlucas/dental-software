@@ -649,3 +649,49 @@ dialog h3 {
 #my-membership .portal-term {
   overflow-wrap: anywhere;
 }
+.shared-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 0;
+  border-block-start: 1px solid #dce7e1;
+  gap: 10px;
+}
+.shared-line p {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.shared-line h3,
+#my-files h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#my-files > button {
+  margin: 6px 6px 0 0;
+}
+.shared-preview {
+  max-width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+  display: block;
+  margin: auto;
+}
+#send-files h3,
+#send-files strong,
+#patient-file-info {
+  overflow-wrap: anywhere;
+}
+#send-files > .actions {
+  margin-top: 14px;
+}
+#fields [name="attachment"] {
+  max-width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#fields:has(#patient-file-info) label {
+  min-width: 0;
+}

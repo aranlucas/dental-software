@@ -302,6 +302,25 @@ The [CareStack patient portal](https://carestack.com/dental-software/features/pa
 
 This local demonstration provides no public patient-facing service. The tests use a private loopback server and fictitious records. Review [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) before considering a connected deployment.
 
+### Share selected patient files
+
+[CareStack’s Documents area](https://carestack.zendesk.com/hc/en-us/articles/34479997316628-All-About-Patient-Portal) and [Open Dental patient attachments](https://www.opendental.com/manual/portalpatientsees.html) informed the patient view and explicit file release.
+
+1. In **Imaging → File sharing**, a clinician or administrator can select up to ten PNG, JPEG or PDF files from the active chart. Review the complete files, any embedded details and patient identifiers. Viewer edits, crops and annotations do not redact an original. For DICOM, select the saved display PNG. A source DICOM file is excluded.
+2. Enter patient-facing titles and an end date up to 30 calendar days including today. Confirm the patient identity and prepared files. Use **Issue pass with files**, or select one available release in the patient pass dialog. Other passes omit files by default.
+3. On the local portal, open images or save a copy. Save only to a personal device. The patient sees the entered titles and file contents. Internal chart notes and staff filenames stay outside the portal. A receipt is optional and requires a separate patient confirmation after requesting every file. It does not prove that a device successfully saved or displayed a file.
+4. **Withdraw files** ends further requests for the release, including from current sessions. The practice can also revoke the entire pass. Expiry, identity changes and altered document revisions block further access. Existing previews and saved copies cannot be recalled. Close previews and sign out before handing back a device.
+
+### Receive patient uploads
+
+[CareStack’s patient upload workflow](https://carestack.zendesk.com/hc/en-us/articles/34479997316628-All-About-Patient-Portal) informed the local intake flow. This demo uses fictional files from trusted sources only. The practice must treat submitted files as untrusted. Type, signature and size checks cannot establish that content is safe. The demo has no malware scanner or document sanitization service. See the [OWASP file upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
+
+1. An administrator or clinician can open **Imaging → Incoming files → Create upload pass** or opt in to uploads in the patient pass dialog. A pass can request uploads independently of releasing an existing file. Reception staff can issue ordinary passes without file access.
+2. In the portal, **My uploads** accepts a title, type, optional comment and one PNG, JPEG or PDF at a time. Review the file and confirm. It allows five submissions per pass, up to 5 MiB each, with a limit of 20 pending uploads per chart. Only the current pass shows its submissions and filing status. The original filename stays on the device.
+3. **Inbox → File intake** lists pending files across patients. Filter by patient, title or type, then open the correct chart. Under **Incoming files**, review the patient, preview a trusted image or save a trusted PDF for local review. Add a chart title, category and optional tooth or internal note. Confirm and add the original to the chart. A matching chart file or changed patient identity blocks filing.
+4. Decline an incorrect submission with an internal reason. Filing or declining removes the pending copy and retains the decision. A declined file never enters the document library. Earlier backups and separately downloaded copies may still contain the file.
+5. **Manage → Backup & recovery** includes pending uploads in the database copy, reports their count separately and checks their patient links, size and stored content fingerprint. The schema upgrade keeps earlier charts and restores supported older backups.
+
 ### Personal payment plan and payment history
 
 The [Open Dental portal account workflow](https://www.opendental.com/manual/portalpatientsees.html) and [CareStack’s billing and payment history](https://carestack.zendesk.com/hc/en-us/articles/34479997316628-All-About-Patient-Portal) informed this view.

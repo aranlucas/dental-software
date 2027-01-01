@@ -129,6 +129,11 @@ fn validate_copy(c: &Connection) -> ApiResult<Value> {
     {
         return Err(bad("Backup is missing the sign-in policy"));
     }
+    let pending_uploads = if scalar(c, "PRAGMA user_version")? >= 8 {
+        uploads::verify(c)?
+    } else {
+        0
+    };
     let staff = scalar(c, "SELECT count(*) FROM staff")?;
     if staff != 0
         && scalar(
@@ -139,7 +144,7 @@ fn validate_copy(c: &Connection) -> ApiResult<Value> {
         return Err(bad("The backup has staff but no active administrator"));
     }
     Ok(
-        json!({"schema":scalar(c,"PRAGMA user_version")?,"integrity":"ok","records":scalar(c,"SELECT count(*) FROM records")?,
+        json!({"pending_uploads":pending_uploads,"schema":scalar(c,"PRAGMA user_version")?,"integrity":"ok","records":scalar(c,"SELECT count(*) FROM records")?,
   "patients":scalar(c,"SELECT count(*) FROM records WHERE kind='patients'")?,"appointments":scalar(c,"SELECT count(*) FROM records WHERE kind='appointments'")?,
   "procedures":scalar(c,"SELECT count(*) FROM records WHERE kind='procedures'")?,"ledger":scalar(c,"SELECT count(*) FROM records WHERE kind='ledger'")?,
   "account_cents":scalar(c,"SELECT coalesce(sum(json_extract(data,'$.amount_cents')),0) FROM records WHERE kind='ledger'")?,

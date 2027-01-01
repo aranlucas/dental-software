@@ -521,6 +521,7 @@ pub(crate) fn portal(
     has_forms: bool,
     has_instructions: bool,
     has_case: bool,
+    has_files: bool,
 ) -> ApiResult<()> {
     let Some(a) = current_actor() else {
         return Ok(());
@@ -529,6 +530,9 @@ pub(crate) fn portal(
         return Ok(());
     };
     restrict(&g, "portal")?;
+    if has_files {
+        restrict(&g, "documents")?;
+    }
     if has_case {
         restrict(&g, "treatment")?;
     }
@@ -643,7 +647,9 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "chart_annotations" | "perio_exams" | "dentition_reviews" | "diagnosis_reviews" => {
             "clinical"
         }
-        "documents" | "image_edits" | "document_revisions" => "documents",
+        uploads::REVIEW | sharing::SHARE | "documents" | "image_edits" | "document_revisions" => {
+            "documents"
+        }
         _ if dicom::RECORDS.contains(&k) => "documents",
         "patient_forms" => "forms",
         "lab_cases" => "lab",
