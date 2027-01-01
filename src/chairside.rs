@@ -130,7 +130,7 @@ fn prepare(c: &Connection, v: &Value) -> ApiResult<Value> {
     let findings = list(c, "tooth_findings")?;
     let superseded = findings
         .iter()
-        .filter_map(|f| f["supersedes_id"].as_i64())
+        .flat_map(dentition::previous)
         .collect::<BTreeSet<_>>();
     let mut prepared: Vec<Value> = vec![];
     let mut scopes = BTreeSet::new();

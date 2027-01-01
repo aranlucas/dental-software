@@ -98,6 +98,7 @@
       note(`${current().name} · A new exam contains no measurements.`) +
         field("exam_date", "Exam date", "date", localDate(), `required max="${localDate()}"`) +
         catalogField("providers", "provider", "Provider") +
+        (window.enamelDentition?.periodontics() || "") +
         field("notes", "Exam notes", "textarea", "") +
         confirm(
           "I will enter gingival margins in mm with recession negative and coronal position positive.",
@@ -110,12 +111,14 @@
           exam_date: data.exam_date,
           notes: data.notes,
           teeth: [],
+          ...window.enamelDentition?.carry(data),
           margin_convention: "coronal_positive",
         });
         if (epoch === window.enamelSessionEpoch) open(e.id);
       },
       "Start chart",
     );
+    window.enamelDentition?.synchronize();
   }
   function open(id) {
     selected = Number(id);
@@ -534,6 +537,7 @@
       : "";
     const header = toolbar(`Perio · ${e.exam_date}`, info, buttons);
     const infoLine =
+      (window.enamelDentition?.evidence(e) || "") +
       (e.notes ? `<p class="pd-comment">${esc(e.notes)}</p>` : "") +
       (e.corrects_id ? notice(`Correction to #${e.corrects_id} · ${e.correction_reason}`) : "");
     const savedBy = e.finalized_by
@@ -911,7 +915,7 @@
       e = s.work,
       a = old(s);
     const details = (x) =>
-      `<h3>${esc(label(x))}</h3><p>${esc(convention(x))}${x.finalized_by ? ` · Finalized by ${esc(x.finalized_by.name)} · ${esc(date(x.finalized_at))}` : ""}</p>${x.corrects_id ? `<p>Corrects #${x.corrects_id} · ${esc(x.correction_reason)}</p>` : ""}<p class="pd-comment">${esc(x.notes)}</p>`;
+      `<h3>${esc(label(x))}</h3><p>${esc(convention(x))}${x.finalized_by ? ` · Finalized by ${esc(x.finalized_by.name)} · ${esc(date(x.finalized_at))}` : ""}</p>${x.corrects_id ? `<p>Corrects #${x.corrects_id} · ${esc(x.correction_reason)}</p>` : ""}<p class="pd-comment">${esc(x.notes)}</p>${window.enamelDentition?.evidence(x) || ""}`;
     paper(
       "Periodontal chart",
       `<article class="pd-print"><h2>Periodontal chart · ${esc(current().name)}</h2><p>Record #${patientId} · DOB ${esc(current().dob || "—")}</p>${s.dirty ? "<h3>Unsaved draft readings</h3>" : ""}${details(e)}${a ? `<h4>Compared with</h4>${details(a)}` : ""}${overview(e)}${plot(e, a, s.metric || M.keys[0])}<h3>All recorded sites</h3><p>${esc(keyInfo)}</p>${changeTable(e, a)}<h3>Tooth status</h3>${toothTable(e, a)}</article>`,
