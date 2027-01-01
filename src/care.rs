@@ -91,6 +91,7 @@ async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
             "appointment_id",
             "exam_date",
             "exam_type",
+            "vital_id",
             "subjective",
             "objective",
             "assessment",
@@ -122,6 +123,7 @@ async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
     let patient_id = integer(&v, "patient_id")?;
     let review = current_review(&tx, &v)?;
     let medical_snapshot = medical::checked(&tx, patient_id, &v)?;
+    let vital_reading = vitals::for_exam(&tx, &v, day)?;
     if let Some(visit) = linked(&tx, &v, "appointment_id", "appointments")?
         && (!active(&visit) || timestamp(&visit, "start")?.date() != day)
     {
@@ -154,7 +156,7 @@ async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
         &tx,
         "examinations",
         json!({
-            "patient_id":patient_id,"exam_date":day,"exam_type":v["exam_type"], "appointment_id":v["appointment_id"],
+            "patient_id":patient_id,"exam_date":day,"exam_type":v["exam_type"],"vital_id":v["vital_id"],"vital_reading":vital_reading, "appointment_id":v["appointment_id"],
             "health_review_id":review.map(|r|r["id"].clone()),"medical_snapshot":medical_snapshot,"finding_ids":findings,
             "subjective":text(&v,"subjective")?,"objective":text(&v,"objective")?,
             "assessment":text(&v,"assessment")?,"plan":text(&v,"plan")?,"status":"signed"

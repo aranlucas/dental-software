@@ -1,0 +1,240 @@
+.vs-entry,
+.vs-chart {
+  padding: 18px 21px;
+  break-inside: avoid;
+}
+.vs-entry + .vs-entry {
+  border-top: 1px solid #dde6e2;
+}
+.vs-entry header,
+.vs-legend,
+.vs-readout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.vs-entry h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.vs-latest,
+.vs-entry {
+  overflow-wrap: anywhere;
+}
+.vs-latest {
+  line-height: 1.65;
+  margin-bottom: 0;
+}
+.vs-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 16px;
+  background: #f2f7f5;
+  padding: 14px;
+  border-radius: 10px;
+  margin: 15px 0;
+}
+.vs-values b,
+.vs-readout b {
+  display: block;
+  font-size: 15px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.vs-values small,
+.vs-readout small,
+.vs-entry small,
+.vs-size small {
+  color: #566d66;
+  font-size: 12px;
+}
+#vs-graph {
+  min-width: 0;
+}
+.vs-canvas svg {
+  width: 100%;
+  display: block;
+  font-size: 12px;
+  fill: #566f67;
+  font-variant-numeric: tabular-nums;
+}
+.vs-point {
+  cursor: pointer;
+  outline-offset: 3px;
+}
+.vs-point:hover circle {
+  r: 7px;
+}
+.vs-legend {
+  justify-content: flex-start;
+  font-size: 13px;
+  gap: 14px;
+}
+.vs-legend span {
+  margin-right: auto;
+  color: #566d66;
+}
+.vs-legend strong {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 6px;
+}
+.vs-legend strong:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #09685d;
+}
+.vs-legend strong:last-child:before {
+  background: #995025;
+}
+.vs-readout {
+  border-top: 1px solid #dde6e2;
+  margin-top: 12px;
+  padding-top: 16px;
+}
+.vs-readout .actions {
+  margin: 0 0 0 auto;
+}
+#vs-filters label {
+  min-width: 120px;
+  flex: 1 1 132px;
+}
+#vs-filters label:nth-child(3) {
+  flex-grow: 1.4;
+}
+#vs-filters label select {
+  width: 100%;
+}
+.vs-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.vs-inputs label {
+  min-width: 0;
+}
+.vs-metric > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.vs-metric input {
+  width: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.vs-metric select {
+  width: 4.7rem;
+  flex: 0 0 auto;
+}
+.vs-metric > div > span {
+  font-size: 12px;
+  color: #566d66;
+}
+.vs-size {
+  border-top: 1px solid #d9e4df;
+  padding-top: 16px;
+  align-items: center;
+}
+.vs-size small {
+  line-height: 1.5;
+}
+.vs-extra summary {
+  cursor: pointer;
+  color: #08634f;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0.5rem 0;
+}
+.vs-extra .vs-inputs {
+  padding: 10px 0;
+}
+#vs-metric {
+  max-width: 230px;
+}
+@media (max-width: 750px) {
+  .vs-inputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vs-size small {
+    grid-column: 1/-1;
+  }
+  .vs-canvas svg {
+    min-width: 495px;
+  }
+  .vs-canvas {
+    overflow-x: auto;
+  }
+  .vs-readout .actions {
+    margin-left: 0;
+  }
+  .vs-entry,
+  .vs-chart {
+    padding: 15px;
+  }
+  .vs-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .vs-inputs {
+    grid-template-columns: 1fr;
+  }
+  .vs-entry .actions {
+    flex-wrap: wrap;
+  }
+  #vs-metric {
+    max-width: 195px;
+  }
+  .vs-readout b {
+    font-size: 14px;
+  }
+  .vs-readout .actions button {
+    font-size: 12px;
+  }
+}
+@media print {
+  .vs-canvas svg {
+    min-width: 0;
+  }
+  .vs-canvas {
+    overflow: visible;
+  }
+  .vs-values {
+    padding: 6px 0;
+  }
+  .vs-entry,
+  .vs-chart {
+    padding: 9px 0;
+  }
+}
+#vs-results > .rcm-summary {
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+}
+#vs-results > .rcm-summary b {
+  font-size: clamp(16px, 1.5vw, 22px);
+  overflow-wrap: anywhere;
+}
+.vs-entry > header {
+  position: static;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+#vs-filters {
+  margin-bottom: 16px;
+  border: 1px solid #dee6e3;
+  border-radius: 12px;
+}
+@media (max-width: 550px) {
+  #vs-results > .rcm-summary {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  }
+}

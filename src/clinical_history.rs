@@ -65,6 +65,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "referrals",
         "specialty_records",
         "implant_events",
+        "vital_signs",
         "ortho_plans",
         "ortho_visits",
     ];
@@ -85,6 +86,11 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     record(c, "patients", id)?;
     let mut events = Vec::new();
     let reviewed = prior::latest(c, id)?;
+    let replacements = list(c, "vital_signs")?
+        .into_iter()
+        .filter(|v| v["patient_id"] == id)
+        .filter_map(|r| Some((r["supersedes_id"].as_i64()?, r["id"].clone())))
+        .collect::<std::collections::BTreeMap<_, _>>();
     for kind in kinds {
         if q.kind.as_ref().is_some_and(|k| k != kind) {
             continue;
@@ -106,20 +112,33 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             } else if kind == prior::REVIEW {
                 item.as_object_mut().unwrap().remove("request");
             }
-            if matches!(kind, "ortho_plans" | "ortho_visits" | "implant_events") {
+            if matches!(
+                kind,
+                "ortho_plans" | "ortho_visits" | "implant_events" | "vital_signs"
+            ) {
                 for key in ["request_id", "fingerprint"] {
                     item.as_object_mut().unwrap().remove(key);
                 }
+            }
+            if kind == "vital_signs"
+                && let Some(next) = replacements.get(&integer(&item, "id")?)
+            {
+                item["status"] = json!("superseded");
+                item["replacement_id"] = next.clone();
+            }
+            if kind == "examinations"
+                && let Some(next) = item["vital_id"].as_i64().and_then(|i| replacements.get(&i))
+            {
+                item["vital_correction_id"] = next.clone();
             }
             let value = match kind {
                 prior::ENTRY => &item["service_date"],
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
-                "implant_events" | "ortho_plans" | "ortho_visits" | "specialty_records"
-                | "signed_notes" | "image_series" | "medical_entries" | "list_reviews" => {
-                    &item["service_date"]
-                }
+                "vital_signs" | "implant_events" | "ortho_plans" | "ortho_visits"
+                | "specialty_records" | "signed_notes" | "image_series" | "medical_entries"
+                | "list_reviews" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -152,6 +171,13 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "hygiene",
                 "cooperation",
                 "aligners",
+                "measurements",
+                "vital_reading",
+                "context",
+                "arm",
+                "position",
+                "route",
+                "follow_up",
                 "next_steps",
                 "transfer_from",
                 "exam_type",
@@ -323,6 +349,9 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
             ],
             "examinations" => &[
                 "exam_type",
+                "vital_reading",
+                "vital_id",
+                "vital_correction_id",
                 "subjective",
                 "objective",
                 "assessment",
@@ -426,6 +455,27 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "signed_note_id",
                 "supersedes_id",
                 "reason",
+                "recorded_by",
+            ],
+            "vital_signs" => &[
+                "replacement_id",
+                "appointment_id",
+                "appointment_start",
+                "document_id",
+                "document_name",
+                "legacy_id",
+                "time",
+                "provider",
+                "context",
+                "measurements",
+                "position",
+                "arm",
+                "route",
+                "notes",
+                "follow_up",
+                "reason",
+                "supersedes_id",
+                "status",
                 "recorded_by",
             ],
             "specialty_records" => &[

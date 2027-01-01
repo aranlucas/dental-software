@@ -2287,4 +2287,5 @@ mod setup;
 mod supplies;
 mod team;
 mod transfer;
+mod vitals;
 mod workforce;

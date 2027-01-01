@@ -87,6 +87,13 @@ test("review a matching issue and outside device, track follow-up, close and ret
   await modal.getByRole("checkbox").check();
   await save("Save review");
   await expect(page.locator(".notice-group header")).toContainText("Callback due");
+  expect(
+    await page.locator(".notice-group").evaluate((el) => {
+      const item = el.getBoundingClientRect(),
+        heading = el.querySelector("header").getBoundingClientRect();
+      return heading.left >= item.left && heading.right <= item.right;
+    }),
+  ).toBe(true);
   await click("View implants");
   await click("Notice PN-24");
   await click("Record review");
