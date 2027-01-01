@@ -20,14 +20,19 @@ pub(super) fn calculate_with(
 ) -> ApiResult<Value> {
     calculation(c, v, coordination, None)
 }
-pub(crate) fn planned(c: &Connection, v: &Value, pending: bool) -> ApiResult<Value> {
-    calculation(c, v, None, Some(pending))
+pub(crate) fn planned(
+    c: &Connection,
+    v: &Value,
+    pending: bool,
+    balance: &Value,
+) -> ApiResult<Value> {
+    calculation(c, v, None, Some((pending, balance)))
 }
 fn calculation(
     c: &Connection,
     v: &Value,
     coordination: Option<&coordination::Context>,
-    pending: Option<bool>,
+    review: Option<(bool, &Value)>,
 ) -> ApiResult<Value> {
     reference(c, v, "patient_id", "patients")?;
     reference(c, v, "enrollment_id", "enrollments")?;
@@ -68,6 +73,11 @@ fn calculation(
         .and_then(|r| r["terms"]["renewal_month"].as_u64())
         .unwrap_or(1);
     let period = benefits::period(month as u32, service)?;
+    let pending = review.map(|(include, _)| include);
+    let mut categories = match review {
+        Some((include, s)) => benefits::categories::Cap::load(s, include)?,
+        None => Vec::new(),
+    };
     let mut limits = match pending {
         Some(include) => benefits::limits::Limits::load(c, &enrollment, service, period, include)?,
         None => None,
@@ -154,7 +164,11 @@ fn calculation(
             Some(context) => context.apply(id, fee, base)?,
             None => (base, Value::Null),
         };
-        let calculated_insurance = percent.map(|_| coordinated.min(annual_remaining));
+        let category = benefits::categories::Cap::select(&mut categories, text(&p, "code")?);
+        let ceiling = category
+            .as_ref()
+            .map_or(annual_remaining, |cap| cap.ceiling(annual_remaining));
+        let calculated_insurance = percent.map(|_| coordinated.min(ceiling));
         if let Some(object) = provenance.as_object_mut().filter(|_| percent.is_none()) {
             for key in [
                 "base_estimate_cents",
@@ -165,14 +179,20 @@ fn calculation(
             }
         }
         let (insurance, applied) = outcome.unwrap_or((calculated_insurance.unwrap_or(0), applied));
-        let exceeds_remaining = insurance > annual_remaining || applied > deductible_remaining;
-        annual_remaining = (annual_remaining - insurance).max(0);
+        let exceeds_remaining = insurance > ceiling || applied > deductible_remaining;
+        let bucket = category.map(|cap| cap.apply(insurance));
+        if !bucket.as_ref().is_some_and(|v| v["separate"] == true) {
+            annual_remaining = (annual_remaining - insurance).max(0);
+        }
         deductible_remaining = (deductible_remaining - applied).max(0);
         let patient = fee - insurance;
         deductible_total += applied;
         insurance_total += insurance;
         patient_total += patient;
         let mut line = json!({"procedure_id":id,"code":p["code"],"description":p["description"],"tooth":p["tooth"],"fee_cents":fee,"allowed_fee":fee_selection,"deductible_cents":applied,"coinsurance":selection,"exclusion":exclusion,"coordination":provenance,"calculated_insurance_cents":calculated_insurance,"supplied_outcome":outcome.is_some(),"supplied_outcome_exceeds_remaining_benefits":exceeds_remaining,"insurance_cents":insurance,"patient_cents":patient});
+        if let Some(detail) = bucket {
+            line["category"] = detail;
+        }
         if !checks.is_null() {
             line["limits"] = checks;
         }

@@ -339,3 +339,36 @@
     justify-content: flex-start;
   }
 }
+.cat-pool .by-rule span {
+  margin-left: auto;
+  text-align: right;
+}
+.cat-pool .by-rule span > * {
+  display: block;
+}
+.cat-pool table.by-table {
+  min-width: 590px;
+}
+.cat-pool + .cat-pool {
+  margin-top: 1rem;
+  border-top: 1px solid #e2ece6;
+}
+.cat-pool .work-details {
+  padding: 0.65rem 0;
+}
+.cat-claim:empty {
+  display: none;
+}
+.cat-claim p {
+  color: #435b56;
+  font-size: 0.83rem;
+}
+.cat-claim button {
+  margin-top: 0.45rem;
+}
+@media (max-width: 620px) {
+  .cat-pool .by-rule span {
+    margin-left: 0;
+    text-align: left;
+  }
+}

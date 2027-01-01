@@ -665,6 +665,9 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "fee_schedule_assignments"
         | benefits::limits::EDITION
         | benefits::limits::EVENT
+        | benefits::categories::VERSION
+        | benefits::categories::USAGE
+        | benefits::categories::SPLIT
         | benefits::POLICY
         | benefits::OUTSIDE
         | benefits::PENDING
