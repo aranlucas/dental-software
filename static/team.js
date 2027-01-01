@@ -631,6 +631,19 @@
     );
   }
   section("Schedule", "Appointments", "Chair view", chairView);
+
+  action("ov-day", (id) => {
+    const a = rows("appointments").find((v) => v.id === Number(id) && v.patient_id === patientId);
+    if (!a) throw Error("Refresh the appointment list.");
+    day = a.start.slice(0, 10);
+    chairSelection = a.id;
+    if (window.enamelOffice && !window.enamelOffice.matches(a)) window.enamelOffice.clearScope();
+    workspace.go(
+      "Schedule",
+      ["cancelled", "broken"].includes(a.status) ? "Appointments" : "Chair view",
+      patientId,
+    );
+  });
   action("chair-open", (id) => {
     chairSelection = Number(id);
     render();

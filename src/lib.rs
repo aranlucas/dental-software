@@ -1241,6 +1241,22 @@ fn app(db: Db) -> Router {
             asset("text/javascript", include_str!("../static/auth.js")),
         )
         .route(
+            "/finder-model.js",
+            asset("text/javascript", include_str!("../static/finder-model.js")),
+        )
+        .route(
+            "/finder.js",
+            asset("text/javascript", include_str!("../static/finder.js")),
+        )
+        .route(
+            "/finder.css",
+            asset("text/css", include_str!("../static/finder.css")),
+        )
+        .route(
+            "/overview.js",
+            asset("text/javascript", include_str!("../static/overview.js")),
+        )
+        .route(
             "/workspace.js",
             asset("text/javascript", include_str!("../static/workspace.js")),
         )

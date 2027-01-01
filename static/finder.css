@@ -1,0 +1,533 @@
+#finder-open {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #3f5c55;
+  background: #f3f7f4;
+  border: 1px solid transparent;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+#finder-open svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+#finder-open kbd {
+  font:
+    11px system-ui,
+    sans-serif;
+  background: #fff;
+  color: #587268;
+  padding: 0 4px;
+  border: 1px solid #d8e6df;
+  border-radius: 4px;
+}
+#finder-open:hover {
+  background: #e3f3ec;
+  color: #086e5f;
+}
+#patient-card[role="button"] {
+  cursor: pointer;
+  border-radius: 9px;
+}
+#patient-card[role="button"]:hover strong {
+  color: #0c7161;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#patient-card[role="button"]:focus-visible {
+  outline: 3px solid #47a995;
+  outline-offset: 4px;
+}
+#finder {
+  width: min(630px, calc(100% - 28px));
+  padding: 0;
+  margin: clamp(18px, 10vh, 100px) auto 0;
+  max-height: 82dvh;
+  border-radius: 16px;
+  border: 1px solid #dae6e0;
+  box-shadow: 0 20px 80px #09241d40;
+  overflow: hidden;
+}
+#finder::backdrop {
+  background: #091f1a77;
+  backdrop-filter: blur(3px);
+}
+.find-body {
+  display: flex;
+  flex-direction: column;
+  max-height: min(81dvh, 660px);
+  background: #fff;
+}
+.find-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #dde6e0;
+}
+#find-query {
+  font: inherit;
+  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+  color: #162f28;
+  background: #f4f8f5;
+  padding: 13px 14px;
+}
+#find-query:focus {
+  outline: 2px solid #16856b;
+  outline-offset: 0;
+}
+.find-header button,
+#find-results button {
+  background: transparent;
+  color: #38544c;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  text-align: left;
+}
+.find-header button {
+  padding: 7px 10px;
+  border-color: #d3ded8;
+  font-size: 12px;
+}
+#find-results {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 12px 16px;
+  overscroll-behavior: contain;
+}
+#find-results h3 {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #617970;
+  text-transform: uppercase;
+  margin: 13px 12px 7px;
+  font-weight: 640;
+}
+.find-option {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#find-results [data-find="go"] {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  min-height: 56px;
+  overflow-wrap: anywhere;
+}
+#find-results strong,
+#find-results small {
+  display: block;
+}
+#find-results strong {
+  font-size: 14px;
+  font-weight: 630;
+}
+#find-results small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #5b726a;
+}
+.find-option .avatar,
+.find-jump {
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #146757;
+  background: #f0f5f2;
+}
+.find-jump {
+  border-radius: 9px;
+  font-size: 18px;
+}
+#find-results [data-find="pin"] {
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  color: #6c8178;
+}
+#find-results [data-find="pin"][aria-pressed="true"] {
+  color: #b07614;
+}
+#find-results button:hover,
+.find-header button:hover {
+  background: #f4f7f5;
+}
+#find-results [aria-current="true"] {
+  background: #e6f4ee;
+  color: #134e43;
+  border-color: #cde9dd;
+}
+.find-foot {
+  background: #f7f9f7;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #5a7168;
+  justify-content: flex-end;
+  padding: 13px 20px;
+  font-size: 12px;
+  border-top: 1px solid #dbe6df;
+}
+.find-foot span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.find-sr {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.find-empty {
+  margin: 26px;
+  font-size: 14px;
+  color: #607a70;
+}
+.find-strip {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 6px;
+  margin: -6px 0 18px;
+  border-bottom: 1px solid #d9e1dc;
+}
+.find-strip .work-sections {
+  display: flex;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  position: relative;
+  min-width: 0;
+  gap: 18px;
+  margin: 0;
+  border: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+.find-strip .work-sections::-webkit-scrollbar {
+  display: none;
+}
+.find-strip .work-sections button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.find-strip .work-sections button:focus-visible {
+  outline-offset: -3px;
+}
+.find-strip .work-sections button[aria-pressed="true"]::after {
+  bottom: 0;
+}
+.find-strip .find-shift {
+  font:
+    23px/1 system-ui,
+    sans-serif;
+  padding: 1px 8px 5px;
+  background: #fff;
+  color: #145e4f;
+  border-radius: 7px;
+  border: 1px solid #d6e3dd;
+  margin-bottom: 5px;
+}
+.find-strip .find-shift:disabled {
+  opacity: 0.4;
+}
+.find-strip .find-shift[hidden] {
+  display: none;
+}
+.ov-heading,
+.ov-next,
+.ov-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.ov-heading {
+  margin: 12px 0 20px;
+  flex-wrap: wrap;
+}
+.ov-heading small,
+.ov-next small {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 630;
+  display: block;
+  color: #507269;
+}
+.ov-heading h2 {
+  font-size: 27px;
+  margin: 6px 0;
+  letter-spacing: -0.035em;
+}
+.ov-heading p,
+.ov-next p,
+.ov-contact p {
+  margin: 0;
+  font-size: 13px;
+  color: #566f65;
+  line-height: 1.55;
+}
+.ov-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.ov-grid > div {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.ov-grid .panel {
+  margin: 0;
+  min-width: 0;
+}
+.ov-grid .actions {
+  flex-wrap: wrap;
+}
+.ov-grid table {
+  min-width: 500px;
+}
+.ov-grid th,
+.ov-grid td {
+  white-space: normal;
+  padding: 12px;
+}
+.ov-grid .panel-head,
+.ov-grid .body {
+  padding: 16px 18px;
+}
+.ov-grid .panel-head button {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.ov-next {
+  background: #e1f1ea;
+  color: #0d5147;
+  border: 1px solid #c7e4d6;
+  border-radius: 14px;
+  padding: 20px;
+  flex-wrap: wrap;
+}
+.ov-next h3 {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  margin: 6px 0;
+  line-height: 1.3;
+}
+.ov-next button {
+  flex-shrink: 0;
+}
+.ov-alert {
+  color: #853f1f;
+  background: #fff6ef;
+  border-bottom: 1px solid #f5ddca;
+  line-height: 1.5;
+  padding: 12px 18px;
+  font-size: 13px;
+}
+.ov-line,
+.ov-contact {
+  padding: 14px 18px;
+  line-height: 1.45;
+  font-size: 14px;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: #173c32;
+  border-radius: 0;
+  border-bottom: 1px solid #e9eeea;
+  box-shadow: none;
+}
+.ov-line:last-child,
+.ov-contact:last-child {
+  border-bottom: 0;
+}
+.ov-line span:first-child {
+  flex: 1;
+}
+.ov-line span:last-child {
+  color: #66958b;
+  font-size: 20px;
+  line-height: 1;
+}
+.ov-line small,
+.ov-contact small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #617870;
+}
+.ov-line:hover {
+  color: #086755;
+  background: #f1f8f4;
+}
+.ov-line strong {
+  color: #116655;
+  font-size: 14px;
+}
+.ov-contact p {
+  white-space: pre-wrap;
+}
+.ov-grid .work-facts {
+  margin: 0;
+}
+@media screen and (max-width: 1230px) {
+  #finder-open span,
+  #finder-open kbd {
+    display: none;
+  }
+  .ov-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+@media screen and (max-width: 1000px) {
+  .ov-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main > header {
+    flex-wrap: wrap;
+  }
+  .patient-context {
+    max-width: 100%;
+  }
+}
+@media screen and (max-width: 650px) {
+  .find-strip {
+    margin: 0 0 14px;
+  }
+  .find-strip .work-sections {
+    gap: 14px;
+  }
+  .find-strip .find-shift {
+    margin-bottom: 1px;
+  }
+  .find-foot {
+    font-size: 11px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .find-foot svg {
+    width: 13px;
+  }
+  .ov-heading h2 {
+    font-size: 24px;
+  }
+  .ov-grid table {
+    min-width: 0;
+  }
+  .ov-grid .panel-head {
+    flex-wrap: wrap;
+  }
+  .ov-grid .ov-next {
+    padding: 16px;
+  }
+  .ov-heading .actions {
+    justify-content: flex-start;
+  }
+  .ov-line,
+  .ov-contact {
+    padding: 13px 16px;
+  }
+  .ov-grid .body {
+    padding: 14px;
+  }
+  .ov-grid .work-facts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media print {
+  .find-strip,
+  #finder-open {
+    display: none !important;
+  }
+}
+#title[tabindex="-1"]:focus {
+  outline: none;
+}
+#title[tabindex="-1"]:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: #78a89b;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+.find-strip:has(.find-shift:first-child:not(:disabled):not([hidden])) .work-sections {
+  mask-image: linear-gradient(to right, transparent, #000 14px);
+}
+.find-strip:has(.find-shift:last-child:not(:disabled):not([hidden])) .work-sections {
+  mask-image: linear-gradient(to left, transparent, #000 14px);
+}
+.find-strip:has(.find-shift:first-child:not(:disabled):not([hidden])):has(
+    .find-shift:last-child:not(:disabled):not([hidden])
+  )
+  .work-sections {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 14px,
+    #000 calc(100% - 14px),
+    transparent
+  );
+}
+@media screen and (max-width: 800px) {
+  main > header .patient-context {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #patient-card {
+    grid-column: 1/-1;
+  }
+  #finder-open {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: end;
+    height: 34px;
+  }
+  .patient-switch {
+    grid-row: 2;
+    grid-column: 1;
+    min-width: 0;
+    padding-left: 0;
+    border: 0;
+  }
+  .patient-switch select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media screen and (max-width: 650px) {
+  .ov-heading > .actions {
+    gap: 6px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .ov-heading > .actions button {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+}

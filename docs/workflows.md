@@ -2,6 +2,11 @@
 
 Enamel is a local development app for a fictional practice. This comparison uses public product documentation to identify work a practice needs to do. A working local feature means the workflow can be exercised with a demo database. It does not establish implementation equivalence, regulatory readiness or a live service connection.
 
+## Finding records and workspaces
+
+- Select **Search** or press **⌘K / Ctrl+K**. Search by name, preferred name, phone digits, email, birth date or record number such as **#4**. Try a workspace name or a task such as “allergies” or “surfaces”. Use the arrow keys and Enter to open a result. Escape closes search. The star pins a workspace in this browser for the signed-in staff account. Patient search results and recent history live in the current session only. Compare [Open Dental patient search](https://www.opendental.com/manual/patientselect.html) and [Dentrix Ascend recent patient history](https://hsps.pro/DentrixAscend/Help/Accessing_patient_records_recently_viewed.htm).
+- Open a patient search result, select the name card in the header or use **Patients → Overview**. View the next appointment, reminders, contacts, office notes and the clinical or financial details available to your role. Open a visit directly in the chair schedule, print a visit summary, launch a contact or jump to a record. Use the arrows on a long row of section tabs to see more. See [Dentrix Ascend patient overview](https://hsps.pro/DentrixAscend/Help/Using_the_patient_overview.htm).
+
 ## Clinical care
 
 | Public reference | What to try in Enamel | Boundary |
