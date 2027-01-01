@@ -55,6 +55,7 @@ mod interchange;
 mod labs;
 mod labwork;
 mod letters;
+mod mailbox;
 mod medical;
 mod memberships;
 mod migration;
@@ -1512,6 +1513,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(mailbox::routes())
         .merge(uploads::routes())
         .merge(sharing::routes())
         .merge(letters::routes())

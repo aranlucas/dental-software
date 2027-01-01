@@ -695,3 +695,31 @@ dialog h3 {
 #fields:has(#patient-file-info) label {
   min-width: 0;
 }
+.pu-conversation {
+  overflow-wrap: anywhere;
+}
+.pu-conversation details > summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 7px 0;
+}
+.pu-conversation .pu-line {
+  padding: 12px;
+  border-radius: 10px;
+  margin: 9px 0;
+  background: #f3f5f3;
+  max-width: 94%;
+}
+.pu-conversation .pu-mine {
+  background: #e7f4ed;
+  margin-left: auto;
+}
+.pu-conversation .pu-line p {
+  white-space: pre-wrap;
+  color: #1c3b35;
+  line-height: 1.55;
+  margin: 6px 0 0;
+}
+.pu-conversation .actions {
+  margin-top: 13px;
+}

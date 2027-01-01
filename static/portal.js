@@ -735,6 +735,31 @@
     $("#my-files").outerHTML = sharedFiles();
     status.textContent = "Check your saved copy on this device.";
   }
+
+  function conversations(messages) {
+    const groups = new Map();
+    for (const m of messages) {
+      if (!groups.has(m.thread)) groups.set(m.thread, []);
+      groups.get(m.thread).push(m);
+    }
+    const bubble = (m) =>
+      `<div class="pu-line ${m.direction === "inbound" ? "pu-mine" : ""}"><div class="mini">${m.direction === "inbound" ? "You" : "Practice"} · ${html(when(m.created_at))}</div><p>${html(m.body)}</p></div>`;
+    const threads = Array.from(groups.values()).sort(
+      (a, b) => messages.indexOf(b.at(-1)) - messages.indexOf(a.at(-1)),
+    );
+    return threads
+      .map((items) => {
+        const last = items.at(-1),
+          previous = items.slice(0, -1),
+          unread = items.filter((m) => !m.read).length;
+        return `<article class="message pu-conversation"><h3>${html(last.subject)}</h3>
+     ${previous.length ? `<details><summary>${previous.length} earlier ${previous.length === 1 ? "message" : "messages"}</summary>${previous.map(bubble).join("")}</details>` : ""}
+     ${bubble(last)}
+     ${unread ? `<small>${unread} unread from the practice. Marking read confirms you saw these messages.</small>` : ""}
+     ${actions(button("Reply", "pu-reply:" + last.key), unread ? button("Mark read", "pu-read:" + last.key) : "")}</article>`;
+      })
+      .join("");
+  }
   function render(message = "") {
     closeModal();
     status.classList.remove("error");
@@ -771,14 +796,7 @@
     const account = billing
       ? `<section><div class="mini">Current balance</div><h2 class="amount">${html(money(billing.balance_cents))}</h2>${billing.lines.length ? `<details><summary>Recent activity</summary>${billing.lines.map((l) => `<div class="line"><span>${html(l.service_date)} · ${html(l.kind)}</span><strong>${html(money(l.amount_cents))}</strong></div>`).join("")}</details>` : ""}${statements(billing)}${actions(button("Ask about billing", "billing"))}</section>`
       : "";
-    const thread = messages
-      .slice()
-      .reverse()
-      .map(
-        (m) =>
-          `<article class="message"><div class="mini">${m.direction === "inbound" ? "You" : "Practice"} · ${html(when(m.created_at))}</div><h3>${html(m.subject)}</h3><p>${html(m.body)}</p></article>`,
-      )
-      .join("");
+    const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
  <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
@@ -813,14 +831,22 @@
     modal.showModal();
     modal.scrollTop = 0;
   }
-  function compose(subject = "", body = "") {
+  function compose(subject = "", body = "", reply = null) {
+    const req = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+      v.toString(16).padStart(2, "0"),
+    ).join("");
     ask(
       "Write to the office",
-      `<p>For non-urgent messages only. Use fictional information. Do not include card numbers or payment details.</p><label>Subject<input name="subject" required maxlength="160" value="${html(subject)}"></label><label>Message<textarea name="body" required maxlength="3000" rows="4">${html(body)}</textarea></label>`,
+      `<p>For non-urgent messages only. Use fictional information. Do not include card numbers or payment details.</p>${reply ? `<h3>${html(reply.subject)}</h3><p>${html(reply.body)}</p>` : `<label>Subject<input name="subject" required maxlength="160" value="${html(subject)}"></label>`}<label>Message<textarea name="body" required maxlength="3000" rows="4">${html(body)}</textarea></label>`,
       "Send message",
       (d) =>
         save(
-          { action: "message", subject: d.subject, body: d.body },
+          {
+            action: "message",
+            ...(reply ? { reply_to: reply.key } : { subject: d.subject }),
+            body: d.body,
+            request_id: req,
+          },
           "Your message was added to the practice inbox.",
         ),
     );
@@ -928,6 +954,15 @@
             "Your reminder choices have been updated.",
           ),
       );
+    if (key === "pu-reply" || key === "pu-read") {
+      const m = view.messages.find((x) => x.key === id);
+      if (!m) return;
+      if (key === "pu-read")
+        return run(() =>
+          save({ action: "read_messages", latest: m.key }, "Conversation marked read."),
+        );
+      return compose("", "", m);
+    }
     if (key === "message") return compose();
     if (key === "billing") return compose("Question about my account");
 

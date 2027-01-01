@@ -40,6 +40,7 @@
       : "No date";
   const taskActions = (t) =>
     [
+      window.enamelThreadLink?.(t) || "",
       t.treatment_outreach ? b("Review attempts", "tc-open:" + t.patient_id) : "",
       t.patient_id ? href("Chart", t.patient_id, "Chart") : "",
       writable()
