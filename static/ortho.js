@@ -229,6 +229,7 @@
         ? `${esc(current().name)} · Cases and signed visits`
         : "Select a patient to review their treatment.",
       b("Practice cases", "ortho-list") +
+        (s && role("admin", "read_only") ? b("Billing", "ob-open:" + s.item.id) : "") +
         (s ? b("Print case", `ortho-print:${s.item.id}`) : "") +
         (current() && enabled() && !items.some(open) ? b("Start case", "ortho-case", "") : "") +
         (enabled() && s && open(s.item)

@@ -61,7 +61,11 @@ fn permitted(before: &str, status: &str) -> bool {
         _ => false,
     }
 }
-fn previous(c: &Connection, kind: &str, v: &Value) -> ApiResult<(String, Option<Value>)> {
+pub(super) fn previous(
+    c: &Connection,
+    kind: &str,
+    v: &Value,
+) -> ApiResult<(String, Option<Value>)> {
     consent(v)?;
     let id = text(v, "request_id")?;
     if !(16..=128).contains(&id.len()) {

@@ -123,7 +123,7 @@ fn query(c: &Connection, v: &Value) -> ApiResult<Value> {
     where_sql.push_str(match optional(f,"group")?{
  ""=>"",
  "staff"=>" AND a.entity IN ('staff','access_policy','role_policy','access_denied','permission_groups','permission_memberships')",
- "reads"=>" AND a.action IN ('open_document','export_form','prepare_history_print','read_visits','read_visit_changes','read_history','read_account','read_family','reviewed','view_chart','view_treatment','view_account','view_forms','view_images','view_overview')",
+ "reads"=>" AND a.action IN ('open_document','export_form','prepare_history_print','read_visits','read_visit_changes','read_history','read_account','read_ortho_billing','read_family','reviewed','view_chart','view_treatment','view_account','view_forms','view_images','view_overview')",
  "exports"=>" AND (a.entity IN ('backup','practice_transfer') OR a.action IN ('export_form','export_history','prepare_history_print','prepared','exported'))",
  "portal"=>" AND (a.actor_id=0 OR a.action LIKE 'portal_%')",
  "finance"=>" AND a.entity IN ('ledger','claims','claim_outcomes','allocations','payments','refunds','statements','payment_plans','payment_plan_payments')",
