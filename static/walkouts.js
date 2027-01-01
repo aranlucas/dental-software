@@ -134,7 +134,12 @@
   }
   section("Finance", "Checkout", title, view, visible);
   section("Account", "Ledger & insurance", title, view, visible);
-  action("wo-open", () => {
+  action("wo-open", (pidArg, activityDate) => {
+    if (pidArg) {
+      if (!patient(Number(pidArg)))
+        throw Error("Refresh the patient list before preparing the statement.");
+      go("Finance", "Walkouts", Number(pidArg));
+    }
     const p = current(),
       people = members(p),
       epoch = window.enamelSessionEpoch,
@@ -150,7 +155,13 @@
         note(
           `${p.name} is included. Review any other recipients and confirm permission before sharing confidential information.`,
         ) +
-        field("day", "Activity date", "date", localDate(), `required max="${localDate()}"`) +
+        field(
+          "day",
+          "Activity date",
+          "date",
+          activityDate || localDate(),
+          `required max="${localDate()}"`,
+        ) +
         (options.length
           ? `<fieldset class="wide"><legend>Additional family accounts</legend>${options.map((m) => check("member_" + m.id, m.name + (held(m.id) ? " · Statement hold" : ""), held(m.id) ? "disabled" : "")).join("")}</fieldset>`
           : "") +

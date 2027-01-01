@@ -28,6 +28,7 @@ mod confirmations;
 mod coordination;
 mod copies;
 mod dentition;
+mod departures;
 mod diagnosis;
 mod eligibility;
 mod enrollments;
@@ -1430,6 +1431,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(departures::routes())
         .merge(aftercare::routes())
         .merge(predet::routes())
         .merge(diagnosis::routes())
