@@ -46,6 +46,7 @@ mod forms;
 mod groups;
 mod imaging;
 mod implants;
+mod income;
 mod insights;
 mod installments;
 mod insurance;
@@ -1520,6 +1521,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(income::routes())
         .merge(evidence::routes())
         .merge(cycles::routes())
         .merge(sequences::routes())

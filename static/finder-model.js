@@ -155,6 +155,7 @@ window.enamelSearchModel = (() => {
     "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",
     "Checkout report":
       "workflow compliance visit routing duration waiting time operations check out tasks exceptions",
+    "Income allocation": "provider production collections allocated income unearned unapplied credits prepayments receipts cash transfers deposit",
     Performance: "analytics production collections goals reports",
   };
   const patientIndex = (person) => {

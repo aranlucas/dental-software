@@ -1,0 +1,283 @@
+.inc-period,
+.inc-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+  gap: 12px;
+  align-items: end;
+  background: #fff;
+  border: 1px solid #dae4e0;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.inc-period {
+  grid-template-columns: 1.5fr repeat(3, 1fr) auto;
+}
+.inc-period label,
+.inc-tools label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  color: #536863;
+  font-size: 12px;
+  font-weight: 500;
+}
+.inc-period :is(input, select),
+.inc-tools :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  background: white;
+}
+.inc-period button,
+.inc-tools button {
+  min-height: 39px;
+}
+.inc-control {
+  background: #eaf4ef;
+  border: 1px solid #cadfd5;
+  padding: 16px 20px;
+  border-radius: 14px;
+  color: #204c40;
+}
+.inc-top,
+.inc-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin: 18px 0 10px;
+}
+.inc-control .inc-top {
+  margin: 0;
+  font-size: 13px;
+}
+.inc-control summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.inc-control details p,
+.inc-hint {
+  font-size: 13px;
+  color: #526960;
+  margin: 9px 0 14px;
+  line-height: 1.5;
+}
+.inc-equation {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+.inc-equation > div {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+}
+.inc-equation > div > span {
+  color: #4b7968;
+  font-size: 17px;
+}
+.inc-equation > div:first-child > span {
+  display: none;
+}
+.inc-equation b,
+.inc-equation small,
+#inc-results td small,
+.inc-paper td small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.inc-equation b {
+  font-size: clamp(16px, 1.4vw, 22px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+.inc-equation small {
+  margin-bottom: 3px;
+}
+.inc-views {
+  justify-content: start;
+}
+.inc-views button[aria-pressed="true"] {
+  background: #17594c;
+  border-color: #17594c;
+  color: white;
+}
+.inc-alert {
+  color: #9d3823;
+}
+#inc-results .table-wrap {
+  background: white;
+}
+#inc-results td,
+#inc-results th {
+  text-align: left;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#inc-results .inc-top {
+  font-size: 14px;
+}
+#inc-results td small,
+.inc-paper td small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #5d6e69;
+  margin-top: 3px;
+}
+#inc-results .rcm-summary {
+  margin: 12px 0;
+}
+#inc-results td button {
+  font-size: 12px;
+  text-align: left;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#inc-results {
+  padding-bottom: 20px;
+}
+@media (max-width: 1140px) {
+  .inc-period {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .inc-equation > div {
+    gap: 8px;
+  }
+}
+@media (max-width: 780px) {
+  .inc-period,
+  .inc-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+  }
+  .inc-period > label:first-child {
+    grid-column: 1/-1;
+  }
+  .inc-equation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inc-equation > div:last-child {
+    grid-column: 1/-1;
+    border-top: 1px solid #c0d9ce;
+    padding-top: 12px;
+  }
+  .inc-control {
+    padding: 14px;
+  }
+}
+@media print {
+  .inc-paper table {
+    min-width: 0 !important;
+    font-size: 8pt;
+    table-layout: fixed;
+  }
+  .inc-paper :is(td, th) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    padding: 5px;
+  }
+  .inc-paper .rcm-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .inc-paper td small {
+    font-size: 7pt;
+  }
+  .inc-paper tr {
+    break-inside: avoid;
+  }
+}
+#inc-extra {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+  gap: 10px;
+}
+#inc-extra[hidden] {
+  display: none;
+}
+.inc-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+  padding: 12px 14px;
+}
+.inc-top + .inc-help {
+  font-size: 12px;
+  color: #49655d;
+  margin: 0 0 10px;
+}
+.inc-help summary {
+  cursor: pointer;
+}
+.inc-dates {
+  display: inline-block;
+  white-space: nowrap;
+}
+.inc-meter {
+  display: block;
+  min-width: 65px;
+  width: 100%;
+  height: 10px;
+  accent-color: #237c68;
+  margin-top: 4px;
+}
+.inc-meter::-webkit-meter-bar {
+  background: #e6eeea;
+  border: none;
+}
+.inc-meter::-webkit-meter-optimum-value {
+  background: #237c68;
+}
+.inc-meter.negative::-webkit-meter-optimum-value {
+  background: #b45938;
+}
+#inc-results button.inc-drill {
+  padding: 0;
+  background: none;
+  border: none;
+  color: #126355;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.inc-period input:disabled {
+  background: #f0f4f2;
+  color: #788983;
+}
+@media (max-width: 1050px) {
+  .inc-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 780px) {
+  .inc-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .inc-tools > label:first-child {
+    grid-column: 1/-1;
+  }
+  .inc-control .inc-top {
+    gap: 5px;
+  }
+  .inc-control .inc-top strong {
+    display: block;
+  }
+  .inc-tools button {
+    font-size: 12px;
+  }
+  .inc-dates {
+    display: block;
+    margin-top: 3px;
+  }
+  .inc-control .inc-top > span:first-child {
+    font-size: 0;
+  }
+  .inc-control .inc-top :is(strong, .inc-dates) {
+    font-size: 12px;
+  }
+}
