@@ -2228,3 +2228,4 @@ mod portal;
 mod revenue;
 mod supplies;
 mod team;
+mod workforce;

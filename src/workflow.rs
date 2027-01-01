@@ -17,6 +17,7 @@ pub(super) fn global(kind: &str) -> bool {
         || cashier::GLOBAL.contains(&kind)
         || books::RECORDS.contains(&kind)
         || supplies::RECORDS.contains(&kind)
+        || workforce::PRIVATE.contains(&kind)
 }
 
 pub(super) fn object(v: &Value, keys: &[&str]) -> ApiResult<()> {

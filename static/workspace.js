@@ -210,6 +210,34 @@ const workspace = (() => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
+  let requestIndex = 0;
+  // Render only into the original panel for this session. Switching sections
+  // or logging out while a response is in flight discards the result.
+  function remote(path, display) {
+    const id = "work-response-" + ++requestIndex,
+      epoch = window.enamelSessionEpoch;
+    queueMicrotask(async () => {
+      const box = document.getElementById(id);
+      if (!box || epoch !== window.enamelSessionEpoch) return;
+      try {
+        const response = await fetch("/api/" + path);
+        if (!response.ok) {
+          const details = await response.text();
+          let error;
+          try {
+            error = JSON.parse(details).error;
+          } catch {}
+          throw Error(error || "Unable to load the selected view.");
+        }
+        const data = await response.json();
+        if (box.isConnected && epoch === window.enamelSessionEpoch) box.innerHTML = display(data);
+      } catch (error) {
+        if (box.isConnected && epoch === window.enamelSessionEpoch)
+          box.innerHTML = notice(error.message);
+      }
+    });
+    return `<div id="${id}" aria-live="polite">${notice("Loading…")}</div>`;
+  }
   const records = (collection) => state[collection] || [];
   const byId = (collection, key) => records(collection).find((row) => row.id === Number(key));
   const check = (name, title, attrs = "") =>
@@ -220,6 +248,7 @@ const workspace = (() => {
   const summary = (metrics) =>
     `<div class="rcm-summary">${metrics.map(([title, value, context]) => `<div><small>${esc(title)}</small><b>${esc(value)}</b><span>${esc(context || "")}</span></div>`).join("")}</div>`;
   return {
+    remote,
     records,
     byId,
     check,

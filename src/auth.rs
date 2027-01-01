@@ -223,6 +223,19 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
     }
+    if path.starts_with("/api/workforce/") {
+        return (method == "GET" && path == "/api/workforce/view")
+            || (role != "read_only"
+                && method == "POST"
+                && matches!(
+                    path,
+                    "/api/workforce/clock"
+                        | "/api/workforce/corrections"
+                        | "/api/workforce/leave"
+                        | "/api/workforce/withdraw"
+                        | "/api/workforce/submit"
+                ));
+    }
     if path == "/api/backup" || path.starts_with("/api/staff") {
         return false;
     }
