@@ -124,6 +124,7 @@ const sectionDirectory = (() => {
           "Collections",
           "Plan manager",
           "Outside payments",
+          "Payment worksheets",
           "Payables",
         ],
       ],

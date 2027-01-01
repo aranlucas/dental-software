@@ -82,3 +82,29 @@
     overflow-wrap: anywhere;
   }
 }
+#op-files .actions:has(#ops-file) {
+  align-items: end;
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+#op-files .actions label:has(#ops-file) {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+#ops-file {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+#ops-result:not(:empty) {
+  margin-top: 16px;
+  scroll-margin-top: 12px;
+}
+#op-files .work-details summary {
+  overflow-wrap: anywhere;
+}
+#op-files td small {
+  display: block;
+}
