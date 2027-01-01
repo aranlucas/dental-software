@@ -93,6 +93,7 @@ fn token(headers: &HeaderMap) -> ApiResult<&str> {
 }
 use access::start as session;
 pub(super) mod access;
+pub(super) mod factor;
 fn role(v: &Value) -> ApiResult<()> {
     choice(
         v,
@@ -234,6 +235,13 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
 fn allowed(role: &str, method: &str, path: &str) -> bool {
     if role == "admin" {
         return true;
+    }
+    if path.starts_with("/api/factor/") {
+        return method == "POST"
+            && matches!(
+                path,
+                "/api/factor/begin" | "/api/factor/enable" | "/api/factor/change"
+            );
     }
     if path.starts_with("/api/activity/") {
         return method == "POST" && path == "/api/activity/section";
@@ -606,6 +614,7 @@ fn audit_identity(c: &Connection, action: &str, id: i64) -> ApiResult<()> {
 }
 pub(super) fn protect(router: Router, db: Db) -> Router {
     let auth = access::routes()
+        .merge(factor::routes())
         .route("/api/auth/status", get(status))
         .route("/api/auth/bootstrap", post(bootstrap))
         .route("/api/auth/login", post(login))
@@ -659,7 +668,30 @@ async fn login(
         tx.commit()?;
         return Err(unauthorized());
     };
-    let result = session(&tx, id)?;
+    let proof = factor::check(&tx, id, password, &v)?;
+    match proof {
+        factor::Proof::Required => {
+            tx.commit()?;
+            return Ok(Json(json!({"factor_required":true})));
+        }
+        factor::Proof::Rejected => {
+            tx.commit()?;
+            return Err(unauthorized());
+        }
+        _ => {}
+    }
+    let replacements = if matches!(proof, factor::Proof::Recovered) {
+        factor::recovered_sign_in(&tx, id)?
+    } else {
+        None
+    };
+    let mut result = session(&tx, id)?;
+    if matches!(proof, factor::Proof::Recovered) {
+        result["used_recovery_code"] = json!(true);
+        if let Some(codes) = replacements {
+            result["new_recovery_codes"] = json!(codes);
+        }
+    }
     audit_identity(&tx, "login", id)?;
     tx.commit()?;
     Ok(Json(result))
@@ -826,6 +858,11 @@ async fn staff_update(
         params![display, text(&value, "role")?, active, id],
     )?;
     if let Some(hash) = password {
+        if factor::enabled(&tx, id)? {
+            return Err(conflict(
+                "Use Account recovery in Sign-in & sessions to reset another staff member’s authenticator and password together.",
+            ));
+        }
         tx.execute(
             "UPDATE staff SET password_hash=? WHERE id=?",
             params![hash, id],

@@ -4,7 +4,7 @@ Explore scheduling, treatment records and billing in a fictional dental practice
 
 An independent implementation informed by the Open Dental evaluation package and public workflow documentation. This is a development application for fictional data, not a finished clinical system.
 
-It does not include insurance adjudication, electronic claims transmission, eRx, sensor integrations, eServices, complete accounting, or production access control. It has no database-at-rest encryption, MFA, or compliance certification.
+It does not include insurance adjudication, electronic claims transmission, eRx, sensor integrations, eServices, complete accounting, or production access control. Authenticator-app sign-in is optional. The app has no database-at-rest encryption or compliance certification.
 
 ![A sunlit dental treatment room with a blue chair and curved reception desk.](docs/images/cover.jpg)
 
@@ -31,13 +31,13 @@ cargo run -- --demo
 
 `--demo` seeds four fictional patients when no patients exist; without it, a new database starts empty. `ENAMEL_DB` selects the database file (default `data/enamel.sqlite3`). `ENAMEL_PORT` selects the port; `0` picks any free one.
 
-On the first launch for a database, create its administrator through the setup screen; there are no default credentials. Backups include password hashes.
+On the first launch for a database, create its administrator through the setup screen. There are no default credentials. To require an authenticator app for your own account, select your name in the sidebar and choose **Set up authenticator**. Save your single-use recovery codes separately.
 
 ## Rehearse a recovery
 
-As administrator, use **Manage → Backup & recovery** to check a snapshot and download a standalone copy. The file is unencrypted and includes staff password hashes. Keep it protected and use fictional data only. Check the saved file against the download fingerprint and save the report separately. New exports omit active sessions.
+As administrator, use **Manage → Backup & recovery** to check a snapshot and download a standalone copy. The file is unencrypted and includes staff password hashes, sealed authenticator keys and recovery code hashes. Keep it protected and use fictional data only. Check the saved file against the download fingerprint and save the report separately. New exports omit active sessions.
 
-For offline verification and a restore to an unused path, this build recognizes Enamel schema versions 4 through 6. Older copies are checked against their original schema. Opening a restored practice upgrades the copy and requires a fresh sign-in. The following example uses a POSIX shell.
+For offline verification and a restore to an unused path, this build recognizes Enamel schema versions 4 through 7. Older copies are checked against their original schema. Opening a restored practice upgrades the copy and requires a fresh sign-in. The following example uses a POSIX shell.
 
 ```sh
 cargo run --locked -- --verify-backup enamel-backup.sqlite3

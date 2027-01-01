@@ -20,10 +20,46 @@
   };
   const screen = document.createElement('section');
   screen.id = 'auth-screen';
-  screen.innerHTML = '<div class="auth-card"><div class="brand">e<span>enamel<small>PRACTICE OS</small></span></div><h1 id="auth-title">Sign in</h1><p id="auth-description" class="muted">Your local practice workspace.</p><form id="auth-form"><label>Username<input name="username" autocomplete="username" required maxlength="100"></label><label id="auth-display-label" hidden>Display name<input name="display_name" autocomplete="name" maxlength="150"></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label><p id="auth-error" role="alert"></p><button type="submit">Sign in</button></form><p class="muted">Development workspace · Fictional data only</p></div>';
+  screen.innerHTML = '<div class="auth-card"><div class="brand">e<span>enamel<small>PRACTICE OS</small></span></div><h1 id="auth-title">Sign in</h1><p id="auth-description" class="muted">Your local practice workspace.</p><form id="auth-form"><label>Username<input name="username" autocomplete="username" required maxlength="100"></label><label id="auth-display-label" hidden>Display name<input name="display_name" autocomplete="name" maxlength="150"></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label><label id="auth-code-label" hidden>Authenticator or recovery code<input name="factor_code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="80" disabled></label><p id="auth-error" role="alert"></p><button type="submit">Sign in</button><button type="button" class="secondary" id="auth-back" hidden>Use a different account</button></form><p class="muted">Development workspace · Fictional data only</p></div>';
   document.body.append(screen);
   let bootstrap = false;
-  function showLogin(message = '') {
+
+  const loginForm = screen.querySelector('#auth-form');
+  const back = screen.querySelector('#auth-back');
+  const code = loginForm.elements.factor_code;
+  let codeTimer, loginAttempt = 0;
+  function challenge(active) {
+    clearTimeout(codeTimer);
+    loginForm.elements.username.parentElement.hidden = active;
+    loginForm.elements.password.parentElement.hidden = active;
+    code.parentElement.hidden = !active;
+    code.disabled = !active;
+    code.required = active;
+    code.value = '';
+    back.hidden = !active;
+    if (!bootstrap) {
+      screen.querySelector('#auth-title').textContent = active ? 'Verify your sign-in' : 'Sign in';
+      screen.querySelector('#auth-description').textContent = active
+        ? 'Enter the six-digit code from your authenticator app or an unused recovery code. Each code works once.'
+        : 'Your local practice workspace.';
+      loginForm.querySelector('button[type=submit]').textContent = active ? 'Verify code' : 'Sign in';
+    }
+    if (active) {
+      screen.querySelector('#auth-error').textContent = '';
+      code.focus();
+      codeTimer = setTimeout(() => showLogin('The code prompt expired. Sign in again.'), 120000);
+    } else {
+      loginForm.elements.password.value = '';
+    }
+  }
+  back.addEventListener('click', () => {
+    loginForm.reset();
+    showLogin();
+    loginForm.elements.username.focus();
+  });
+   function showLogin(message = '') {
+    loginAttempt++;
+    challenge(false);
     document.body.classList.add('auth-locked');
     screen.hidden = false;
     document.querySelector('#dialog')?.close();
@@ -60,11 +96,18 @@
   document.querySelector('#auth-form').addEventListener('submit', async event => {
     event.preventDefault();
     const button = event.target.querySelector('button'); button.disabled = true;
+    const attempt = ++loginAttempt;
     const values = Object.fromEntries(new FormData(event.target));
     try {
       const response = await fetch(bootstrap ? '/api/auth/bootstrap' : '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Sign in failed.');
+      if (attempt !== loginAttempt) return;
+      if (!response.ok) throw new Error(code.disabled ? result.error || 'Sign in failed.' : 'Verification failed. Check your credentials and use a fresh code. Repeated failures temporarily block sign-in.');
+      if (result.factor_required) {
+        challenge(true);
+        return;
+      }
+      challenge(false);
       epoch++; token = result.token; staff = result.staff;
       bootstrap = false;
       document.querySelector('#auth-display-label').hidden = true;
@@ -77,7 +120,14 @@
       const { idle_minutes, remaining_seconds, absolute_seconds } = result;
       window.dispatchEvent(new CustomEvent('enamel-session-start', { detail: { idle_minutes, remaining_seconds, absolute_seconds } }));
       if (firstLogin) { firstLogin = false; resolveReady(); } else window.dispatchEvent(new Event('enamel-authenticated'));
-    } catch (error) { document.querySelector('#auth-error').textContent = error.message; }
+      if (result.new_recovery_codes) window.enamelFactor.replenished(result.new_recovery_codes);
+      else if (result.used_recovery_code) window.dispatchEvent(new Event('enamel-recovery-used'));
+    } catch (error) {
+      if (attempt === loginAttempt) {
+        document.querySelector('#auth-error').textContent = error.message;
+        if (!code.disabled) { code.value = ''; code.focus(); }
+      }
+    }
     finally { button.disabled = false; }
   });
   document.addEventListener('click', async event => {
