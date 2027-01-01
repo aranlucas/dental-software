@@ -256,6 +256,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
     }
+    if path.starts_with("/api/patient-lists/") {
+        return method == "POST" && (path == "/api/patient-lists/run" || role != "read_only");
+    }
     if path.starts_with("/api/eligibility/") && method == "GET" {
         return matches!(role, "billing" | "receptionist" | "read_only");
     }

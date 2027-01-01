@@ -48,6 +48,7 @@ mod office;
 mod openings;
 mod overlays;
 mod packets;
+mod patient_lists;
 mod patient_matches;
 mod patients;
 mod payment_plans;
@@ -365,6 +366,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
     }
     match k {
         k if workforce::PRIVATE.contains(&k)
+            || patient_lists::PRIVATE.contains(&k)
             || k == "report_views"
             || workflow::kinds().any(|kind| *kind == k) =>
         {
@@ -723,6 +725,9 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    if let Some(a) = actor.as_ref() {
+        v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
+    }
     if let Some(a) = actor
         .as_ref()
         .filter(|a| matches!(a.role.as_str(), "admin" | "billing" | "read_only"))
@@ -1327,6 +1332,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(patient_lists::routes())
         .merge(transfer::routes())
         .merge(copies::routes())
         .merge(recovery::routes())
