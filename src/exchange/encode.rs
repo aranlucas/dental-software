@@ -153,6 +153,19 @@ fn transaction(
         "DTP*472*D8*{}",
         field(p, "service_date").replace('-', "")
     ));
+    if let Some(ortho) = p.get("orthodontics") {
+        let placement = canonical_day(text(ortho, "placement_date")?)?;
+        let months = integer(ortho, "months")?;
+        let left = integer(ortho, "remaining")?;
+        if placement > canonical_day(text(p, "service_date")?)?
+            || !(1..=240).contains(&months)
+            || !(0..=months).contains(&left)
+        {
+            return Err(bad("Review orthodontic dates and months on the draft"));
+        }
+        s.push(format!("DTP*452*D8*{}", placement.format("%Y%m%d")));
+        s.push(format!("DN1*{months}*{left}**Y"));
+    }
     let receipt = field(details, "attachment_ref");
     if !receipt.is_empty() {
         s.push(format!("PWK*OZ*EL***AC*{receipt}"))

@@ -68,7 +68,7 @@ fn reviewed(r: &Value) -> Value {
     }
     v
 }
-async fn ready(app: &Router, t: &str) -> Value {
+pub(super) async fn ready(app: &Router, t: &str) -> Value {
     let rows = get(app, t, QUEUE).await;
     for row in rows.as_array().unwrap() {
         post(app, t, DETAILS, reviewed(row), 200).await;

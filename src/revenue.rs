@@ -417,12 +417,14 @@ pub(super) fn claim_packet(
             }
         }
     }
-    Ok(
-        json!({"claim_id":claim["id"],"patient_id":patient["id"],"name":patient["name"],"dob":patient["dob"],
+    let mut packet = json!({"claim_id":claim["id"],"patient_id":patient["id"],"name":patient["name"],"dob":patient["dob"],
        "service_date":claim["service_date"],"carrier":plan["carrier"],"plan":plan["plan_name"],"subscriber_name":enrollment["subscriber_name"],
        "subscriber_id":enrollment["subscriber_id"],"relationship":enrollment["relationship"],"priority":claim["priority"],
-       "lines":claim["lines"],"total_cents":claim["total_cents"],"authorizations":claim["authorizations"],"attachments":attachments,"coordination":cob::packet(c,claim)?}),
-    )
+       "lines":claim["lines"],"total_cents":claim["total_cents"],"authorizations":claim["authorizations"],"attachments":attachments,"coordination":cob::packet(c,claim)?});
+    if let Some(ortho) = claim.get("orthodontics") {
+        packet["orthodontics"] = ortho.clone();
+    }
+    Ok(packet)
 }
 
 async fn batch(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {

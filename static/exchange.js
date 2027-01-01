@@ -356,6 +356,11 @@
       note(
         `${p.name} · DOB ${p.dob} · ${p.carrier} · ${p.service_date} · ${money(p.total_cents)}. This review only changes the test file.`,
       ) +
+      (p.orthodontics
+        ? note(
+            `Orthodontics · Placement ${p.orthodontics.placement_date} · ${p.orthodontics.remaining} of ${p.orthodontics.months} months remaining. Verify this against the orthodontic claim record.`,
+          )
+        : "") +
       sectionTitle(
         "Patient",
         `${p.name} · ${contact.street || "No street on file"} ${contact.city || ""} ${contact.region || ""} ${contact.zip || ""}`,
