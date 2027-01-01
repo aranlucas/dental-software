@@ -38,6 +38,7 @@
     proposed: "Awaiting approval",
     returned: "Returned to clinician",
     approved: "Approved",
+    paired: "Linked to 275 test",
   };
   const admin = () => role("admin"),
     billing = () => role("billing", "admin"),
@@ -184,7 +185,8 @@
       );
     return actions(
       control,
-      billing() && !closed ? b("Review attachments", `ev-review:${id}`, "") : "",
+      window.enamel275?.controls(r) || "",
+      billing() && !closed && !r.paired ? b("Review attachments", `ev-review:${id}`, "") : "",
       b("Open worklist", `jump:Claims:${r.patient_id}:Claim worklist`),
     );
   }
@@ -193,7 +195,7 @@
     const assigned = workStatus(r) && r.assignee;
     return `<article class="ev-card"><div class="ev-top"><div><small>Claim #${r.claim_id} · ${r.service_date}</small><h3>${esc(r.name)} <small>#${r.patient_id}</small></h3>${fin ? `<small>${esc(label(r))} · ${esc(r.claim_status)}</small>` : ""}</div>
  <div class="ev-activity"><strong>${esc(stage(r))}</strong>
- ${fin && r.blocked ? `<small class="ev-stop">${r.claim_status === "submitted" ? "Review before resubmitting" : "Submission on hold"}</small>` : ""}
+ ${fin && r.blocked ? `<small class="ev-stop">${r.stage === "paired" ? "Record with the 837D only" : r.claim_status === "submitted" ? "Review before resubmitting" : "Submission on hold"}</small>` : ""}
  ${assigned ? `<small class="${overdue(r) ? "ev-stop" : ""}">${esc(r.assignee.name)} · Due ${esc(r.due)}</small>` : ""}
  ${r.reference ? `<small>Reference ${esc(r.reference)}</small>` : ""}</div></div>
  ${tags(r.stage === "changed" || !r.needs ? r.suggestions : r.needs)}

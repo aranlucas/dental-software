@@ -57,7 +57,7 @@ pub(super) async fn create(app: &Router, t: &str, p: &Value, id: i64, relationsh
     assert_eq!(status, 200, "{result}");
     result
 }
-fn selection(r: &Value) -> Value {
+pub(super) fn selection(r: &Value) -> Value {
     json!({"claim_id":r["claim_id"],"source_digest":r["source_digest"],"last_id":r["last_id"],"profile_id":r["profile_id"]})
 }
 pub(super) fn reviewed(r: &Value) -> Value {
@@ -76,13 +76,13 @@ pub(super) async fn ready(app: &Router, t: &str) -> Value {
     let rows = get(app, t, QUEUE).await;
     json!({"items":rows.as_array().unwrap().iter().map(selection).collect::<Vec<_>>()})
 }
-fn prepare(v: &Value, p: &Value) -> Value {
+pub(super) fn prepare(v: &Value, p: &Value) -> Value {
     json!({"items":v["items"],"request_id":"EXAMPLE-REQUEST-001","digest":p["digest"],"date":p["batch"]["date"],"time":p["batch"]["time"],"confirm":true})
 }
-fn path(f: &Value) -> String {
+pub(super) fn path(f: &Value) -> String {
     format!("/api/exchange/files/{}", f["id"])
 }
-fn action(target: &str) -> Value {
+pub(super) fn action(target: &str) -> Value {
     json!({"target":target,"note":"MANUAL-100","revision":1,"confirm":true})
 }
 #[tokio::test]

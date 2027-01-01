@@ -4,6 +4,7 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, on_patient, signed_attempt};
+pub(super) mod edi;
 mod material;
 mod packages;
 mod packet_zip;
@@ -11,10 +12,11 @@ mod rules;
 pub(super) const PROOF: &str = "claim_attachment_proofs";
 pub(super) const POLICY: &str = "claim_attachment_policies";
 pub(super) const EVENT: &str = "claim_attachment_events";
-pub(super) const RECORDS: &[&str] = &[POLICY, EVENT, PROOF];
+pub(super) const RECORDS: &[&str] = &[POLICY, EVENT, PROOF, edi::FILE];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(packages::routes())
+        .merge(edi::routes())
         .route(
             "/evidence.js",
             asset("text/javascript", include_str!("../static/evidence.js")),
@@ -122,10 +124,10 @@ impl Registry {
         };
         let blocked = match status {
             "suggested" => policy["enforce"] == true,
-            "requested" | "changed" | "returned" | "proposed" | "approved" => true,
+            "requested" | "changed" | "returned" | "proposed" | "approved" | "paired" => true,
             _ => false,
         };
-        let reference = if status == "external" {
+        let reference = if matches!(status, "external" | "paired") {
             &last["reference"]
         } else {
             &Value::Null
@@ -136,7 +138,7 @@ impl Registry {
     "claim_status":claim["status"],"carrier":plan["carrier"],"plan":plan["plan_name"],"plan_id":claim["plan_id"],
     "policy_id":policy["id"],"enforce":policy["enforce"],"suggestions":types,"lines":lines,"basis":basis,"digest":digest,
     "stage":status,"event_id":last["id"],"needs":last["needs"],"assignee":last["assignee"],"due":last["due_date"],
-    "reference":reference,"blocked":blocked}),
+    "reference":reference,"blocked":blocked,"paired":last["status"]=="paired"}),
         )
     }
     pub(super) fn review(&self, c: &Connection, claim: &Value) -> ApiResult<Value> {
@@ -150,6 +152,13 @@ impl Registry {
             return Ok(Value::Null);
         }
         let r = self.review(c, claim)?;
+        if r["stage"] == "paired" {
+            let e = &self.events[&id];
+            packages::unexpired(e)?;
+            return Ok(
+                json!({"policy_id":r["policy_id"],"event_id":r["event_id"],"reference":r["reference"],"paired":true,"profile_id":e["profile_id"]}),
+            );
+        }
         if r["blocked"] == true {
             return Err(conflict(
                 "Review supporting material in Claim attachments before submission.",
@@ -159,7 +168,12 @@ impl Registry {
     }
 }
 pub(super) fn gate(c: &Connection, claim: &Value) -> ApiResult<()> {
-    Registry::load(c)?.for_file(c, claim).map(|_| ())
+    if Registry::load(c)?.for_file(c, claim)?["paired"] == true {
+        return Err(conflict(
+            "Record the paired 837D and 275 together in Claim files.",
+        ));
+    }
+    Ok(())
 }
 async fn work(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;
@@ -242,6 +256,11 @@ async fn event(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiR
     let claim = on_patient(&tx, pid, "claims", id)?;
     let registry = Registry::load(&tx)?;
     let current = registry.review(&tx, &claim)?;
+    if current["paired"] == true {
+        return Err(conflict(
+            "Ask an administrator to remove the 275 link before changing this request.",
+        ));
+    }
     if current["stage"] == "closed"
         || current["digest"] != v["digest"]
         || exchange::reserved(&tx, id)?

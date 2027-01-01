@@ -661,7 +661,14 @@
     );
     placementFields();
   }
-  window.enamelFileReview = Object.freeze({ openDetails, fileSummary });
+  window.enamelFileReview = Object.freeze({
+    openDetails,
+    fileSummary,
+    visit(next, id) {
+      view = next;
+      go("Claims", "Claim files", id);
+    },
+  });
   function fileSummary(batch) {
     const p = batch.profile,
       v = p.values;
@@ -693,7 +700,8 @@
             money(q.total_cents),
           ]);
         }),
-      )
+      ) +
+      (window.enamel275?.summaryFor(batch) || "")
     );
   }
   action("ex-preview", async () => {
@@ -750,6 +758,9 @@
                     b("Inspect", `ex-read:${f.id}`),
                     b("File worksheets", `cw-file:${f.id}`),
                     f.status === "recorded" ? b("View responses", `ex-tab:Responses:${f.id}`) : "",
+                    window.enamel275?.linked(f).length
+                      ? b("View 275 files", "jump:Claims:0:Attachment files")
+                      : "",
                     b("Download 837D", `ex-download:${f.id}`),
                     allowed() && f.status === "prepared"
                       ? b("Record submission", `ex-status:${f.id}:recorded`, "")
@@ -799,7 +810,11 @@
   );
   action("ex-status", (id, target) => {
     const f = file(id),
-      retire = target === "retired";
+      retire = target === "retired",
+      attachments =
+        window.enamel275
+          ?.linked(f)
+          .map(({ id, reference, digest }) => ({ id, reference, digest })) || [];
     dialog(
       retire ? "Retire file" : "Record outside submission",
       `<div class="wide ex-snapshot">${fileSummary(f)}</div>` +
@@ -816,12 +831,19 @@
           "required maxlength=150",
         ) +
         confirm(
-          retire ? "I checked the file to retire." : "I verified the outside test submission.",
+          retire
+            ? attachments.length
+              ? "I checked this 837D and all related 275 files to retire."
+              : "I checked the file to retire."
+            : attachments.length
+              ? "I verified the joint test handoff of this 837D and every listed 275 file."
+              : "I verified the outside test submission.",
         ),
       async (d) =>
         api(`exchange/files/${id}/status`, {
           target,
           revision: f.revision,
+          ...(attachments.length && !retire ? { attachments } : {}),
           confirm: !!d.confirm,
           note: d.note,
         }),

@@ -29,7 +29,7 @@ pub(super) fn routes() -> Router<Db> {
 fn stale() -> ApiError {
     conflict("The request or supporting material changed. Refresh and review the current version.")
 }
-fn context(c: &Connection, v: &Value, expected: &[&str]) -> ApiResult<(Value, Value)> {
+pub(super) fn context(c: &Connection, v: &Value, expected: &[&str]) -> ApiResult<(Value, Value)> {
     let claim = on_patient(
         c,
         integer(v, "patient_id")?,
@@ -57,7 +57,7 @@ fn context(c: &Connection, v: &Value, expected: &[&str]) -> ApiResult<(Value, Va
     }
     Ok((row, event.clone()))
 }
-fn reviewed(c: &Connection, row: &Value, event: &Value) -> ApiResult<(Value, Packet)> {
+pub(super) fn reviewed(c: &Connection, row: &Value, event: &Value) -> ApiResult<(Value, Packet)> {
     let proof = on_patient(
         c,
         integer(row, "patient_id")?,
@@ -92,7 +92,7 @@ async fn preview(
         json!({"manifest":p.manifest,"packet_digest":p.digest}),
     ))
 }
-fn next(r: &Value, e: &Value, status: &str, proof: &Value, note: &str) -> Value {
+pub(super) fn next(r: &Value, e: &Value, status: &str, proof: &Value, note: &str) -> Value {
     json!({"patient_id":r["patient_id"],"claim_id":r["claim_id"],"previous_id":e["id"],"status":status,"basis":r["basis"],"policy_id":r["policy_id"],"suggestions":r["suggestions"],"needs":r["needs"],"assignee":e["assignee"],"due_date":e["due_date"],"proof_id":proof["id"],"note":note})
 }
 async fn propose(
@@ -158,7 +158,7 @@ async fn review(
  "proof_id":proof["id"],"expires_at":e["expires_at"],"recipient":e["recipient"]}),
     ))
 }
-fn unexpired(event: &Value) -> ApiResult<()> {
+pub(super) fn unexpired(event: &Value) -> ApiResult<()> {
     let expires =
         chrono::DateTime::parse_from_rfc3339(text(event, "expires_at")?).map_err(|_| stale())?;
     if Utc::now() >= expires {
