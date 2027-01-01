@@ -346,11 +346,13 @@
     const options = p.tooth_statuses || [];
     const selected = new Set(v.tooth_status_ids);
     return (
-      entry("predetermination", "Predetermination reference", v.predetermination, 50, "") +
+      (p.estimate_id
+        ? ""
+        : entry("predetermination", "Predetermination reference", v.predetermination, 50, "")) +
       entry("referral", "Referral reference", v.referral, 50, "") +
-      `<div class="wide">${entry("claim_note", "Claim note (up to 80 characters)", v.claim_note, 80, "")}</div>` +
+      `<div class="wide">${entry("claim_note", p.estimate_id ? "File note (up to 80 characters)" : "Claim note (up to 80 characters)", v.claim_note, 80, "")}</div>` +
       (options.length
-        ? `<fieldset class="wide ex-statuses"><legend>Tooth status at claim review</legend><p>Select up to 35 applicable observations. Only selected teeth will be reported. The list excludes entries dated after this service.</p>
+        ? `<fieldset class="wide ex-statuses"><legend>${p.estimate_id ? "Tooth status at estimate review" : "Tooth status at claim review"}</legend><p>Select up to 35 applicable observations. Only selected teeth will be reported. The list excludes entries dated after this service.</p>
        <div>${options.map((f) => check(`report_${f.finding_id}`, statusLabel(f), selected.has(f.finding_id) ? "checked" : "")).join("")}</div>
        ${selected.size && [...selected].some((id) => !options.some((f) => f.finding_id === id)) ? notice("A prior selection changed. Review the current observations.") : ""}</fieldset>`
         : "")
@@ -502,9 +504,10 @@
       .map(esc)
       .join(" · ")}</div>`;
   }
-  action("ex-detail", (id) => {
-    const r = queue.find((x) => x.claim_id === Number(id)),
-      { packet: p, contact, prior } = r.source;
+  action("ex-detail", (id) => openDetails(queue.find((x) => x.claim_id === Number(id))));
+  function openDetails(r, saveEstimate) {
+    const { packet: p, contact, prior } = r.source,
+      estimate = !!p.estimate_id;
     const [given, family] = names(p.name),
       [subGiven, subFamily] = names(p.subscriber_name);
     const v = r.values || {
@@ -521,7 +524,7 @@
           line,
           i,
           v.codes?.find((x) => x.procedure_id === line.procedure_id),
-          p.service_date,
+          estimate ? localDate() : p.service_date,
         ),
       )
       .join("");
@@ -530,6 +533,11 @@
       note(
         `${p.name} · DOB ${p.dob} · ${p.carrier} · ${p.service_date} · ${money(p.total_cents)}. This review only changes the test file.`,
       ) +
+      (estimate
+        ? note(
+            "Review proposed services only. The file omits the service date and the internal request narrative.",
+          )
+        : "") +
       (p.orthodontics
         ? note(
             `Orthodontics · Placement ${p.orthodontics.placement_date} · ${p.orthodontics.remaining} of ${p.orthodontics.months} months remaining. Verify this against the orthodontic claim record.`,
@@ -587,7 +595,7 @@
           ? "Separate documents · " + related.join(", ")
           : "Use D plus four digits. No code library or supporting files are embedded.",
       ) +
-      entry("authorization", "Prior authorization", v.authorization, 30, "") +
+      (estimate ? "" : entry("authorization", "Prior authorization", v.authorization, 30, "")) +
       entry(
         "attachment_ref",
         "Separate attachment ID",
@@ -618,12 +626,16 @@
       ) +
       services +
       prior.map((payer, i) => earlier(payer, i, v.prior?.[i], p.total_cents)).join("") +
-      confirm("I reviewed the test claim, subscriber, references and service codes.");
+      confirm(
+        estimate
+          ? "I reviewed the test request, subscriber and planned service codes."
+          : "I reviewed the test claim, subscriber, references and service codes.",
+      );
     dialog(
-      `Claim details · #${id}`,
+      estimate ? `Estimate file details · #${r.estimate_id}` : `Claim details · #${r.claim_id}`,
       body,
       async (d) => {
-        const values = Object.fromEntries(detailFields.map((k) => [k, d[k].trim()]));
+        const values = Object.fromEntries(detailFields.map((k) => [k, (d[k] || "").trim()]));
         Object.assign(values, supplementalValues(p, d), codeSelection(p, d));
         values.codes = p.lines.map((l, i) => fileLine(d, l, i));
         values.prior = prior.map((q, i) => ({
@@ -634,6 +646,7 @@
           response_date: d["paid_" + i],
           adjustments: adjustments(d["adj_" + i]),
         }));
+        if (estimate) return saveEstimate(values, !!d.confirm);
         await api("exchange/details", {
           patient_id: r.patient_id,
           claim_id: r.claim_id,
@@ -643,11 +656,12 @@
           values,
         });
       },
-      "Save claim details",
+      estimate ? "Save estimate details" : "Save claim details",
       true,
     );
     placementFields();
-  });
+  }
+  window.enamelFileReview = Object.freeze({ openDetails, fileSummary });
   function fileSummary(batch) {
     const p = batch.profile,
       v = p.values;
@@ -661,11 +675,17 @@
         Total: money(batch.total_cents),
       }) +
       table(
-        ["Claim", "Patient", "Date", "Services", "Amount"],
+        [
+          batch.estimate_id ? "Request" : "Claim",
+          "Patient",
+          batch.estimate_id ? "Planned" : "Date",
+          "Services",
+          "Amount",
+        ],
         batch.items.map((item) => {
           const q = item.source.packet;
           return row([
-            `#${q.claim_id}`,
+            `#${q.claim_id ?? q.estimate_id}`,
             esc(q.name),
             esc(q.service_date),
             item.values.codes.map((o, i) => lineText(o, q.lines[i])).join("") +

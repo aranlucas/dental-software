@@ -144,12 +144,13 @@
       .join("");
   }
   function actionsFor(r) {
-    const q = r.status === "quoted";
+    const q = r.status === "quoted",
+      held = window.enamelEstimateFiles.held(r);
     return actions(
       b("Print request", `pde-paper:${r.id}`),
       q ? b("Print estimate", `pde-estimate:${r.id}`) : "",
       b("Export history", `pde-export:${r.id}`),
-      write() && ["draft", "information"].includes(r.status)
+      !held && write() && ["draft", "information"].includes(r.status)
         ? b("Record handoff", `pde-update:${r.id}:sent`, "")
         : "",
       write() && ["sent", "information"].includes(r.status)
@@ -162,7 +163,7 @@
             q ? "secondary" : "",
           )
         : "",
-      write() && r.status !== "withdrawn"
+      !held && write() && r.status !== "withdrawn"
         ? b("Withdraw request", `pde-update:${r.id}:withdrawn`)
         : "",
       b("Open account", `pde-account:${r.patient_id}`),
@@ -196,13 +197,13 @@
   function entry(r) {
     const q = r.estimate;
     const warning = changed(r);
-    return `<details class="pde-entry work-details"><summary><span><b>${esc(r.name)}</b><small>#${r.id} · ${esc(r.carrier)}</small></span>
+    return `<details class="pde-entry work-details" data-request="${r.id}" ${window.enamelEstimateFiles.focused(r) ? "open" : ""}><summary><span><b>${esc(r.name)}</b><small>#${r.id} · ${esc(r.carrier)}</small></span>
  <span>${badge(status(r))}<small class="${follow(r) ? "rcm-warning" : ""}">${esc(open(r) ? `Follow up ${r.follow_up}` : q ? `Through ${q.expires}` : "Closed")}</small></span>
  <span><b>${money(r.total_cents)}</b><small>${r.lines.length} ${r.lines.length === 1 ? "service" : "services"} · ${esc(r.service_date)}</small></span>
  <span>${q ? `<b>${money(q.benefit_cents)}</b><small>Plan estimate</small>` : `<b>${esc(r.plan_name)}</b><small>Priority ${esc(r.priority)}</small>`}</span></summary>
  <div class="pde-details">${warning ? notice(warning) : ""}${facts({ Subscriber: r.subscriber_name, "Member ID": r.subscriber_id, Plan: r.plan_name, Narrative: r.narrative, "Payer reference": q?.reference, Received: q?.received_on, Effective: q?.effective, Expires: q?.expires })}
  ${docList(r.attachments)}${results(r, q)}${q ? notice("The deductible is included in the patient estimate. Figures reflect this plan alone and do not guarantee benefits.") : ""}
- ${actionsFor(r)}${history(r)}</div></details>`;
+ ${actionsFor(r)}${window.enamelEstimateFiles.draw(r)}${history(r)}</div></details>`;
   }
   function display() {
     const all = rows(kind).slice().reverse();

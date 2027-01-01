@@ -2256,6 +2256,7 @@ mod dentition;
 mod diagnosis;
 mod eligibility;
 mod era;
+mod estimate_files;
 mod exchange;
 mod factor;
 mod fee_tools;

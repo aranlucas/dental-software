@@ -60,7 +60,7 @@ async fn create(app: &Router, t: &str, p: &Value, id: i64, relationship: &str) -
 fn selection(r: &Value) -> Value {
     json!({"claim_id":r["claim_id"],"source_digest":r["source_digest"],"last_id":r["last_id"],"profile_id":r["profile_id"]})
 }
-fn reviewed(r: &Value) -> Value {
+pub(super) fn reviewed(r: &Value) -> Value {
     let mut v = json!({"claim_id":r["claim_id"],"patient_id":r["patient_id"],"source_digest":r["source_digest"],"last_id":r["last_id"],"confirm":true,"values":{"given":"Alex","family":"Rivera","subscriber_given":"Alex","subscriber_family":"Rivera","street":"123 Fictional St","city":"Conifer","region":"OR","zip":"97000","sex":"U","group":"TEST1","assignment":"Y","release":"I","authorization":"","attachment_ref":"","codes":[{"procedure_id":r["source"]["packet"]["lines"][0]["procedure_id"],"code":"D0000"}],"prior":[]}});
     if r["patient_id"] == 4 {
         v["values"]["given"] = json!("Jamie");

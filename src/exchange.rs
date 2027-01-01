@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, transition};
 mod coding;
 mod encode;
+mod estimate;
 mod line;
 mod supplement;
 pub(super) mod validation;
@@ -12,10 +13,17 @@ pub(super) const PROFILE: &str = "exchange_profiles";
 const DETAIL: &str = "claim_file_details";
 pub(super) const FILE: &str = "claim_files";
 pub(super) const GLOBAL: &[&str] = &[PROFILE, FILE];
-pub(super) const RECORDS: &[&str] = &[PROFILE, DETAIL, FILE];
+pub(super) const RECORDS: &[&str] = &[
+    PROFILE,
+    DETAIL,
+    FILE,
+    estimate::FILE_KIND,
+    estimate::DETAIL_KIND,
+];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(estimate::routes())
         .route(
             "/exchange.js",
             asset("text/javascript", include_str!("../static/exchange.js")),
@@ -261,12 +269,7 @@ impl Context {
             lines += source["packet"]["lines"].as_array().unwrap().len();
             total += integer(&claim, "total_cents")?;
             let mut snapshot = source.clone();
-            coding::limit(&mut snapshot["packet"], values);
-            if source["packet"].get("tooth_statuses").is_some() {
-                // Never carry unchecked candidate observations into a prepared batch or file manifest.
-                snapshot["packet"]["tooth_statuses"] =
-                    json!(supplement::selected(&source["packet"], values)?);
-            }
+            limit_selection(&mut snapshot["packet"], values)?;
             snapshots
                 .push(json!({"source":snapshot,"detail_id":choice["last_id"],"values":values}));
         }
@@ -345,17 +348,62 @@ async fn details(
     tx.commit()?;
     Ok(Json(result))
 }
-fn assemble(c: &Connection, items: &Value) -> ApiResult<(Value, String)> {
-    let ctx = Context::new(c)?;
-    let mut batch = ctx.batch(c, items)?;
-    let control = ctx.files.len() + 1;
-    if control > 999999999 {
+pub(super) fn reserved_estimate(c: &Connection, id: i64) -> ApiResult<bool> {
+    estimate::held(c, id)
+}
+fn limit_selection(packet: &mut Value, values: &Value) -> ApiResult<()> {
+    coding::limit(packet, values);
+    if packet.get("tooth_statuses").is_some() {
+        packet["tooth_statuses"] = json!(supplement::selected(packet, values)?);
+    }
+    Ok(())
+}
+fn next_control(c: &Connection) -> ApiResult<i64> {
+    // Both file kinds are kept for the life of the database, including retirements.
+    let n: i64 = c.query_row(
+        "SELECT COUNT(*)+1 FROM records WHERE kind IN (?1,?2)",
+        params![FILE, estimate::FILE_KIND],
+        |row| row.get(0),
+    )?;
+    if n > 999999999 {
         return Err(bad("No remaining control numbers"));
     }
+    Ok(n)
+}
+fn stamp(batch: &mut Value, control: i64) {
     let now = Local::now();
     batch["date"] = json!(now.format("%Y%m%d").to_string());
     batch["time"] = json!(now.format("%H%M").to_string());
     batch["control"] = json!(control);
+}
+fn verified_content(batch: &mut Value, v: &Value) -> ApiResult<String> {
+    let stamp = NaiveDateTime::parse_from_str(
+        &format!("{}{}", text(v, "date")?, text(v, "time")?),
+        "%Y%m%d%H%M",
+    )
+    .map_err(|_| bad("Missing file creation time"))?;
+    let minutes = Local::now()
+        .naive_local()
+        .signed_duration_since(stamp)
+        .num_minutes();
+    if !(0..=30).contains(&minutes)
+        || stamp.format("%Y%m%d").to_string() != v["date"]
+        || stamp.format("%H%M").to_string() != v["time"]
+    {
+        return Err(conflict("Preview the file again before saving"));
+    }
+    batch["date"] = v["date"].clone();
+    batch["time"] = v["time"].clone();
+    let data = encode::encode(batch)?;
+    if sha256_hex(&data) != v["digest"] {
+        return Err(conflict("File contents or control changed. Preview again."));
+    }
+    Ok(data)
+}
+fn assemble(c: &Connection, items: &Value) -> ApiResult<(Value, String)> {
+    let ctx = Context::new(c)?;
+    let mut batch = ctx.batch(c, items)?;
+    stamp(&mut batch, next_control(c)?);
     let data = encode::encode(&batch)?;
     Ok((batch, data))
 }
@@ -391,27 +439,7 @@ async fn prepare(
         return Ok(Json(item));
     }
     let (mut batch, _) = assemble(&tx, &v["items"])?;
-    let stamp = NaiveDateTime::parse_from_str(
-        &format!("{}{}", text(&v, "date")?, text(&v, "time")?),
-        "%Y%m%d%H%M",
-    )
-    .map_err(|_| bad("Missing file creation time"))?;
-    let minutes = Local::now()
-        .naive_local()
-        .signed_duration_since(stamp)
-        .num_minutes();
-    if !(0..=30).contains(&minutes)
-        || stamp.format("%Y%m%d").to_string() != v["date"]
-        || stamp.format("%H%M").to_string() != v["time"]
-    {
-        return Err(conflict("Preview the file again before saving"));
-    }
-    batch["date"] = v["date"].clone();
-    batch["time"] = v["time"].clone();
-    let data = encode::encode(&batch)?;
-    if sha256_hex(&data) != v["digest"] {
-        return Err(conflict("File contents or control changed. Preview again."));
-    }
+    let data = verified_content(&mut batch, &v)?;
     batch["content"] = json!(data);
     batch["status"] = json!("prepared");
     batch["events"] = json!([]);
