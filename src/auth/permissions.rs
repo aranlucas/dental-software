@@ -711,6 +711,12 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "chart_annotations" | "perio_exams" | "dentition_reviews" | "diagnosis_reviews" => {
             "clinical"
         }
+        consults::incoming::DECISION
+            if v["files"].as_array().is_some_and(|items| !items.is_empty()) =>
+        {
+            restrict(&group, "documents")?;
+            "clinical"
+        }
         uploads::REVIEW | sharing::SHARE | "documents" | "image_edits" | "document_revisions" => {
             "documents"
         }
@@ -766,6 +772,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         _ if aftercare::RECORDS.contains(&k)
             || care::RECORDS.contains(&k)
             || consults::RECORDS.contains(&k)
+            || consults::incoming::PRIVATE.contains(&k)
             || notes::RECORDS.contains(&k)
             || prior::RECORDS.contains(&k)
             || medical::RECORDS.contains(&k)

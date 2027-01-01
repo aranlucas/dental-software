@@ -81,6 +81,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
         || kind == prospects::INQUIRY
+        || consults::incoming::PRIVATE.contains(&kind)
         || kind == prospects::HOLD
         || kind == prospects::routing::POLICY
         || kind == sources::SOURCE

@@ -498,6 +498,7 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
             ],
             "referrals" => &[
                 "direction",
+                "origin",
                 "contact",
                 "specialty",
                 "reason",

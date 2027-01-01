@@ -1,6 +1,7 @@
 //! Clinical handoffs with explicit chart and report review. Scheduling and the
 //! ledger remain independent of transcribed outside service information.
 use super::*;
+pub(crate) mod incoming;
 pub(crate) mod packet;
 mod services;
 pub(crate) mod specialist;
@@ -16,6 +17,7 @@ pub(super) const RECORDS: &[&str] = &[
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(packet::routes())
+        .merge(incoming::routes())
         .merge(specialist::routes())
         .route("/api/consults/record", post(record_event))
         .route(
@@ -41,6 +43,14 @@ pub(super) fn check_transition(c: &Connection, item: &Value, status: &Value) -> 
     if terminal(status) && specialist::replies::unresolved(c, integer(item, "id")?)? {
         return Err(conflict(
             "Handle outstanding specialist replies before closing this referral.",
+        ));
+    }
+    if terminal(status)
+        && item["origin"]["form_id"].is_i64()
+        && incoming::files::pending(c, integer(item, "id")?)?
+    {
+        return Err(conflict(
+            "Review the incoming office files before closing this referral.",
         ));
     }
     if terminal(&item["status"]) {

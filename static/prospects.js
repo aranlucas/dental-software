@@ -428,7 +428,7 @@
           active(r) ? b("Review registration", `inq-review:${r.id}`, "") : "",
         ),
       ) +
-      `<div class="inq-grid"><div>${requestPanel(r)}${panel("Inquiry details", `<div class="body">${description(r.details)}${routeDetail(r)}</div>`, active(r) ? actionButton(r, "edit") : "")}
+      `<div class="inq-grid"><div>${requestPanel(r)}${panel("Inquiry details", `<div class="body">${r.professional ? notice("A referring office submitted a separate clinical form. Check identity and register here. Ask the clinical team to review Referral intake.") : ""}${description(r.details)}${routeDetail(r)}</div>`, active(r) ? actionButton(r, "edit") : "")}
       ${
         active(r)
           ? panel(
