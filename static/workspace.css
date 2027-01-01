@@ -1,0 +1,257 @@
+/* Section controls keep related workflows under the patient or practice tab. */
+.work-sections {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: -4px 0 22px;
+  border-bottom: 1px solid #d9e1dc;
+}
+.work-sections button,
+.work-sections button:hover {
+  position: relative;
+  background: transparent;
+  color: #546963;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 2px 13px;
+}
+.work-sections button[aria-pressed="true"],
+.work-sections button:hover {
+  color: var(--teal-strong);
+}
+.work-sections button[aria-pressed="true"]::after {
+  position: absolute;
+  content: "";
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  border-bottom: 3px solid var(--teal);
+  border-radius: 4px;
+}
+.work-note {
+  padding: 20px;
+  color: #546963;
+  font-size: 13px;
+  background: #fff;
+  border: 1px dashed #c9d7d1;
+  border-radius: 10px;
+  margin: 0 0 16px;
+}
+.panel .work-note {
+  border: 0;
+  margin: 0;
+}
+.work-grid,
+.work-options,
+.work-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.work-details {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.work-details summary,
+.work-phase summary,
+.body details summary {
+  font-size: 13px;
+  color: var(--teal-strong);
+  font-weight: 600;
+  cursor: pointer;
+}
+.work-facts {
+  margin: 16px 0;
+  font-size: 13px;
+  gap: 14px 28px;
+}
+.work-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.work-facts dd,
+.work-event p,
+.work-option p,
+.work-letter p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.work-event {
+  margin: 14px 0 0;
+  padding: 8px 14px;
+  border-left: 3px solid #b5d3c8;
+}
+.work-event p {
+  margin: 4px 0 0;
+}
+.work-line,
+.work-procedure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.work-options {
+  margin: 18px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+}
+.work-option {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fcfdfc;
+  overflow-wrap: anywhere;
+}
+.work-option h4 {
+  margin: 0;
+}
+.work-option strong {
+  display: block;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  margin: 10px 0 0;
+  letter-spacing: -0.5px;
+}
+.work-option.chosen {
+  background: #f0f8f4;
+  border-color: #82b7a5;
+}
+.work-option small,
+.work-procedure small {
+  display: block;
+  color: #5d7069;
+  font-size: 12px;
+  font-weight: 400;
+}
+.work-option p {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.work-phase {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.work-phase .work-line {
+  margin-bottom: 10px;
+}
+.work-phase .work-line > span {
+  font-variant-numeric: tabular-nums;
+}
+.work-phase button {
+  margin-bottom: 6px;
+}
+.panel-head {
+  gap: 10px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.panel-head > .actions {
+  max-width: 100%;
+}
+dialog.work-wide {
+  width: 720px;
+  max-height: 90vh;
+  overflow: auto;
+}
+#fields .work-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#fields .work-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+}
+#fields .work-case-option {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 14px;
+  border: 1px solid #c9d7d1;
+  border-radius: 10px;
+}
+.work-case-option legend {
+  font-weight: 650;
+  color: var(--teal-strong);
+  padding: 0 6px;
+}
+.work-case-option .work-grid {
+  margin-bottom: 12px;
+}
+.work-case-option .work-line {
+  margin-top: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#fields .work-procedure {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#fields .work-procedure label:has(input[name="phase"]) {
+  display: flex;
+  align-items: center;
+}
+#fields .work-procedure input[name="phase"] {
+  width: 68px;
+}
+#fields label,
+#fields select,
+#fields input,
+#fields textarea,
+#fields > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.work-letter {
+  max-width: 840px;
+  padding: 40px;
+}
+#case-print {
+  display: none;
+}
+@media (max-width: 700px) {
+  .work-sections {
+    gap: 5px 16px;
+  }
+  .work-grid,
+  .work-facts {
+    grid-template-columns: 1fr;
+  }
+  .work-note {
+    padding: 14px;
+  }
+  dialog.work-wide {
+    padding: 16px;
+  }
+}
+@media print {
+  .work-sections {
+    display: none;
+  }
+  body:has(#case-print) > :not(#case-print) {
+    display: none !important;
+  }
+  #case-print {
+    display: block;
+  }
+  .work-option {
+    break-inside: avoid;
+  }
+  .work-event,
+  .work-facts > div {
+    break-inside: avoid;
+  }
+}

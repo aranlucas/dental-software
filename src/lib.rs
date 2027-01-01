@@ -4,6 +4,8 @@ mod appointment_queue;
 mod attendance;
 mod auth;
 mod billed_fees;
+mod care;
+mod cases;
 mod chart_annotations;
 mod claim_outcomes;
 mod claim_receipts;
@@ -39,6 +41,7 @@ mod storage;
 mod teeth;
 mod tooth_positions;
 mod tooth_visibility;
+mod workflow;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, State},
@@ -323,6 +326,10 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
+        k if care::RECORDS.contains(&k) => {
+            // Constructed only by the dedicated endpoints, never by generic writes.
+            integer(v, "revision")?;
+        }
         "form_templates" | "form_template_versions" | "patient_forms" => forms::validate(c, k, v)?,
         "recurring_schedules" => recurring::validate(c, v, id)?,
         "image_edits" | "document_revisions" => imaging::validate(c, k, v)?,
@@ -657,7 +664,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let c = lock(&db)?;
     let mut v = json!({});
     let actor = auth::current_actor();
-    for k in KINDS {
+    for k in KINDS.iter().chain(care::RECORDS) {
         if actor
             .as_ref()
             .is_some_and(|a| !auth::can_read_kind(&a.role, k))
@@ -711,6 +718,7 @@ fn origin(headers: &HeaderMap) -> ApiResult<()> {
 fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
     if kind == "procedures"
         && [
+            "declined_case_id",
             "billed_fee_source",
             "catalog_source",
             "time_pattern_source",
@@ -720,7 +728,9 @@ fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
         .iter()
         .any(|key| value.get(*key).is_some())
     {
-        return Err(bad("Fee provenance is assigned by billed fee refresh"));
+        return Err(bad(
+            "Procedure provenance is assigned by the dedicated workflow",
+        ));
     }
     if kind == "insurance_plans" && value.get("fee_schedule_version_id").is_some() {
         return Err(bad("Use the fee schedule assignment workflow"));
@@ -968,6 +978,11 @@ async fn update(
         ));
     }
     let prior_appointment = (k == "appointments").then(|| v.clone());
+    if k == "procedures" && matches!(v["status"].as_str(), Some("proposed" | "declined")) {
+        return Err(conflict(
+            "Resolve the treatment case before changing this procedure",
+        ));
+    }
     if k == "procedures" && v["status"] == "completed" {
         return Err(conflict(
             "Completed treatment is immutable; add an adjustment to correct billing",
@@ -1188,6 +1203,19 @@ fn app(db: Db) -> Router {
             "/auth.js",
             asset("text/javascript", include_str!("../static/auth.js")),
         )
+        .route(
+            "/workspace.js",
+            asset("text/javascript", include_str!("../static/workspace.js")),
+        )
+        .route(
+            "/care.js",
+            asset("text/javascript", include_str!("../static/care.js")),
+        )
+        .route(
+            "/workspace.css",
+            asset("text/css", include_str!("../static/workspace.css")),
+        )
+        .merge(care::routes())
         .route("/api/state", get(state))
         .route("/api/form-templates/create", post(forms::create_template))
         .route(

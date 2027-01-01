@@ -8,6 +8,8 @@ It does not include insurance adjudication, electronic claims transmission, eRx,
 
 ![A sunlit dental treatment room with a blue chair and curved reception desk.](docs/images/cover.jpg)
 
+See the [workflow comparison](docs/workflows.md) for a walkthrough, product references and integration limits.
+
 ## Desktop (Tauri 2)
 
 ```sh
