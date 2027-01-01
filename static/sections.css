@@ -162,6 +162,15 @@
   color: #547066;
   margin: 6px 0;
 }
+@media screen and (min-width: 1000px) {
+  #section-directory:has(#sd-results > section:nth-child(5)) {
+    width: min(1020px, 94vw);
+  }
+  #sd-results:has(> section:nth-child(5)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
 @media screen and (min-width: 801px) {
   body > aside {
     overflow: hidden;

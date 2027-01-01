@@ -69,7 +69,7 @@
   function letterhead(root) {
     const p = profile();
     if (!p?.show_letterhead) return;
-    const pages = root.querySelectorAll(".paper-pages > article");
+    const pages = root.querySelectorAll(".paper-pages > article:not([data-fixed-letterhead])");
     for (const page of pages) {
       page.insertAdjacentHTML(
         "afterbegin",

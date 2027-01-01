@@ -165,7 +165,7 @@ struct File {
     changes: Vec<Value>,
     contact: Option<i64>,
 }
-fn queue(c: &Connection, day: NaiveDate, only: Option<i64>) -> ApiResult<Vec<Value>> {
+pub(crate) fn queue(c: &Connection, day: NaiveDate, only: Option<i64>) -> ApiResult<Vec<Value>> {
     let d = Contacts::load(c, day)?;
     let mut files = BTreeMap::<i64, File>::new();
     for k in ["procedures", "appointments", LINK, ACTION, "communications"] {

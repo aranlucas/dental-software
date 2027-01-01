@@ -200,6 +200,31 @@ async fn record_copy_reply(
     }
     Ok(reply)
 }
+async fn letter_reply(
+    router: Router,
+    body: Value,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    let reply = dispatch(router, "POST", "/api/letters/word", Some(body), token).await?;
+    if reply.status != 200
+        || reply.headers.get("content-type").map(String::as_str)
+            != Some("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        || !reply.body.starts_with(b"PK\x03\x04")
+    {
+        return Err("Review the letters and their destinations before saving.".into());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_letters(
+    app: tauri::AppHandle,
+    body: Value,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = letter_reply(router.inner().clone(), body, session_token.as_deref()).await?;
+    save_reply(app, reply, "enamel-correspondence.docx".into()).await
+}
 async fn transfer_reply(
     router: Router,
     body: Value,
@@ -535,6 +560,7 @@ fn main() {
             save_backup,
             save_document,
             save_record_copy,
+            save_letters,
             save_transfer,
             save_rendered_image,
             save_rendered_chart,
@@ -638,6 +664,59 @@ mod tests {
         assert_eq!(backup.status, 200);
         assert!(backup.body.starts_with(b"SQLite format 3\0"));
         let patient: Value = serde_json::from_slice(&created.body).unwrap();
+        let draft = serde_json::json!({"patient_ids":[patient["id"]],"draft":{"method":"mail","purpose":"general","subject":"Demo letter","body":"Hello {name}"}});
+        let change = dispatch(
+            router.clone(),
+            "PUT",
+            &format!("/api/patients/{}", patient["id"]),
+            Some(serde_json::json!({"address":"1 Example Road"})),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(change.status, 200);
+        let preview = dispatch(
+            router.clone(),
+            "POST",
+            "/api/letters/preview",
+            Some(draft.clone()),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(preview.status, 200);
+        let ready: Value = serde_json::from_slice(&preview.body).unwrap();
+        let prepare=dispatch(router.clone(),"POST","/api/letters/prepare",Some(serde_json::json!({"query":draft,"selected":[{"patient_id":patient["id"],"digest":ready["ready"][0]["digest"]}],"confirm":true,"request_id":"desktop-letter-save-1"})),Some(token)).await.unwrap();
+        assert_eq!(prepare.status, 200);
+        let updated = dispatch(router.clone(), "GET", "/api/state", None, Some(token))
+            .await
+            .unwrap();
+        let latest: Value = serde_json::from_slice(&updated.body).unwrap();
+        let ids = serde_json::json!({"letter_ids":[latest["patient_letters"][0]["id"]]});
+        assert!(
+            letter_reply(router.clone(), ids.clone(), None)
+                .await
+                .is_err()
+        );
+        let doc = letter_reply(router.clone(), ids.clone(), Some(token))
+            .await
+            .unwrap();
+        assert!(doc.body.starts_with(b"PK\x03\x04"));
+        let moved = dispatch(
+            router.clone(),
+            "PUT",
+            &format!("/api/patients/{}", patient["id"]),
+            Some(serde_json::json!({"address":"2 Other Place"})),
+            Some(token),
+        )
+        .await
+        .unwrap();
+        assert_eq!(moved.status, 200);
+        assert!(
+            letter_reply(router.clone(), ids, Some(token))
+                .await
+                .is_err()
+        );
         let original = b"\x89PNG\r\n\x1a\noriginal-transport-fixture";
         let uploaded = dispatch(router.clone(), "POST", "/api/documents", Some(serde_json::json!({"patient_id":patient["id"],"name":"Fixture","media_type":"image/png","content_base64":STANDARD.encode(original)})), Some(token)).await.unwrap();
         assert_eq!(uploaded.status, 201);

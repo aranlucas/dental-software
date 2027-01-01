@@ -283,7 +283,7 @@ pub(super) fn portal_stop(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> 
     )?;
     Ok(())
 }
-pub(super) fn recipient(p: &Value, prefs: &Value, r: &Value, now: NaiveDate) -> ApiResult<String> {
+pub(super) fn permitted(p: &Value, prefs: &Value, r: &Value, now: NaiveDate) -> ApiResult<()> {
     if !matches!(p["status"].as_str(), Some("active" | "prospective") | None) {
         return Err(conflict("Inactive patient"));
     }
@@ -301,6 +301,10 @@ pub(super) fn recipient(p: &Value, prefs: &Value, r: &Value, now: NaiveDate) -> 
             return Err(conflict("Blocked by the patient's reminder preferences"));
         }
     }
+    Ok(())
+}
+pub(super) fn recipient(p: &Value, prefs: &Value, r: &Value, now: NaiveDate) -> ApiResult<String> {
+    permitted(p, prefs, r, now)?;
     let field = |key: &str| p[key].as_str().unwrap_or("").trim();
     let contact = match text(r, "channel")? {
         "portal" => return Ok("Patient portal".into()),
