@@ -100,6 +100,25 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 
 A case uses unassigned planned procedures. Procedures already booked, queued or attached to an unresolved recall stay under those workflows. Presented care is held for review. A deferred case retains the hold and a follow-up date. Withdrawal releases the procedures. Acceptance releases only the chosen care for scheduling and marks the remaining procedures declined. Reconsideration needs a reason. Charges are posted on completion. Prior treatment and ledger entries are preserved.
 
+### Visit sequences
+
+[Open Dental planned appointments](https://www.opendental.com/Manual/apptplanned.html) informed the ordering of upcoming care and the handoff from the clinical team to reception.
+
+1. Use **Treatment → Visit sequences** to group unassigned services and existing pending queue entries for the selected patient. A clinician or administrator with scheduling permission can create a sequence of 1–24 visits. **Plan visits** in an accepted case groups available services by phase. Keep the accepted phases in order. Unselected care stays available for another visit.
+2. Choose a first target, providers, rooms, durations and calendar days between visits. Move or remove entries before confirming the sequence. New visits use the selected duration. Existing queued visits retain their previous timing and history. Use scheduling labels suitable for the front desk.
+3. **Review sequence** validates every service and queued visit without saving. **Send to scheduling** checks them again and saves all new queue items together. A changed, duplicated, already booked or unavailable service blocks the handoff. A pending sequence assignment cannot be booked separately as a second visit or recall. Closing its queue item releases that service for a new assignment.
+4. Choose **Find times**, **Pin** or **Book** for a queued visit. Targets guide scheduling and move with the prior booking or completion. A target reserves no chair time. Earlier bookings, past targets and changed order are flagged for review. The existing appointment availability and conflict checks still apply. Cancelled visits return to the unscheduled queue. Booking a sequence posts no charge.
+5. **Revise order** saves a new version with the reason, author and original queue links. Move pending visits between pending positions, edit their target intervals and confirm the reviewed order. Booked, completed and closed visits stay fixed. For a sequence made from an accepted case, the phase order and service assignments are protected.
+6. **Retire sequence** removes the grouping. Pending visits remain available as standalone visits for reuse. Existing bookings, completed care, queue history and charges stay intact. The team can see the reason, so use scheduling information only.
+
+### Planned visit tracker
+
+[Open Dental's Planned Appointment Tracker](https://www.opendental.com/manual/appttracker.html) informed this worklist.
+
+- **Schedule → Planned visits** lists undated planned and unscheduled visits for active patients. **First to book** includes the earliest unbooked item of each active sequence and standalone requests. **Later in sequence** identifies visits with an unbooked predecessor. Booking removes the row. Cancellation or a broken appointment brings it back.
+- Filter by creation or target date, scheduling status, priority, provider and home office. The schedule office uses the requested room on the target date, or today for a request without a target. Staff with chart access can filter by inclusive procedure-code range. The receptionist view omits procedure codes.
+- Search, change the sort order, review the remaining services, add a patient task, open the patient overview, stage a pin or book a visit. Print and CSV cover the whole filtered list. Refresh before acting on a saved report. Closing a queued visit keeps its history.
+
 ## Treatment estimates for patients
 
 - **Treatment → Cases → Print case** prepares a handout after checking the current chart, case revision and pending estimates. Compare all options, show a single alternative, hide fees or include procedure codes. Each option starts on its own printed page. The handout uses the released option and service names. Keep office-only details in staff notes.

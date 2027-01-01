@@ -39,6 +39,9 @@ pub(super) fn validate(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
         .as_array()
         .filter(|ids| ids.len() <= 100)
         .ok_or_else(|| bad("Recall procedure IDs must be an array of at most 100"))?;
+    if v["status"] == "due" {
+        sequences::guard_assignment(c, v, None)?;
+    }
     let mut seen = HashSet::new();
     for item in ids {
         let proc_id = item

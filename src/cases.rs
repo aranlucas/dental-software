@@ -6,9 +6,19 @@ pub(crate) mod handout;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{check_revision, linked, object, on_patient, optional};
 
-fn verify_unassigned(c: &Connection, ids: &BTreeSet<i64>) -> ApiResult<()> {
+pub(super) fn verify_unassigned(c: &Connection, ids: &BTreeSet<i64>) -> ApiResult<()> {
+    verify_assignment(c, ids, None)
+}
+pub(super) fn verify_assignment(
+    c: &Connection,
+    ids: &BTreeSet<i64>,
+    except: Option<i64>,
+) -> ApiResult<()> {
     for kind in ["appointments", "appointment_queue", "recalls"] {
         for item in list(c, kind)? {
+            if kind == "appointment_queue" && except.is_some_and(|id| item["id"] == id) {
+                continue;
+            }
             let assigned = match kind {
                 "appointments" => active(&item),
                 "appointment_queue" => matches!(

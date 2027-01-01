@@ -97,6 +97,10 @@ window.enamelSearchModel = (() => {
     Remittances: "insurance payment posting explanation benefits EOB adjustments",
     "Visit checklists":
       "setup preparation custom steps appointment requirements specialty lead days",
+    "Planned visits":
+      "unscheduled planned appointment tracker ASAP visit queue booking pinboard sequence",
+    "Visit sequences":
+      "treatment cases phases planned visits handoff queue appointment interval order",
     "Visit preparation":
       "preparation checks pre-visit checklist huddle due forms incomplete patient tasks routing slips",
     "Visit checkout":

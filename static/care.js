@@ -404,7 +404,15 @@
           (l) =>
             l.phase === phase &&
             currentItem("procedures", l.procedure_id)?.status === "accepted" &&
-            !activeVisit(l.procedure_id),
+            !activeVisit(l.procedure_id) &&
+            !related("appointment_queue").some(
+              (q) =>
+                ["planned", "unscheduled", "scheduled"].includes(q.status) &&
+                q.procedure_ids?.includes(l.procedure_id),
+            ) &&
+            !related("recalls").some(
+              (r) => r.status !== "completed" && r.procedure_ids?.includes(l.procedure_id),
+            ),
         )
         .map((l) => l.procedure_id) || []
     );
@@ -661,7 +669,7 @@
         events({ ...item, events: item.events.filter((e) => e.kind !== "estimate") }) +
         prior +
         "</div>",
-      `<div class="actions">${item.status === "withdrawn" ? "" : b("Print case", `case-print:${item.id}`)}${decisions}</div>`,
+      `<div class="actions">${item.status === "accepted" && clinicalRole() && window.enamelSequences?.available(item).length ? b("Plan visits", "sq-start:" + item.id) : ""}${item.status === "withdrawn" ? "" : b("Print case", `case-print:${item.id}`)}${decisions}</div>`,
     );
   }
   section(

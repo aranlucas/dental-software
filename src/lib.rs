@@ -96,6 +96,7 @@ mod retention;
 mod revenue;
 mod rx;
 mod scheduling;
+mod sequences;
 mod series;
 mod sharing;
 mod statements;
@@ -442,6 +443,9 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
         "appointments" => {
             appointment_queue::validate_link(c, v, id)?;
+            if active(v) {
+                sequences::guard_assignment(c, v, v["queue_id"].as_i64())?;
+            }
             choice(v, "priority", &["normal", "asap"])?;
             scheduling::validate_appointment(c, v)?;
             if id > 0 && !v["recall_id"].is_null() {
@@ -1514,6 +1518,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(sequences::routes())
         .merge(preparation::routes())
         .merge(mailbox::routes())
         .merge(uploads::routes())
