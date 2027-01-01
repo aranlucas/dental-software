@@ -22,6 +22,7 @@ struct Scope {
     through: NaiveDate,
     as_of: NaiveDate,
     fields: BTreeSet<String>,
+    performers: bool,
 }
 impl Scope {
     fn new(c: &Connection, v: &Value, as_of: NaiveDate) -> ApiResult<Self> {
@@ -65,7 +66,16 @@ impl Scope {
                 return Err(bad("Select only available sections, once each."));
             }
         }
+        let performers = v["performers"] == true;
+        if v.get("performers").is_some_and(|x| !x.is_boolean())
+            || performers && !fields.contains("vitals")
+        {
+            return Err(bad(
+                "Choose vital signs before including verified performer names.",
+            ));
+        }
         Ok(Self {
+            performers,
             pid,
             appointment,
             from,
@@ -200,7 +210,11 @@ impl Scope {
             {
                 measures.push(json!({"key":"bmi","title":"BMI","value":bmi["value"],"unit":bmi["unit"],"calculated":true}));
             }
-            items.push(json!({"day":v["service_date"],"time":v["time"],"context":v["context"],"readings":measures}));
+            let mut row = json!({"day":v["service_date"],"time":v["time"],"context":v["context"],"readings":measures});
+            if self.performers {
+                row["performer"] = json!(text(&v, "provider")?)
+            }
+            items.push(row);
             ids.push(v["id"].clone());
         }
         items.sort_by(|a, b| {
@@ -320,6 +334,7 @@ pub(super) fn build(c: &Connection, q: &Value, as_of: NaiveDate) -> ApiResult<Va
             "from",
             "through",
             "sections",
+            "performers",
             "instruction_ids",
             "title",
             "message",

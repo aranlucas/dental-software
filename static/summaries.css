@@ -318,3 +318,13 @@
     line-height: 1.4;
   }
 }
+.hs-export-review summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.hs-export-review + .hs-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #506b62;
+}
