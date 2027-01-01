@@ -43,6 +43,7 @@ mod revenue;
 mod scheduling;
 mod statements;
 mod storage;
+mod supplies;
 mod team;
 mod teeth;
 mod tooth_positions;
@@ -1255,6 +1256,7 @@ fn app(db: Db) -> Router {
         )
         .route("/api/team/contacts", post(team::contact))
         .merge(books::routes())
+        .merge(supplies::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

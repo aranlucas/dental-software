@@ -457,13 +457,13 @@
         `<div class="actions">${b("Print summary", "books-print")}${admin() ? b("Add account", "books-account") : ""}</div>`,
       ) +
       panel(
-        `${manual.length} manual ${manual.length === 1 ? "entry" : "entries"}`,
+        `${manual.length} journal ${manual.length === 1 ? "entry" : "entries"}`,
         manual
           .map(
             (
               i,
             ) => `<details class="work-details"><summary>${esc(i.day)} · ${esc(i.reference)} · ${money(i.total_cents)}${i.reversal_of ? ` · Reversal of #${i.reversal_of}` : ""}</summary>
-       ${journalRows(r.entries.filter((l) => l.key === `journal-${i.id}`))}${admin() && !i.reversal_of && !data("journal_entries").some((j) => j.reversal_of === i.id) ? b("Reverse entry", `books-reverse:${i.id}`) : ""}</details>`,
+       ${journalRows(r.entries.filter((l) => l.key === `journal-${i.id}`))}${admin() && !i.request?.supply_invoice_id && !i.reversal_of && !data("journal_entries").some((j) => j.reversal_of === i.id) ? b("Reverse entry", `books-reverse:${i.id}`) : ""}</details>`,
           )
           .join("") ||
           notice("Record an opening balance or practice expense to begin the journal."),

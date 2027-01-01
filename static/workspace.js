@@ -3,7 +3,7 @@
 // section and own their original forms, filters and print modes.
 const workspace = (() => {
   const sections = new Map(),
-    actions = new Map(),
+    handlers = new Map(),
     visibility = new Map();
   let selected = "";
   const role = (...roles) => roles.includes(window.enamelStaff?.role);
@@ -24,7 +24,7 @@ const workspace = (() => {
     return `<button type="button" data-work="${esc(key)}" class="${esc(cls)}" ${attrs}>${esc(label)}</button>`;
   }
   function action(name, run) {
-    actions.set(name, run);
+    handlers.set(name, run);
   }
   function go(name, label = "", id = patientId) {
     if (!canSee(name)) return;
@@ -64,7 +64,7 @@ const workspace = (() => {
     const target = event.target.closest("[data-work]");
     if (!target || target.disabled || !window.enamelStaff) return;
     const [name, ...args] = target.dataset.work.split(":");
-    const run = actions.get(name);
+    const run = handlers.get(name);
     if (!run) return;
     const epoch = window.enamelSessionEpoch;
     notify("");
@@ -209,7 +209,24 @@ const workspace = (() => {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
+
+  const records = (collection) => state[collection] || [];
+  const byId = (collection, key) => records(collection).find((row) => row.id === Number(key));
+  const check = (name, title, attrs = "") =>
+    `<label class="work-check"><input type="checkbox" name="${esc(name)}" ${attrs}>${esc(title)}</label>`;
+  const confirm = (title) => `<div class="wide">${check("confirm", title, "required")}</div>`;
+  const note = (title) => `<div class="wide">${notice(title)}</div>`;
+  const actions = (...buttons) => `<div class="actions">${buttons.join("")}</div>`;
+  const summary = (metrics) =>
+    `<div class="rcm-summary">${metrics.map(([title, value, context]) => `<div><small>${esc(title)}</small><b>${esc(value)}</b><span>${esc(context || "")}</span></div>`).join("")}</div>`;
   return {
+    records,
+    byId,
+    check,
+    confirm,
+    note,
+    actions,
+    summary,
     role,
     section,
     addTab,
