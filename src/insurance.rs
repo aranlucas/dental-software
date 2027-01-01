@@ -1,4 +1,4 @@
-//! Nonposting planning estimate using explicit, user-supplied benefit usage.
+//! Nonposting planning estimates from manual inputs or a checked benefit balance.
 use super::*;
 use chrono::Datelike;
 use std::collections::HashSet;
@@ -17,6 +17,17 @@ pub(super) fn calculate_with(
     c: &Connection,
     v: &Value,
     coordination: Option<&coordination::Context>,
+) -> ApiResult<Value> {
+    calculation(c, v, coordination, false)
+}
+pub(crate) fn planned(c: &Connection, v: &Value) -> ApiResult<Value> {
+    calculation(c, v, None, true)
+}
+fn calculation(
+    c: &Connection,
+    v: &Value,
+    coordination: Option<&coordination::Context>,
+    office: bool,
 ) -> ApiResult<Value> {
     reference(c, v, "patient_id", "patients")?;
     reference(c, v, "enrollment_id", "enrollments")?;
@@ -73,10 +84,8 @@ pub(super) fn calculate_with(
         if p["patient_id"] != v["patient_id"] {
             return Err(bad("Procedure belongs to another patient"));
         }
-        if !matches!(
-            p["status"].as_str(),
-            Some("planned" | "accepted" | "completed")
-        ) {
+        let extra = if office { "proposed" } else { "completed" };
+        if !matches!(p["status"].as_str(), Some("planned" | "accepted")) && p["status"] != extra {
             return Err(bad("Procedure status is not eligible for estimation"));
         }
         let fee = cents(&p, "fee_cents")?;
@@ -145,13 +154,18 @@ pub(super) fn calculate_with(
         patient_total += patient;
         lines.push(json!({"procedure_id":id,"code":p["code"],"description":p["description"],"tooth":p["tooth"],"fee_cents":fee,"allowed_fee":fee_selection,"deductible_cents":applied,"coinsurance":selection,"exclusion":exclusion,"coordination":provenance,"calculated_insurance_cents":calculated_insurance,"supplied_outcome":outcome.is_some(),"supplied_outcome_exceeds_remaining_benefits":exceeds_remaining,"insurance_cents":insurance,"patient_cents":patient}));
     }
+    let policies = list(c, benefits::POLICY)?;
+    let month = benefits::latest(&policies, &plan)
+        .and_then(|r| r["terms"]["renewal_month"].as_u64())
+        .unwrap_or(1);
+    let period = benefits::period(month as u32, service)?;
     let notice = if coordination.is_some() {
         "Coordinated nonposting estimate. This coverage result uses staff-selected rules and prior-payer inputs; see the enclosing coordination summary for assumptions and combined remaining amounts."
     } else {
-        "Planning estimate only. Calendar-year benefit usage and coinsurance rules are staff supplied and eligibility is unverified. Remaining billed amounts are before contractual adjustments; the billed-versus-allowed difference is not treated as a write-off. Explicit exclusion rules are applied when recorded. No contractual write-offs, waiting periods, frequency limits, or coordination of benefits are assumed. Annual maximum zero means no benefit. No billing records are posted."
+        "Planning estimate only. Individual benefit usage and coinsurance rules are staff supplied. Shared family limits and local usage are not automatically applied here. Eligibility is unverified. Remaining billed amounts are before contractual adjustments; the billed-versus-allowed difference is not treated as a write-off. Explicit exclusion rules are applied when recorded. No contractual write-offs, waiting periods, frequency limits, or coordination of benefits are assumed. Annual maximum zero means no benefit. No billing records are posted."
     };
     Ok(
-        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"service_date":service.to_string(),"benefit_year":service.year(),"usage_source":"user_supplied_unverified","eligibility_verified":false,"plan_snapshot":plan,"enrollment_snapshot":enrollment,"inputs":{"annual_used_cents":annual_used,"deductible_met_cents":deductible_met},"lines":lines,"totals":{"fee_cents":fee_total,"deductible_cents":deductible_total,"insurance_cents":insurance_total,"patient_cents":patient_total},"remaining_annual_cents":annual_remaining,"remaining_deductible_cents":deductible_remaining,"notice":notice}),
+        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"service_date":service.to_string(),"benefit_year":period.0.year(),"benefit_from":period.0,"benefit_through":period.1,"usage_source":"user_supplied_unverified","eligibility_verified":false,"plan_snapshot":plan,"enrollment_snapshot":enrollment,"inputs":{"annual_used_cents":annual_used,"deductible_met_cents":deductible_met},"lines":lines,"totals":{"fee_cents":fee_total,"deductible_cents":deductible_total,"insurance_cents":insurance_total,"patient_cents":patient_total},"remaining_annual_cents":annual_remaining,"remaining_deductible_cents":deductible_remaining,"notice":notice}),
     )
 }
 pub(super) async fn estimate(

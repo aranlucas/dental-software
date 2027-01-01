@@ -56,9 +56,16 @@ pub(super) fn offers(c: &Connection) -> ApiResult<Value> {
             output.push(clean(&r, &indices)?);
         }
     }
+    benefits::projections::offers(c, &mut output)?;
     Ok(json!(output))
 }
 fn resolve(c: &Connection, pid: i64, choice: &Value, option: &Value) -> ApiResult<Value> {
+    if choice["source"] == "office" {
+        return benefits::projections::resolve(c, pid, choice, option);
+    }
+    if !choice["source"].is_null() {
+        return Err(bad("Unknown projection source."));
+    }
     let r = on_patient(c, pid, predet::REQUEST, integer(choice, "id")?)?;
     check_revision(&r, choice)?;
     if !applicable(c, &r)? {
@@ -129,7 +136,7 @@ pub(super) fn apply(c: &Connection, pid: i64, input: &Value, o: &mut Value) -> A
         o["insurance_cents"] = input["insurance_cents"].clone();
         o.as_object_mut().unwrap().remove("estimate");
     } else {
-        object(choice, &["id", "revision"])?;
+        object(choice, &["id", "revision", "source"])?;
         if !input["insurance_cents"].is_null() {
             return Err(bad(
                 "Choose a payer estimate or enter a manual insurance amount.",

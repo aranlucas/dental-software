@@ -10,6 +10,9 @@ pub(crate) fn options(case: &Value) -> ApiResult<Vec<Value>> {
         if let Some(q)=o.get("membership"){option["membership"]=memberships::estimates::portal(q);}
         if let Some(q)=o.get("estimate"){
             option["estimate"]=json!({"received_on":q["received_on"],"expires":q["expires"],"patient_cents":q["patient_cents"],"reduction_cents":q["reduction_cents"],"deductible_cents":q["deductible_cents"]});
+            if q["source"]=="office"{
+              for key in ["source","service_date","include_pending"]{option["estimate"][key]=q[key].clone();}
+            }
         }
         Ok(option)
     }).collect()

@@ -34,7 +34,10 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
     let exclusions = list(c, "insurance_exclusion_versions")?;
     match scope {
         "benefits" => Ok(with_revisions(
-            record(c, "insurance_plans", id)?,
+            benefits::stamp(
+                record(c, "insurance_plans", id)?,
+                &list(c, benefits::POLICY)?,
+            ),
             "plan",
             &versions,
             &exclusions,
@@ -47,7 +50,10 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
                 &exclusions,
             );
             let p = with_revisions(
-                record(c, "insurance_plans", integer(&e, "plan_id")?)?,
+                benefits::stamp(
+                    record(c, "insurance_plans", integer(&e, "plan_id")?)?,
+                    &list(c, benefits::POLICY)?,
+                ),
                 "plan",
                 &versions,
                 &exclusions,
@@ -258,12 +264,18 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
     }
     let benefit_versions = list(c, "insurance_benefit_versions")?;
     let exclusions = list(c, "insurance_exclusion_versions")?;
+    let calendars = list(c, benefits::POLICY)?;
     let plans: HashMap<i64, Value> = list(c, "insurance_plans")?
         .into_iter()
         .map(|p| {
             (
                 p["id"].as_i64().unwrap(),
-                with_revisions(p, "plan", &benefit_versions, &exclusions),
+                with_revisions(
+                    benefits::stamp(p, &calendars),
+                    "plan",
+                    &benefit_versions,
+                    &exclusions,
+                ),
             )
         })
         .collect();
