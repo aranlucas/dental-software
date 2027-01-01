@@ -215,6 +215,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || cycles::RECORDS.contains(&k) && role == "billing"
         || sequences::RECORDS.contains(&k) && matches!(role, "receptionist" | "clinician")
         || mailbox::RECORDS.contains(&k)
         || uploads::RECORDS.contains(&k) && role == "clinician"
@@ -317,6 +318,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if (path == "/api/departures/day" || path == "/api/preparation/day") && method == "GET" {
         return true;
+    }
+    if path.starts_with("/api/cycles/") && method == "GET" {
+        return matches!(role, "billing" | "read_only");
     }
     if path.starts_with("/api/cashier/walkouts/") && method == "GET" {
         return matches!(role, "billing" | "read_only");
@@ -619,6 +623,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/sequences/") {
         return method == "POST" && role == "clinician";
+    }
+    if path.starts_with("/api/cycles/") {
+        return method == "POST" && role == "billing";
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

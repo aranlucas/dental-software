@@ -173,12 +173,61 @@ pub(super) async fn account(
 }
 pub(super) fn summary(c: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiResult<Value> {
     record(c, "patients", patient_id)?;
+    from_history(
+        patient_id,
+        as_of,
+        list(c, "ledger")?,
+        list(c, "allocations")?,
+    )
+}
+
+/// Read the ledger and allocation history once when aging a whole practice.
+/// Callers supply distinct chart IDs from the patient roster.
+pub(super) fn grouped(
+    c: &Connection,
+    patients: impl IntoIterator<Item = i64>,
+    as_of: NaiveDate,
+) -> ApiResult<std::collections::BTreeMap<i64, Value>> {
+    let mut result = std::collections::BTreeMap::new();
+    let group = |kind: &str| -> ApiResult<HashMap<i64, Vec<Value>>> {
+        let mut rows = HashMap::new();
+        for row in list(c, kind)? {
+            let pid = integer(&row, "patient_id")?;
+            rows.entry(pid).or_insert_with(Vec::new).push(row);
+        }
+        Ok(rows)
+    };
+    let mut ledger = group("ledger")?;
+    let mut applied = group("allocations")?;
+    for pid in patients {
+        if result.contains_key(&pid) {
+            continue;
+        }
+        result.insert(
+            pid,
+            from_history(
+                pid,
+                as_of,
+                ledger.remove(&pid).unwrap_or_default(),
+                applied.remove(&pid).unwrap_or_default(),
+            )?,
+        );
+    }
+    Ok(result)
+}
+
+fn from_history(
+    patient_id: i64,
+    as_of: NaiveDate,
+    lines: Vec<Value>,
+    applied: Vec<Value>,
+) -> ApiResult<Value> {
     if as_of > Local::now().date_naive() {
         return Err(bad("Account as_of cannot be in the future"));
     }
     let mut ledger = Vec::new();
     let mut balance = 0i64;
-    for line in list(c, "ledger")? {
+    for line in lines {
         if line["patient_id"] == patient_id && ledger_day(&line)? <= as_of {
             balance = balance
                 .checked_add(integer(&line, "amount_cents")?)
@@ -191,7 +240,7 @@ pub(super) fn summary(c: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiR
     let mut allocations = Vec::new();
     let mut history = Vec::new();
     let mut used: HashMap<i64, i64> = HashMap::new();
-    for allocation in list(c, "allocations")? {
+    for allocation in applied {
         if allocation["patient_id"] == patient_id && date(&allocation, "effective_date")? <= as_of {
             history.push(allocation.clone());
         }

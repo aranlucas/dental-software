@@ -701,7 +701,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "walkouts"
         | "statement_runs"
         | "collection_events" => "accounts",
-        _ if ortho_billing::RECORDS.contains(&k) => "accounts",
+        _ if cycles::RECORDS.contains(&k) || ortho_billing::RECORDS.contains(&k) => "accounts",
         _ if retention::RECORDS.contains(&k) || reminders::RECORDS.contains(&k) => "outreach",
         _ if eligibility::RECORDS.contains(&k) => "eligibility",
         _ if recare::RECORDS.contains(&k) => "recall",

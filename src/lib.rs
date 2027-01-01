@@ -28,6 +28,7 @@ mod code_rules;
 mod confirmations;
 mod coordination;
 mod copies;
+mod cycles;
 mod dentition;
 mod departures;
 mod diagnosis;
@@ -1518,6 +1519,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(cycles::routes())
         .merge(sequences::routes())
         .merge(preparation::routes())
         .merge(mailbox::routes())

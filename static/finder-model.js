@@ -119,6 +119,10 @@ window.enamelSearchModel = (() => {
     "Payment requests": "deposit text to pay patient portal pay link payment inbox reconcile",
     "Outside payments":
       "recurring authorization external receipt failed declined installments processing",
+    "Billing cycles":
+      "household grouped family statement billing type mail aging monthly guarantor balances due",
+    "Family statements":
+      "guarantor grouped bills family household statement runs billing cycles delivery",
     "Plan manager": "installments payments overdue aging interest collections guarantor",
     Financing: "installments payment plans interest comparison schedule offers",
     Walkouts: "checkout visit statement receipt family daily charges",

@@ -182,11 +182,16 @@ fn build(c: &Connection, name: &str, q: &ReportQuery) -> ApiResult<Value> {
         }
         "aging" => {
             filters["as_of"] = json!(asof.to_string());
+            let summaries = accounts::grouped(
+                c,
+                patients.keys().copied().filter(|id| selected(q, *id)),
+                asof,
+            )?;
             for (id, p) in &patients {
                 if !selected(q, *id) {
                     continue;
                 }
-                let account = accounts::summary(c, *id, asof)?;
+                let account = &summaries[id];
                 let credit = account["unallocated_credits"]
                     .as_array()
                     .unwrap()
