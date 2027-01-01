@@ -302,6 +302,24 @@ The [CareStack patient portal](https://carestack.com/dental-software/features/pa
 
 This local demonstration provides no public patient-facing service. The tests use a private loopback server and fictitious records. Review [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) before considering a connected deployment.
 
+### Portal conversations
+
+[Open Dental WebMail](https://opendental.com/manual/securewebmailsend.html) and the [patient portal inbox](https://www.opendental.com/manual/portalpatientsees.html) informed conversation history and read status.
+
+- Use **Write message** to start a conversation in **Patients → Patient portal** or the local kiosk. Use **Reply** to continue it and expand earlier messages to review the history. Matching subject lines alone never group two conversations. A new message arriving before a reply is sent requires refreshing the conversation first.
+- **Mark read** in the patient portal confirms the visible conversation through its latest message. The office sees which of its messages the patient marked read. Opening the portal alone sends no receipt. Staff members have individual read and unread markers. Neither kind of marker proves comprehension.
+- A patient message opens a follow-up task. Later replies reuse that task, retain its priority and active owner and reopen it when needed. Staff task comments and assignments remain internal. Replies to appointment reminders do not complete a separate recall callback.
+- These are local administrative messages. There is no background delivery, public mailbox or urgent-response service. Use fictional content only.
+
+### Team follow-up on messages
+
+Use **Inbox → Conversations** or **All conversations** in the patient portal workspace to review the practice inbox. The assignment and callback workflow draws on [Open Dental task lists and user inboxes](https://opendental.com/manual/tasklists.html).
+
+1. Search by patient, subject, message, internal note or staff owner. Filter by patient replies, your assignments, urgency, unread items or due dates. Open a result to switch the active chart. Identical subjects in different conversations stay separate.
+2. **Assign follow-up** sets the owner, priority and due date on the shared task. An office message can have a task before the patient responds. **Open conversation** in **Team tasks** returns to this thread. **Add internal note** records a handoff without posting it to the portal.
+3. **Archive conversation** closes its open task. Reopen it from **Archived**, or receive a new patient reply to return it to the inbox. Marking a message read only changes your personal view. A newer message, internal note or task edit requires refreshing and reviewing the change first.
+4. Refresh to pick up changes made on another workstation. The archive and staff comments stay in the fictional practice history. Staff task permissions also apply to routing and internal notes.
+
 ### Share selected patient files
 
 [CareStack’s Documents area](https://carestack.zendesk.com/hc/en-us/articles/34479997316628-All-About-Patient-Portal) and [Open Dental patient attachments](https://www.opendental.com/manual/portalpatientsees.html) informed the patient view and explicit file release.

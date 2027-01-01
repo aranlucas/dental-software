@@ -33,9 +33,6 @@
   function draw() {
     const p = current();
     if (!p) return notice("Choose a patient in the header to manage local access.");
-    const messages = related("communications")
-      .filter((m) => m.channel === "portal")
-      .reverse();
     const active = ["active", "prospective"].includes(p.status || "active");
     const drafts = forms();
     const share = access()
@@ -56,24 +53,19 @@
             b("Check uploads", "upload-patient"),
         )
       : "";
-    const thread = messages.length
-      ? messages
-          .map(
-            (m) =>
-              `<div class="work-line"><div><small>${esc(m.direction === "inbound" ? p.name : "Office")} · ${esc(date(m.created_at))}</small><strong>${esc(m.subject)}</strong><p class="portal-message">${esc(m.body)}</p></div>${m.direction === "inbound" && composer() ? b("Reply", `write-portal:${m.id}`) : ""}</div>`,
-          )
-          .join("")
-      : notice("No patient portal messages yet.");
+    const thread = window.enamelMailbox.patientPage();
     return (
       toolbar(
         "Patient portal",
         esc(p.name) + " · Fictional data only",
-        b("Refresh", "refresh") + (composer() ? b("Write message", "write-portal", "") : ""),
+        b("All conversations", "conversations-all") +
+          b("Refresh", "refresh") +
+          (composer() ? b("Write message", "write-portal", "") : ""),
       ) +
       `<div class="portal-staff">${share}${ready}</div>` +
       panel(
         "Shared with this patient",
-        `<div class="body"><p class="muted">Messages here appear in the patient portal. Internal contact notes stay in the staff contact log. Incoming messages also create a task in the team inbox.</p>${thread}</div>`,
+        `<div class="body"><p class="muted">Messages here appear in the patient portal. Internal contact notes stay in the staff contact log. Replies share one follow-up task. Read markers are personal to your staff account.</p>${thread}</div>`,
       )
     );
   }
@@ -85,22 +77,20 @@
     const prev = related("communications").find(
       (c) => c.channel === "portal" && c.id === Number(id),
     );
+    if (id && !prev) throw Error("Refresh the conversation before replying.");
+    const req = workspace.requestId();
     dialog(
       `Message for ${p.name}`,
-      (prev ? `<div class="wide work-note portal-message">${esc(prev.body)}</div>` : "") +
-        field(
-          "subject",
-          "Subject",
-          "text",
-          prev ? `Re · ${prev.subject}`.slice(0, 160) : "",
-          "required maxlength=160",
-        ) +
+      (prev
+        ? `<div class="wide work-note portal-message"><b>${esc(prev.subject)}</b><p>${esc(prev.body)}</p></div>`
+        : field("subject", "Subject", "text", "", "required maxlength=160")) +
         field("message", "Message to patient", "textarea", "", "required maxlength=3000") +
         `<div class="procedure-checks"><label><input type="checkbox" name="publish" required>Share this message with ${esc(p.name)} in the local portal. Include fictional information only.</label></div>`,
       (d) =>
         api("portal/reply", {
           patient_id: p.id,
-          subject: d.subject,
+          ...(prev ? { reply_to: prev.id } : { subject: d.subject }),
+          request_id: req,
           body: d.message,
           publish: !!d.publish,
         }),

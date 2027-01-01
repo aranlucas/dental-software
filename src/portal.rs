@@ -406,8 +406,7 @@ impl Session {
                 available.push(json!({"index":index,"start":offer["start"],"end":offer["end"],"provider":offer["provider"],"reason":offer["reason"],"location":site}));
             }
         }
-        let messages=list(c,"communications")?.into_iter().filter(|m|m["patient_id"]==pid&&m["channel"]=="portal")
-            .map(|m|json!({"direction":m["direction"],"subject":m["subject"],"body":m["body"],"created_at":m["created_at"]})).collect::<Vec<_>>();
+        let messages = mailbox::view(c, pid)?;
         let finances = billing::view(c, &self.patient, &self.scope["finances"], now.date())?;
         Ok(
             json!({"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
@@ -486,25 +485,7 @@ fn update_visit(c: &Connection, pid: i64, v: &Value, arriving: bool) -> ApiResul
     save(c, "appointments", id, &visit)
 }
 pub(super) fn receive_message(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> {
-    object(v, &["action", "subject", "body"])?;
-    let subject = text(v, "subject")?.trim();
-    let body = text(v, "body")?.trim();
-    if subject.len() > 160 || body.len() > 3000 {
-        return Err(bad(
-            "Use up to 160 bytes for the subject and 3,000 for the message",
-        ));
-    }
-    let follow_up = team::create_task(
-        c,
-        json!({"patient_id":pid,"title":format!("Portal · {subject}"),
-        "due_date":Local::now().date_naive(),"details":"Review this patient’s portal messages and reply in the portal."}),
-    )?;
-    workflow::create(
-        c,
-        "communications",
-        json!({"patient_id":pid,"channel":"portal","direction":"inbound",
-         "subject":subject,"body":body,"delivery":"in_portal","task_id":follow_up["id"],"outcome":"received"}),
-    )?;
+    mailbox::send(c, pid, v, true)?;
     Ok(())
 }
 async fn action(
@@ -606,6 +587,7 @@ async fn action(
             }
             "decision" => session.record_decision(&tx, &v)?,
             "message" => receive_message(&tx, pid, &v)?,
+            "read_messages" => mailbox::patient_seen(&tx, pid, &v)?,
             "contact_review" | "health_intake" => {
                 intake::receive(&tx, &session.patient, &mut session.scope["intake"], &v)?;
                 tx.execute(
@@ -657,27 +639,10 @@ async fn reply(
     Json(v): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
-    object(&v, &["patient_id", "subject", "body", "publish"])?;
-    if v["publish"] != true {
-        return Err(bad("Confirm that this reply is for the patient"));
-    }
     let pid = integer(&v, "patient_id")?;
-    let subject = text(&v, "subject")?.trim();
-    let body = text(&v, "body")?.trim();
-    if subject.len() > 160 || body.len() > 3000 {
-        return Err(bad(
-            "Use up to 160 bytes for the subject and 3,000 for the reply",
-        ));
-    }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    record(&tx, "patients", pid)?;
-    let sent = workflow::create(
-        &tx,
-        "communications",
-        json!({"patient_id":pid,"channel":"portal","direction":"outbound",
-        "subject":subject,"body":body,"delivery":"in_portal","outcome":"connected"}),
-    )?;
+    let sent = mailbox::send(&tx, pid, &v, false)?;
     tx.commit()?;
     Ok(Json(sent))
 }

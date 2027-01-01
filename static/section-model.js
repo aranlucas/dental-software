@@ -107,6 +107,7 @@ const sectionDirectory = (() => {
           "Contact log",
           "Treatment outreach",
           "Correspondence",
+          "Conversations",
         ],
       ],
     ],
