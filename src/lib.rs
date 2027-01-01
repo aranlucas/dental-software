@@ -6,6 +6,7 @@ mod attendance;
 mod auth;
 mod billed_fees;
 mod books;
+mod calendar;
 mod care;
 mod cases;
 mod cashier;
@@ -1296,6 +1297,7 @@ fn app(db: Db) -> Router {
         .merge(notes::routes())
         .merge(series::routes())
         .merge(overlays::routes())
+        .merge(calendar::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

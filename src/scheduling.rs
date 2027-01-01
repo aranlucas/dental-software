@@ -272,12 +272,16 @@ fn relevant_windows(
     let rules: Vec<_> = rules.iter().filter(relevant).cloned().collect();
     expanded(&dated, &rules, from, to)
 }
+// A block removes time only where it intersects a booking. Requiring
+// positive working-hour coverage starts with the first active working window.
+// A stand-alone holiday block must not close every other day of the calendar.
 fn configured(v: &Value, dated: &[Value], rules: &[Value]) -> bool {
     let requires_provider = v["pattern"]
         .as_str()
         .is_none_or(|p| p.is_empty() || p.contains('X'));
     dated.iter().chain(rules).any(|s| {
         s["status"] == "active"
+            && s["kind"] == "working"
             && ((requires_provider && s["provider"] == treating_provider(v))
                 || s["operatory"] == v["operatory"])
     })
@@ -285,10 +289,9 @@ fn configured(v: &Value, dated: &[Value], rules: &[Value]) -> bool {
 fn secondary_configured(v: &Value, dated: &[Value], rules: &[Value]) -> bool {
     visiting_provider(v).is_some_and(|provider| {
         !provider.is_empty()
-            && dated
-                .iter()
-                .chain(rules)
-                .any(|s| s["status"] == "active" && s["provider"] == provider)
+            && dated.iter().chain(rules).any(|s| {
+                s["status"] == "active" && s["kind"] == "working" && s["provider"] == provider
+            })
     })
 }
 // A visiting provider needs working time for occupied segments, not another room.

@@ -2224,6 +2224,7 @@ mod care;
 
 mod answers;
 mod books;
+mod calendar;
 mod cashier;
 mod chairside;
 mod groups;
