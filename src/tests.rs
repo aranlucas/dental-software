@@ -2260,6 +2260,7 @@ mod groups;
 mod implants;
 mod insights;
 mod intake;
+mod labwork;
 mod medical;
 mod migration;
 mod notes;

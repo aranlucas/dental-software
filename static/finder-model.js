@@ -82,6 +82,8 @@ window.enamelSearchModel = (() => {
     Cases: "treatment options estimates prices accept consent",
     "Team tasks": "task list assign urgent due",
     Supplies: "inventory lots supplier goods purchase orders",
+    "Lab cases": "case status tracking work order shade delivery history laboratory",
+    "Lab services": "turnaround shade dental lab work orders price holidays delivery",
     "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",
     Performance: "analytics production collections goals reports",
   };

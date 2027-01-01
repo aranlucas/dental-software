@@ -1388,6 +1388,8 @@
     );
   });
   function labView() {
+    const preview = window.enamelLabwork?.preview();
+    if (preview) return preview;
     const all = rows("lab_cases"),
       active = all.filter((c) => !["cancelled", "delivered"].includes(c.status)),
       waiting = active.filter((c) => c.status !== "received"),
@@ -1415,7 +1417,12 @@
       toolbar(
         "Laboratory work",
         "Review due dates across the practice. Check the case before sending a printed order.",
-        clinical() ? b("New lab case", "stock-new-lab", "") : "",
+        actions(
+          b("Service catalog", "lw-directory"),
+          clinical()
+            ? b("New lab case", "stock-new-lab") + b("Detailed order", "lw-start", "")
+            : "",
+        ),
       ) +
       summary([
         ["Open cases", active.length, "Across laboratories"],
@@ -1456,11 +1463,13 @@
   action("stock-new-lab", () => act("lab-create"));
   action("stock-lab-open", (id) => {
     const c = get("lab_cases", id);
+    if (c.slip_id) return window.enamelLabwork.open(id);
     go("Chart", "Chart & history", c.patient_id);
     return act(`lab-view:${id}`);
   });
   action("stock-lab-print", (id) => {
     const c = get("lab_cases", id);
+    if (c.slip_id) return window.enamelLabwork.print(c.slip_id);
     paper(
       "Laboratory work order",
       `<article><small>Fictional material only · Work order #${c.id}</small><h2>${esc(c.lab_snapshot?.name)}</h2>${facts({ Patient: patient(c.patient_id)?.name, Due: c.due_date, Status: c.status, Case: c.description, Instructions: c.instructions, "Linked visit": get("appointments", c.appointment_id)?.start?.replace("T", " "), "Ordered by": c.history[0]?.actor_name })}
