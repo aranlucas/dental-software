@@ -374,6 +374,14 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 
 All schedules use fictional data for illustration. There is no lending, recurring card processing or automatic collection.
 
+### Patient and guarantor decisions
+
+Compare the [Dentrix Ascend plan print workflow](https://hsps.pro/DentrixAscend/Help/Printing_payment_plans.htm) and [recording a guarantor’s signed copy](https://hsps.pro/DentrixAscend/Help/Creating_payment_plans.htm). This exercise records fictional decisions. It does not supply legal disclosures or authorize debits.
+
+- **Account → Financing → Print comparison** gives the responsible person a signature area and the individual schedules. Mark one choice or decline all. After reviewing a signed copy, use **Record signed copy**. Choose the same option and record the signer and a document reference. Staff confirm the signature against the current patient or guarantor. Keep financial identifiers and card details out of the reference.
+- For a patient responsible for their own account, an administrator can instead use **Patient portal → Create patient pass → Payment options**. Releasing one comparison shows its terms. The patient can read the schedules, ask a question and sign their choice or decline with their typed name. Current balance access is a separate choice. The pass cannot sign on behalf of another guarantor.
+- Changed terms, balances that no longer cover the selected charges, lapsed offers, a new guarantor and active statement holds prevent new signatures. A choice preserves the original terms and remains separate from activation and payments. **Print decision** shows the selected terms and signer, omitting other options and the internal document reference. Staff can withdraw a signed choice before activation with a reason. The earlier record remains available to the billing team.
+
 ### Walkout statements
 
 **Finance → Checkout → Visit statement** and **Account → Walkouts** prepare a receipt for a selected activity date. Compare [Open Dental’s single-day walkout](https://www.opendental.com/manual/statementwindow.html) and [Dentrix’s family walkout](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/U_through_Z/Walkout_-_Family_Walkout.htm).

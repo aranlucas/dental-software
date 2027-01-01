@@ -184,6 +184,59 @@
       )
       .join("");
   }
+  function financeOption(o) {
+    const periods = {
+      weekly: "Weekly",
+      biweekly: "Every two weeks",
+      monthly: "Monthly",
+      quarterly: "Quarterly",
+    };
+    return `<h3>${html(o.label)}</h3><p><strong>${money(o.total_cents)} total</strong> · ${money(o.down_cents)} due at agreement</p>
+   <p>${html(periods[o.frequency])} · ${o.count} installments · ${html(o.first)} to ${html(o.last)}</p>
+   <p>${money(o.financed_cents)} financed · ${(o.rate_bps / 100).toFixed(2)}% nominal yearly rate · ${o.grace} interest-free periods · ${money(o.interest_cents)} total interest</p>
+   <details><summary>Installments · first ${money(o.regular_cents)}, last ${money(o.last_cents)}</summary>
+     <ol>${o.rows.map((r) => `<li><strong>${html(r.due_date)} · ${money(r.amount_cents)}</strong><br>${money(r.principal_cents)} principal · ${money(r.interest_cents)} interest · ${money(r.closing_cents)} left</li>`).join("")}</ol></details>`;
+  }
+  function financeCard(x) {
+    if (!x) return "";
+    const open = x.status === "offered";
+    return `<section class="portal-financing"><h2>Payment options</h2><p>${html(x.title)} · #${x.id}</p>
+   ${
+     open
+       ? `<p>${money(x.principal_cents)} in selected charges. Review by ${html(x.valid_through)}. Each total includes the down payment and assumes scheduled payments.</p>
+     ${x.options.map((o, i) => `<div class="portal-term">${financeOption(o)}${button(`Choose option ${i + 1}`, `finance:${i + 1}`)}</div>`).join("")}${button("Decline all options", "finance:0")}`
+       : `<p>${x.option ? "Choice received" : "Options declined"} · ${html(x.signer_name)} · ${html(when(x.received))}</p>${x.option ? financeOption(x.option) : ""}`
+   }
+    <p>Your decision goes to the practice for review. No funds are collected or card details requested.</p>${button("Ask about payment options", "ask-financing")}</section>`;
+  }
+  function decideFinancing(index) {
+    const x = view.financing;
+    if (!x || x.status !== "offered") return;
+    const n = Number(index),
+      o = x.options[n - 1];
+    if (n !== 0 && !o) return;
+    ask(
+      o ? "Review your selection" : "Decline payment options",
+      `<div class="portal-financing"><p>${html(view.name)} · Offer #${x.id}</p>${o ? financeOption(o) : "<p>This will decline all options on this offer.</p>"}</div>
+    <p>Signing records your decision for the practice to review. It does not collect funds or authorize automatic payments.</p>
+    <label>Your full name<input name="signer_name" maxlength="200" autocomplete="off" required></label>
+    <label class="check"><input type="checkbox" name="confirm" required>${o ? "I reviewed and choose these terms." : "I decline these options."} Use my typed name as my signature.</label>`,
+      o ? "Sign selection" : "Sign decline",
+      (d) =>
+        save(
+          {
+            action: "financing",
+            offer_id: x.id,
+            revision: x.revision,
+            choice: n,
+            signer_name: d.signer_name,
+            confirm: !!d.confirm,
+          },
+          o ? "Your choice was recorded for review." : "Your decision to decline was recorded.",
+        ),
+    );
+  }
+
   function walkout(s) {
     if (!s) return "";
     const item = (label, n) =>
@@ -362,7 +415,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${financeCard(view.financing)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -480,6 +533,9 @@
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key === "form") return sign(item(view.forms));
+    if (key === "finance") return decideFinancing(id);
+    if (key === "ask-financing" && view.financing)
+      return compose(`Payment options #${view.financing.id}`);
     if (key === "update-contact") return completeIntake(false);
     if (key === "update-health") return completeIntake(true);
 

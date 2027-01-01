@@ -15,6 +15,7 @@
     check,
     summary,
     events,
+    facts,
     cents,
     remote,
     requestId,
@@ -81,8 +82,14 @@
     return (
       `<article class="fn-paper"><p>Payment options · #${id}</p><h2>${esc(s.title)}</h2><h3>${esc(s.patient_name)}</h3>
     <p>Principal ${money(s.principal_cents)} · Valid through ${esc(s.valid_through)}</p>
-    <div class="fn-options">${s.options.map((o) => terms(o, true)).join("")}</div>
-    <p>${method}</p>${foot}</article>` +
+    <div class="fn-options">${s.options.map((o, i) => terms({ ...o, label: `${i + 1} · ${o.label}` }, true)).join("")}</div>
+    <p>${method}</p>
+    <div class="fn-signature">
+      <p>I reviewed the attached schedules. Select one choice to send to the practice for review.</p>
+      <p>${s.options.map((_, i) => `<span>□ Option ${i + 1}</span>`).join("")}<span>□ Decline all</span></p>
+      <p>Responsible person ____________________________ Signature _______________________</p>
+      <p>Date _______________________ This choice does not authorize automatic payments.</p>
+    </div>${foot}</article>` +
       s.options
         .map(
           (
@@ -93,12 +100,118 @@
         .join("")
     );
   }
+  function decisionPanel(x) {
+    const d = get("financing_decisions", x.decision_id);
+    if (!d || d.offer_id !== x.id) return "";
+    return `<div class="fn-decision">${facts({ "Recorded choice": d.label || "Declined all options", "Signed by": d.signer_name, Method: d.channel === "portal" ? "Personal pass" : "Signed copy", "Document reference": d.reference, Received: date(d.created_at) })}
+    ${writer() && x.status !== "withdrawn" ? actions(b("Print decision", `fn-receipt:${x.id}`), x.status === "signed" ? b("Withdraw signed choice", `fn-withdraw:${x.id}`) : "") : ""}</div>`;
+  }
+  function agreementPaper(r) {
+    return `<article class="fn-paper"><small>Payment decision · Offer #${r.id} · ${esc(r.patient_name)}</small>
+    <h2>${esc(r.title)}</h2><h3>${r.option ? `Selected · ${esc(r.option.label)}` : "Declined all options"}</h3>
+    ${r.option ? `<p>Principal ${money(r.option.principal_cents)}</p>${terms(r.option, true)}<p>${method}</p>` : ""}
+    <p>Signed by ${esc(r.signer_name)} · ${r.channel === "portal" ? "Patient pass" : "Signed paper"} · Received ${esc(date(r.received))}</p>
+    <p class="fn-disclaimer">This records a fictional decision. It does not collect funds or authorize automatic payments. Contact the office to confirm activation or changes.</p></article>
+    ${
+      r.option
+        ? `<article class="fn-paper"><small>Offer #${r.id} · ${esc(r.patient_name)}</small><h2>${esc(r.option.label)} · Original schedule</h2>
+     <p>${r.option.count} installments · ${esc(frequencies[r.option.frequency])} · Down payment ${money(r.option.down_cents)}</p>${rowsFor(r.option)}<p>Illustrative total ${money(r.option.total_cents)}</p></article>`
+        : ""
+    }`;
+  }
+  action("fn-receipt", async (id) => {
+    const x = currentItem(id),
+      box = $(".fn-page"),
+      epoch = window.enamelSessionEpoch;
+    const r = await api(apiRoot + "agreement/" + id, {
+      patient_id: patientId,
+      revision: x.revision,
+    });
+    if (!box?.isConnected || x.patient_id !== patientId || epoch !== window.enamelSessionEpoch)
+      return;
+    paper("Payment decision", agreementPaper(r));
+  });
+  action("fn-record", async (id) => {
+    const x = currentItem(id),
+      box = $(".fn-page"),
+      epoch = window.enamelSessionEpoch;
+    const s = await api(apiRoot + "copy/" + id, { patient_id: patientId, revision: x.revision });
+    if (
+      !box?.isConnected ||
+      x.patient_id !== patientId ||
+      epoch !== window.enamelSessionEpoch ||
+      $("#dialog").open
+    )
+      return;
+    const signer = patient(s.guarantor_id || x.patient_id),
+      req = requestId();
+    dialog(
+      "Record signed decision",
+      note(
+        `Match the signed copy to offer #${x.id} for ${s.patient_name}. The person responsible is ${signer?.name || "on file"}.`,
+      ) +
+        select(
+          "choice",
+          "Decision on signed copy",
+          [
+            ["", "Select a decision"],
+            ...s.options.map((o, i) => [i + 1, `${o.label} · ${money(o.total_cents)} total`]),
+            [0, "Declined all options"],
+          ],
+          "",
+          "required",
+        ) +
+        field(
+          "signer_name",
+          "Name on signature",
+          "text",
+          "",
+          "required maxlength=200 autocomplete=off",
+        ) +
+        field(
+          "reference",
+          "Signed document reference",
+          "text",
+          "",
+          "required maxlength=180 autocomplete=off",
+        ) +
+        `<div class="wide" id="fn-evidence"></div>` +
+        confirm(
+          "I verified the signer, choice and exact terms against the signed paper copy. No funds are collected.",
+        ),
+      (d) =>
+        api(apiRoot + "paper", {
+          patient_id: x.patient_id,
+          offer_id: x.id,
+          revision: x.revision,
+          choice: Number(d.choice),
+          signer_name: d.signer_name,
+          reference: d.reference,
+          confirm: !!d.confirm,
+          request_id: req,
+        }),
+      "Record decision",
+      true,
+    );
+    const form = $("#form");
+    form.elements.choice.addEventListener("change", () => {
+      const value = form.elements.choice.value,
+        o = s.options[Number(value) - 1];
+      form.elements.confirm.checked = false;
+      $("#fn-evidence").innerHTML = o
+        ? terms(o)
+        : value === "0"
+          ? notice("The signed decision declines all options.")
+          : "";
+    });
+  });
+
   function history(x, today) {
     const s = x.snapshot,
       expired = x.status === "offered" && s.valid_through < today;
     return `<div class="fn-history"><div class="fn-line"><div><strong>${esc(s.title)} · #${x.id}</strong><small>${money(s.principal_cents)} · ${s.options.length} options · ${esc(x.recorded_by.name)} · ${esc(date(x.created_at))}</small></div>${badge(expired ? "expired" : x.status)}</div>
-     <details><summary>Terms & history</summary>${snapshot(s)}<p>Selected ledger entries · ${s.charges.map((line) => `#${line.id} · ${money(line.principal_cents)}`).join(", ")}</p>${events(x)}</details>
-     ${writer() && x.status === "offered" ? actions(!expired ? b("Print comparison", `fn-print:${x.id}`) : "", b("Revise as new", `fn-clone:${x.id}`), b("Withdraw offer", `fn-withdraw:${x.id}`)) : ""}</div>`;
+     ${decisionPanel(x)}<details><summary>Terms & history</summary>${snapshot(s)}<p>Selected ledger entries · ${s.charges.map((line) => `#${line.id} · ${money(line.principal_cents)}`).join(", ")}</p>${events(x)}</details>
+     ${writer() && x.status === "offered" ? actions(!expired ? b("Print comparison", `fn-print:${x.id}`) : "", !expired ? b("Record signed copy", `fn-record:${x.id}`) : "", b("Revise as new", `fn-clone:${x.id}`), b("Withdraw offer", `fn-withdraw:${x.id}`)) : ""}</div>`;
   }
   function account(data) {
     const proposals = related(K).reverse();
@@ -152,7 +265,7 @@
   action("fn-withdraw", (id) => {
     const x = currentItem(id);
     dialog(
-      "Withdraw offer",
+      x.status === "signed" ? "Withdraw signed choice" : "Withdraw offer",
       note(`Withdraw “${x.snapshot.title}” for ${current().name}. Earlier terms stay on file.`) +
         field("note", "Reason for withdrawal", "text", "", "required maxlength=600") +
         confirm("Withdraw this offer."),
