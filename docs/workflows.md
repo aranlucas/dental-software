@@ -260,6 +260,14 @@ The [Dentrix data entry guide](https://hsps.pro/Dentrix/Help/Initial_Dentrix_set
 - Confirm each source ID, chart, responsible family member, original aging date and opening date. Balances become visible on the opening date. The aging buckets, oldest-first checkout and payment-plan order use the older date on each line. Receivables offset opening equity. Production, receipts, bank deposits and new treatment stay unchanged.
 - Review and print the original batch from **Opening history**. An export includes the current corrected amount. Use **Correct** to enter the revised total in the same direction or zero and explain the difference. A signed ledger adjustment posts on the current day. Reductions allocate to still-open amounts and cannot release settled payments. Posted opening entries and corrections remain in the ledger. A credit can be applied to a charge or transferred within a family. It is ineligible for a payment refund.
 
+### Active treatment, recall and visit conversion
+
+[Open Dental’s conversion checklist](https://www.opendental.com/manual/usingodconversion.html) highlights the importance of checking the treatment and recall attached to a future appointment. **Manage → Care import** creates active records for already linked patients. An administrator can download a three-line example, map provider and room names, review source links, import and export the resulting IDs.
+
+- Give each record a unique ID within its patient and source. The rows can be in any order. Use planned or accepted for uncompleted treatment with a code and a fee in dollars. Confirm any repeated service with the same tooth and surfaces and explain why both belong on the chart. Imported fees generate no charges.
+- A recall needs a due date and can include the interval in months. Use a vertical bar between treatment IDs in service_ids. An appointment requires a future local start and end, a provider, an operatory and a description. Set recall_id to inherit the linked treatments. Earlier batches can supply the linked IDs. The server checks current records, timing, published hours, schedule conflicts and holds again when applying a preview.
+- The receipt preserves the incoming decisions, source references and local IDs. Visit lengths stay locked to the reviewed times. A saved appointment follows the usual attendance and recall workflow. The preview rolls back its writes and the import saves in a single transaction.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |
