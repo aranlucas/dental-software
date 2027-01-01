@@ -9,14 +9,18 @@ pub(super) const BATCH: &str = "family_statement_runs";
 pub(super) const COPY: &str = "family_statements";
 pub(super) const EVENT: &str = "family_statement_events";
 pub(super) const LOG: &str = "family_statement_updates";
-pub(super) const RECORDS: &[&str] = &[PREF, BATCH, COPY, EVENT, LOG];
+pub(super) const ASSIGN: &str = "receivable_task_runs";
+pub(super) const RECORDS: &[&str] = &[PREF, BATCH, COPY, EVENT, LOG, ASSIGN];
 mod documents;
+mod followup;
 mod handling;
 mod portions;
 pub(super) use handling::individual;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(documents::routes())
+        .merge(receivables::routes())
+        .merge(followup::routes())
         .merge(handling::routes())
         .route(
             "/cycle-model.js",
@@ -110,6 +114,7 @@ fn settings(v: &Value) -> ApiResult<Value> {
  "due_days":bounded(v,"due_days",1,180)?,"activity_days":bounded(v,"activity_days",1,365)?,"message":message,"estimate_pending":pending,"defer_future":future}),
     )
 }
+mod receivables;
 mod register;
 use register::Book;
 async fn board(State(db): State<Db>) -> ApiResult<Json<Value>> {

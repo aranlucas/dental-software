@@ -567,6 +567,15 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 - **Collections** tracks contact, payment promises, callbacks, holds and releases. The shared task contains no billing note or amount. An open statement hold prevents new individual statements and inclusion in a run, including when a promise is logged after the hold.
 - **Statements** filters by outstanding balance, oldest open charge, patient status, open claims, payment plans and recent statements. One statement is saved per selected patient, with a separate printed page per statement. The run keeps a delivery history for staff to record manual actions. No email is sent. Compare [Open Dental batch billing](https://opendental.com/manual/billing.html).
 
+### Receivables and promises to pay
+
+[Open Dental’s aging report](https://www.opendental.com/Manual/reportaging.html) and the [Dentrix Collections Manager](https://hsps.pro/Dentrix/Help/mergedProjects/Collections%20Manager/desktop/Setting_up_a_view_for_Collections_Manager.htm) informed this report.
+
+1. **Finance → Receivables** groups positive balances, aging and separate credits by current guarantor or individual chart. Select primary provider, guarantor office, billing type, balances, age, dated payment or contact history, claim, payment plan, visit or staff follow-up filters. The household view searches all members and displays the entire matching family. The individual view filters charts separately.
+2. **Follow up** records an outcome, a dated promise or a hold in Collections. The report compares the latest unresolved promise with net patient receipts entered afterward on that same chart. Receipts dated before the promise and payer receipts are excluded. Linked refunds reduce the original receipt. Reaching the amount is a prompt for staff to check intent and close any associated task. It cannot establish what a payment was intended for.
+3. **Assign reviews** lists eligible charts on the current results page. Select up to 100 and choose an active billing or administrative staff member. A hold, inactive household member, zero balance or existing open collection, plan or receivables review excludes the affected chart. Saving rechecks the household, ledger, tasks and selected account. A change cancels the entire batch for review. The shared task includes the patient, owner and review date. The financial amounts, private comments and household relationship stay in Finance. Use **Task assigned to** to filter work or **Task** to update the earliest open review.
+4. **Print aging** and **Export CSV** cover the filtered report. The grouped export contains guarantor names only. Both exclude contact details, private comments and ledger descriptions. Aging includes open insurance amounts and future installment principal. Use **Billing cycles** to review the portion to request.
+
 ### Household billing cycles
 
 [Open Dental billing](https://opendental.com/manual/billing.html), the [billing list](https://opendental.com/manual/billinglist.html) and [Dentrix Ascend batch statements](https://hsps.pro/DentrixAscend/Help/Generating_a_batch_of_billing_statements.htm) informed the guarantor worklist.

@@ -1,0 +1,129 @@
+#ar-work .rcm-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(158px, 100%), 1fr));
+  gap: 12px;
+  display: grid;
+}
+.ar-advanced {
+  margin-bottom: 16px;
+}
+#ar-work summary {
+  padding: 9px 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: #11594a;
+}
+.ar-card {
+  padding: 17px 19px 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  margin: 12px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ar-line,
+.ar-chart {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+  gap: 17px;
+  line-height: 1.5;
+}
+.ar-card small {
+  display: block;
+  color: #4e6660;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ar-chart {
+  padding: 16px 0 4px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 1.15fr 1fr;
+}
+.ar-chart span {
+  display: block;
+}
+.ar-chart .actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.ar-line > div:first-child b,
+.ar-line > div:nth-child(2) > strong {
+  font-size: 16px;
+}
+.ar-urgent {
+  color: #893820;
+}
+#work-paper .ar-paper table tr > * {
+  white-space: normal;
+  font-size: 11px;
+  padding: 7px 5px;
+  text-align: right;
+}
+#work-paper .ar-paper table tr > :first-child {
+  text-align: left;
+}
+#work-paper .ar-paper table tr:last-child {
+  font-weight: 640;
+}
+@media (max-width: 935px) {
+  .ar-line {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ar-chart {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ar-chart .actions {
+    grid-column: 1/-1;
+    justify-content: start;
+  }
+}
+@media (max-width: 550px) {
+  .ar-chart {
+    grid-template-columns: 1fr;
+  }
+  .ar-card {
+    padding: 14px;
+  }
+  .ar-line {
+    gap: 11px;
+  }
+}
+@media (min-width: 1170px) {
+  #ar-controls > .rcm-filters {
+    grid-template-columns: 1.15fr 1fr 1.1fr 0.9fr 1fr auto;
+  }
+}
+#ar-task-list {
+  max-height: min(338px, 34vh);
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  padding-right: 8px;
+}
+#ar-task-list > div {
+  display: grid;
+  padding: 11px 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 13px;
+  align-items: start;
+}
+#ar-task-list > div + div {
+  border-top: 1px solid var(--line);
+}
+#ar-task-list .work-check {
+  margin: 0;
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+#ar-task-list small {
+  grid-column: 1/-1;
+  padding-left: 24px;
+  color: #52645c;
+  overflow-wrap: anywhere;
+}
+#ar-task-list span {
+  font-size: 14px;
+  font-weight: 620;
+  color: #084d42;
+}
