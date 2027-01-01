@@ -1,6 +1,12 @@
 "use strict";
 const sectionDirectory = (() => {
   const groups = {
+    Supplies: [
+      ["Inventory", ["Inventory", "Movement log", "Product notices"]],
+      ["Purchasing", ["Suppliers", "Orders", "Invoices"]],
+      ["Instruments", ["Instrument loads", "Instrument setup"]],
+      ["Laboratory", ["Lab work", "Lab tracking", "Lab services"]],
+    ],
     Manage: [
       [
         "Offices & appointments",
@@ -70,7 +76,7 @@ const sectionDirectory = (() => {
           "Lab cases",
         ],
       ],
-      ["Care team", ["Contacts", "Referrals", "Materials"]],
+      ["Care team", ["Contacts", "Referrals", "Materials", "Instrument packs"]],
     ],
     Patients: [
       ["Patients", ["Directory", "Overview", "Patient lists", "Home office", "Letters", "Referral sources","Campaign preferences"]],

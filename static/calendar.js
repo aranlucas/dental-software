@@ -376,6 +376,7 @@
     return `<div class="cal-detail team-visit-detail"><div><strong>${esc(patientLabel(a))}</strong><p>${esc(span(a))} · ${esc(a.provider)} · ${esc(a.operatory)} · ${title(a)}</p>${layout.initials ? "" : `<p>${esc(a.reason)}</p>`}${providerTimeSummary(a)}</div>${actions(
       b("Open patient", `jump:Patients:${a.patient_id}:Overview`),
       window.enamelLabTracking?.appointment(a) || "",
+      window.enamelInstrumentVisits?.button(a) || "",
       role("admin", "clinician", "read_only") ? b("Chart", `jump:Chart:${a.patient_id}`) : "",
       editable(a)
         ? b("Move or resize", `cal-edit:${a.id}`, "") + b("Pick up", `cal-pick:${a.id}`)

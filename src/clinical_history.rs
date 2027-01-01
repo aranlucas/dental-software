@@ -69,6 +69,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "referrals",
         consults::REVIEW,
         "specialty_records",
+        instruments::visits::EVENT,
         "implant_events",
         "prosthetic_events",
         "vital_signs",
@@ -108,6 +109,15 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             continue;
         }
         let items = list(c, kind)?;
+        let retracted: std::collections::BTreeMap<_, _> = items
+            .iter()
+            .filter(|v| {
+                kind == instruments::visits::EVENT
+                    && v["patient_id"] == id
+                    && v["action"] == "retracted"
+            })
+            .filter_map(|r| Some((r["prior_id"].as_i64()?, r["id"].clone())))
+            .collect();
         let devices = matches!(kind, "prosthetic_events" | "implant_events");
         let changes = items
             .iter()
@@ -160,6 +170,25 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 item["status"] = json!("superseded");
                 item["replacement_id"] = replacement.clone();
             }
+            if kind == instruments::visits::EVENT {
+                let mut status = "signed";
+                if item["action"] == "retracted" {
+                    status = "retracted"
+                } else if let Some(r) = retracted.get(&integer(&item, "id")?) {
+                    status = "superseded";
+                    item["replacement_id"] = r.clone();
+                }
+                item["status"] = json!(status);
+                for field in [
+                    "prior_id",
+                    "batch_id",
+                    "reason",
+                    "request_id",
+                    "fingerprint",
+                ] {
+                    item.as_object_mut().unwrap().remove(field);
+                }
+            }
             if devices {
                 if let Some(next) = changes.get(&integer(&item, "id")?) {
                     item["status"] = json!("superseded");
@@ -202,6 +231,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 diagnosis::REVIEW
                 | "rx_history"
                 | "vital_signs"
+                | instruments::visits::EVENT
                 | "implant_events"
                 | "prosthetic_events"
                 | "ortho_plans"
@@ -544,6 +574,20 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "legacy_id",
                 "reason",
                 "supersedes_id",
+                "recorded_by",
+            ],
+            instruments::visits::EVENT => &[
+                "appointment_id",
+                "code",
+                "reference",
+                "label",
+                "title",
+                "action",
+                "used_at",
+                "provider",
+                "service_date",
+                "status",
+                "replacement_id",
                 "recorded_by",
             ],
             "implant_events" => &[

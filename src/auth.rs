@@ -267,6 +267,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || instruments::RECORDS.contains(&k) && role == "clinician"
         || consults::RECORDS.contains(&k) && role == "clinician"
         || sources::RECORDS.contains(&k)
         || (evidence::RECORDS.contains(&k) || k == income::credits::RUN) && role == "billing"
@@ -757,6 +758,20 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             && matches!(
                 path,
                 "/api/campaigns/settings" | "/api/campaigns/preference"
+            );
+    }
+    if path.starts_with("/api/instruments/") {
+        return method == "POST"
+            && role == "clinician"
+            && matches!(
+                path,
+                "/api/instruments/load"
+                    | "/api/instruments/decision"
+                    | "/api/instruments/labels"
+                    | "/api/instruments/check-labels"
+                    | "/api/instruments/use"
+                    | "/api/instruments/correct"
+                    | "/api/instruments/preview"
             );
     }
     if path.starts_with("/api/calendar/") {

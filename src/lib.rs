@@ -52,6 +52,7 @@ mod implants;
 mod income;
 mod insights;
 mod installments;
+mod instruments;
 mod insurance;
 mod insurance_benefits;
 mod insurance_exclusions;
@@ -787,7 +788,11 @@ fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
 }
 fn persist_record(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
     if k == "appointments" {
-        appointment_history::record_change(c, id, &record(c, k, id)?, v)?;
+        let before = record(c, k, id)?;
+        if before.get("id").is_some() {
+            instruments::visits::guard(c, id, &before, v)?;
+        }
+        appointment_history::record_change(c, id, &before, v)?;
     }
     c.execute(
         "UPDATE records SET data=? WHERE kind=? AND id=?",
@@ -1583,6 +1588,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(instruments::routes())
         .merge(campaigns::routes())
         .merge(feedback::routes())
         .merge(consults::routes())
