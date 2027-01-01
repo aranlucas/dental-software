@@ -1,0 +1,147 @@
+#par-report .panel {
+  margin: 18px 0;
+}
+.par-filters,
+.par-head,
+.par-status,
+.par-pager,
+.par-switch,
+.par-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.par-filters {
+  align-items: flex-end;
+  margin: 17px 0;
+  gap: 14px;
+}
+.par-filters label {
+  flex: 1 1 115px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#par-period label {
+  flex: 0 1 185px;
+}
+.par-filters select,
+.par-filters input {
+  width: 100%;
+  min-width: 0;
+}
+.par-check,
+.par-head {
+  justify-content: space-between;
+}
+.par-check {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #bcded4;
+  background: #eff8f2;
+  font-weight: 600;
+  color: #124b41;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.par-warning {
+  color: #803a19;
+  background: #fff8e8;
+  border-color: #dac59c;
+}
+#par-report small {
+  display: block;
+  color: #5a6e73;
+  font-size: 12px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.par-status {
+  margin: 14px 0;
+}
+.par-status span {
+  font-size: 12px;
+  color: #495f63;
+  overflow-wrap: anywhere;
+}
+.par-status span + span {
+  border-left: 1px solid #d3dfdb;
+  padding-left: 10px;
+}
+.par-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.par-options fieldset {
+  min-width: 0;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid #d0ddda;
+  padding: 10px 12px;
+}
+.par-options legend {
+  font-weight: 600;
+  font-size: 13px;
+  padding: 0 3px;
+}
+.par-options label.work-check {
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+  justify-content: flex-start;
+}
+.par-options input {
+  flex: 0 0 auto;
+}
+.par-pager {
+  padding: 10px 14px;
+  font-size: 13px;
+  justify-content: flex-end;
+}
+#par-report table {
+  font-variant-numeric: tabular-nums;
+}
+#par-report table button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: start;
+}
+#par-report .rcm-summary {
+  margin-top: 12px;
+}
+@media (min-width: 900px) {
+  #par-report .panel:first-of-type td:not(:first-child) {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 720px) {
+  .par-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .par-options fieldset {
+    max-height: 210px;
+  }
+  #par-period label,
+  .par-filters label {
+    flex: 1 1 132px;
+  }
+  #par-period button {
+    flex: 1 1 117px;
+  }
+  .par-check > div {
+    flex: 1 1 115px;
+  }
+  .par-check > div:first-child {
+    flex-basis: 100%;
+  }
+  .par-head .actions {
+    width: 100%;
+  }
+  .par-head .actions button {
+    flex: 1 1 auto;
+  }
+}

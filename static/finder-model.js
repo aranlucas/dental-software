@@ -18,6 +18,10 @@ window.enamelSearchModel = (() => {
     "Note templates": "clinical prompts soap phrases",
     "Staff schedule": "shifts leave availability roster",
     "Time clock": "attendance clock in out punch break",
+    "Pay profiles": "provider payroll compensation tiers guarantee rates",
+    "Provider A/R":
+      "provider aging accounts receivable balance unapplied credits collections ratio production",
+    "Provider pay": "gross net production applied income collection guarantee lab payroll estimate",
     "Time cards": "timesheet payroll hours approval",
     "Sign-in & sessions": "login logout password workstation security two factor authenticator mfa",
     "Permission groups": "security access staff restrictions roles rights",

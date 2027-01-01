@@ -111,7 +111,11 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
-    if k == evidence::PROOF || migration::RECORDS.contains(&k) || copies::RECORDS.contains(&k) {
+    if income::compensation::RECORDS.contains(&k)
+        || k == evidence::PROOF
+        || migration::RECORDS.contains(&k)
+        || copies::RECORDS.contains(&k)
+    {
         return role == "admin";
     }
     if role == "admin" || role == "read_only" {
@@ -304,6 +308,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/retention/") && method == "GET" {
         return matches!(role, "clinician" | "receptionist" | "read_only");
+    }
+    if path.starts_with("/api/income/compensation/") {
+        return false;
+    }
+    if path == "/api/income/receivables" {
+        return method == "POST" && matches!(role, "billing" | "read_only");
     }
     if path == "/api/income/credits" {
         return method == "GET" && matches!(role, "billing" | "read_only");
