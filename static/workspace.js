@@ -141,6 +141,30 @@ const workspace = (() => {
       .join("");
   }
 
+  function requestId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+      n.toString(16).padStart(2, "0"),
+    ).join("");
+  }
+  const paperView = document.createElement("dialog");
+  paperView.id = "work-paper";
+  document.body.append(paperView);
+  function clearPaper() {
+    document.body.classList.remove("paper-active");
+    paperView.replaceChildren();
+    if (paperView.open) paperView.close();
+  }
+  function paper(title, html, actions = "") {
+    paperView.setAttribute("aria-label", title);
+    paperView.innerHTML = `<div class="paper-controls"><strong>${esc(title)}</strong><div class="actions">${actions}${button("Print", "print", "")}${button("Close preview", "close-paper")}</div></div><div class="paper-pages">${html}</div>`;
+    document.body.classList.add("paper-active");
+    paperView.showModal();
+    paperView.scrollTop = 0;
+  }
+  action("close-paper", clearPaper);
+  paperView.addEventListener("close", clearPaper);
+  window.addEventListener("enamel-logout", clearPaper);
+  window.addEventListener("pagehide", clearPaper);
   async function download(name, data, format = "json") {
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(name) || !["json", "csv"].includes(format))
       throw Error("Choose a valid export name.");
@@ -200,6 +224,8 @@ const workspace = (() => {
     facts,
     cents,
     download,
+    paper,
+    requestId,
     events,
   };
 })();

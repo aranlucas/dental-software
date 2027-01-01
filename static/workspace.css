@@ -255,3 +255,125 @@ dialog.work-wide {
     break-inside: avoid;
   }
 }
+#work-paper {
+  width: min(930px, 96vw);
+  max-height: 92vh;
+  padding: 0;
+  overflow: auto;
+  background: #e3ebe5;
+}
+.paper-controls {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.paper-pages {
+  padding: 18px;
+}
+.paper-pages > article {
+  margin: auto;
+  background: white;
+  padding: clamp(16px, 5vw, 50px);
+  max-width: 800px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.paper-pages > article + article {
+  margin-top: 20px;
+}
+.paper-pages > article h2 {
+  margin: 10px 0;
+  font-size: 24px;
+}
+.paper-pages > article h3 {
+  margin: 20px 0 10px;
+}
+.paper-pages td,
+.paper-pages th {
+  white-space: normal;
+}
+.paper-pages .table-wrap {
+  margin: 14px 0;
+}
+@media print {
+  body.paper-active {
+    display: block !important;
+    background: white;
+    height: auto;
+    overflow: visible;
+  }
+  body.paper-active > *:not(#work-paper),
+  #work-paper .paper-controls {
+    display: none !important;
+  }
+  body.paper-active > #work-paper[open] {
+    display: block !important;
+    position: static !important;
+    max-width: none;
+    max-height: none;
+    width: 100%;
+    margin: 0;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    background: white;
+    border: 0;
+    box-shadow: none;
+  }
+  #work-paper::backdrop {
+    background: none;
+  }
+  #work-paper .paper-pages {
+    padding: 0;
+  }
+  #work-paper .paper-pages > article {
+    break-after: page;
+    max-width: 100%;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+  #work-paper .paper-pages > article:last-child {
+    break-after: auto;
+  }
+  #work-paper tr {
+    break-inside: avoid;
+  }
+}
+.paper-pages table {
+  table-layout: auto;
+}
+.paper-pages tr > *:first-child,
+.paper-pages tr > *:nth-child(2),
+.paper-pages tr > *:last-child {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  width: 1%;
+}
+.paper-pages th,
+.paper-pages td {
+  padding: 12px;
+}
+.paper-pages tr > *:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media screen and (max-width: 620px) {
+  .paper-pages {
+    padding: 8px;
+  }
+  .paper-pages .table-wrap {
+    overflow-x: auto;
+  }
+  .paper-pages table {
+    min-width: 540px;
+  }
+}

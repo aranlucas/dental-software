@@ -18,7 +18,22 @@ pub(super) async fn create(
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let patient = record(&tx, "patients", patient_id)?;
+    let statement = capture(&tx, patient_id, as_of)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(statement)))
+}
+
+pub(super) fn capture(tx: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiResult<Value> {
+    let patient = record(tx, "patients", patient_id)?;
+    if list(tx, "collection_events")?
+        .iter()
+        .rfind(|e| e["patient_id"] == patient_id)
+        .is_some_and(|e| e["hold"] == true)
+    {
+        return Err(conflict(
+            "This account is on statement hold. Review the hold in Collections first.",
+        ));
+    }
     let mut recipient = json!({});
     for field in [
         "name",
@@ -30,14 +45,13 @@ pub(super) async fn create(
     ] {
         recipient[field] = patient[field].clone();
     }
-    let summary = accounts::summary(&tx, patient_id, as_of)?;
+    let summary = accounts::summary(tx, patient_id, as_of)?;
     let statement = insert(
-        &tx,
+        tx,
         "statements",
         json!({"patient_id":patient_id,"as_of":as_of.to_string(),"recipient":recipient,"account":summary,"status":"saved"}),
     )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(statement)))
+    Ok(statement)
 }
 
 pub(super) fn validate(v: &Value) -> ApiResult<()> {

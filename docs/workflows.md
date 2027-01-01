@@ -40,6 +40,13 @@ This local demonstration provides no public patient-facing service. The tests us
 - For **Post remittance**, select submitted claims from one carrier. Enter the control total and each service's payment, write-off and deductible. A zero response records a breakdown without a receipt. An optional checkbox posts write-offs as separate negative adjustments. Credits are allocated to the open service charges up to the outstanding amount. Preview displays any unallocated credit. Confirm to commit the receipt, response and allocations together. Correct a posted amount with an adjustment or refund. Use the individual claim for supplemental payments. Compare [Dentrix insurance payments](https://hsps.pro/Dentrix/Help/Routines/Processing_insurance_payments_and_guarantor_payments.htm) and [Open Dental EOB details](https://opendental.com/manual/claimseraeobdetails.html).
 - **Download JSON template** in the remittance editor and **Remittances → Load JSON** use an Enamel-specific file with integer cents. Import always opens a review. No X12, clearinghouse, payer network or bank connection is used. Reports and downloadable files contain fictional data only.
 
+## Checkout and collections
+
+- Open **Finance → Checkout** or **Account → Checkout**. Use **Record payment** to split a payment already received across members with the same guarantor. Apply each share to the oldest open items, choose charges or leave a credit. Check the before and after balances, then confirm. A receipt provides a print preview and JSON copy. Never enter card or bank details. The app does not process a payment. Compare [Open Dental payment splits](https://www.opendental.com/manual/payment.html).
+- **Move credit** applies only to available patient payments or prior family credit up to the net credit balance. An offsetting pair of adjustments preserves total household debt and the original payment. The source allocation cannot be released a second time. New charges and credits stay on the individual member accounts.
+- **Collections** tracks contact, payment promises, callbacks, holds and releases. The shared task contains no billing note or amount. An open statement hold prevents new individual statements and inclusion in a run, including when a promise is logged after the hold.
+- **Statements** filters by outstanding balance, oldest open charge, patient status, open claims, payment plans and recent statements. One statement is saved per selected patient, with a separate printed page per statement. The run keeps a delivery history for staff to record manual actions. No email is sent. Compare [Open Dental batch billing](https://opendental.com/manual/billing.html).
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

@@ -94,6 +94,11 @@ pub(super) async fn reverse(
     let tx = c.transaction()?;
     let mut allocation = record(&tx, "allocations", id)?;
     let target = record(&tx, "ledger", integer(&allocation, "charge_id")?)?;
+    if allocation["system_kind"] == "transfer" || !target["transfer_id"].is_null() {
+        return Err(conflict(
+            "Family transfer allocations cannot be reversed. Use a new transfer to move unapplied credit back.",
+        ));
+    }
     if allocation["system_kind"] == "refund" || target["kind"] == "refund" {
         return Err(conflict(
             "Refund allocations cannot be reversed; refunded credit is no longer available",

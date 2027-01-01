@@ -134,7 +134,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     if matches!(k, "procedure_catalog_versions" | "provider_timing_versions") {
         return ["clinician", "billing"].contains(&role);
     }
-    if revenue::RECORDS.contains(&k) {
+    if revenue::RECORDS.contains(&k) || cashier::RECORDS.contains(&k) {
         return role == "billing";
     }
     if care::RECORDS.contains(&k) {
@@ -274,7 +274,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         .split('/')
         .next()
         .unwrap_or("");
-    if path.starts_with("/api/revenue/") {
+    if path.starts_with("/api/revenue/") || path.starts_with("/api/cashier/") {
         return role == "billing";
     }
     if matches!(path, "/api/portal/issue" | "/api/portal/revoke") {
