@@ -514,3 +514,23 @@ dialog h3 {
 .option p {
   color: var(--ink);
 }
+.booking-offer {
+  border-color: #9bcfbb;
+}
+.booking-group {
+  border-top: 1px solid #dde8e3;
+  padding: 12px 0;
+}
+.booking-group .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.booking-group h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.booking-offer [data-do="cancel-slot"] {
+  color: #8e382b;
+  border-color: #edcab9;
+}

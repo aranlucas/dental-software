@@ -44,7 +44,7 @@
           `<div class="body">
         <p>Each pass works once for ${esc(p.name)}. It expires in 10 minutes. After sign-in the patient has up to 20 minutes to confirm visits, check in, complete assigned forms or message the office.</p>
         ${!active ? notice("This patient is inactive. New passes are unavailable.") : ""}
-        <div class="actions">${active ? b("Create patient pass", "make-pass", "") : ""}${b("Revoke access", "end-pass")}</div></div>`,
+        <div class="actions">${active ? b("Create patient pass", "make-pass", "") + b("Booking options", "jump:Schedule:" + p.id + ":Patient booking") : ""}${b("Revoke access", "end-pass")}</div></div>`,
         )
       : "";
     const ready = role("admin", "clinician")
@@ -122,6 +122,7 @@
     passWindow.querySelector("input").select();
     expiry = setTimeout(conceal, Math.max(0, new Date(result.expires_at) - Date.now()));
   }
+  window.enamelPresentPass = present;
   action("open-kiosk", async () => {
     conceal();
     await window.enamelLogout();

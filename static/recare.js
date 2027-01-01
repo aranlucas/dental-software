@@ -203,6 +203,9 @@
     const edit = writable && ["due", "disabled"].includes(r.status);
     return actions(
       r.status === "due" && writable ? btn("Schedule", `recall-schedule:${r.id}`, "secondary") : "",
+      r.status === "due" && writable
+        ? b("Offer times", `booking-invite:${r.patient_id}:${r.id}`)
+        : "",
       edit && t
         ? b(r.recare ? "Change cycle" : "Link type", `cycle-link:${t.id}:${r.patient_id}:${r.id}`)
         : "",
