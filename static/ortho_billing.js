@@ -167,6 +167,7 @@
       w = canWrite(),
       controls = actions(
         role("admin", "read_only") ? b("Clinical case", `ortho-back:${c.id}`) : "",
+        entry.schedule ? b("Claim schedule", "oc-open:" + c.id) : "",
         entry.schedule
           ? b("Print estimate", `ob-estimate:${entry.schedule_id}`) +
               b("Export stages", "ob-export")
@@ -233,9 +234,9 @@
       render();
     }
   });
-  action("ob-open", (id) => {
+  action("ob-open", (id, pid) => {
     chosen = Number(id);
-    go("Account", name);
+    go("Account", name, Number(pid) || patientId);
   });
   action("ob-plan", async (id) => {
     const p = get("payment_plans", id);

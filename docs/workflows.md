@@ -66,6 +66,15 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 3. Use **Create payment plan** for unpaid posted charges. A fresh review recalculates the outstanding principal and checks existing plan reservations. The transaction records one interest-free schedule on the ledger without collecting money or reposting principal. Review coverage and apply payments before creating a plan. A charge reserved by a case plan remains linked until that plan closes.
 4. Releasing a link, revising estimates or closing the billing schedule preserves earlier versions. These actions have no effect on clinical completion, existing payment plans or the ledger. Billing staff with the accounts restriction cannot approve changes. No signed financial agreement or automatic withdrawal is created.
 
+### Periodic orthodontic claims
+
+**Claims → Ortho claims** adapts [Open Dental’s periodic queue](https://www.opendental.com/manual/orthoautoclaim.html) and [Dentrix Ascend placement and duration checks](https://hsps.pro/DentrixAscend/Help/Submitting_a_claim_for_ortho_treatment.htm). The local test file uses appliance placement and treatment months in the claim loop, following the [Meritain dental companion guide](https://www.meritain.com/wp-content/uploads/2024/09/837-5010-IB-Dental-Health-Care-Claim-Companion-Guide.pdf).
+
+1. Set a rule for each dental enrollment on an open orthodontic fee schedule. Confirm the actual placement date and total treatment duration, including any time at another office. Select per-service timing or an interval anchored to the first periodic date. In periodic mode each numbered interim visit maps to the matching period. Placement and removal use their actual charge dates.
+2. The worklist separates upcoming, ready, paused, claimed and blocked stages. Only completed procedures with a matching posted charge can enter the draft batch. Correct missing service links in Ortho billing. Changes to coverage or a fee schedule require a new review. A paused rule keeps its history.
+3. Review up to 50 stages together. Check the suggested remaining months for each date of service, then preview the new drafts or matching single-line drafts to update. The server runs the batch in a rolled-back transaction before rechecking it for confirmation. Existing claims stay attached to their original service lines. Downstream coordination, coverage and file review still apply.
+4. The claim packet and test 837D include the placement date (DTP 452) and treatment months (DN1). No scheduled service is invented, transmitted or charged. This local workflow requires staff confirmation and supports a subset of payer formats.
+
 ## Prior care and historical notes
 
 [Open Dental’s procedure guide](https://opendental.com/manual/procedureedit.html) distinguishes existing work by other providers. In **Chart → Prior care**, record a previous procedure, visit or transcribed note with its actual date, original provider, reference and source. Link a document or referral from the same chart. Use fictional records only. No appointment, charge or active treatment is created.

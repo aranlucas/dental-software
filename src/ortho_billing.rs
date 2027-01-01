@@ -59,10 +59,13 @@ impl Account {
     }
 }
 pub(super) fn accounts_for(c: &Connection, pid: i64) -> ApiResult<BTreeMap<i64, Account>> {
+    accounts(c, Some(pid))
+}
+pub(super) fn accounts(c: &Connection, pid: Option<i64>) -> ApiResult<BTreeMap<i64, Account>> {
     let mut accounts = BTreeMap::<i64, Account>::new();
     for e in list(c, EVENT)?
         .into_iter()
-        .filter(|e| e["patient_id"] == pid)
+        .filter(|e| pid.is_none_or(|id| e["patient_id"] == id))
     {
         accounts
             .entry(integer(&e, "case_id")?)

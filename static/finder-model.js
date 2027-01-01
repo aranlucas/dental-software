@@ -65,6 +65,7 @@ window.enamelSearchModel = (() => {
     "Practice setup":
       "settings providers operatories backup security staff fees hours insurance templates",
     Directory: "patients demographics names address new registration",
+    "Ortho claims": "orthodontic appliance placement remaining months periodic eligibility",
     "Ortho billing":
       "ortho orthodontic contract staged placement visits fee braces transfer debond",
     "Ledger & insurance":

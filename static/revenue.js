@@ -312,7 +312,7 @@
   });
   function detail(c) {
     const history = activityFor(c.id).reverse();
-    return `<div class="rcm-detail">${facts({ Subscriber: c.enrollment_snapshot?.subscriber_name, "Member ID": c.enrollment_snapshot?.subscriber_id, Plan: c.plan_snapshot?.plan_name, Priority: c.priority, "Net received": money(c.paid_cents), Recorded: date(c.created_at) })}${linesTable(c.lines)}${(c.authorizations || []).map((a) => `<p>Authorization ${esc(a.reference)} · ${esc(a.status)} · Expires ${esc(a.expires)}</p>`).join("")}
+    return `<div class="rcm-detail">${facts({ Subscriber: c.enrollment_snapshot?.subscriber_name, "Member ID": c.enrollment_snapshot?.subscriber_id, Plan: c.plan_snapshot?.plan_name, Priority: c.priority, "Net received": money(c.paid_cents), Recorded: date(c.created_at) })}${c.orthodontics ? notice(`Orthodontics · Case #${c.orthodontics.case_id} · Placed ${c.orthodontics.placement_date} · ${c.orthodontics.remaining} of ${c.orthodontics.months} months remaining`) : ""}${linesTable(c.lines)}${(c.authorizations || []).map((a) => `<p>Authorization ${esc(a.reference)} · ${esc(a.status)} · Expires ${esc(a.expires)}</p>`).join("")}
       <div class="actions">${accounts(c.patient_id)}${paid(c) || isSubmitted(c) ? b("Payer breakdown", `revenue-breakdown:${c.id}`) : ""}${write() && ["draft", "ready"].includes(c.status) ? b("Void", `revenue-void:${c.id}`) : ""}</div>
       ${history.length ? history.map((e) => `<div class="work-event">${badge(e.kind)} ${esc(e.reference)} <span class="muted">${esc(date(e.created_at))} · ${esc(e.recorded_by?.name)}</span><p>${esc(e.note)}</p>${attachmentList(e.attachments)}</div>`).join("") : notice("No follow-up activity recorded.")}
       </div>`;
@@ -356,6 +356,17 @@
         return c.status === filterKey;
     }
   }
+
+  action("oc-worklist", (id) => {
+    const c = getClaim(id);
+    if (!c) throw Error("Refresh the claim list.");
+    scope = "patient";
+    carrier = "";
+    filterKey = "all";
+    query = `#${c.id}`;
+    selection.clear();
+    go("Claims", "Claim worklist", c.patient_id);
+  });
   function worklist() {
     const all = rows("claims");
     const claims = all.filter(considered).reverse();

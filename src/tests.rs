@@ -2266,6 +2266,7 @@ mod office;
 mod openings;
 mod ortho;
 mod ortho_billing;
+mod ortho_claims;
 mod overlays;
 mod packets;
 mod patient_lists;
