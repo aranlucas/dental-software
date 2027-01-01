@@ -322,7 +322,7 @@
         : `<div class="migrate-card pl-result"><div class="pl-tools">${b("Select page", "pl-mark")}${b("Clear selection", "pl-unmark")}<strong id="pl-count">${selected.size} selected</strong></div>
  <div class="pl-grid" role="region" aria-label="Patient list results" tabindex="0"><table><thead><tr><th scope="col">Select</th>${header}</tr></thead><tbody>${items}</tbody></table></div>
  <div class="pl-tools"><span>${index + 1}–${Math.min(all, index + limit)} of ${all}</span>${b("Previous", "pl-prev", "secondary", index ? "" : "disabled")}${b("Next", "pl-next", "secondary", index + limit >= all ? "disabled" : "")}</div>
- <div class="pl-tools">${b("Export CSV", "pl-csv")}${b("Print list", "pl-print")}${writable() ? b("Prepare letters", "pl-write") + b("Assign follow-up", "pl-assign", "") : ""}</div><p>Export and print use checked rows, or all matches when none are checked. Staff follow-up requires 1–100 selected active or prospective charts. No messages are sent.</p></div>`)
+ <div class="pl-tools">${b("Export CSV", "pl-csv")}${b("Print list", "pl-print")}${role("admin")?b("Draft campaign","pl-campaign"):""}${writable() ? b("Prepare letters", "pl-write") + b("Assign follow-up", "pl-assign", "") : ""}</div><p>Export and print use checked rows, or all matches when none are checked. Staff follow-up requires 1–100 selected active or prospective charts. No messages are sent.</p></div>`)
     );
   }
   function draw() {
@@ -414,7 +414,12 @@
       "Confirm archive",
     );
   });
-  action("pl-write", () => {
+
+ action("pl-campaign",()=>{
+   if(!selected.size||selected.size>500)throw Error("Select 1–500 charts to draft a campaign.");
+   window.enamelCampaignEditor.fromList(scope,displayed().map(r=>r.id));
+ })
+   action("pl-write", () => {
     if (!selected.size || selected.size > 50) throw Error("Select 1–50 charts for correspondence.");
     window.enamelLetters.compose(
       displayed().map((r) => r.id),

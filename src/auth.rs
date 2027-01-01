@@ -145,6 +145,9 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
+    if campaigns::RECORDS.contains(&k) {
+        return role == "admin";
+    }
     if feedback::RECORDS.contains(&k) {
         return role == "admin";
     }
@@ -747,6 +750,14 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         return method == "POST"
             && role == "receptionist"
             && matches!(path, "/api/feedback/issue" | "/api/feedback/end");
+    }
+    if path.starts_with("/api/campaigns/") {
+        return role == "receptionist"
+            && method == "POST"
+            && matches!(
+                path,
+                "/api/campaigns/settings" | "/api/campaigns/preference"
+            );
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

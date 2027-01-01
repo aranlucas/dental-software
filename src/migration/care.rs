@@ -1,7 +1,7 @@
 //! Native planned procedures, recalls and visits linked by identifiers in
 //! one source system. The preview executes the same saves under rollback.
 use super::*;
-pub(super) const RUNS: &str = "care_imports";
+pub(crate) const RUNS: &str = "care_imports";
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(

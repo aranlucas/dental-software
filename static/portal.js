@@ -820,6 +820,19 @@
       );
     }
   }
+
+  const campaignNames = { email: "Email", text: "Text", portal: "Portal" };
+  function campaignSettings(p) {
+    if (!p) return "";
+    const pause = p.pause_through ? `<p>Campaign pause through ${html(p.pause_through)}.</p>` : "";
+    const all = p.channels.length > 1 ? button("Stop all campaigns", "stop-campaign:all") : "";
+    const choices = p.channels
+      .map((k) =>
+        button("Stop " + campaignNames[k].toLowerCase() + " campaigns", "stop-campaign:" + k),
+      )
+      .join("");
+    return `<section><h2>Practice announcements</h2>${p.channels.length ? `<p>Approved channels · ${html(p.channels.map((k) => campaignNames[k]).join(", "))}</p>${pause}${actions(choices, all)}` : "<p>Campaign messages are off.</p>"}<p>Changing these choices leaves appointment reminders and individual messages unchanged.</p></section>`;
+  }
   function render(message = "") {
     closeModal();
     status.classList.remove("error");
@@ -860,7 +873,7 @@
     const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map((v) => visitCard(v)).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
- <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -986,7 +999,8 @@
     if (view.representatives) return representativeAction(key, id);
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
-    if (key.startsWith("survey-")) return window.enamelPortalSurveys.action(key,id,view.surveys,ask,save);
+    if (key.startsWith("survey-"))
+      return window.enamelPortalSurveys.action(key, id, view.surveys, ask, save);
     if (key === "add-file") return uploadFile();
     if (key === "ask-upload") return compose("Files I submitted");
     if (key === "share-open") return run(() => getFile(+id, false));
@@ -1006,6 +1020,19 @@
     if (key === "update-contact") return completeIntake(false);
     if (key === "update-health") return completeIntake(true);
 
+    if (key === "stop-campaign" && view.campaigns) {
+      const p = view.campaigns;
+      return ask(
+        "Stop campaign messages",
+        `<p>Stop future practice announcements ${id === "all" ? "through all channels" : "by " + html(campaignNames[id])}? Ask the practice to record permission again if you change your mind.</p>`,
+        "Stop announcements",
+        () =>
+          save(
+            { action: "stop_campaigns", key: p.key, channel: id, confirm: true },
+            "Campaign preference updated.",
+          ),
+      );
+    }
     if (key === "stop-reminders")
       return ask(
         "Stop future reminders?",

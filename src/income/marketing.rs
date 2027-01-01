@@ -3,11 +3,13 @@
 use super::*;
 use workflow::{create, signed_attempt};
 mod results;
+mod tracking;
 pub(crate) const SPEND: &str = "acquisition_costs";
 pub(crate) const BUDGET: &str = "acquisition_budgets";
 pub(crate) const PRIVATE: &[&str] = &[SPEND, BUDGET];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(tracking::routes())
         .route("/api/marketing/record", post(record_change))
         .route("/api/marketing/results", post(results::read))
         .route(
