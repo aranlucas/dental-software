@@ -1,0 +1,56 @@
+.case-discount-editor {
+  margin: 0.6rem 0;
+  min-width: 0;
+}
+.case-discount-editor [hidden] {
+  display: none !important;
+}
+.case-discount-editor [data-select] {
+  border: 1px solid #ccdfd8;
+  border-radius: 9px;
+  padding: 0 1rem 1rem;
+  background: #f6faf8;
+  margin-top: 0.5rem;
+}
+.case-discount-editor .cd-bulk {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin: 0.6rem 0;
+}
+.case-discount-editor .cd-bulk label {
+  flex: 1 1 10rem;
+}
+.case-discount-editor .cd-line {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 7rem 6rem 6rem;
+  gap: 0.65rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid #cedfd9;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.case-discount-editor small {
+  display: block;
+  color: #516c65;
+}
+.case-discount-editor strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.case-discount-editor select,
+.case-discount-editor input[type="number"] {
+  min-width: 0;
+  width: 100%;
+  padding: 0.48rem;
+}
+@media (max-width: 640px) {
+  .case-discount-editor .cd-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .case-discount-editor .cd-line strong {
+    grid-area: 1/2;
+  }
+}

@@ -6,15 +6,17 @@
   function summary(o) {
     const q = o.estimate,
       member = o.membership;
-    const detail = member
-      ? "Membership savings depend on the dates, office and benefits available on the service date. This estimate does not reserve benefits."
-      : q
-        ? `Estimate dated ${esc(q.received_on)}, valid through ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible.`
-        : o.insurance_cents == null
-          ? "No insurance estimate is available for this option."
-          : "The insurance estimate applies to the whole option. No amount has been assigned to an individual visit.";
+    const detail = o.discount
+      ? "Self-pay discounts apply when treatment is completed. Review any coverage or membership change with the practice first."
+      : member
+        ? "Membership savings depend on the dates, office and benefits available on the service date. This estimate does not reserve benefits."
+        : q
+          ? `Estimate dated ${esc(q.received_on)}, valid through ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible.`
+          : o.insurance_cents == null
+            ? "No insurance estimate is available for this option."
+            : "The insurance estimate applies to the whole option. No amount has been assigned to an individual visit.";
     return `<div class="tp-summary"><div><small>Total fees</small><b>${price(o.total_cents)}</b></div>
-       ${member ? `<div><small>Member savings</small><b>${price(member.savings_cents)}</b></div>` : `<div><small>Est. insurance</small><b>${price(o.insurance_cents)}</b></div>${q ? `<div><small>Est. reduction</small><b>${price(q.reduction_cents)}</b></div>` : ""}`}
+       ${o.discount ? `<div><small>Self-pay discount</small><b>${price(o.discount.discount_cents)}</b></div>` : member ? `<div><small>Member savings</small><b>${price(member.savings_cents)}</b></div>` : `<div><small>Est. insurance</small><b>${price(o.insurance_cents)}</b></div>${q ? `<div><small>Est. reduction</small><b>${price(q.reduction_cents)}</b></div>` : ""}`}
        <div><small>Estimated patient share</small><b>${price(o.patient_cents)}</b></div></div>
        <p class="tp-hint">${detail}</p>`;
   }
@@ -25,12 +27,13 @@
     return `<tr><td>${esc(row.description)}<small>${esc(anatomy)}</small></td>${fees ? `<td>${price(row.fee_cents)}</td>` : ""}${split ? `<td>${price(row.savings_cents)}</td>${member ? "" : `<td>${price(row.insurance_cents)}</td>`}<td>${price(row.patient_cents)}</td>` : ""}</tr>`;
   }
   function phases(o, codes, fees) {
-    const split = fees && (o.membership || o.estimate);
+    const selfPay = o.membership || o.discount;
+    const split = fees && (selfPay || o.estimate);
     const labels = [
       "Treatment",
       ...(fees ? ["Fee"] : []),
       ...(split
-        ? o.membership
+        ? selfPay
           ? ["Savings", "Your share"]
           : ["Reduction", "Insurance", "Your share"]
         : []),
@@ -43,8 +46,8 @@
         const detail =
           fees && addr ? [addr.day, addr.office, addr.plan].filter(Boolean).join(" · ") : "";
         return `<section class="tp-phase"><div class="tp-phase-title"><strong>Phase ${n}</strong>${detail ? `<span>${esc(detail)}</span>` : ""}</div>
-        <table><thead><tr>${labels.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${lines.map((l) => service(l, codes, fees, split, o.membership)).join("")}
-        ${fees ? `<tr class="tp-sub"><td>Phase ${n} total</td><td>${sum("fee_cents")}</td>${split ? `<td>${sum("savings_cents")}</td>${o.membership ? "" : `<td>${sum("insurance_cents")}</td>`}<td>${sum("patient_cents")}</td>` : ""}</tr>` : ""}</tbody></table></section>`;
+        <table><thead><tr>${labels.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${lines.map((l) => service(l, codes, fees, split, selfPay)).join("")}
+        ${fees ? `<tr class="tp-sub"><td>Phase ${n} total</td><td>${sum("fee_cents")}</td>${split ? `<td>${sum("savings_cents")}</td>${selfPay ? "" : `<td>${sum("insurance_cents")}</td>`}<td>${sum("patient_cents")}</td>` : ""}</tr>` : ""}</tbody></table></section>`;
       })
       .join("");
   }
@@ -81,7 +84,7 @@
       all && doc.options.length > 1 && fees
         ? `<div class="tp-comparison"><h3>Compare options</h3><p>Each option is a separate plan. Do not add the totals together.</p>
        <table><thead><tr><th>Option</th><th>Fees</th><th>Est. insurance</th><th>Est. savings¹</th><th>Your share</th></tr></thead><tbody>
-       ${doc.options.map((o, i) => `<tr><td>${i + 1}. ${esc(o.name)}<small>${esc(status(doc, i))}</small></td><td>${price(o.total_cents)}</td><td>${price(o.insurance_cents)}</td><td>${price(o.membership?.savings_cents ?? o.estimate?.reduction_cents)}</td><td>${price(o.patient_cents)}</td></tr>`).join("")}</tbody></table><small>¹ Estimated membership savings or quoted fee reductions. A dash means an amount is unavailable or does not apply.</small></div>`
+       ${doc.options.map((o, i) => `<tr><td>${i + 1}. ${esc(o.name)}<small>${esc(status(doc, i))}</small></td><td>${price(o.total_cents)}</td><td>${price(o.insurance_cents)}</td><td>${price(o.discount?.discount_cents ?? o.membership?.savings_cents ?? o.estimate?.reduction_cents)}</td><td>${price(o.patient_cents)}</td></tr>`).join("")}</tbody></table><small>¹ Self-pay discounts, membership savings or quoted fee reductions. A dash means an amount is unavailable or does not apply.</small></div>`
         : "";
     const rows = doc.options.map((o, i) => ({ o, i })).filter(({ i }) => all || i === +choice);
     return rows

@@ -193,6 +193,11 @@ pub(super) fn create_draft(tx: &Connection, v: &Value) -> ApiResult<Value> {
     let plan_id = integer(&enrollment, "plan_id")?;
     let plan = record(tx, "insurance_plans", plan_id)?;
     let (lines, total) = selected_lines(tx, v, &["completed"])?;
+    if discounts::has_discount(tx, &lines)? {
+        return Err(conflict(
+            "Review the self-pay adjustment in Account → Case discounts before billing insurance.",
+        ));
+    }
     if memberships::benefits::has_discount(tx, &lines)? {
         return Err(conflict(
             "Review the self-pay discount in Account → Membership benefits before billing insurance.",

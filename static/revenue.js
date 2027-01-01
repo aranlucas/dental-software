@@ -571,6 +571,12 @@
   });
   function unbilledList() {
     const items = unbilled(),
+      resolved = new Set(rows("discount_corrections").map((r) => r.approval_id)),
+      selfPay = new Set(
+        rows("procedure_discounts")
+          .filter((d) => !resolved.has(d.id))
+          .map((d) => d.procedure_id),
+      ),
       reversed = new Set(rows("membership_returns").map((r) => r.use_id)),
       discounted = new Set(
         rows("membership_uses")
@@ -595,11 +601,16 @@
                   esc(localDay(p.completed_at || p.created_at)),
                   esc(coverageLabel(e)),
                   money(p.fee_cents),
-                  discounted.has(p.id)
-                    ? b("Review discount", "jump:Account:" + p.patient_id + ":Membership benefits")
-                    : write()
-                      ? b("Draft claim", `revenue-create:${p.patient_id}:${e.id}:${p.id}`)
-                      : accounts(p.patient_id),
+                  selfPay.has(p.id)
+                    ? b("Review discount", "jump:Account:" + p.patient_id + ":Case discounts")
+                    : discounted.has(p.id)
+                      ? b(
+                          "Review discount",
+                          "jump:Account:" + p.patient_id + ":Membership benefits",
+                        )
+                      : write()
+                        ? b("Draft claim", `revenue-create:${p.patient_id}:${e.id}:${p.id}`)
+                        : accounts(p.patient_id),
                 ]),
               ),
             )

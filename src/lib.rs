@@ -31,6 +31,7 @@ mod dentition;
 mod departures;
 mod diagnosis;
 mod dicom;
+mod discounts;
 mod eligibility;
 mod enrollments;
 mod era;
@@ -747,6 +748,9 @@ fn persist_new(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
     Ok(v)
 }
 fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
+    if k == "procedures" {
+        discounts::guard_service(c, id, v)?;
+    }
     auth::permissions::guard(c, k, Some(id), v)?;
     persist_record(c, k, id, v)
 }
@@ -772,6 +776,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     {
         v["case_estimates"] = case_estimates::offers(&c)?;
         v["case_memberships"] = memberships::estimates::terms(&c)?;
+        v["case_discount_updates"] = discounts::updates(&c)?;
     }
     v["vital_measures"] = vitals::catalog();
     if let Some(a) = actor.as_ref() {
@@ -810,11 +815,19 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
             }
         }
         if *k == "treatment_cases" {
+            let mut stale_discounts = Vec::new();
             let mut stale = vec![];
             for item in records
                 .iter()
                 .filter(|x| matches!(x["status"].as_str(), Some("presented" | "deferred")))
             {
+                if let Some(o) = item["options"]
+                    .as_array()
+                    .and_then(|opts| opts.iter().find(|o| o.get("discount").is_some()))
+                    && !discounts::fresh(&c, integer(item, "patient_id")?, o)?
+                {
+                    stale_discounts.push(&item["id"]);
+                }
                 for option in item["options"]
                     .as_array()
                     .into_iter()
@@ -827,6 +840,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
                 }
             }
             v["stale_membership_quotes"] = json!(stale);
+            v["stale_discount_cases"] = json!(stale_discounts);
         }
         if *k == "procedures"
             && actor
@@ -1011,6 +1025,12 @@ async fn create(
     .contains(&k.as_str())
     {
         return Err(bad("Use the dedicated workflow for this collection"));
+    }
+    if k == "ledger"
+        && v.as_object()
+            .is_some_and(|m| m.keys().any(|k| k.starts_with("case_discount_")))
+    {
+        return Err(bad("Use the case discount workflow for these adjustments."));
     }
     if k == "ledger"
         && v.as_object()
@@ -1335,6 +1355,7 @@ fn complete_procedure(c: &Connection, id: i64, appointment: Option<&Value>) -> A
             charge["service_location"] = site.clone();
         }
         let posted = insert(c, "ledger", charge)?;
+        discounts::completed(c, &v, &posted)?;
         memberships::benefits::completed(c, &v, &posted)?;
     }
     audit(c, "complete", "procedures", id)?;
@@ -1482,6 +1503,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(discounts::routes())
         .merge(dicom::routes())
         .merge(memberships::routes())
         .merge(payment_requests::routes())

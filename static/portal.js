@@ -139,6 +139,12 @@
     const q = o.estimate;
     const total = `Total ${html(money(o.total_cents))}`;
 
+    if (o.discount) {
+      const d = o.discount;
+      return `${total} · Self-pay discount ${money(d.discount_cents)}
+          <br><strong>Estimated patient share ${money(d.patient_cents)}</strong>
+          <br><small>Discounts apply when care is completed. Contact the practice if coverage or membership changes.</small>`;
+    }
     if (o.membership) {
       const m = o.membership;
       return `${total} · Membership savings ${money(m.savings_cents)}
@@ -155,7 +161,7 @@
   }
   function treatment(c) {
     if (!c) return "";
-    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l, i) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}${o.membership ? `<br><small>After savings ${money(o.membership.lines[i].net_cents)}</small>` : ""}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>${costReview(o)}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
+    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l, i) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}${o.discount || o.membership ? `<br><small>After savings ${money((o.discount || o.membership).lines[i].net_cents)}</small>` : ""}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>${costReview(o)}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
   }
 
   function decisionReceipt(d) {

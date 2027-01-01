@@ -89,6 +89,22 @@ fn resolve(c: &Connection, pid: i64, choice: &Value, option: &Value) -> ApiResul
 }
 pub(super) fn apply(c: &Connection, pid: i64, input: &Value, o: &mut Value) -> ApiResult<()> {
     o.as_object_mut().unwrap().remove("membership");
+    o.as_object_mut().unwrap().remove("discount");
+    if !input["discount"].is_null() {
+        if ["membership", "estimate", "insurance_cents"]
+            .iter()
+            .any(|k| !input[*k].is_null())
+        {
+            return Err(bad(
+                "Use self-pay discounts without membership or insurance estimates.",
+            ));
+        }
+        let pricing = discounts::resolve(c, pid, &input["discount"], o)?;
+        o.as_object_mut().unwrap().remove("estimate");
+        o["insurance_cents"] = Value::Null;
+        o["discount"] = pricing;
+        return Ok(());
+    }
     if !input["membership"].is_null() {
         if !input["estimate"].is_null() || !input["insurance_cents"].is_null() {
             return Err(bad(
@@ -130,7 +146,9 @@ pub(super) fn current(c: &Connection, case: &Value) -> ApiResult<bool> {
         .as_array()
         .ok_or_else(|| bad("Missing treatment options"))?
     {
-        if !memberships::estimates::fresh(c, integer(case, "patient_id")?, option)? {
+        if !discounts::fresh(c, integer(case, "patient_id")?, option)?
+            || !memberships::estimates::fresh(c, integer(case, "patient_id")?, option)?
+        {
             return Ok(false);
         }
         if let Some(linked) = option.get("estimate") {
@@ -170,6 +188,7 @@ pub(super) async fn change(
             "estimate",
             "insurance_cents",
             "membership",
+            "discount",
             "note",
             "confirm",
         ],
@@ -178,6 +197,7 @@ pub(super) async fn change(
         || v.get("estimate").is_none()
             && v.get("insurance_cents").is_none()
             && v.get("membership").is_none()
+            && v.get("discount").is_none()
     {
         return Err(bad("Confirm the revised estimate or clear it explicitly."));
     }
@@ -196,7 +216,7 @@ pub(super) async fn change(
         .as_array_mut()
         .and_then(|a| a.get_mut(i as usize))
         .ok_or_else(|| bad("Choose one option in this case."))?;
-    let details = |o: &Value| json!({"estimate":o["estimate"],"insurance_cents":o["insurance_cents"],"membership":o["membership"]});
+    let details = |o: &Value| json!({"estimate":o["estimate"],"insurance_cents":o["insurance_cents"],"membership":o["membership"],"discount":o["discount"]});
     let before = details(option);
     apply(&tx, pid, &v, option)?;
     let after = details(option);

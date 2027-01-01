@@ -196,7 +196,7 @@ fn patient_copy(d: &Value) -> Value {
             "description":l["description"],"phase":l["phase"],"tooth":l["tooth"],"fee_cents":l["fee_cents"]
         })).collect::<Vec<_>>();
         json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],
-          "membership":o["membership"],"estimate":o["estimate"],"lines":lines})
+          "membership":o["membership"],"discount":o["discount"],"estimate":o["estimate"],"lines":lines})
     });
     json!({"case_id":d["case_id"],"title":d["title"],"status":d["status"],"signed_at":d["signed_at"],
         "signer":d["signer"],"selected":selected})
