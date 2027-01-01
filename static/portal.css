@@ -580,3 +580,52 @@ dialog h3 {
 .portal-financing .portal-term button {
   width: 100%;
 }
+#my-plan,
+#my-payments {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#my-plan .my-plan-lead {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #e6f5ed;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+#my-plan .my-plan-lead strong {
+  font-size: 1.45rem;
+}
+#my-plan progress {
+  accent-color: var(--accent, #176955);
+  width: 100%;
+  height: 12px;
+  margin-top: 20px;
+}
+#my-plan ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#my-plan li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+#my-plan .line,
+#my-payments .line {
+  flex-wrap: wrap;
+}
+#my-plan li .line {
+  border: 0;
+  padding: 4px 0;
+}
+#my-plan details,
+#my-payments details {
+  margin-bottom: 15px;
+}
+#my-plan summary,
+#my-payments summary {
+  padding: 12px 0;
+}
