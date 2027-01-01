@@ -2262,6 +2262,7 @@ mod factor;
 mod fee_tools;
 mod groups;
 mod implants;
+mod inquiries;
 mod insights;
 mod intake;
 mod lab_bills;

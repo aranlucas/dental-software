@@ -53,16 +53,22 @@ pub(super) fn money(s: &str) -> ApiResult<i64> {
         .filter(|n| *n <= 5_000_000_000)
         .ok_or_else(|| bad("Transaction amount is out of range"))
 }
-fn version(kind: &str, code: &str) -> bool {
+fn version(kind: &str, code: &str, status: bool) -> bool {
     match kind {
         "835" => matches!(code, "005010X221" | "005010X221A1"),
         "999" => matches!(code, "005010X231" | "005010X231A1"),
-        "277" => code == "005010X214",
+        "277" => code == if status { "005010X212" } else { "005010X214" },
         "271" => matches!(code, "005010X279" | "005010X279A1"),
         _ => false,
     }
 }
 pub(super) fn read<'a>(content: &'a str, allowed: &[&str]) -> ApiResult<Packet<'a>> {
+    packet(content, allowed, false)
+}
+pub(super) fn read_status(content: &str) -> ApiResult<Packet<'_>> {
+    packet(content, &["277"], true)
+}
+fn packet<'a>(content: &'a str, allowed: &[&str], status: bool) -> ApiResult<Packet<'a>> {
     let raw = content.trim();
     if content.len() > 1_000_000
         || raw.is_empty()
@@ -132,7 +138,7 @@ pub(super) fn read<'a>(content: &'a str, allowed: &[&str]) -> ApiResult<Packet<'
                 (kind, field(gs, 1)),
                 ("835", "HP") | ("999", "FA") | ("277", "HN") | ("271", "HB")
             )
-            || !version(kind, field(gs, 8))
+            || !version(kind, field(gs, 8), status)
             || field(ge, 0) != "GE"
             || field(iea, 0) != "IEA"
             || number(ge, 1)? != 1
@@ -154,7 +160,7 @@ pub(super) fn read<'a>(content: &'a str, allowed: &[&str]) -> ApiResult<Packet<'
     let control = required(st, 2)?;
     if !allowed.contains(&kind)
         || field(st, 0) != "ST"
-        || (!(kind == "835" && field(st, 3).is_empty()) && !version(kind, field(st, 3)))
+        || (!(kind == "835" && field(st, 3).is_empty()) && !version(kind, field(st, 3), status))
         || field(se, 0) != "SE"
         || number(se, 1)? != parts.len()
         || control != required(se, 2)?

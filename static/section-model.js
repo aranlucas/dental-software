@@ -79,7 +79,10 @@ const sectionDirectory = (() => {
           "Coordination",
         ],
       ],
-      ["Files & payments", ["Batches", "Claim files", "Electronic advice", "Remittances"]],
+      [
+        "Files & payments",
+        ["Batches", "Claim files", "Status inquiries", "Electronic advice", "Remittances"],
+      ],
     ],
     Inbox: [
       ["Team", ["Team tasks", "Note review", "Rx review", "Imaging review", "Intake review"]],
