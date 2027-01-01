@@ -70,7 +70,7 @@ fn roster(c: &Connection, lead: i64, ids: &Value, d: &Value) -> ApiResult<Value>
         json!({"members":members,"guarantor_id":head,"signer_name":signer["name"],"price_cents":total}),
     )
 }
-pub(super) fn insured(
+pub(crate) fn insured(
     c: &Connection,
     pid: i64,
     start: NaiveDate,

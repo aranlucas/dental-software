@@ -437,6 +437,7 @@
     });
   }
   function estimateText(o) {
+    if (o.discount) return window.enamelDiscounts.describe(o.discount);
     if (o.membership) return window.enamelMemberPricing.describe(o.membership);
     const q = o.estimate;
     return q
@@ -447,6 +448,10 @@
   }
   const keyOf = (q) => (q ? `${q.id}-${q.revision}` : "");
   function isStale(o) {
+    if (o.discount)
+      return related("treatment_cases").some(
+        (c) => state.stale_discount_cases?.includes(c.id) && c.options.includes(o),
+      );
     if (o.membership) return state.stale_membership_quotes?.includes(o.membership.digest);
     return o.estimate && !quotesFor(o.lines).some((q) => keyOf(q) === keyOf(o.estimate));
   }
@@ -470,6 +475,8 @@
     );
   }
   function captureEstimate(root) {
+    const discount = window.enamelDiscounts.capture(root);
+    if (discount) return { discount };
     const membership = window.enamelMemberPricing?.capture(root);
     if (membership) return { membership };
     const key = root.querySelector("[name=quote]")?.value;
@@ -499,6 +506,7 @@
     field.disabled = linked;
     field.parentElement.hidden = linked;
     window.enamelMemberPricing?.sync(root);
+    window.enamelDiscounts.sync(root);
   }
   careAction("case-estimate", (id, index) => {
     const c = currentItem("treatment_cases", id),
@@ -533,6 +541,7 @@
     const root = $("#fields");
     linkControls(root, o.lines, keyOf(o.estimate));
     window.enamelMemberPricing.attach(root, o);
+    window.enamelDiscounts.attach(root, o);
     const picker = root.querySelector("[name=quote]");
     picker?.addEventListener("change", () => linkControls(root, o.lines, undefined, false));
   });
@@ -575,6 +584,14 @@
                     ? `Booked ${visit.start.replace("T", " ")}`
                     : p?.status
                 : "";
+              const disposition = chosen
+                ? state.case_discount_updates?.find(
+                    (x) => x.case_id === item.id && x.procedure_id === l.procedure_id,
+                  )?.status
+                : null;
+              const concession = option.discount?.lines.find(
+                (x) => x.procedure_id === l.procedure_id,
+              );
               const priced = option.membership?.lines.find(
                 (x) => x.procedure_id === l.procedure_id,
               )?.line;
@@ -582,7 +599,7 @@
                 p?.declined_case_id === item.id && clinicalRole()
                   ? b("Reconsider", `reconsider:${item.id}:${p.id}`)
                   : "";
-              return `<div class="work-line"><div>${esc(l.description)}<small>${esc(l.code)} ${l.tooth ? `· Tooth ${esc(l.tooth)} ${esc(l.surfaces)}` : ""} ${status ? `· ${esc(status)}` : ""}</small>${priced ? `<small>${esc(window.enamelMemberships.explain(priced))} · ${money(priced.discount_cents)} off · Est. ${money(priced.net_cents)}</small>` : ""}</div><span>${money(l.fee_cents)}</span></div>${reconsider}`;
+              return `<div class="work-line"><div>${esc(l.description)}<small>${esc(l.code)} ${l.tooth ? `· Tooth ${esc(l.tooth)} ${esc(l.surfaces)}` : ""} ${status ? `· ${esc(status)}` : ""}</small>${concession?.discount_cents ? `<small>Self-pay discount ${money(concession.discount_cents)} · Est. ${money(concession.net_cents)}${disposition ? ` · ${esc(disposition)}` : ""}</small>` : ""}${priced ? `<small>${esc(window.enamelMemberships.explain(priced))} · ${money(priced.discount_cents)} off · Est. ${money(priced.net_cents)}</small>` : ""}</div><span>${money(l.fee_cents)}</span></div>${reconsider}`;
             })
             .join("") +
           schedule +
@@ -715,6 +732,7 @@
     );
     const container = $("#case-options");
     window.enamelMemberPricing.attach(container.firstElementChild);
+    window.enamelDiscounts.attach(container.firstElementChild);
     const renumber = () => {
       [...container.children].forEach((el, i) => {
         el.querySelector("legend").textContent = `Option ${i + 1}`;
@@ -728,6 +746,7 @@
       if (container.childElementCount >= 5) return;
       container.insertAdjacentHTML("beforeend", option(container.childElementCount + 1));
       window.enamelMemberPricing.attach(container.lastElementChild);
+      window.enamelDiscounts.attach(container.lastElementChild);
       renumber();
       container.lastElementChild.querySelector("[name=option_name]").focus();
     };
@@ -764,7 +783,7 @@
     let signature = () => null;
     const option = item.options[index];
     const descriptions = {
-      accepted: `Accept ${option?.name} for ${money(option?.total_cents)}. ${option ? estimateText(option) : ""}. Unselected procedures will be declined.`,
+      accepted: `Accept ${option?.name} · Original fees ${money(option?.total_cents)}. ${option ? estimateText(option) : ""}. Unselected procedures will be declined.`,
       declined: "Decline all options. No procedures will be scheduled.",
       withdrawn: "Withdraw this presentation and release all options back to planned treatment.",
       deferred: "Keep the case open and choose a new follow-up date.",

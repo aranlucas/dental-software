@@ -105,6 +105,11 @@ pub(super) async fn reverse(
     let tx = c.transaction()?;
     let mut allocation = record(&tx, "allocations", id)?;
     let target = record(&tx, "ledger", integer(&allocation, "charge_id")?)?;
+    if allocation["system_kind"] == "case_discount" {
+        return Err(conflict(
+            "Use Account → Case discounts to reverse the discount and offset the adjustment.",
+        ));
+    }
     if allocation["system_kind"] == "membership" {
         return Err(conflict(
             "A membership discount stays allocated. Review the discount in Account → Membership benefits.",

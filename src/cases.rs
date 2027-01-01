@@ -48,6 +48,7 @@ fn build_option(
             "insurance_cents",
             "estimate",
             "membership",
+            "discount",
         ],
     )?;
     let requested = input["lines"]
@@ -264,6 +265,7 @@ pub(super) fn apply_decision(tx: &Connection, id: i64, v: &mut Value) -> ApiResu
     }
     workflow::transition(tx, "treatment_cases", &mut item, event)?;
     if matches!(status, "accepted" | "declined") {
+        discounts::approved(tx, &item)?;
         decisions::capture(tx, &item, v)?;
     }
     Ok(item)

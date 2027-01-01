@@ -604,9 +604,17 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | memberships::PREF
         | memberships::ENDING
         | memberships::RETURN => "accounts",
-        memberships::USE => "complete",
+        discounts::APPROVAL => "treatment",
+        discounts::CORRECTION => "adjust",
+        discounts::POSTING | memberships::USE => "complete",
+        "ledger" if a.role == "clinician" && v["case_discount_id"].is_i64() => "complete",
         "ledger" if a.role == "clinician" && v["membership_term_id"].is_i64() => "complete",
-        "allocations" if v["system_kind"] == "membership" => {
+        "allocations"
+            if matches!(
+                v["system_kind"].as_str(),
+                Some("membership" | "case_discount")
+            ) =>
+        {
             if a.role == "clinician" {
                 "complete"
             } else {

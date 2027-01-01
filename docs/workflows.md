@@ -107,6 +107,15 @@ A case uses unassigned planned procedures. Procedures already booked, queued or 
 - The handout excludes internal option notes, decision comments, administrative follow-up, insurer identifiers, quote references and reconsideration history. Accepted cases default to the selected option and identify the reported signer. The in-app Print button rechecks the displayed copy against the current chart and case before opening the system print dialog. Staff may review alternatives. A withdrawn case is unavailable. A previously recorded decision keeps the amounts at the time of the choice.
 - Workflow references include [Dentrix Ascend case presentation](https://hsps.pro/DentrixAscend/Help/Presenting_treatment_plans.htm) and [Open Dental treatment plan printing](https://opendental.com/manual/treatmentplanprint.html).
 
+## Self-pay procedure discounts
+
+[Open Dental’s procedure discounts](https://www.opendental.com/manual/treatmentplandiscounts.html) allow percentage or dollar reductions and separate adjustments on completion.
+
+- **Treatment → Cases** can price some or all services in an option with self-pay discounts. Apply one percentage to the whole selection, then change individual lines or clear them to keep the original fee. Savings round to cents on each line. Review changes to a pending estimate before releasing it again. Insurance estimates, membership savings and these discounts cannot be combined on an option.
+- The printed and portal copies show the original fee and estimated patient share. Only the accepted option gives a discount approval. Completion creates the original charge and its allocated credit in one transaction, including when an entire appointment is completed. Current coverage and membership block self-pay pricing and require review if they begin after approval.
+- **Account → Case discounts** lists pending and posted reductions. Withdraw before completion or reverse after posting with a reason. A reversal keeps the original entries and pairs the discount with a new offset. Close an active installment agreement before increasing its underlying balance. Insurance claims for these services require the discount to be resolved first. Clinical readers see the disposition without the correction notes. The accepted presentation remains historical.
+- These rules are for fictional examples only. Real discount, coverage and billing policies require independent review.
+
 ## Treatment decision receipts
 
 [Open Dental’s signature workflow](https://www.opendental.com/manual/treatmentplansign.html) supports signature capture on a saved plan and an additional practice signature.

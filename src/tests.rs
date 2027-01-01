@@ -2260,6 +2260,7 @@ mod dentition;
 mod departures;
 mod diagnosis;
 mod dicom;
+mod discounts;
 mod eligibility;
 mod era;
 mod estimate_files;

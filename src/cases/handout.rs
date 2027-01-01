@@ -6,6 +6,7 @@ pub(crate) fn options(case: &Value) -> ApiResult<Vec<Value>> {
     case["options"].as_array().ok_or_else(||bad("Missing treatment options."))?.iter().map(|o|{
         let lines=o["lines"].as_array().ok_or_else(||bad("Missing treatments."))?.iter().map(|l|json!({"phase":l["phase"],"tooth":l["tooth"],"description":l["description"],"fee_cents":l["fee_cents"]})).collect::<Vec<_>>();
         let mut option=json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],"lines":lines});
+        if let Some(q)=o.get("discount"){option["discount"]=discounts::patient_copy(q);}
         if let Some(q)=o.get("membership"){option["membership"]=memberships::estimates::portal(q);}
         if let Some(q)=o.get("estimate"){
             option["estimate"]=json!({"received_on":q["received_on"],"expires":q["expires"],"patient_cents":q["patient_cents"],"reduction_cents":q["reduction_cents"],"deductible_cents":q["deductible_cents"]});
@@ -38,6 +39,14 @@ fn detailed(case: &Value) -> ApiResult<Vec<Value>> {
                 row["insurance_cents"] = priced["benefit_cents"].clone();
                 row["patient_cents"] = priced["patient_cents"].clone();
             }
+            if let Some(d) = staff.get("discount") {
+                let entry = &d["lines"][n];
+                if entry["procedure_id"] != service["procedure_id"] {
+                    return Err(conflict("Review the selected discounts."));
+                }
+                row["savings_cents"] = entry["discount_cents"].clone();
+                row["patient_cents"] = entry["net_cents"].clone();
+            }
             if let Some(m) = staff.get("membership") {
                 let priced = m["lines"]
                     .as_array()
@@ -54,7 +63,7 @@ fn detailed(case: &Value) -> ApiResult<Vec<Value>> {
         let total = integer(staff, "total_cents")?;
         let patient_amount = if let Some(q) = staff.get("estimate") {
             Some(integer(q, "patient_cents")?)
-        } else if let Some(q) = staff.get("membership") {
+        } else if let Some(q) = staff.get("membership").or_else(|| staff.get("discount")) {
             Some(integer(q, "patient_cents")?)
         } else {
             staff["insurance_cents"].as_i64().map(|n| total - n)
