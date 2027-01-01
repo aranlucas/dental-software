@@ -65,6 +65,9 @@
       Severity: item.severity,
       Provider: item.provider,
       "Prescription history entry": item.rx_history_id,
+      "Incoming summary": item.summary_receipt_id
+        ? "#" + item.summary_receipt_id + " · Line " + item.summary_line
+        : null,
       Source: `${item.source}${item.health_review_id ? ` · Review #${item.health_review_id}` : ""}`,
       "Term code": item.code,
       "Visible alert": item.flag ? "Yes" : "No",
@@ -97,6 +100,7 @@
           `<div class="ml-entry">${e.category === "allergy" ? `<b>${esc(e.reaction)}</b> · ${esc(e.severity)}<br>` : ""}${esc(e.body)}</div>`,
           `${esc(e.source)}<small>${esc(e.provider || e.recorded_by.name)} · ${e.service_date}</small>`,
           actions(
+            e.summary_receipt_id ? b("Review source", "inc-link:" + e.summary_receipt_id) : "",
             b("History", `ml-one:${e.id}`),
             canWrite() && e.status !== "entered in error"
               ? b("Update item", `ml-edit:${e.category}:${e.id}`)
@@ -144,6 +148,7 @@
         "Medical lists",
         `${esc(current().name)} · Patient-reported and clinician-recorded history`,
         actions(
+          b("Compare outside summaries", "inc-home"),
           b("Prescription history", "rx-chart"),
           b("Print summary", "ml-print"),
           canWrite() ? b("Reconcile lists", "ml-review", "") : "",

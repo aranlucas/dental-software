@@ -1,0 +1,138 @@
+.incoming-chart,
+.incoming-preview {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.incoming-chart .work-facts,
+.incoming-preview .work-facts {
+  margin: 14px 0 18px;
+}
+.inc-side {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.inc-side > div {
+  min-width: 0;
+  border: 1px solid var(--line, #dce5e1);
+  border-radius: 10px;
+  padding: 14px;
+}
+.inc-side > div:first-child {
+  background: #f2f8f6;
+}
+.inc-side h4,
+.incoming-preview h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.inc-side p,
+.incoming-preview p {
+  line-height: 1.52;
+}
+.inc-side article {
+  padding: 10px 0;
+  display: grid;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.inc-side article + article {
+  border-top: 1px solid #d4e2dd;
+}
+.inc-side small,
+.incoming-preview small {
+  font-size: 12px;
+  color: #526960;
+  line-height: 1.48;
+  display: block;
+}
+.inc-side .inc-block,
+.incoming-preview .inc-block {
+  color: #8c4217;
+  background: #fff3de;
+  padding: 9px;
+  border-radius: 7px;
+}
+.inc-compare {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid #dce6e2;
+}
+.inc-compare h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.inc-compare p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #50695f;
+}
+.inc-strong {
+  display: inline-block;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: #e3f2e9;
+  color: #1a5842;
+  font-size: 12px;
+  font-weight: 600;
+  justify-self: start;
+}
+@media (max-width: 690px) {
+  .inc-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.inc-choice {
+  min-width: 0;
+  border: 1px solid #dce5df;
+  border-radius: 11px;
+  margin: 16px 0;
+  padding: 12px;
+}
+.inc-choice legend,
+.inc-result h4 {
+  font-weight: 650;
+  font-size: 15px;
+}
+.inc-choice label {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.inc-choice label select {
+  max-width: 100%;
+  min-width: 0;
+}
+.inc-result {
+  border-top: 1px solid #dce5df;
+  margin: 18px 0;
+  padding-top: 14px;
+  overflow-wrap: anywhere;
+}
+.inc-result details {
+  font-size: 13px;
+  margin-top: 10px;
+  padding: 12px;
+  background: #f2f8f6;
+  border-radius: 7px;
+}
+.inc-result details summary,
+.inc-trail summary {
+  cursor: pointer;
+}
+.inc-result article {
+  display: grid;
+  gap: 5px;
+}
+.inc-review-note {
+  font-weight: 600;
+  color: #825128;
+}
+.inc-trail {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
