@@ -1,0 +1,84 @@
+#pq-page .rcm-summary {
+  margin-bottom: 15px;
+}
+#pq-page .rcm-filters {
+  margin-top: 12px;
+  align-items: end;
+}
+.payment-request {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.payment-request:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.payment-request .pq-info,
+.payment-request .pq-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+.payment-request .pq-heading > div {
+  flex: 1 1 55%;
+  min-width: 0;
+}
+.payment-request .pq-heading > div small {
+  display: block;
+  margin-top: 8px;
+}
+.payment-request .pq-heading > b {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.payment-request .pq-info {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.payment-request summary {
+  font-weight: 650;
+  color: #126356;
+  cursor: pointer;
+}
+.payment-request .actions {
+  margin: 14px 0;
+  justify-content: flex-start;
+}
+#pq-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 16px;
+  align-items: end;
+}
+#pq-box [hidden] {
+  display: none;
+}
+#pq-box label,
+#pq-box #pq-visit,
+#pq-box select,
+#pq-box input {
+  min-width: 0;
+  max-width: 100%;
+}
+#pq-box #pq-visit label {
+  display: grid;
+  gap: 6px;
+}
+#pq-proof .work-facts {
+  margin: 12px 0;
+}
+#pq-proof .work-facts dd {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  #pq-page .rcm-filters {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .payment-request .pq-heading > div {
+    flex-basis: 100%;
+  }
+}

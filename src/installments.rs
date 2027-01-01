@@ -36,7 +36,7 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/installments/record", post(outcome::record_result))
         .route("/api/installments/resolve", post(outcome::resolve))
 }
-fn reference_code(v: &Value, key: &str) -> ApiResult<String> {
+pub(super) fn reference_code(v: &Value, key: &str) -> ApiResult<String> {
     let s = text(v, key)?.to_ascii_uppercase();
     if !(4..=36).contains(&s.len())
         || !s

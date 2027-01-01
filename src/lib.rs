@@ -66,6 +66,7 @@ mod patient_lists;
 mod patient_matches;
 mod patients;
 mod payment_plans;
+mod payment_requests;
 mod pivot;
 mod portal;
 mod predet;
@@ -1442,6 +1443,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(payment_requests::routes())
         .merge(installments::routes())
         .merge(financing::routes())
         .merge(departures::routes())

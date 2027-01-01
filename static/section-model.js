@@ -123,6 +123,7 @@ const sectionDirectory = (() => {
           "Statements",
           "Collections",
           "Plan manager",
+          "Payment requests",
           "Outside payments",
           "Payment worksheets",
           "Payables",

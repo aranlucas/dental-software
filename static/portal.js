@@ -237,6 +237,57 @@
     );
   }
 
+  const answerLabels = {
+    reported: "Report outside payment",
+    help: "Ask for help",
+    declined: "Decline request",
+  };
+  function requestCard(x) {
+    if (!x) return "";
+    const statusText = {
+      reported:
+        "Your payment report is waiting for the office to verify it. No money has been collected here.",
+      recorded: "The office matched your payment to a receipt.",
+      declined: "You declined this request. No payment was made here.",
+      help: "The office has received your request for help.",
+    };
+    return `<section id="my-payment-request"><div class="mini">Payment request #${x.id}</div><h2>${x.purpose === "deposit" ? "Visit deposit" : "Account payment"} · ${money(x.amount_cents)}</h2>
+       ${x.start ? `<p>For the appointment on ${html(when(x.start))}. The office will apply the deposit separately.</p>` : ""}
+       ${
+         x.status === "offered"
+           ? `<p>Respond by ${html(x.expires_on)}. If you’ve already paid this exact amount outside Enamel, tell the office here. This demo does not collect money or accept bank or card details.</p>
+       ${actions(...Object.entries(answerLabels).map(([key, label]) => button(label, `answer-payment:${key}`, key === "reported")))}`
+           : `<p>${html(statusText[x.status])}</p>${x.reported_on ? `<p>Payment date reported · ${html(x.reported_on)}</p>` : ""}`
+       }</section>`;
+  }
+  function answerRequest(answer) {
+    const x = view.payment_request;
+    if (!x || x.status !== "offered" || !Object.hasOwn(answerLabels, answer)) return;
+    const paid = answer === "reported",
+      comments = {
+        reported: "I paid this amount outside Enamel and want the office to verify it.",
+        declined:
+          "I decline this request. This does not remove any balance or cancel my appointment.",
+        help: "I want the office to follow up about this request.",
+      };
+    ask(
+      answerLabels[answer],
+      `<p>Request #${x.id} · ${money(x.amount_cents)}. This response does not send any money.</p>${paid ? `<label>Date paid outside Enamel<input type="date" name="reported_on" max="${html(view.today)}" value="${html(view.today)}" required></label>` : ""}<label class="check"><input type="checkbox" name="confirm" required>${html(comments[answer])}</label>`,
+      "Send response",
+      (d) =>
+        save(
+          {
+            action: "payment_response",
+            id: x.id,
+            revision: x.revision,
+            response: answer,
+            confirm: !!d.confirm,
+            reported_on: paid ? d.reported_on : null,
+          },
+          "The office received your response.",
+        ),
+    );
+  }
   function paymentPlan(x) {
     if (!x) return "";
     const next = x.schedule.find((row) => row.remaining_cents > 0);
@@ -456,7 +507,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -575,6 +626,7 @@
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key === "form") return sign(item(view.forms));
     if (key === "finance") return decideFinancing(id);
+    if (key === "answer-payment") return answerRequest(id);
     if (key === "ask-plan" && view.payment_plan) return compose("My payment plan");
     if (key === "ask-payment" && view.payment_history) return compose("Payment history");
     if (key === "ask-financing" && view.financing)

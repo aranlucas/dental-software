@@ -86,6 +86,7 @@ window.enamelSearchModel = (() => {
       "patient exit handoff front desk chair routing missing contact recall dismissal",
     "Payment worksheets":
       "outside recurring card EFT payment CSV batch authorization matching decline reconciliation import receipt",
+    "Payment requests": "deposit text to pay patient portal pay link payment inbox reconcile",
     "Outside payments":
       "recurring authorization external receipt failed declined installments processing",
     "Plan manager": "installments payments overdue aging interest collections guarantor",

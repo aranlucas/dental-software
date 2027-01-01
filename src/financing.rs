@@ -39,7 +39,7 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/financing/withdraw/{id}", post(withdraw))
 }
 
-fn balances(c: &Connection, pid: i64) -> ApiResult<Value> {
+pub(super) fn balances(c: &Connection, pid: i64) -> ApiResult<Value> {
     let today = Local::now().date_naive();
     let s = accounts::summary(c, pid, today)?;
     let reserved = list(c, "payment_plans")?
