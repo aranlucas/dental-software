@@ -113,9 +113,11 @@ async fn labwork_revisions_preserve_first_order_and_cannot_bypass_received_or_cl
         &t,
         &path,
         json!({"status":"sent","revision":1,"note":"Collected"}),
-        200,
+        409,
     )
     .await;
+    let first = super::lab_tracking::case(&a, &t, &order).await;
+    super::lab_tracking::track(&a, &t, &first, "dispatch").await;
     call(&a, &t, CREATE, q, 409).await;
     v["revision"] = json!(2);
     let saved = call(
@@ -128,14 +130,8 @@ async fn labwork_revisions_preserve_first_order_and_cannot_bypass_received_or_cl
     .await;
     assert_eq!(saved["previous_id"], order["id"]);
     assert_eq!(saved["case_revision"], 3);
-    call(
-        &a,
-        &t,
-        &path,
-        json!({"status":"received","revision":3,"note":"Returned"}),
-        200,
-    )
-    .await;
+    let edited = super::lab_tracking::case(&a, &t, &saved).await;
+    super::lab_tracking::track(&a, &t, &edited, "receive").await;
     v["revision"] = json!(4);
     call(&a, &t, PREVIEW, v, 409).await;
     let records = state(&a, &t).await;

@@ -438,7 +438,12 @@
       (r) => !["closed", "cancelled"].includes(r.status) && r.due_date <= day,
     );
     const lab = rows("lab_cases").filter(
-      (r) => ["draft", "sent"].includes(r.status) && r.due_date <= day,
+      (r) =>
+        (["draft", "sent"].includes(r.status) && r.due_date <= day) ||
+        (r.slip_id &&
+          !labTrackModel.closed(r) &&
+          ((r.check_on && r.check_on <= day) ||
+            (r.status === "received" && !labTrackModel.ready(r)))),
     );
     const cases = rows("treatment_cases").filter(
       (c) => ["presented", "deferred"].includes(c.status) && c.follow_up <= day,
@@ -464,10 +469,10 @@
           : href("Chart", r.patient_id),
       ]),
       ...lab.map((l) => [
-        l.due_date,
+        l.check_on && l.check_on <= day ? l.check_on : l.due_date,
         l.patient_id,
         `Lab · ${l.description}`,
-        href("Chart", l.patient_id, "Chart"),
+        l.slip_id ? b("Open case", "lw-open:" + l.id) : href("Chart", l.patient_id, "Chart"),
       ]),
       ...referrals.map((r) => [
         r.due_date,
@@ -505,7 +510,9 @@
       if (window.enamelPeople?.flags(id, "Schedule", day).length) flags.push("Office alert");
       if (rows("patient_forms").some((f) => f.patient_id === id && f.status === "draft"))
         flags.push("Forms pending");
-      if (lab.some((l) => l.patient_id === id)) flags.push("Lab due");
+      const labStatus = window.enamelLabTracking?.flag(a);
+      if (labStatus) flags.push(labStatus);
+      else if (lab.some((l) => l.patient_id === id)) flags.push("Lab due");
       if (cases.some((c) => c.patient_id === id)) flags.push("Case review");
       if (recalls.some((r) => r.patient_id === id)) flags.push("Recall due");
       if (tasks.some((t) => t.patient_id === id)) flags.push("Task due");

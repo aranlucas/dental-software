@@ -29,7 +29,15 @@ fn bind(g: &Value, id: i64) -> Value {
 pub(super) async fn setup(a: &Router, t: &str, role: &str, blocked: Value) -> String {
     let first = demo_staff(a, t, role).await;
     let g = call(a, t, GROUPS, draft(role, blocked), 200).await;
-    call(a, t, ASSIGN, bind(&g["group"], 2), 200).await;
+    let id = call(a, t, S, Value::Null, 200).await["team"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|member| member["name"] == role && member["role"] == role)
+        .unwrap()["id"]
+        .as_i64()
+        .unwrap();
+    call(a, t, ASSIGN, bind(&g["group"], id), 200).await;
     call(a, &first, S, Value::Null, 401).await;
     login(a, role).await
 }

@@ -7,10 +7,12 @@ use workflow::{
     check_revision, create, linked, object, on_patient, optional, signed_attempt, transition,
 };
 mod slips;
+mod tracking;
+const TRACK: &str = "lab_tracking";
 const SERVICE: &str = "lab_services";
 const SLIP: &str = "lab_slips";
 pub(super) const GLOBAL: &[&str] = &[SERVICE];
-pub(super) const RECORDS: &[&str] = &[SERVICE, SLIP];
+pub(super) const RECORDS: &[&str] = &[SERVICE, SLIP, TRACK];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(
@@ -21,6 +23,22 @@ pub(super) fn routes() -> Router<Db> {
             "/labwork.css",
             asset("text/css", include_str!("../static/labwork.css")),
         )
+        .route(
+            "/lab-track-model.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/lab-track-model.js"),
+            ),
+        )
+        .route(
+            "/lab-tracking.js",
+            asset("text/javascript", include_str!("../static/lab-tracking.js")),
+        )
+        .route(
+            "/lab-tracking.css",
+            asset("text/css", include_str!("../static/lab-tracking.css")),
+        )
+        .route("/api/labwork/track", post(tracking::track))
         .route("/api/labwork/services", post(service))
         .route("/api/labwork/preview", post(slips::preview))
         .route("/api/labwork/create", post(slips::order))

@@ -481,6 +481,8 @@
       ...c,
       ...previous,
       due_date: previous?.expected === c.due_date ? "" : c.due_date,
+      due_time: c.due_time,
+      appointment_id: c.appointment_id,
       procedure_ids: c.procedure_ids,
       document_ids: c.document_ids,
     };
@@ -632,7 +634,6 @@
     go("Chart", "Lab cases");
   });
   action("lw-legacy", (id) => act(`lab-view:${id}`));
-  action("lw-status", (id, status) => act(`lab-status:${id}:${status}`));
   function patientCases() {
     const all = related("lab_cases").slice().reverse(),
       c = all.find((x) => x.id === focus && x.slip_id);
@@ -659,7 +660,7 @@
                     compact(r.description, r.slip_id ? "Order #" + r.slip_id : "Simple case"),
                     esc(r.lab_snapshot?.name),
                     esc(r.due_date),
-                    badge(r.status),
+                    badge(r.slip_id ? window.enamelLabTracking.stage(r) : r.status),
                     actions(
                       b("Open case", (r.slip_id ? "lw-open:" : "lw-legacy:") + r.id),
                       writer() && !r.slip_id && ["draft", "sent"].includes(r.status)
@@ -677,12 +678,6 @@
       previous = rows("lab_slips")
         .filter((p) => p.case_id === c.id && p.id !== s.id)
         .reverse();
-    const next =
-      {
-        draft: ["sent", "cancelled"],
-        sent: ["received", "cancelled"],
-        received: ["delivered", "cancelled"],
-      }[c.status] || [];
     return (
       toolbar(
         esc(c.description),
@@ -693,13 +688,10 @@
           writer() && ["draft", "sent"].includes(c.status)
             ? b("Revise order", `lw-revise:${c.id}`)
             : "",
-          ...(writer()
-            ? next.map((status, i) =>
-                b(`Mark ${status}`, `lw-status:${c.id}:${status}`, i ? "secondary" : ""),
-              )
-            : []),
+          window.enamelLabTracking.toolbarButtons(c),
         ),
       ) +
+      window.enamelLabTracking.panel(c) +
       panel("Work order #" + s.id, body(s), badge(c.status)) +
       (previous.length
         ? panel(

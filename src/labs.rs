@@ -182,6 +182,11 @@ pub(super) async fn case_status(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut case = current(&tx, id, &patch)?;
+    if case["slip_id"].is_i64() {
+        return Err(conflict(
+            "Record hand-offs and quality review in the detailed case",
+        ));
+    }
     if !matches!(
         (text(&case, "status")?, status),
         ("draft", "sent" | "cancelled")
