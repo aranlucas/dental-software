@@ -42,6 +42,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     let kinds = [
         "procedures",
         "notes",
+        "signed_notes",
+        "note_endorsements",
         "tooth_findings",
         "perio_exams",
         "health_reviews",
@@ -78,7 +80,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
-                "specialty_records" => &item["service_date"],
+                "specialty_records" | "signed_notes" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -92,6 +94,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 continue;
             }
             let search = [
+                "title",
                 "exam_type",
                 "subjective",
                 "objective",
@@ -164,6 +167,16 @@ pub(super) async fn print_snapshot(
                 "completed_at",
             ],
             "notes" => &["body"],
+            "signed_notes" => &[
+                "title",
+                "body",
+                "procedure_ids",
+                "provider",
+                "recorded_by",
+                "appointment_id",
+                "service_date",
+            ],
+            "note_endorsements" => &["body", "signed_note_id", "recorded_by", "action"],
             "health_reviews" => &[
                 "allergies",
                 "medications",
