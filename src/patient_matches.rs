@@ -78,15 +78,30 @@ pub(super) async fn search(State(db): State<Db>, Json(q): Json<Search>) -> ApiRe
     {
         return Err(bad("Invalid birthdate"));
     }
+    let c = lock(&db)?;
+    let candidates = ranked(&c, &q)?;
+    let total = candidates.len();
+    let items: Vec<Value> = candidates
+        .into_iter()
+        .skip(q.offset)
+        .take(20)
+        .map(|(_, p)| p)
+        .collect();
+    let next = q.offset.saturating_add(items.len());
+    Ok(Json(
+        json!({"items":items,"total":total,"next_offset":if next<total {Some(next)} else {None}}),
+    ))
+}
+
+fn ranked(c: &Connection, q: &Search) -> ApiResult<Vec<(usize, Value)>> {
     let keys = names(&q.name, &q.first_name, &q.last_name, &q.preferred_name);
     let email = q.email.trim().to_lowercase();
     let phones: Vec<String> = [&q.phone, &q.home_phone, &q.work_phone, &q.mobile_phone]
         .into_iter()
         .filter_map(|v| phone_key(v))
         .collect();
-    let c = lock(&db)?;
     let mut candidates = Vec::new();
-    for p in list(&c, "patients")? {
+    for p in list(c, "patients")? {
         if p["id"].as_i64() == q.exclude_id {
             continue;
         }
@@ -133,17 +148,17 @@ pub(super) async fn search(State(db): State<Db>, Json(q): Json<Search>) -> ApiRe
         candidates.push((rank,json!({"id":p["id"],"name":p["name"],"dob":p["dob"],"status":p["status"],"reasons":reasons,"contact_only":!same_name})));
     }
     candidates.sort_by_key(|(rank, p)| (*rank, p["id"].as_i64().unwrap_or(0)));
-    let total = candidates.len();
-    let items: Vec<Value> = candidates
-        .into_iter()
-        .skip(q.offset)
-        .take(20)
-        .map(|(_, p)| p)
-        .collect();
-    let next = q.offset.saturating_add(items.len());
-    Ok(Json(
-        json!({"items":items,"total":total,"next_offset":if next<total {Some(next)} else {None}}),
-    ))
+    Ok(candidates)
+}
+pub(super) fn for_inquiry(c: &Connection, contact: &Value) -> ApiResult<Vec<Value>> {
+    let search = Search {
+        name: s(contact, "name").to_owned(),
+        dob: s(contact, "dob").to_owned(),
+        phone: s(contact, "phone").to_owned(),
+        email: s(contact, "email").to_owned(),
+        ..Default::default()
+    };
+    Ok(ranked(c, &search)?.into_iter().map(|(_, r)| r).collect())
 }
 
 #[cfg(test)]

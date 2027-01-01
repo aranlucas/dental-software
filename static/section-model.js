@@ -111,6 +111,7 @@ const sectionDirectory = (() => {
       [
         "Patient communication",
         [
+          "Inquiries",
           "Outreach",
           "Patient portal",
           "Reminders",

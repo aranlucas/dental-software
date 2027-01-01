@@ -84,6 +84,7 @@ mod pricing_preferences;
 mod prior;
 mod procedure_catalog;
 mod procedure_timing;
+mod prospects;
 mod prostheses;
 mod provider_timing;
 mod recalls;
@@ -1527,6 +1528,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(prospects::routes())
         .merge(sources::routes())
         .merge(income::routes())
         .merge(evidence::routes())

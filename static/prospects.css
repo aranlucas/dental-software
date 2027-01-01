@@ -1,0 +1,103 @@
+.inq-host .panel-head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inq-host .panel-head h3 {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.inq-host .rcm-filters {
+  gap: 10px;
+}
+.inq-host .rcm-filters > label {
+  min-width: 130px;
+  flex: 1 1 135px;
+}
+.inq-host .rcm-filters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.inq-host .actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inq-extra {
+  display: block;
+  color: #576e69;
+  line-height: 1.5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.inq-host td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.inq-host .work-event {
+  overflow-wrap: anywhere;
+}
+.inq-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.inq-grid > div,
+.inq-grid .body {
+  min-width: 0;
+}
+.inq-grid .work-event:first-child {
+  border-top: 0;
+}
+.inq-grid .work-event p {
+  margin: 5px 0;
+}
+.inq-visit:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.inq-visit {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #d3e2dd;
+  border-radius: 10px;
+}
+.inq-visit legend {
+  padding: 0 6px;
+  font-weight: 650;
+  color: #28544e;
+}
+.inq-matches {
+  border: 1px solid #eadfc7;
+  background: #fffcf6;
+  border-radius: 10px;
+  padding: 16px;
+  max-height: 280px;
+  overflow: auto;
+}
+.inq-matches > div {
+  padding: 10px 0;
+  border-top: 1px solid #eddfc1;
+  overflow-wrap: anywhere;
+}
+.inq-matches h3 {
+  margin-top: 0;
+}
+.inq-matches > div:last-child {
+  padding-bottom: 0;
+}
+@media (max-width: 1010px) {
+  .inq-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .inq-visit:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inq-host .rcm-filters > label {
+    flex-basis: 100%;
+  }
+}
