@@ -4,6 +4,7 @@ use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, transition};
 mod encode;
+mod line;
 pub(super) mod validation;
 pub(super) const PROFILE: &str = "exchange_profiles";
 const DETAIL: &str = "claim_file_details";
@@ -84,6 +85,7 @@ struct Context {
     details: Vec<Value>,
     activities: Vec<Value>,
     files: Vec<Value>,
+    devices: Vec<Value>,
 }
 impl Context {
     fn new(c: &Connection) -> ApiResult<Self> {
@@ -92,6 +94,7 @@ impl Context {
             details: list(c, DETAIL)?,
             activities: list(c, "claim_activities")?,
             files: list(c, FILE)?,
+            devices: list(c, "prostheses")?,
         })
     }
     // A rejected, unpaid transaction can be corrected in another test file.
@@ -120,7 +123,8 @@ impl Context {
                 "Payer or plan name changed. Review the frozen claim.",
             ));
         }
-        let packet = revenue::claim_packet(c, claim, &self.activities)?;
+        let mut packet = revenue::claim_packet(c, claim, &self.activities)?;
+        line::attach(&self.devices, &mut packet)?;
         let assessment = &packet["coordination"]["assessment"];
         let count = assessment["ordinal"].as_u64().unwrap_or(1) as usize;
         let mut prior = vec![];

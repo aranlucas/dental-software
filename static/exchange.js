@@ -332,6 +332,112 @@
     "authorization",
     "attachment_ref",
   ];
+  const areas = [
+    ["", "No area"],
+    ["00", "00 · Entire oral cavity"],
+    ["01", "01 · Upper arch"],
+    ["02", "02 · Lower arch"],
+    ["10", "10 · Upper right"],
+    ["20", "20 · Upper left"],
+    ["30", "30 · Lower left"],
+    ["40", "40 · Lower right"],
+  ];
+  function serviceFields(line, i, old, serviceDate) {
+    const linked = line.prosthesis;
+    const fixed = /^D\d{4}$/.test(line.code);
+    const n = i + 1;
+    const current =
+      old && (old.registration_id || null) === (linked?.registration_id || null) ? old : {};
+    const choices = [["", linked ? "Choose for this service" : "No placement"]];
+    if (linked) choices.push(["skip", "Does not apply to this service"]);
+    if (linked?.placement !== "replacement") choices.push(["I", "Initial"]);
+    if (linked?.placement !== "initial") choices.push(["R", "Replacement"]);
+    const known = linked?.prior_date;
+    const summary = linked
+      ? [
+          `Prosthesis #${linked.prosthesis_id}`,
+          `${linked.arch} ${linked.kind}`,
+          linked.placement,
+          linked.placed_on,
+          linked.sites.length ? `Sites ${linked.sites.join(", ")}` : "",
+          linked.supports.length ? `Supports ${linked.supports.join(", ")}` : "",
+          known ? `Prior placement ${known}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : "";
+    return `<div class="wide ex-service" data-service="${i}"><div><b>#${line.procedure_id} · ${esc(line.code)} · ${money(line.fee_cents)}</b><p>${esc(line.description)} ${esc([line.tooth, line.surfaces].filter(Boolean).join(" "))}</p></div>
+      ${entry("code_" + i, `File code ${n}`, fixed ? line.code : old?.code, 5, `required pattern="D[0-9]{4}" placeholder="D0000" ${fixed ? "readonly" : ""}`)}
+      ${linked ? `<p class="wide ex-registration">${esc(summary)}</p>` : ""}
+      <div class="wide ex-anatomy">${select("area_" + i, `Oral area ${n}`, areas, current.area)}
+      ${line.tooth ? `<div>Charted tooth ${esc(line.tooth)} ${esc(line.surfaces || "")}</div>` : entry("sites_" + i, `Tooth IDs ${n}`, current.sites?.join(", "), 126, `placeholder="Optional · 8, 9, 10"`)}
+      ${select("placement_" + i, `Placement ${n}`, choices, current.placement, linked ? "required" : "")}</div>
+      <div class="wide ex-previous" hidden>
+      ${select(
+        "kind_" + i,
+        `Prior date type ${n}`,
+        known
+          ? [["actual", "Recorded date"]]
+          : [
+              ["", "Choose date type"],
+              ["actual", "Actual"],
+              ["estimated", "Estimated"],
+            ],
+        known ? "actual" : current.date_kind,
+        "required",
+      )}
+      ${field("prior_" + i, `Prior placement date ${n}`, "date", known || current.prior_date || "", `required max="${esc(serviceDate)}" ${known ? "readonly" : ""}`)}</div></div>`;
+  }
+  function placementFields() {
+    document.querySelectorAll("#fields .ex-service").forEach((root) => {
+      const status = root.querySelector('[name^="placement_"]');
+      const previous = root.querySelector(".ex-previous");
+      function refresh() {
+        previous.hidden = status.value !== "R";
+        previous.querySelectorAll("input,select").forEach((el) => {
+          el.disabled = previous.hidden;
+        });
+      }
+      status.addEventListener("change", refresh);
+      refresh();
+    });
+  }
+  function fileLine(d, line, i) {
+    const area = d["area_" + i],
+      placement = d["placement_" + i];
+    const sites = (d["sites_" + i] || "")
+      .toUpperCase()
+      .split(/[\s,]+/)
+      .filter(Boolean);
+    const values = { procedure_id: line.procedure_id, code: d["code_" + i].trim() };
+    if (line.prosthesis) values.registration_id = line.prosthesis.registration_id;
+    if (area) values.area = area;
+    if (sites.length) values.sites = sites;
+    if (placement) values.placement = placement;
+    if (placement === "R") {
+      values.date_kind = d["kind_" + i];
+      values.prior_date = d["prior_" + i];
+    }
+    return values;
+  }
+  function lineText(s, line) {
+    const chosen = s.sites?.join(", ") || [line.tooth, line.surfaces].filter(Boolean).join(" ");
+    return `<div>${[
+      s.code,
+      s.area ? areas.find(([k]) => k === s.area)?.[1] : "",
+      chosen ? `Teeth ${chosen}` : "",
+      s.placement === "I"
+        ? "Initial"
+        : s.placement === "R"
+          ? `Replacement, prior ${s.date_kind} ${s.prior_date}`
+          : s.placement === "skip"
+            ? "Placement omitted"
+            : "",
+    ]
+      .filter(Boolean)
+      .map(esc)
+      .join(" · ")}</div>`;
+  }
   action("ex-detail", (id) => {
     const r = queue.find((x) => x.claim_id === Number(id)),
       { packet: p, contact, prior } = r.source;
@@ -346,10 +452,14 @@
       sex: "U",
     };
     const services = p.lines
-      .map((line, i) => {
-        const fixed = /^D\d{4}$/.test(line.code);
-        return `<div class="wide ex-service"><div><b>#${line.procedure_id} · ${esc(line.code)} · ${money(line.fee_cents)}</b><p>${esc(line.description)} ${esc([line.tooth, line.surfaces].filter(Boolean).join(" "))}</p></div>${entry("code_" + i, `File code ${i + 1}`, fixed ? line.code : v.codes?.find((x) => x.procedure_id === line.procedure_id)?.code, 5, `required pattern="D[0-9]{4}" placeholder="D0000" ${fixed ? "readonly" : ""}`)}</div>`;
-      })
+      .map((line, i) =>
+        serviceFields(
+          line,
+          i,
+          v.codes?.find((x) => x.procedure_id === line.procedure_id),
+          p.service_date,
+        ),
+      )
       .join("");
     const related = p.attachments.map((x) => x.name);
     const body =
@@ -421,6 +531,9 @@
         30,
         related.length ? "required" : "",
       ) +
+      note(
+        "Review the area, Universal tooth IDs and placement for each service. A charted tooth and surfaces are kept as entered. Each service represents one occurrence.",
+      ) +
       services +
       prior.map((payer, i) => earlier(payer, i, v.prior?.[i], p.total_cents)).join("") +
       confirm("I reviewed the test claim, subscriber, references and service codes.");
@@ -429,10 +542,7 @@
       body,
       async (d) => {
         const values = Object.fromEntries(detailFields.map((k) => [k, d[k].trim()]));
-        values.codes = p.lines.map((l, i) => ({
-          procedure_id: l.procedure_id,
-          code: d["code_" + i].trim(),
-        }));
+        values.codes = p.lines.map((l, i) => fileLine(d, l, i));
         values.prior = prior.map((q, i) => ({
           enrollment_id: q.enrollment_id,
           payer_id: d["payer_" + i].trim(),
@@ -453,6 +563,7 @@
       "Save claim details",
       true,
     );
+    placementFields();
   });
   function fileSummary(batch) {
     const p = batch.profile,
@@ -474,7 +585,7 @@
             `#${q.claim_id}`,
             esc(q.name),
             esc(q.service_date),
-            item.values.codes.map((o) => esc(o.code)).join(", "),
+            item.values.codes.map((o, i) => lineText(o, q.lines[i])).join(""),
             money(q.total_cents),
           ]);
         }),

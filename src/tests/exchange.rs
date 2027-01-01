@@ -104,7 +104,7 @@ async fn atomic_file_is_repeatable_tracks_dependents_and_posts_no_money() {
     assert!(payload.contains("IEA*1*000000001~"));
     assert!(payload.contains("NM1*QC*1*Chen*Jamie~"));
     assert!(payload.contains("PAT*19~"));
-    assert!(payload.contains("SV3*AD:D0000*85.00****1~"));
+    assert!(payload.contains("SV3*AD:D0000*85.00~"));
     assert!(payload.contains("REF*6R*ENAMEL-3~"));
     for tx in payload.split("ST*837*").skip(1) {
         let (body, trailer) = tx.split_once("SE*").unwrap();
@@ -321,4 +321,210 @@ pub(super) async fn record_ready(app: &Router, t: &str, seq: i64) -> Value {
     let mut recorded = action("recorded");
     recorded["note"] = json!(format!("SEPARATE-HANDOFF-{seq}"));
     post(app, t, &(path(&file) + "/status"), recorded, 200).await
+}
+fn services(row: &Value, values: Value) -> Value {
+    let mut v = reviewed(row);
+    v["values"]["codes"][0]
+        .as_object_mut()
+        .unwrap()
+        .extend(values.as_object().unwrap().clone());
+    v
+}
+async fn preview_service(app: &Router, t: &str) -> (Value, Value) {
+    let q = get(app, t, QUEUE).await;
+    let batch = json!({"items":[selection(&q[0])]});
+    let preview = post(app, t, PREVIEW, batch.clone(), 200).await;
+    (batch, preview)
+}
+#[tokio::test]
+async fn exchange_charted_surface_is_fixed_and_single_occurrence_has_no_count() {
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    let (status, msg) = authenticated_request(
+        &a,
+        &t,
+        "PUT",
+        "/api/procedures/3",
+        json!({"tooth":"3","surfaces":"MO"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{msg}");
+    create(&a, &t, &p, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&p), 200).await;
+    let q = get(&a, &t, QUEUE).await;
+    for entry in [
+        json!({"area":"20"}),
+        json!({"area":"02"}),
+        json!({"area":"not real"}),
+        json!({"sites":["3"]}),
+        json!({"sites":["1","3"]}),
+        json!({"surfaces":"M"}),
+        json!({"count":1}),
+        json!({"placement":"skip"}),
+    ] {
+        post(&a, &t, DETAILS, services(&q[0], entry), 422).await;
+    }
+    post(
+        &a,
+        &t,
+        DETAILS,
+        services(&q[0], json!({"area":"10","placement":"I"})),
+        200,
+    )
+    .await;
+    let (_, preview) = preview_service(&a, &t).await;
+    let out = preview["data"].as_str().unwrap().replace("\r\n", "");
+    assert!(
+        out.contains("SV3*AD:D0000*85.00**10*I~TOO*JP*3*M:O~REF*6R*ENAMEL-3~"),
+        "{out}"
+    );
+}
+#[tokio::test]
+async fn exchange_multi_tooth_line_preserves_identifiers_and_uses_estimated_date() {
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    create(&a, &t, &p, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&p), 200).await;
+    let q = get(&a, &t, QUEUE).await;
+    for bad in [
+        json!({"sites":["1","1"]}),
+        json!({"sites":["1~SV3"]}),
+        json!({"sites":["01"]}),
+        json!({"sites":["1",3]}),
+        json!({"sites":[1]}),
+        json!({"sites":null}),
+        json!({"sites":"12"}),
+        json!({"area":"40","sites":["K"]}),
+        json!({"area":"10","sites":["59"]}),
+        json!({"area":"02","sites":["JS"]}),
+        json!({"placement":"R"}),
+        json!({"placement":"R","prior_date":"2000-02-31","date_kind":"actual"}),
+        json!({"placement":"R","prior_date":"1900-01-01","date_kind":"estimated"}),
+        json!({"placement":"R","prior_date":"2099-01-01","date_kind":"actual"}),
+        json!({"placement":"R","prior_date":"2000-02-01","date_kind":" estimated"}),
+        json!({"placement":"I","prior_date":"2000-01-05","date_kind":"actual"}),
+        json!({"placement":"I*3"}),
+        json!({"registration_id":0}),
+        json!({"area":"00*"}),
+    ] {
+        post(&a, &t, DETAILS, services(&q[0], bad), 422).await;
+    }
+    let line = json!({"sites":["31","30","21","19","18","K","82","TS"],"area":"02","placement":"R","prior_date":"2011-05-23","date_kind":"estimated"});
+    post(&a, &t, DETAILS, services(&q[0], line), 200).await;
+    let (_, preview) = preview_service(&a, &t).await;
+    let out = preview["data"].as_str().unwrap().replace("\r\n", "");
+    assert!(out.contains("SV3*AD:D0000*85.00**02*R~TOO*JP*31~TOO*JP*30~TOO*JP*21~TOO*JP*19~TOO*JP*18~TOO*JP*K~TOO*JP*82~TOO*JP*TS~DTP*139*D8*20110523~REF*6R*ENAMEL-3~"));
+    assert_eq!(out.matches("SV3*").count(), 1);
+    assert_eq!(preview["batch"]["total_cents"], 8500);
+}
+#[tokio::test]
+async fn exchange_linked_registration_requires_review_and_changes_invalidate_prepared_file() {
+    use super::prostheses::{PATH, correct, registration};
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    create(&a, &t, &p, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&p), 200).await;
+    let billing = demo_staff(&a, &t, "billing").await;
+    let old = get(&a, &billing, QUEUE).await;
+    let mut v = registration();
+    v["details"]["placement"] = json!("replacement");
+    v["details"]["replacement_reason"] = json!("Private notes");
+    v["details"]["prior_date"] = json!("2019-03-20");
+    let device = post(&a, &t, PATH, v, 200).await;
+    post(&a, &billing, DETAILS, reviewed(&old[0]), 409).await;
+    let q = get(&a, &billing, QUEUE).await;
+    let projection = &q[0]["source"]["packet"]["lines"][0]["prosthesis"];
+    assert_eq!(projection["registration_id"], device["id"]);
+    assert_eq!(projection["prior_date"], "2019-03-20");
+    for field in [
+        "notes",
+        "serial",
+        "provider",
+        "replacement_reason",
+        "material",
+        "fixture_details",
+        "laboratory",
+        "implant_ids",
+        "request_id",
+    ] {
+        assert!(projection.get(field).is_none());
+    }
+    assert_eq!(
+        get(&a, &billing, "/api/state").await["prostheses"],
+        json!([])
+    );
+    let good = json!({"sites":["8","9","10"],"area":"01","registration_id":device["id"],"placement":"R","prior_date":"2019-03-20","date_kind":"actual"});
+    for (k, v) in [
+        ("placement", json!("I")),
+        ("registration_id", json!(0)),
+        ("sites", json!(["7"])),
+        ("area", json!("02")),
+        ("date_kind", json!("estimated")),
+        ("prior_date", json!("2018-08-20")),
+    ] {
+        let mut bad = good.clone();
+        bad[k] = v;
+        post(&a, &billing, DETAILS, services(&q[0], bad), 422).await;
+    }
+    post(&a, &billing, DETAILS, reviewed(&q[0]), 422).await;
+    post(&a, &billing, DETAILS, services(&q[0], good), 200).await;
+    let (batch, preview) = preview_service(&a, &billing).await;
+    assert!(
+        preview["data"]
+            .as_str()
+            .unwrap()
+            .contains("DTP*441*D8*20190320~")
+    );
+    let f = post(&a, &billing, PREPARE, prepare(&batch, &preview), 200).await;
+    post(&a, &t, PATH, correct(&device, 1, true), 200).await;
+    post(
+        &a,
+        &billing,
+        &(path(&f) + "/status"),
+        action("recorded"),
+        409,
+    )
+    .await;
+    post(
+        &a,
+        &billing,
+        &(path(&f) + "/status"),
+        action("retired"),
+        200,
+    )
+    .await;
+    post(&a, &billing, PREVIEW, batch, 409).await;
+    let s = get(&a, &t, "/api/state").await;
+    assert_eq!(s["claims"][0]["status"], "ready");
+    assert_eq!(s["ledger"].as_array().unwrap().len(), 1);
+    assert_eq!(get(&a, &billing, &path(&f)).await["data"], preview["data"]);
+}
+#[tokio::test]
+async fn exchange_allows_a_reviewed_nonplacement_service_on_a_linked_registration() {
+    use super::prostheses::{PATH, registration};
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    create(&a, &t, &p, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&p), 200).await;
+    let device = post(&a, &t, PATH, registration(), 200).await;
+    let q = get(&a, &t, QUEUE).await;
+    post(
+        &a,
+        &t,
+        DETAILS,
+        services(
+            &q[0],
+            json!({"registration_id":device["id"],"placement":"skip"}),
+        ),
+        200,
+    )
+    .await;
+    let (_, preview) = preview_service(&a, &t).await;
+    assert!(
+        preview["data"]
+            .as_str()
+            .unwrap()
+            .replace("\r\n", "")
+            .contains("SV3*AD:D0000*85.00~REF*6R*ENAMEL-3~")
+    );
 }

@@ -113,3 +113,24 @@
     margin: 0 auto 0 0;
   }
 }
+.ex-anatomy,
+.ex-previous:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  align-items: center;
+}
+.ex-anatomy label,
+.ex-previous label,
+.ex-service > label {
+  min-width: 0;
+}
+.ex-service p.ex-registration {
+  border-left: 3px solid #92c6b6;
+  padding: 6px 10px;
+  color: #165b48;
+  background: #e5f2ed;
+}
+.ex-service .wide {
+  grid-column: 1/-1;
+}
