@@ -168,6 +168,7 @@
     return `<div id="access-page">${toolbar("Sign-in & sessions", `Signed in as ${esc(window.enamelStaff.username)}. Session names help identify shared workstations.`, actions(b("Refresh sessions", "refresh"), b("Change password", "access-password", "")))}
  ${summary(details)}
  ${window.enamelFactor.panel(data.factor)}
+ ${window.enamelPermissions?.mine() || ""}
  ${panel(admin ? "Staff sessions" : "My sessions", `<ul class="access-list">${[here, ...list.filter((s) => !s.current)].map(rowHTML).join("")}</ul>`, actions(mine.length ? b("Sign out my other sessions", "access-end:mine") : "", admin ? b("Idle sign-out", "access-limit") : ""))}
  ${notice("Closing a tab leaves its session listed until it expires. Use Sign out before handing a workstation to someone else. Ending a session can discard unsaved work.")}</div>`;
   }

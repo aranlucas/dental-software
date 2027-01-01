@@ -94,6 +94,7 @@ fn token(headers: &HeaderMap) -> ApiResult<&str> {
 use access::start as session;
 pub(super) mod access;
 pub(super) mod factor;
+pub(super) mod permissions;
 fn role(v: &Value) -> ApiResult<()> {
     choice(
         v,
@@ -537,7 +538,16 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
         return forbidden().into_response();
     }
     let financial = can_read_kind(&actor.role, "billed_fee_refreshes");
-    let response = ACTOR.scope(actor, next.run(request)).await;
+    let response = ACTOR.scope(actor.clone(), next.run(request)).await;
+    // A denied operation may have rolled back its entire transaction.
+    // Record the refusal only after the handler has returned.
+    if response.status() == StatusCode::FORBIDDEN
+        && let Ok(c) = lock(&db)
+        && permissions::personal(&c, &actor).is_ok_and(|g| !g.is_null())
+    {
+        let id = actor.id;
+        let _ = ACTOR.sync_scope(actor, || audit(&c, "denied_operation", "access_denied", id));
+    }
     if financial
         || !response
             .headers()
@@ -615,6 +625,7 @@ fn audit_identity(c: &Connection, action: &str, id: i64) -> ApiResult<()> {
 pub(super) fn protect(router: Router, db: Db) -> Router {
     let auth = access::routes()
         .merge(factor::routes())
+        .merge(permissions::routes())
         .route("/api/auth/status", get(status))
         .route("/api/auth/bootstrap", post(bootstrap))
         .route("/api/auth/login", post(login))
@@ -806,6 +817,9 @@ async fn staff_create(
     let id = tx.last_insert_rowid();
     audit(&tx, "create", "staff", id)?;
     let result = staff(&tx, id)?;
+    if let Some(g) = v.get("permission_group") {
+        permissions::initial(&tx, &result, g)?;
+    }
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(result)))
 }
@@ -833,6 +847,7 @@ async fn staff_update(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut value = staff(&tx, id)?;
+    let prior_role = value["role"].clone();
     for key in ["display_name", "role", "active"] {
         if let Some(v) = patch.get(key) {
             value[key] = v.clone();
@@ -857,6 +872,9 @@ async fn staff_update(
         "UPDATE staff SET display_name=?,role=?,active=? WHERE id=?",
         params![display, text(&value, "role")?, active, id],
     )?;
+    if value["role"] != prior_role {
+        permissions::reset_for_role(&tx, &value)?;
+    }
     if let Some(hash) = password {
         if factor::enabled(&tx, id)? {
             return Err(conflict(

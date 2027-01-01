@@ -201,6 +201,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 - Schema 7 stores an authenticator key encrypted using a separate password-derived key, with random salt and nonce. It stores only hashes of recovery codes. A self-service password change protects the same key with the new password. The rest of the database remains unencrypted. Backups reflect accounts, enrollment, passwords and which codes were unused when the copy was made. Restoring an older file may reinstate earlier credentials or used codes. Review staff access and replace factors after a restore. Use fictional data only.
 - There is no SMS or email verification, central identity provider or hardware security key integration.
 
+### Staff permission groups
+
+[Open Dental user groups](https://www.opendental.com/manual/securityusergroups.html) and [Dentrix Ascend security rights](https://hsps.pro/DentrixAscend/Help/Security_rights_list.htm) informed this workflow.
+
+- An administrator selects **Manage → Permission groups**, chooses Reception, Clinical or Billing, and checks the actions to restrict. Unchecked actions keep their base permissions. Each member can have one group. The standard role controls which charts and reports are visible. These groups limit changes. They cannot add privileges or narrow access to individual charts or locations. Administrators and read-only staff retain their standard roles.
+- Choose **Add staff in group** to apply restrictions before the first sign-in. **Assign staff** changes existing accounts in a batch. All selections must still belong to the same base role and have the assignments you reviewed. The app records the reason, affected staff and group revision. Select **Export assignments** to save a CSV for review. The export covers the three eligible roles, including inactive accounts.
+- Editing a group or moving a staff member ends affected sessions. Deactivation keeps the assignment. Changing the base role removes it. Move everyone out of a group before archiving. The administrator can review prior assignments, rules and changes in **Permission groups** and **Audit trail**. Staff can see their own restrictions by selecting their name.
+- Direct actions such as payments, manual charges, refunds and adjustments can be restricted separately. The server checks the underlying changes in a transaction, including those made by other workflows. Moving family credit requires both adjustment and payment allocation permissions. Completing a procedure with automatic recall enrollment requires both permissions. If either step is restricted, the entire change is rejected. A previously issued patient pass has its own lifetime and can be revoked separately.
+
 ### Audit trail
 
 [Open Dental's audit trail](https://www.opendental.com/manual/audittrail.html) and [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) informed the practice-wide review.

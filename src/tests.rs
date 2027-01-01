@@ -2265,6 +2265,7 @@ mod openings;
 mod overlays;
 mod packets;
 mod patient_lists;
+mod permissions;
 mod pivot;
 mod portal;
 mod prior;
