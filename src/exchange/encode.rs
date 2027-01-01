@@ -1,0 +1,228 @@
+//! Deterministic test-mode dental claim interchange. A frozen batch keeps
+//! its assigned controls and exact content even after the directory changes.
+use super::*;
+fn money(amount: i64) -> String {
+    format!("{}.{:02}", amount / 100, amount % 100)
+}
+fn field<'a>(v: &'a Value, k: &str) -> &'a str {
+    v[k].as_str().unwrap_or("").trim()
+}
+fn rel(k: &str) -> &'static str {
+    match k {
+        "self" => "18",
+        "spouse" => "01",
+        "child" => "19",
+        _ => "G8",
+    }
+}
+fn level(index: usize) -> &'static str {
+    ["P", "S", "T"][index]
+}
+fn address(lines: &mut Vec<String>, v: &Value) {
+    lines.push(format!("N3*{}", field(v, "street")));
+    lines.push(format!(
+        "N4*{}*{}*{}",
+        field(v, "city"),
+        field(v, "region"),
+        field(v, "zip")
+    ));
+}
+fn person(lines: &mut Vec<String>, v: &Value, patient: &Value) {
+    address(lines, v);
+    lines.push(format!(
+        "DMG*D8*{}*{}",
+        field(patient, "dob").replace('-', ""),
+        field(v, "sex")
+    ));
+}
+fn identify(lines: &mut Vec<String>, family: &str, given: &str, member: &str) {
+    lines.push(format!("NM1*IL*1*{family}*{given}****MI*{member}"));
+}
+fn previous(lines: &mut Vec<String>, pos: usize, source: &Value, entry: &Value) -> ApiResult<()> {
+    lines.push(format!(
+        "SBR*{}*{}*******CI",
+        level(pos),
+        rel(field(source, "relationship"))
+    ));
+    for item in entry["adjustments"].as_array().unwrap() {
+        lines.push(format!(
+            "CAS*{}*{}*{}",
+            text(item, "group")?,
+            text(item, "reason")?,
+            money(integer(item, "amount_cents")?)
+        ));
+    }
+    lines.push(format!("AMT*D*{}", money(integer(source, "paid_cents")?)));
+    lines.push("OI***Y***I".into());
+    identify(
+        lines,
+        field(entry, "family"),
+        field(entry, "given"),
+        field(source, "member_id"),
+    );
+    lines.push(format!(
+        "NM1*PR*2*{}*****PI*{}",
+        text(source, "carrier")?,
+        text(entry, "payer_id")?
+    ));
+    lines.push(format!(
+        "DTP*573*D8*{}",
+        text(entry, "response_date")?.replace('-', "")
+    ));
+    Ok(())
+}
+fn transaction(
+    set: usize,
+    date: &str,
+    time: &str,
+    control: &str,
+    profile: &Value,
+    review: &Value,
+) -> ApiResult<Vec<String>> {
+    let p = &review["source"]["packet"];
+    let details = &review["values"];
+    let earlier = review["source"]["prior"].as_array().unwrap();
+    let mut segments = vec![
+        format!("ST*837*{set:04}*005010X224A2"),
+        format!("BHT*0019*00*{control}{set:04}*{date}*{time}*CH"),
+        format!(
+            "NM1*41*2*{}*****46*{}",
+            text(profile, "organization")?,
+            text(profile, "sender")?
+        ),
+        format!(
+            "PER*IC*{}*TE*{}",
+            text(profile, "organization")?,
+            text(profile, "phone")?
+        ),
+        format!(
+            "NM1*40*2*{}*****46*{}",
+            text(profile, "receiver_name")?,
+            text(profile, "receiver")?
+        ),
+        "HL*1**20*1".into(),
+        format!(
+            "NM1*85*2*{}*****XX*{}",
+            text(profile, "organization")?,
+            text(profile, "billing_npi")?
+        ),
+    ];
+    let s = &mut segments;
+    address(s, profile);
+    s.push(format!("REF*EI*{}", text(profile, "tax_id")?));
+    let own = p["relationship"] == "self";
+    s.push(format!("HL*2*1*22*{}", i32::from(!own)));
+    s.push(format!(
+        "SBR*{}*{}*{}******CI",
+        level(earlier.len()),
+        if own { "18" } else { "" },
+        field(details, "group")
+    ));
+    identify(
+        s,
+        text(details, "subscriber_family")?,
+        text(details, "subscriber_given")?,
+        text(p, "subscriber_id")?,
+    );
+    if own {
+        person(s, details, p);
+    }
+    s.push(format!(
+        "NM1*PR*2*{}*****PI*{}",
+        text(p, "carrier")?,
+        text(profile, "payer_id")?
+    ));
+    if !own {
+        s.push("HL*3*2*23*0".into());
+        s.push(format!("PAT*{}", rel(text(p, "relationship")?)));
+        s.push(format!(
+            "NM1*QC*1*{}*{}",
+            text(details, "family")?,
+            text(details, "given")?
+        ));
+        person(s, details, p);
+    }
+    s.push(format!(
+        "CLM*ENAMEL-{}*{}***11:B:1*Y*A*{}*{}",
+        integer(p, "claim_id")?,
+        money(integer(p, "total_cents")?),
+        text(details, "assignment")?,
+        text(details, "release")?
+    ));
+    s.push(format!(
+        "DTP*472*D8*{}",
+        field(p, "service_date").replace('-', "")
+    ));
+    let receipt = field(details, "attachment_ref");
+    if !receipt.is_empty() {
+        s.push(format!("PWK*OZ*EL***AC*{receipt}"))
+    }
+    let auth = field(details, "authorization");
+    if !auth.is_empty() {
+        s.push(format!("REF*G1*{auth}"))
+    }
+    s.push(format!("REF*D9*{control}{set:04}"));
+    s.push(format!(
+        "NM1*82*1*{}*{}****XX*{}",
+        text(profile, "dentist_family")?,
+        text(profile, "dentist_given")?,
+        text(profile, "dentist_npi")?
+    ));
+    s.push(format!("PRV*PE*PXC*{}", text(profile, "taxonomy")?));
+    for (i, source) in earlier.iter().enumerate() {
+        previous(s, i, source, &details["prior"][i])?
+    }
+    for (i, line) in p["lines"].as_array().unwrap().iter().enumerate() {
+        let code = text(&details["codes"][i], "code")?;
+        s.push(format!("LX*{}", i + 1));
+        s.push(format!(
+            "SV3*AD:{code}*{}****1",
+            money(integer(line, "fee_cents")?)
+        ));
+        let tooth = field(line, "tooth");
+        if !tooth.is_empty() {
+            let surfaces = field(line, "surfaces")
+                .chars()
+                .map(|c| c.to_string())
+                .collect::<Vec<_>>()
+                .join(":");
+            s.push(if surfaces.is_empty() {
+                format!("TOO*JP*{tooth}")
+            } else {
+                format!("TOO*JP*{tooth}*{surfaces}")
+            });
+        }
+        s.push(format!("REF*6R*ENAMEL-{}", integer(line, "procedure_id")?));
+    }
+    s.push(format!("SE*{}*{set:04}", s.len() + 1));
+    Ok(segments)
+}
+pub(super) fn encode(batch: &Value) -> ApiResult<String> {
+    let profile = &batch["profile"]["values"];
+    let sender = text(profile, "sender")?;
+    let receiver = text(profile, "receiver")?;
+    let date = text(batch, "date")?;
+    let time = text(batch, "time")?;
+    let control = integer(batch, "control")?;
+    let n = format!("{control:09}");
+    let isa = format!(
+        "ISA*00*          *00*          *ZZ*{sender:<15}*ZZ*{receiver:<15}*{}*{time}*^*00501*{n}*0*T*:",
+        &date[2..]
+    );
+    if isa.len() != 105 {
+        return Err(bad("Invalid test envelope settings"));
+    }
+    let mut segments = vec![
+        isa,
+        format!("GS*HC*{sender}*{receiver}*{date}*{time}*{control}*X*005010X224A2"),
+    ];
+    let entries = batch["items"]
+        .as_array()
+        .ok_or_else(|| bad("Missing claim details"))?;
+    for (i, item) in entries.iter().enumerate() {
+        segments.extend(transaction(i + 1, date, time, &n, profile, item)?)
+    }
+    segments.push(format!("GE*{}*{control}", entries.len()));
+    segments.push(format!("IEA*1*{n}"));
+    Ok(segments.join("~\r\n") + "~")
+}

@@ -1,0 +1,609 @@
+"use strict";
+(() => {
+  const {
+    role,
+    section,
+    action,
+    button: b,
+    go,
+    confirm,
+    check,
+    dialog,
+    select,
+    notice,
+    note,
+    facts,
+    events,
+    remote,
+    download,
+    paper,
+    summary,
+    actions,
+    records: rows,
+    byId: get,
+    cents,
+    requestId,
+  } = workspace;
+  const allowed = () => role("admin", "billing"),
+    admin = () => role("admin");
+  const file = (id) => get("claim_files", id);
+  const profileFor = (plan) =>
+    rows("exchange_profiles").findLast((v) => v.plan_id === Number(plan));
+  const plans = () => rows("insurance_plans").filter((p) => !p.is_medical);
+  const selectPlan = (p) => `${p.carrier} · ${p.plan_name}`;
+  let queue = [],
+    view = "Validation",
+    planFilter = "",
+    generation = 0;
+  window.addEventListener("enamel-logout", () => {
+    queue = [];
+    view = "Validation";
+    planFilter = "";
+    generation++;
+  });
+  const inputs = [
+    ["sender", "Submitter ID", 15],
+    ["receiver", "Receiver ID", 15],
+    ["receiver_name", "Receiver name", 60],
+    ["payer_id", "Payer ID", 15],
+    ["organization", "Billing organization", 60],
+    ["tax_id", "Test tax ID", 9],
+    ["billing_npi", "Billing NPI", 10],
+    ["phone", "Billing phone", 10],
+    ["street", "Practice street", 55],
+    ["city", "Practice city", 30],
+    ["region", "Practice state", 2],
+    ["zip", "Practice ZIP", 9],
+    ["dentist_given", "Rendering first name", 35],
+    ["dentist_family", "Rendering last name", 60],
+    ["dentist_npi", "Rendering NPI", 10],
+    ["taxonomy", "Provider taxonomy", 10],
+  ];
+  const sectionTitle = (title, context = "") =>
+    `<div class="wide ex-heading"><h3>${esc(title)}</h3>${context ? `<p>${esc(context)}</p>` : ""}</div>`;
+  const entry = (k, label, value, max = 50, attrs = "required") =>
+    field(k, esc(label), "text", value || "", `${attrs} maxlength=${max} autocomplete=off`);
+  const sample = [
+    "TESTOFFICE",
+    "TESTRECEIVER",
+    "Fictional Clearing",
+    "TESTPAY",
+    "Practice Example",
+    "000000000",
+    "0000000000",
+    "2025550124",
+    "12 Example Ave",
+    "Example",
+    "CA",
+    "900009999",
+    "Morgan",
+    "Test",
+    "0000000010",
+    "000000000X",
+  ];
+  function draw() {
+    generation++;
+    queue = [];
+    const nav = ["Validation", "Payer profiles", "File history"]
+      .map((s) => b(s, "ex-tab:" + s, "secondary", `aria-pressed="${view === s}"`))
+      .join("");
+    return `<div class="ex-page">${toolbar("Dental claim files", "Review and download fictional 837D test files. No payer or clearinghouse is connected.", b("Refresh", "refresh"))}
+   <div class="ex-tabs">${nav}</div>${view === "Validation" ? remote("exchange/queue", validation) : view === "Payer profiles" ? profiles() : history()}</div>`;
+  }
+  section("Claims", "Claim worklist", "Claim files", draw, () =>
+    role("admin", "billing", "read_only"),
+  );
+  action("ex-tab", (s) => {
+    view = s;
+    render();
+  });
+  function profiles() {
+    return (
+      panel(
+        "Dental plans",
+        plans().length
+          ? table(
+              ["Plan", "Test endpoint", "Billing organization", "Rendering dentist", "Actions"],
+              plans().map((p) => {
+                const profile = profileFor(p.id),
+                  v = profile?.values;
+                return row([
+                  `<b>${esc(p.carrier)}</b><p>${esc(p.plan_name)}</p>`,
+                  v
+                    ? `${esc(v.receiver_name)}<p>${esc(v.receiver)} · Payer ${esc(v.payer_id)}</p>`
+                    : badge("Missing"),
+                  esc(v?.organization || "—"),
+                  v ? esc(`${v.dentist_given} ${v.dentist_family}`) : "—",
+                  actions(
+                    admin()
+                      ? b(
+                          v ? "Edit profile" : "Add profile",
+                          `ex-profile:${p.id}`,
+                          v ? "secondary" : "",
+                        )
+                      : "",
+                    v ? b("Versions", `ex-versions:${p.id}`) : "",
+                  ),
+                ]);
+              }),
+            )
+          : `<div class="body">${notice("Add a dental plan before configuring the test file.")}</div>`,
+      ) +
+      notice(
+        "Settings are versioned by plan. Stored files keep the profile used when prepared. Only administrators can edit test identifiers.",
+      )
+    );
+  }
+  action("ex-profile", (id) => {
+    const p = get("insurance_plans", id),
+      profile = profileFor(id),
+      v = profile?.values || {};
+    const sections = { 0: "Test routing", 4: "Billing provider", 12: "Rendering dentist" };
+    dialog(
+      `Test profile · ${p.carrier}`,
+      note(
+        `${p.plan_name}. Use fictional values only. Enter ID, tax, phone and ZIP digits without spaces or punctuation.`,
+      ) +
+        `<div class="wide">${b("Use fictional example", "ex-sample")}</div>` +
+        inputs
+          .map(
+            ([key, label, max], i) =>
+              (sections[i] ? sectionTitle(sections[i]) : "") + entry(key, label, v[key], max),
+          )
+          .join("") +
+        confirm("These are fictional routing and provider details for local testing."),
+      async (d) => {
+        const values = Object.fromEntries(inputs.map(([k]) => [k, d[k].trim()]));
+        await api("exchange/profiles", {
+          plan_id: p.id,
+          last_id: profile?.id || null,
+          values,
+          confirm: !!d.confirm,
+        });
+      },
+      "Save test profile",
+      true,
+    );
+  });
+  action("ex-sample", () =>
+    inputs.forEach(([k], i) => {
+      $(`#fields input[name=${k}]`).value = sample[i];
+    }),
+  );
+  action("ex-versions", (id) => {
+    paper(
+      "Payer profile history",
+      rows("exchange_profiles")
+        .filter((s) => s.plan_id === Number(id))
+        .reverse()
+        .map(
+          (s) =>
+            `<article><h2>${esc(s.carrier)} · ${esc(s.plan_name)}</h2><p>Version #${s.id} · ${esc(s.recorded_by?.name)}</p>${facts(Object.fromEntries(inputs.map(([k, label]) => [label, s.values[k]])))}</article>`,
+        )
+        .join(""),
+    );
+  });
+  function validation(data) {
+    queue = data;
+    const ready = data.filter((x) => !x.issues.length);
+    const list = data.filter(
+      (x) => !planFilter || String(get("claims", x.claim_id)?.plan_id) === planFilter,
+    );
+    const filter = select(
+      "ex_filter",
+      "Dental plan",
+      [["", "All plans"], ...plans().map((p) => [p.id, selectPlan(p)])],
+      planFilter,
+    );
+    const grid = list.map((x) => {
+      const c = get("claims", x.claim_id);
+      if (!c) return "";
+      const held = rows("claim_files").some(
+        (f) => f.status === "prepared" && f.claims.includes(c.id),
+      );
+      const title = `#${c.id} · ${patient(c.patient_id)?.name || "Unknown patient"}`;
+      return row([
+        !x.issues.length && allowed()
+          ? check("ex_claim", `#${c.id}`, `value="${c.id}"`)
+          : badge(c.status),
+        `<b>${esc(title)}</b><p>${esc(c.service_date)} · ${money(c.total_cents)}</p>`,
+        `${esc(c.plan_snapshot.carrier)}<p>${esc(c.plan_snapshot.plan_name)}</p>`,
+        x.issues.length ? x.issues.map((m) => `<p>${esc(m)}</p>`).join("") : badge("Validated"),
+        actions(
+          allowed() && x.source && !held ? b("Claim details", `ex-detail:${c.id}`) : "",
+          admin() && !x.profile_id && !c.plan_snapshot.is_medical
+            ? b("Add profile", `ex-profile:${c.plan_id}`)
+            : "",
+          held ? b("Open files", "ex-tab:File history") : b("Worklist", `ex-work:${c.patient_id}`),
+        ),
+      ]);
+    });
+    return (
+      summary([
+        ["Open", data.length, "Draft or ready"],
+        ["Needs review", data.length - ready.length, "Includes held files"],
+        ["Validated", ready.length, "Eligible to prepare"],
+        [
+          "Ready value",
+          money(ready.reduce((a, x) => a + x.source.packet.total_cents, 0)),
+          "All plans",
+        ],
+      ]) +
+      panel(
+        "Validate claims",
+        `<div class="ex-filters">${filter}${allowed() ? `<span id="ex-selected" aria-live="polite">0 selected</span>${b("Preview 837D", "ex-preview", "", `disabled`)}` : ""}</div>` +
+          (list.length
+            ? table(["Select", "Claim", "Payer", "Checks", "Actions"], grid)
+            : `<div class="body">${notice("No open claims for this filter. Create one from a completed, covered service in Unbilled.")}</div>`),
+      ) +
+      notice(
+        "Choose up to 50 validated claims from one profile. Check attachment references separately. Saving a test file holds its claims in Ready until released or retired.",
+      )
+    );
+  }
+  action("ex-work", (pid) => go("Claims", "Claim worklist", Number(pid)));
+  function selected() {
+    return [...document.querySelectorAll(".ex-page [name=ex_claim]:checked")].map((input) =>
+      queue.find((x) => x.claim_id === Number(input.value)),
+    );
+  }
+  document.addEventListener("change", (e) => {
+    if (e.target.name === "ex_filter") {
+      planFilter = e.target.value;
+      render();
+    }
+    if (e.target.name === "ex_claim") {
+      const items = selected();
+      $("#ex-selected").textContent =
+        `${items.length} selected · ${money(items.reduce((n, x) => n + x.source.packet.total_cents, 0))}`;
+      $(".ex-page [data-work=ex-preview]").disabled = !items.length;
+    }
+  });
+  function names(name) {
+    const parts = (name || "").split(/\s+/);
+    return [parts.shift(), parts.join(" ")];
+  }
+  function earlier(p, i, d, total) {
+    const [first, last] = names(p.member),
+      prior = d?.enrollment_id === p.enrollment_id ? d : null;
+    const amount = total - p.paid_cents;
+    return (
+      sectionTitle(
+        `Prior payer ${i + 1} · ${p.carrier}`,
+        `${p.member} · ${p.member_id} · Paid ${money(p.paid_cents)} · Account for ${money(amount)} in adjustments.`,
+      ) +
+      entry(
+        "payer_" + i,
+        "Earlier payer ID",
+        prior?.payer_id || profileFor(p.plan_id)?.values.payer_id,
+        15,
+      ) +
+      field(
+        "paid_" + i,
+        "Earlier response date",
+        "date",
+        prior?.response_date || "",
+        `required max="${localDate()}"`,
+      ) +
+      entry("pg_" + i, "Earlier subscriber first name", prior?.given || first, 35) +
+      entry("pf_" + i, "Earlier subscriber last name", prior?.family || last, 60) +
+      field(
+        "adj_" + i,
+        "Earlier adjustments · group, reason and dollars on each line",
+        "textarea",
+        prior?.adjustments
+          ?.map((a) => `${a.group} ${a.reason} ${(a.amount_cents / 100).toFixed(2)}`)
+          .join("\n") || "",
+        `maxlength=1000 placeholder="PR 1 20.00" ${amount ? "required" : ""}`,
+      )
+    );
+  }
+  function adjustments(raw) {
+    return raw.trim()
+      ? raw
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => {
+            const parts = line.trim().split(/\s+/);
+            if (parts.length !== 3)
+              throw Error("Use one earlier adjustment per line, for example PR 1 20.00.");
+            return {
+              group: parts[0].toUpperCase(),
+              reason: parts[1],
+              amount_cents: cents(parts[2]),
+            };
+          })
+      : [];
+  }
+  const detailFields = [
+    "given",
+    "family",
+    "subscriber_given",
+    "subscriber_family",
+    "street",
+    "city",
+    "region",
+    "zip",
+    "sex",
+    "group",
+    "assignment",
+    "release",
+    "authorization",
+    "attachment_ref",
+  ];
+  action("ex-detail", (id) => {
+    const r = queue.find((x) => x.claim_id === Number(id)),
+      { packet: p, contact, prior } = r.source;
+    const [given, family] = names(p.name),
+      [subGiven, subFamily] = names(p.subscriber_name);
+    const v = r.values || {
+      ...contact,
+      given: contact.given || given,
+      family: contact.family || family,
+      subscriber_given: subGiven,
+      subscriber_family: subFamily,
+      sex: "U",
+    };
+    const services = p.lines
+      .map((line, i) => {
+        const fixed = /^D\d{4}$/.test(line.code);
+        return `<div class="wide ex-service"><div><b>#${line.procedure_id} · ${esc(line.code)} · ${money(line.fee_cents)}</b><p>${esc(line.description)} ${esc([line.tooth, line.surfaces].filter(Boolean).join(" "))}</p></div>${entry("code_" + i, `File code ${i + 1}`, fixed ? line.code : v.codes?.find((x) => x.procedure_id === line.procedure_id)?.code, 5, `required pattern="D[0-9]{4}" placeholder="D0000" ${fixed ? "readonly" : ""}`)}</div>`;
+      })
+      .join("");
+    const related = p.attachments.map((x) => x.name);
+    const body =
+      note(
+        `${p.name} · DOB ${p.dob} · ${p.carrier} · ${p.service_date} · ${money(p.total_cents)}. This review only changes the test file.`,
+      ) +
+      sectionTitle(
+        "Patient",
+        `${p.name} · ${contact.street || "No street on file"} ${contact.city || ""} ${contact.region || ""} ${contact.zip || ""}`,
+      ) +
+      entry("given", "Patient first name", v.given, 35) +
+      entry("family", "Patient last name", v.family, 60) +
+      entry("street", "Patient street", v.street, 55) +
+      entry("city", "Patient city", v.city, 30) +
+      entry("region", "Patient state", v.region, 2) +
+      entry("zip", "Patient ZIP", v.zip, 9) +
+      select(
+        "sex",
+        "Sex code on test file",
+        [
+          ["U", "Unknown"],
+          ["F", "Female"],
+          ["M", "Male"],
+        ],
+        v.sex,
+      ) +
+      entry("group", "Group number (optional)", v.group, 30, "") +
+      sectionTitle("Subscriber", `${p.subscriber_name} · ${p.subscriber_id} · ${p.relationship}`) +
+      entry("subscriber_given", "Subscriber first name", v.subscriber_given, 35) +
+      entry("subscriber_family", "Subscriber last name", v.subscriber_family, 60) +
+      select(
+        "assignment",
+        "Benefits assigned",
+        [
+          ["", "Select from record"],
+          ["Y", "Yes"],
+          ["N", "No"],
+        ],
+        v.assignment,
+        "required",
+      ) +
+      select(
+        "release",
+        "Release of information",
+        [
+          ["", "Select from record"],
+          ["Y", "Signed authorization"],
+          ["I", "Informed consent"],
+        ],
+        v.release,
+        "required",
+      ) +
+      sectionTitle(
+        "Services and references",
+        related.length
+          ? "Separate documents · " + related.join(", ")
+          : "Use D plus four digits. No code library or supporting files are embedded.",
+      ) +
+      entry("authorization", "Prior authorization", v.authorization, 30, "") +
+      entry(
+        "attachment_ref",
+        "Separate attachment ID",
+        v.attachment_ref,
+        30,
+        related.length ? "required" : "",
+      ) +
+      services +
+      prior.map((payer, i) => earlier(payer, i, v.prior?.[i], p.total_cents)).join("") +
+      confirm("I reviewed the test claim, subscriber, references and service codes.");
+    dialog(
+      `Claim details · #${id}`,
+      body,
+      async (d) => {
+        const values = Object.fromEntries(detailFields.map((k) => [k, d[k].trim()]));
+        values.codes = p.lines.map((l, i) => ({
+          procedure_id: l.procedure_id,
+          code: d["code_" + i].trim(),
+        }));
+        values.prior = prior.map((q, i) => ({
+          enrollment_id: q.enrollment_id,
+          payer_id: d["payer_" + i].trim(),
+          given: d["pg_" + i].trim(),
+          family: d["pf_" + i].trim(),
+          response_date: d["paid_" + i],
+          adjustments: adjustments(d["adj_" + i]),
+        }));
+        await api("exchange/details", {
+          patient_id: r.patient_id,
+          claim_id: r.claim_id,
+          source_digest: r.source_digest,
+          last_id: r.last_id,
+          confirm: !!d.confirm,
+          values,
+        });
+      },
+      "Save claim details",
+      true,
+    );
+  });
+  function fileSummary(batch) {
+    const p = batch.profile,
+      v = p.values;
+    return (
+      facts({
+        Control: String(batch.control).padStart(9, "0"),
+        Plan: `${p.carrier} · ${p.plan_name}`,
+        Receiver: `${v.receiver_name} · ${v.receiver}`,
+        Billing: v.organization,
+        Dentist: `${v.dentist_given} ${v.dentist_family}`,
+        Total: money(batch.total_cents),
+      }) +
+      table(
+        ["Claim", "Patient", "Date", "Services", "Amount"],
+        batch.items.map((item) => {
+          const q = item.source.packet;
+          return row([
+            `#${q.claim_id}`,
+            esc(q.name),
+            esc(q.service_date),
+            item.values.codes.map((o) => esc(o.code)).join(", "),
+            money(q.total_cents),
+          ]);
+        }),
+      )
+    );
+  }
+  action("ex-preview", async () => {
+    const epoch = window.enamelSessionEpoch,
+      gen = generation;
+    const items = selected().map(({ claim_id, source_digest, last_id, profile_id }) => ({
+      claim_id,
+      source_digest,
+      last_id,
+      profile_id,
+    }));
+    if (!items.length) throw Error("Select validated claims first.");
+    const { batch, data, digest } = await api("exchange/preview", { items });
+    if (epoch !== window.enamelSessionEpoch || generation !== gen || !$(".ex-page")) return;
+    const request_id = requestId();
+    dialog(
+      "Preview 837D test file",
+      `<div class="wide ex-snapshot">${fileSummary(batch)}<details><summary>Inspect test interchange</summary><pre>${esc(data)}</pre></details></div>` +
+        note(
+          "Saving holds these claims in Ready. Download the file from File history. Releasing it is a separate action.",
+        ) +
+        confirm("I verified the test file and the selected claims."),
+      async (d) => {
+        await api("exchange/prepare", {
+          items,
+          request_id,
+          digest,
+          date: batch.date,
+          time: batch.time,
+          confirm: !!d.confirm,
+        });
+        view = "File history";
+      },
+      "Prepare file",
+      true,
+    );
+  });
+  function history() {
+    const files = rows("claim_files").slice().reverse();
+    return (
+      panel(
+        "Test files",
+        files.length
+          ? table(
+              ["Control", "Plan", "Claims", "Amount", "Status", "Actions"],
+              files.map((f) =>
+                row([
+                  `<b>${String(f.control).padStart(9, "0")}</b><p>${esc(f.date)} · ${esc(f.time.slice(0, 2))}:${esc(f.time.slice(2))}</p>`,
+                  `${esc(f.profile.carrier)}<p>${esc(f.profile.plan_name)}</p>`,
+                  f.claims.length,
+                  money(f.total_cents),
+                  badge(f.status),
+                  actions(
+                    b("Inspect", `ex-read:${f.id}`),
+                    b("Download 837D", `ex-download:${f.id}`),
+                    allowed() && f.status === "prepared"
+                      ? b("Record submission", `ex-status:${f.id}:recorded`, "")
+                      : "",
+                    allowed() && f.status === "prepared"
+                      ? b("Retire", `ex-status:${f.id}:retired`)
+                      : "",
+                  ),
+                ]),
+              ),
+            )
+          : `<div class="body">${notice("No test files yet. Review a ready claim in Validation to prepare a file.")}</div>`,
+      ) +
+      notice(
+        "Every file is marked as test data. Record submission only after a simulated outside handoff. Retire an outdated file to free the claims for another review.",
+      )
+    );
+  }
+  async function read(id, fn) {
+    const epoch = window.enamelSessionEpoch,
+      gen = generation;
+    const res = await fetch(`/api/exchange/files/${id}`);
+    if (!res.ok) throw await responseError(res);
+    const result = await res.json();
+    if (epoch === window.enamelSessionEpoch && generation === gen && $(".ex-page"))
+      await fn(file(id), result.data);
+  }
+  action("ex-read", (id) =>
+    read(id, (f, data) => {
+      const manifest = f.items.flatMap((item) =>
+        item.source.packet.attachments.map((a) =>
+          row([item.source.packet.claim_id, esc(a.name), esc(item.values.attachment_ref)]),
+        ),
+      );
+      paper(
+        "Test dental claim file",
+        `<article class="ex-snapshot"><h2>837D · ${esc(f.status)}</h2>${fileSummary(f)}${manifest.length ? table(["Claim", "Separate document", "Reference"], manifest) : ""}${events(f)}<h3>Test interchange</h3><pre>${esc(data)}</pre></article>`,
+        b("Export manifest", `ex-manifest:${id}`),
+      );
+    }),
+  );
+  action("ex-download", (id) =>
+    read(id, (f, data) => download(`test-837d-${f.control}`, data, "edi")),
+  );
+  action("ex-manifest", (id) =>
+    download(`test-837d-${file(id).control}-manifest`, { ...file(id), content: undefined }),
+  );
+  action("ex-status", (id, target) => {
+    const f = file(id),
+      retire = target === "retired";
+    dialog(
+      retire ? "Retire file" : "Record outside submission",
+      `<div class="wide ex-snapshot">${fileSummary(f)}</div>` +
+        note(
+          retire
+            ? "Keep this historical file and release the claims for review."
+            : "This records an outside test submission and marks every claim submitted. No data is sent.",
+        ) +
+        field(
+          "note",
+          retire ? "Reason for retirement" : "Submission reference",
+          "text",
+          "",
+          "required maxlength=150",
+        ) +
+        confirm(
+          retire ? "I checked the file to retire." : "I verified the outside test submission.",
+        ),
+      async (d) =>
+        api(`exchange/files/${id}/status`, {
+          target,
+          revision: f.revision,
+          confirm: !!d.confirm,
+          note: d.note,
+        }),
+      retire ? "Retire file" : "Record submission",
+      true,
+    );
+  });
+})();

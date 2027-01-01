@@ -190,23 +190,30 @@ const workspace = (() => {
   window.addEventListener("enamel-logout", clearPaper);
   window.addEventListener("pagehide", clearPaper);
   async function download(name, data, format = "json") {
-    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(name) || !["json", "csv"].includes(format))
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(name) || !["json", "csv", "edi"].includes(format))
       throw Error("Choose a valid export name.");
+    if (
+      format === "edi" &&
+      (typeof data !== "string" || !data.startsWith("ISA*") || data.slice(102, 104) !== "T*")
+    )
+      throw Error("Choose a test-mode interchange.");
     const content =
-      format === "json"
-        ? JSON.stringify(data, null, 2) + "\n"
-        : data
-            .map((row) =>
-              row
-                .map((value) => {
-                  const text = String(value ?? ""),
-                    cell =
-                      typeof value !== "number" && /^\s*[=+\-@]/.test(text) ? "'" + text : text;
-                  return `"${cell.replaceAll('"', '""')}"`;
-                })
-                .join(","),
-            )
-            .join("\r\n") + "\r\n";
+      format === "edi"
+        ? data
+        : format === "json"
+          ? JSON.stringify(data, null, 2) + "\n"
+          : data
+              .map((row) =>
+                row
+                  .map((value) => {
+                    const text = String(value ?? ""),
+                      cell =
+                        typeof value !== "number" && /^\s*[=+\-@]/.test(text) ? "'" + text : text;
+                    return `"${cell.replaceAll('"', '""')}"`;
+                  })
+                  .join(","),
+              )
+              .join("\r\n") + "\r\n";
     if (window.__TAURI__?.core?.invoke) {
       try {
         const path = await window.__TAURI__.core.invoke("save_practice_export", {
@@ -224,7 +231,12 @@ const workspace = (() => {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
       new Blob([content], {
-        type: format === "json" ? "application/json" : "text/csv;charset=utf-8",
+        type:
+          format === "edi"
+            ? "application/EDI-X12"
+            : format === "json"
+              ? "application/json"
+              : "text/csv;charset=utf-8",
       }),
     );
     link.download = `enamel-${name}.${format}`;

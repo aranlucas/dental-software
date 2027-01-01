@@ -272,6 +272,11 @@ pub(super) fn set_status(tx: &Connection, id: i64, target: &str) -> ApiResult<Va
             "Invalid claim transition; use receipt to record payment",
         ));
     }
+    if current == "ready" && exchange::reserved(tx, id)? {
+        return Err(conflict(
+            "This claim is in a prepared test file. Record or retire the file before changing the claim.",
+        ));
+    }
     if target != "void" {
         cob::packet(tx, &claim)?;
         let enrollment = record(tx, "enrollments", integer(&claim, "enrollment_id")?)?;

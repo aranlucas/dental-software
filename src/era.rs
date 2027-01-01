@@ -85,9 +85,14 @@ fn lines<'a>(claim: &'a Value, l: &Line) -> Vec<&'a Value> {
         .flatten()
         .filter(|p| {
             p["fee_cents"] == l.fee_cents
-                && p["code"]
+                && (p["code"]
                     .as_str()
                     .is_some_and(|s| s.eq_ignore_ascii_case(&l.code))
+                    || claim["export_codes"].as_array().is_some_and(|codes| {
+                        codes.iter().any(|entry| {
+                            entry["procedure_id"] == p["procedure_id"] && entry["code"] == l.code
+                        })
+                    }))
                 && local_id(&l.control).is_none_or(|id| p["procedure_id"] == id)
         })
         .collect()

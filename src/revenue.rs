@@ -378,7 +378,11 @@ async fn activity(
     Ok((StatusCode::CREATED, Json(item)))
 }
 
-fn claim_packet(c: &Connection, claim: &Value, activities: &[Value]) -> ApiResult<Value> {
+pub(super) fn claim_packet(
+    c: &Connection,
+    claim: &Value,
+    activities: &[Value],
+) -> ApiResult<Value> {
     let enrollment = &claim["enrollment_snapshot"];
     let current = record(c, "enrollments", integer(claim, "enrollment_id")?)?;
     let plan = &claim["plan_snapshot"];
