@@ -2224,6 +2224,7 @@ mod care;
 
 mod books;
 mod cashier;
+mod chairside;
 mod insights;
 mod office;
 mod portal;

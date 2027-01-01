@@ -1,0 +1,73 @@
+"use strict";
+const { test, expect } = require("./practice.cjs");
+test("multi-tooth chart selection, patient separation and visit attachment", async ({
+  page,
+  practice,
+}) => {
+  const { click, button, modal, api, shot, save } = practice;
+  await click("Chart");
+  await click("Quick chart");
+  await click("Tooth 3");
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect(button("Tooth 4")).toBeFocused();
+  await page.keyboard.press("d");
+  await expect(button("Tooth 4")).toContainText("D");
+  await page.keyboard.press("Backspace");
+  await click("Mesial");
+  await click("Occlusal");
+  await expect(button("Tooth 4")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".qc-tooth .applied")).toHaveCount(4);
+  await shot("quick-chart");
+  await click("Add finding");
+  await modal.getByLabel("Finding").selectOption("fracture");
+  await modal.getByLabel("Observation note").fill("Patient-specific demo note");
+  await click("Add to draft");
+  await click("Add procedure");
+  await modal.getByLabel("Procedure code").fill("MOCK");
+  await modal.getByLabel("Description", { exact: true }).fill("Demonstration service");
+  await modal.getByLabel("Fee per procedure ($)").fill("66.01");
+  await expect(modal.getByLabel("Finding for #4")).toHaveValue("draft-1");
+  await click("Add to draft");
+  await expect(page.locator("#quick-chart")).toContainText("4 entries · $132.02");
+  await click("Save as button");
+  await modal.getByLabel("Button name").fill("Review group button");
+  await modal.getByLabel("Category").fill("Example");
+  await expect(modal).not.toContainText("Patient-specific demo note");
+  await modal.getByRole("checkbox").check();
+  await save("Save button");
+  const s = await api("state");
+  expect(s.chart_buttons[0].lines).toHaveLength(2);
+  expect(s.tooth_findings).toHaveLength(0);
+  await page.locator("#patient-select").selectOption("4");
+  await expect(page.locator("#quick-chart")).not.toContainText("Patient-specific demo note");
+  await click("Primary");
+  await click("Tooth A");
+  await click("Review group button");
+  await expect(page.locator("#quick-chart")).toContainText("2 entries · $66.01");
+  await page.locator("#patient-select").selectOption("1");
+  await expect(page.locator("#quick-chart")).toContainText("4 entries · $132.02");
+  await click("Review group");
+  await expect(modal).toContainText("Alex Rivera");
+  await modal.getByRole("checkbox").check();
+  await save("Save chart group");
+  const saved = await api("state");
+  expect(saved.ledger).toHaveLength(0);
+  const entries = saved.chart_sessions[0].entries;
+  expect(entries[2].finding_id).toBe(entries[0].id);
+  expect(entries[3].finding_id).toBe(entries[1].id);
+  await click("Attach to visit");
+  await click("Review visit");
+  await expect(modal.locator("[name=attached_procedure]:checked")).toHaveCount(2);
+  await save();
+  const booked = await api("state");
+  expect(booked.appointments[0].procedure_ids).toEqual([entries[2].id, entries[3].id]);
+  await click("Print group");
+  await expect(page.locator("#work-paper")).toContainText("Finding #" + entries[0].id);
+  await click("Close preview");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#quick-chart")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await shot("quick-mobile");
+});

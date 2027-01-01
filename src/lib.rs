@@ -8,6 +8,7 @@ mod books;
 mod care;
 mod cases;
 mod cashier;
+mod chairside;
 mod chart_annotations;
 mod claim_outcomes;
 mod claim_receipts;
@@ -1291,6 +1292,7 @@ fn app(db: Db) -> Router {
         .merge(workforce::routes())
         .merge(office::routes())
         .merge(insights::routes())
+        .merge(chairside::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())
