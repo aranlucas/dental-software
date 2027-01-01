@@ -1,0 +1,151 @@
+.rx-disclaimer,
+.rx-alert {
+  color: #793a0f;
+  background: #fff4df;
+  border: 1px solid #ecd5b1;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0 0 15px;
+  line-height: 1.55;
+  break-inside: avoid;
+}
+.rx-disclaimer span {
+  display: block;
+  font-weight: 400;
+  color: #624932;
+}
+.rx-alert p {
+  margin: 2px 0;
+}
+.rx-preference,
+.rx-head,
+.rx-preset {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rx-preference {
+  background: #fdfefd;
+  border: 1px solid #dce6de;
+  border-radius: 12px;
+  padding: 14px 19px;
+  margin-bottom: 16px;
+}
+.rx-preference small,
+.rx-preference b,
+.rx-sub,
+.rx-key {
+  display: block;
+  line-height: 1.6;
+}
+.rx-sub,
+.rx-key {
+  max-width: 285px;
+  white-space: normal;
+}
+.rx-key,
+.rx-preference,
+.rx-record,
+.rx-data,
+.rx-preset {
+  overflow-wrap: anywhere;
+}
+.rx-preference small,
+.rx-preset small,
+.rx-sub,
+.rx-head small {
+  color: #546e65;
+  font-size: 12px;
+}
+.rx-preset {
+  background: #edf5f2;
+  border-radius: 9px;
+  padding: 13px 15px;
+}
+.rx-preset label,
+.rx-preset small {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.rx-record {
+  padding: 18px 20px;
+  break-inside: avoid;
+}
+.rx-record + .rx-record {
+  border-top: 1px solid #dde6e2;
+}
+.rx-head h3 {
+  font-size: 16px;
+  margin: 0 0 3px;
+}
+.rx-record summary {
+  cursor: pointer;
+  color: #126757;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.rx-facts .work-facts {
+  margin: 13px 0;
+  font-size: 13px;
+}
+.rx-record > .actions {
+  margin: 16px 0 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.rx-record > .actions button {
+  font-size: 12px;
+}
+.rx-data {
+  white-space: normal;
+}
+.rx-data dd,
+.rx-data p {
+  white-space: pre-wrap;
+}
+.rx-data .work-facts {
+  margin: 10px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #dce5e1;
+}
+#rx-filters label,
+#rx-library label,
+#rx-queue label {
+  min-width: 0;
+  flex: 1 1 128px;
+}
+#rx-filters label:first-child,
+#rx-queue label:first-child {
+  flex-grow: 1.7;
+}
+@media (max-width: 570px) {
+  .rx-record,
+  .rx-preference {
+    padding: 14px;
+  }
+  .rx-preference .actions {
+    justify-content: start;
+    flex-wrap: wrap;
+  }
+  .rx-record .work-facts {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .rx-disclaimer {
+    font-size: 14pt;
+    color: #502404;
+    border: 2px solid currentColor;
+  }
+  .rx-record {
+    padding: 10px 0;
+  }
+  .rx-head {
+    break-after: avoid;
+  }
+}

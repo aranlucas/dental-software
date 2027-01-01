@@ -88,7 +88,7 @@ async fn change_term(
     tx.commit()?;
     Ok(Json(term))
 }
-fn latest(c: &Connection, pid: i64) -> ApiResult<Vec<Value>> {
+pub(super) fn latest(c: &Connection, pid: i64) -> ApiResult<Vec<Value>> {
     let forms = list(c, "medical_entries")?;
     let replaced = forms
         .iter()
@@ -139,6 +139,7 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
             "category",
             "title",
             "term_id",
+            "rx_history_id",
             "previous_id",
             "status",
             "source",
@@ -184,6 +185,7 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     record(&tx, "patients", pid)?;
+    rx::check_report(&tx, &v)?;
     let entries = latest(&tx, pid)?;
     let previous = linked(&tx, &v, "previous_id", "medical_entries")?;
     let reason = if let Some(prev) = previous.as_ref() {
@@ -240,7 +242,7 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
         &tx,
         "medical_entries",
         json!({
-            "patient_id":pid,"category":category,"status":status,"title":title,"term_id":v["term_id"],"code":code,
+            "patient_id":pid,"category":category,"status":status,"title":title,"rx_history_id":v["rx_history_id"],"term_id":v["term_id"],"code":code,
             "body":body,"description":label,"severity":v["severity"],"reaction":v["reaction"],"provider":optional(&v,"provider")?,
             "started_on":onset,"previous_id":v["previous_id"],"source":v["source"],"health_review_id":v["health_review_id"],
             "flag":active && v["flag"]==true,"reason":reason,"service_date":Local::now().date_naive()

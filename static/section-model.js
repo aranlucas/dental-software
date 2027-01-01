@@ -43,6 +43,7 @@ const sectionDirectory = (() => {
           "Exams & health",
           "Medical lists",
           "Vital signs",
+          "Prescriptions",
           "Periodontal",
           "Orthodontics",
           "Implants",
@@ -63,7 +64,7 @@ const sectionDirectory = (() => {
       ["Files & payments", ["Batches", "Claim files", "Electronic advice", "Remittances"]],
     ],
     Inbox: [
-      ["Team", ["Team tasks", "Note review", "Imaging review", "Intake review"]],
+      ["Team", ["Team tasks", "Note review", "Rx review", "Imaging review", "Intake review"]],
       [
         "Patient communication",
         ["Outreach", "Patient portal", "Reminders", "Return list", "Contact log"],

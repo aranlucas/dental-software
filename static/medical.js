@@ -64,6 +64,7 @@
       Reaction: item.reaction,
       Severity: item.severity,
       Provider: item.provider,
+      "Prescription history entry": item.rx_history_id,
       Source: `${item.source}${item.health_review_id ? ` · Review #${item.health_review_id}` : ""}`,
       "Term code": item.code,
       "Visible alert": item.flag ? "Yes" : "No",
@@ -143,6 +144,7 @@
         "Medical lists",
         `${esc(current().name)} · Patient-reported and clinician-recorded history`,
         actions(
+          b("Prescription history", "rx-chart"),
           b("Print summary", "ml-print"),
           canWrite() ? b("Reconcile lists", "ml-review", "") : "",
         ),
@@ -259,7 +261,12 @@
       `<article><h2>${esc(t.title)}</h2>${facts({ List: kinds[t.category], "Recorded by": t.recorded_by.name, Code: t.code, Created: date(t.created_at), Status: t.status })}${events(t)}</article>`,
     );
   });
-  action("ml-edit", (category, id) => {
+  action("ml-edit", (category, id, rxId) => {
+    const rx =
+      category === "medication" && !id && rxId
+        ? related("rx_history").find((r) => r.id === Number(rxId))
+        : null;
+    if (rxId && !rx) throw Error("Reopen the prescription history on this chart.");
     const item = get("medical_entries", id),
       terms = rows("medical_terms").filter(
         (t) => t.category === category && (t.status === "active" || item?.term_id === t.id),
@@ -287,10 +294,15 @@
       note(
         `${current().name} · ${item ? `Entry #${item.id} · An update keeps the previous version.` : "Enter the information as reported. Record unknown details explicitly."}`,
       ) +
+        (rx
+          ? note(
+              `From history #${rx.id} · ${rx.description}. Verify actual reported use independently.`,
+            )
+          : "") +
         (last
           ? `<div class="wide ml-reference"><small>Latest health review · ${last.reviewed_on}</small><p>${esc(last[section])}</p></div>`
           : "") +
-        (terms.length
+        (terms.length && !rx
           ? select(
               "term",
               "Practice term",
@@ -308,7 +320,7 @@
           "title",
           singular[category] + " name",
           "text",
-          item?.title || "",
+          item?.title || rx?.medication.name || "",
           "required maxlength=200",
         ) +
         field(
@@ -318,7 +330,12 @@
           item?.started_on || "",
           `max="${localDate()}"`,
         ) +
-        select("source", "Information source", options, item?.source || "Patient") +
+        select(
+          "source",
+          "Information source",
+          rx ? ["Prior chart"] : options,
+          rx ? "Prior chart" : item?.source || "Patient",
+        ) +
         (last
           ? select(
               "linked",
@@ -327,7 +344,12 @@
               item?.health_review_id || last.id,
             )
           : "") +
-        field("provider", "Reported provider (optional)", "text", item?.provider || "") +
+        field(
+          "provider",
+          "Reported provider (optional)",
+          "text",
+          item?.provider || rx?.provider || "",
+        ) +
         (allergy
           ? field("reaction", "Reported reaction", "text", item?.reaction || "", "required") +
             select(
@@ -359,6 +381,7 @@
           patient_id: patientId,
           category,
           title: d.title,
+          rx_history_id: rx?.id ?? null,
           previous_id: item?.id ?? null,
           term_id: Number(d.term) || null,
           status: d.status || "active",
@@ -388,7 +411,7 @@
       }
       const selected = get("medical_terms", term?.value);
       if (selected) title.value = selected.title;
-      title.readOnly = !!selected;
+      title.readOnly = !!selected || !!rx;
       if (status) flag.disabled = status.value !== "active";
     }
     [term, source, status].forEach((el) => el?.addEventListener("change", update));

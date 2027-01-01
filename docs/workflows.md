@@ -92,6 +92,16 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 - The review queue spans patients. Open the correct chart and review the source. A clinician or administrator may mark a procedure on its tooth as existing work. A procedure without this explicit review stays off the chart. Visits and notes remain history only.
 - Review decisions retain the author and reason. A correction links a new record back to the source and retires the previous display. Entered-in-error items remain visible with that status. Review changes and source entries are searchable in clinical history and printable by patient.
 
+## Prescription history and renewal reviews
+
+[Open Dental’s prescription templates](https://www.opendental.com/manual/rx.html), [pharmacy directory](https://www.opendental.com/manual/pharmacies.html), [prescription report](https://www.opendental.com/manual/reportprescriptions.html) and [Dentrix Ascend’s medication records](https://hsps.pro/DentrixAscend/Help/Adding_medications_to_patients.htm) informed these local documentation workflows. Use fictional data only. Enamel cannot issue, authorize or transmit prescriptions. It supplies no medication advice, dosing rules, interaction screening or pharmacy connection.
+
+1. In **Chart → Prescriptions**, open **Directory** to maintain fictional pharmacy locations and history templates. Select a preferred pharmacy on the chart. A preference change is recorded separately. Draft and history entries retain the version of the pharmacy selected for that entry.
+2. Record a patient report, outside history, practice simulation or a transcription of an earlier specialty note. Link appointments and procedures where appropriate. Assign the review and set its due date. Saving or editing a draft does not change clinical history. Earlier draft versions remain accessible.
+3. Open **Inbox → Rx review**. The assigned reviewer can check the draft with the chart’s alert text, most recent health review and active medical lists. A matching name on a structured allergy or medication list, the same name on an unrelated current history record, or a different pharmacy preference requires a review note. Name comparisons ignore capitalization. They do not identify synonyms, ingredients or interactions. A changed chart requires a fresh review before signing.
+4. A signed record appears in clinical history. Record a separate correction, renewal request, reported end or void. **Current records** shows the latest unclosed history entries. **All versions** includes previous entries. Practice history supports filtering and a demonstration CSV. Printed history is labeled invalid for dispensing.
+5. A prescription history entry does not establish use. If independently confirmed, **Verify reported use** opens a separate medication report tied to the signed chart entry. Record actual reported use and confirm its source. Later changes require separate medical list reconciliation.
+
 ## Vital signs
 
 **Chart → Vital signs** combines the [Open Dental vital signs history](https://www.opendental.com/manual/vitalsignsenter.html) and [Dentrix Ascend reading categories](https://hsps.pro/DentrixAscend/Help/Recording_vital_signs.htm) with signed corrections. Use fictional observations only. Enamel gives no clinical interpretation, device readings, growth percentiles or treatment advice.
