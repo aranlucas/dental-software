@@ -259,6 +259,9 @@ fn apply(
             if day < date(&target, "day")? {
                 return Err(bad("The correction date must follow the original entry"));
             }
+            if target["operation"] == "receive" {
+                supplies::require_unmatched(c, integer(&target, "id")?)?;
+            }
             event["target_id"] = target["id"].clone();
             for key in FIELDS {
                 case[*key] = target["before"][*key].clone();
