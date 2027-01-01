@@ -1422,6 +1422,18 @@ fn app(db: Db) -> Router {
             "/api/patients/{id}/clinical-history/print",
             get(clinical_history::print_snapshot),
         )
+        .route(
+            "/perio-model.js",
+            asset("text/javascript", include_str!("../static/perio-model.js")),
+        )
+        .route(
+            "/perio.js",
+            asset("text/javascript", include_str!("../static/perio.js")),
+        )
+        .route(
+            "/perio.css",
+            asset("text/css", include_str!("../static/perio.css")),
+        )
         .route("/api/perio-exams/create", post(clinical::create_exam))
         .route("/api/perio-exams/{id}", put(clinical::update_exam))
         .route(

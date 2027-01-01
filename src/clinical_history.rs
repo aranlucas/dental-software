@@ -226,7 +226,12 @@ pub(super) async fn print_snapshot(
                 "revision",
                 "notes",
                 "teeth",
+                "corrects_id",
+                "correction_reason",
+                "margin_convention",
+                "recorded_by",
                 "finalized_at",
+                "finalized_by",
             ],
             _ => &[],
         };
