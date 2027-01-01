@@ -78,6 +78,7 @@ window.enamelSearchModel = (() => {
     Cases: "treatment options estimates prices accept consent",
     "Team tasks": "task list assign urgent due",
     Supplies: "inventory lots supplier goods purchase orders",
+    "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",
     Performance: "analytics production collections goals reports",
   };
   const patientIndex = (person) => {

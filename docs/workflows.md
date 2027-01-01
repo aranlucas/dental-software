@@ -250,6 +250,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 - **Chart → Materials** and **Inventory → View lots** record usage, optionally tied to a patient, visit and procedure. A lot hold applies across locations. Only an administrator can release it. Expired and held stock cannot be issued. Trace a lot to see affected patients and every location. Billing users cannot see usage records. The patient ledger stays unchanged.
 - **Supplies → Lab work** lists open, late and upcoming cases across patients. Create or review a case, print its work order and track it through delivery. Laboratory, vendor and bank activity is recorded locally. The app has no external ordering, device or fulfillment connection.
 
+## Product notices
+
+[Sowingo’s implant inventory](https://sowingo.com/implants/) links patients to device lots for recall searches. Enamel’s **Supplies → Product notices** adds a manual hold and review queue. There is no automatic manufacturer feed, clinical decision, message delivery or regulatory reporting.
+
+1. Enter a fictional notice’s issuer, reference, date, reviewer and instructions. Select an item and up to 25 exact lot numbers for stock tracing and holds across locations. Also enter the device manufacturer for chart searches by those lots or by up to 25 serial numbers. The match ignores A–Z capitalization, with exact punctuation and spacing. Verify variant names separately. A device-only search cannot place inventory on hold.
+2. Preview placements, issued units, locations and unassigned uses. The same physical unit may appear as both an issue and a device. A single chart has one follow-up group. The trace includes removed devices and excludes voided entries. Opening rechecks the preview and holds all item lots together, including later receipts.
+3. Assign or reassign reviews. Log outside contact attempts, callbacks or a documented resolution or exclusion. Unassigned uses have their own review without a contact action. Changed evidence after a decision returns to review. The practice list includes changed matches after closure. Print the full internal trace or export the current matched records.
+4. An administrator can close a reviewed notice with the stock disposition or reopen it for further review, reapplying its holds. Prior reviews, opening matches and closure snapshots remain available. Release a hold separately in **Inventory** only after all related notices are closed. No stock quantities, treatment or ledger history are changed by a notice.
+
 ## Staff sign-in and sessions
 
 [Open Dental security settings](https://www.opendental.com/manual/securitysettings.html), [Dentrix Ascend password changes](https://hsps.pro/DentrixAscend/Help/Changing_your_password.htm) and [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) informed these controls.

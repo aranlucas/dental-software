@@ -77,6 +77,10 @@ test("compare originals, measure on a manual reference, recover prior marks and 
   await expect(page.locator(".ov-meta")).toHaveText([/Mirrored/, /Mirrored/]);
   await left.scrollIntoViewIfNeeded();
   await shot("measure");
+  await click("Print view");
+  await expect(page.locator("#work-paper")).toContainText("Image review");
+  await expect(page.locator("#work-paper .ov-print img")).toHaveCount(2);
+  await click("Close preview");
   await click("Right");
   await expect(page.locator("#ov-editor")).toContainText("no marks");
   await click("Left");

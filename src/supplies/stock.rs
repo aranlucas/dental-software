@@ -252,6 +252,11 @@ pub(super) async fn hold(
         return Ok((StatusCode::OK, Json(prior)));
     }
     let lot = record(&tx, "supply_lots", integer(&v, "lot_id")?)?;
+    if !held && notices::blocked(&tx, &lot)? {
+        return Err(conflict(
+            "Close all open product notices for this lot before releasing its hold",
+        ));
+    }
     let prior = last_hold(&tx, integer(&lot, "item_id")?, text(&lot, "batch")?)?;
     if prior.as_ref().map(|p| &p["id"]).unwrap_or(&Value::Null) != &v["last_id"]
         || prior.is_some_and(|p| p["held"] == true) == held

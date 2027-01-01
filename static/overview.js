@@ -187,17 +187,17 @@
     return (
       `<section class="ov-heading">
      <div><small>Patient #${p.id} · ${esc(p.status)}${home?.site_id ? " · " + esc(window.enamelOffice.siteName(home.site_id)) : ""}</small><h2>${esc(p.name)}${p.preferred_name ? ` <span>(${esc(p.preferred_name)})</span>` : ""}</h2><p>${esc([p.dob, patientAge(p.dob), p.primary_provider].filter(Boolean).join(" · ") || "No birth date recorded")}</p></div>
-     ${actions(b("Visit summary", "ov-print"), !role("read_only") ? b("Log contact", `contact:${p.id}`) : "", role("admin", "clinician", "receptionist") ? btn("Book appointment", "appointment") : "")}
+     ${actions(b("Visit summary", "overview-visits"), !role("read_only") ? b("Log contact", `contact:${p.id}`) : "", role("admin", "clinician", "receptionist") ? btn("Book appointment", "appointment") : "")}
      </section>` +
       `<div class="ov-grid"><div>
        <section class="ov-next"><div><small>${a ? "Next visit" : "Schedule"}</small><h3>${a ? esc(when(a)) : "No upcoming visit"}</h3>${a ? `<p>${esc(a.reason)}</p><p>${esc(a.provider)} · ${esc(a.operatory)} · ${esc(a.status)}</p>` : "<p>Check upcoming care and recall dates.</p>"}</div>${a ? b("Open visit", `ov-day:${a.id}`) : b("See schedule", launch("Schedule"))}</section>
        ${followUp()}${panel("Patient details", `<div class="body">${detail(p)}</div>`, b("Family and contacts", launch("Patients", "Family & contacts")))}
        ${recent()}</div><div>
-       ${clinical() ? care() : ""}${finances() ? account() : ""}${panel("Visits", list.length ? visits([...upcoming, ...prior].slice(0, 6)) : notice("No visits on file."), list.length > 6 ? b("All visits", "ov-print") : "")}</div></div>`
+       ${clinical() ? care() : ""}${finances() ? account() : ""}${panel("Visits", list.length ? visits([...upcoming, ...prior].slice(0, 6)) : notice("No visits on file."), list.length > 6 ? b("All visits", "overview-visits") : "")}</div></div>`
     );
   }
   section("Patients", "Directory", "Overview", overview);
-  action("ov-print", () => {
+  action("overview-visits", () => {
     const p = current(),
       all = sorted(related("appointments"), "start").reverse();
     paper(
