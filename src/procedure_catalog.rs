@@ -19,7 +19,7 @@ pub(super) struct Publish {
     active: bool,
     reason: String,
 }
-fn canonical(raw: &str, optional: bool) -> ApiResult<String> {
+pub(super) fn canonical(raw: &str, optional: bool) -> ApiResult<String> {
     let code = raw.trim().to_ascii_uppercase();
     if (!optional && code.is_empty())
         || code.len() > 24

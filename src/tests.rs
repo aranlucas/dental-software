@@ -2299,6 +2299,8 @@ mod chairside;
 mod claim_275;
 mod cob;
 mod compensation;
+mod consult_services;
+mod consults;
 mod conversations;
 mod copies;
 mod coverage_visits;

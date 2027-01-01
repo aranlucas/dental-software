@@ -26,6 +26,7 @@ mod clinical_history;
 mod cob;
 mod code_rules;
 mod confirmations;
+mod consults;
 mod coordination;
 mod copies;
 mod cycles;
@@ -1543,6 +1544,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(consults::routes())
         .merge(prospects::routes())
         .merge(sources::routes())
         .merge(income::routes())

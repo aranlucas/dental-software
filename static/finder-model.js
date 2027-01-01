@@ -83,6 +83,8 @@ window.enamelSearchModel = (() => {
     "Inquiry routing":"rules leads matching automatic assignment response ownership new patient",
     "First visits":"registered appointment tracking cancellations new patient intake missing reschedule no shows",
     "Inquiry results":"conversion reporting leads receipt response times acquisition targets performance clinic campaign",
+    "Referred services": "referred procedures external requests referrals treatments sent outside completion provider tracking",
+    "Referral follow-up": "specialist referrals receiving sending incoming outside consultations letters reports review",
     "Inquiries": "new patients prospects inquiries leads registration callers web requests acquisition referrals callbacks inbox",
     "Referral sources": "referred by specialist directory marketing acquisition source acknowledgment doctor thank you",
     "Representatives": "family portal pass authorized access proxy caregivers guardian billing scheduling representative",

@@ -67,6 +67,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "examinations",
         "exam_addenda",
         "referrals",
+        consults::REVIEW,
         "specialty_records",
         "implant_events",
         "prosthetic_events",
@@ -485,6 +486,15 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "recorded_by",
             ],
             "exam_addenda" => &["exam_id", "body", "recorded_by"],
+            consults::REVIEW => &[
+                "referral_id",
+                "action",
+                "status",
+                "due_date",
+                "detail",
+                "note",
+                "recorded_by",
+            ],
             "referrals" => &[
                 "direction",
                 "contact",

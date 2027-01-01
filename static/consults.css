@@ -1,0 +1,89 @@
+.consults td,
+.consults .body,
+.consults .work-event {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.consults td small,
+.consults .body small {
+  display: block;
+  color: #526862;
+  line-height: 1.45;
+  font-size: 12px;
+  margin-block: 4px;
+}
+.consults .consult-alert {
+  display: block;
+  color: #85380b;
+  background: #fff3de;
+  padding: 5px 8px;
+  margin: 5px 0;
+  width: fit-content;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.consults .consult-report {
+  border-left: 3px solid #44866e;
+  background: #f6faf8;
+  padding: 16px;
+  line-height: 1.5;
+}
+.consults .consult-report + .consult-report {
+  margin-top: 12px;
+}
+.consults .consult-report p,
+.consults .work-event p {
+  white-space: pre-wrap;
+  margin-block: 10px;
+}
+.consults .consult-report a {
+  color: #14624c;
+  text-decoration: underline;
+}
+.consults .body > .actions,
+.consults .consult-report .actions {
+  margin-top: 12px;
+}
+@media print {
+  .consults td,
+  .consults th {
+    font-size: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 6px;
+  }
+  .consults td small {
+    font-size: 9px;
+  }
+  .consults table {
+    width: 100%;
+    table-layout: fixed;
+  }
+}
+#consult-done-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 14px;
+  align-items: end;
+}
+#consult-done-fields .wide {
+  grid-column: 1/-1;
+}
+@media screen and (min-width: 651px) {
+  .consults td button {
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+  .consults td {
+    overflow-wrap: break-word;
+    max-width: 19em;
+  }
+  .consults td b {
+    overflow-wrap: anywhere;
+  }
+  .consults td,
+  .consults th {
+    padding-inline: 12px;
+  }
+}
