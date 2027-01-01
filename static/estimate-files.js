@@ -60,6 +60,7 @@
         (f) => `<div class="pde-file">
   <div><strong>837D · ${control(f)}</strong> ${badge(f.status)} <small>${esc(date(f.created_at))} · ${esc(f.profile.values.receiver_name)}</small></div>
   ${actions(
+    window.enamelPricing.buttons(f, r),
     b("Inspect estimate file", `pef-view:${f.id}`),
     b("Download estimate 837D", `pef-download:${f.id}`),
     f.status === "prepared" && edit()
@@ -72,7 +73,14 @@
       )
       .join("")}</div>`;
   }
-  window.enamelEstimateFiles = Object.freeze({ draw, held, focused });
+  window.enamelEstimateFiles = Object.freeze({
+    draw,
+    held,
+    focused,
+    focusAfterSave: (id) => {
+      focus = id;
+    },
+  });
   function active(id) {
     const node = document.querySelector(`.pde-entry[data-request="${Number(id)}"]`),
       epoch = window.enamelSessionEpoch;

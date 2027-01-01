@@ -8,7 +8,7 @@ fn route(r: &Value) -> String {
 fn file_route(f: &Value) -> String {
     format!("/api/exchange/estimate-files/{}", f["id"])
 }
-async fn start(a: &Router, t: &str) -> (Value, Value) {
+pub(super) async fn start(a: &Router, t: &str) -> (Value, Value) {
     let (plan, input) = setup(a, t).await;
     let r = call(a, t, PATH, input, 200).await;
     call(a, t, "/api/exchange/profiles", profile(&plan), 200).await;
@@ -30,13 +30,13 @@ async fn edit(a: &Router, t: &str, r: &Value) -> Value {
     assert_eq!(saved["id"], q["last_id"]);
     selection(&q)
 }
-async fn preview(a: &Router, t: &str, r: &Value) -> (Value, Value) {
+pub(super) async fn preview(a: &Router, t: &str, r: &Value) -> (Value, Value) {
     let choices = edit(a, t, r).await;
     let p = call(a, t, &(route(r) + "/preview"), choices.clone(), 200).await;
     let req = json!({"selection":choices,"request_id":"predetermination-demo-file-01","confirm":true,"date":p["batch"]["date"],"time":p["batch"]["time"],"digest":p["digest"]});
     (p, req)
 }
-fn handoff(f: &Value) -> Value {
+pub(super) fn handoff(f: &Value) -> Value {
     json!({"patient_id":f["patient_id"],"revision":f["revision"],"target":"recorded","follow_up":date_at(5),"note":"Outside transfer example 12","confirm":true})
 }
 #[tokio::test]

@@ -243,6 +243,14 @@ Use **Predeterminations → Benefit files** for a draft request against primary 
 - **Prepare estimate file** reserves this draft. Inspect the interchange, save a manifest or download the file. The file uses its own estimate identifiers and shares a sequence of control numbers with payment claims. A retired file remains available for reference.
 - **Record file handoff** rechecks the request, payer profile and planned treatment before logging a local simulation. The estimate moves to Sent with a follow-up date. No claim, receipt, ledger entry or payment is created. Retire a stale file to release the draft. Use the manual path for other coverage and any subsequent request for information.
 
+### Applying a pricing-only reply
+
+After recording a file handoff, select **Import pricing 835** in the request. Use a single fictional status-25 response in a 5010 test envelope or an ST/SE transaction, up to 1 MB. See the [Delta Dental 835 companion guide](https://www1.deltadentalins.com/content/dam/ddins/en/pdf/dentists/companion-guide-835.pdf#page=26), [X12 guidance on absent benefits](https://x12.org/resources/requests-for-interpretation/rfi-1941-835-predeternation-patres) and [service dates](https://x12.org/resources/requests-for-interpretation/rfi-1288-2110-dtm-predeterminations).
+
+1. Match the carrier, payee, patient, member, original request and each line control against the sent 837D. The payment, deposit and service payments must all be zero. Proposed services can omit dates or use 19000101. The original file and banking fields are discarded. Matching evidence, adjustments and remarks stay in the history.
+2. Enter receipt and validity dates and a review note. If the payer provided no G3 reference, enter a separately verified benefit reference. **Preview pricing** checks the details against the original fees. OA 101 reports a future benefit, CO 45 an estimated reduction and PR 1 the deductible within the patient share. PR 2 and PR 3 also count toward that share. A full exclusion can use PR 96 or PR 204 with no anticipated benefit. Mixed replies, partial exclusions, other adjustments and differing references need separate manual review.
+3. Confirm to save a dated estimate. No payment, write-off, approval or remittance is recorded. **Review pricing 835** shows the original figures even after a later manual amendment. Use **Electronic advice** separately for completed-service remittances.
+
 ### Reviewing estimates with treatment options
 
 **Treatment → Cases** can use a current payer response for one or more of its procedures. Select services first. Each option can use one matching response or a manual amount. A procedure, fee, tooth or surface mismatch prevents linking. Only selected lines contribute to the estimate. A response can serve different options, including a shared procedure. See [Open Dental’s treatment plan estimates](https://www.opendental.com/Manual/preauth.html).

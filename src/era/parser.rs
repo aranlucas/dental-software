@@ -9,6 +9,10 @@ pub(super) struct Advice {
     pub reference: String,
     pub carrier: String,
     pub payee: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub payee_npi: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub payer_id: String,
     pub received_on: String,
     pub deposit_cents: i64,
     pub method: String,
@@ -19,8 +23,12 @@ pub(super) struct Advice {
 pub(super) struct Claim {
     pub control: String,
     pub payer_reference: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub estimate_reference: String,
     pub status: String,
     pub patient: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub subscriber: String,
     pub member_id: String,
     pub fee_cents: i64,
     pub payment_cents: i64,
@@ -92,7 +100,8 @@ fn finish(claim: &mut Option<Claim>, a: &mut Advice) -> ApiResult<()> {
     }
     for key in std::iter::once(q.control.as_str()).chain(q.lines.iter().map(|l| l.control.as_str()))
     {
-        if key.starts_with("ENAMEL-")
+        if q.status != "25"
+            && key.starts_with("ENAMEL-")
             && local_id(key).is_none_or(|n| n <= 0 || key != format!("ENAMEL-{n}"))
         {
             return Err(bad("Invalid Enamel claim or service control"));
@@ -115,7 +124,16 @@ fn finish(claim: &mut Option<Claim>, a: &mut Advice) -> ApiResult<()> {
         if q.service_date.is_empty() {
             q.service_date = l.service_date.clone()
         }
-        if l.service_date.is_empty() || l.service_date != q.service_date {
+        if q.status == "25" {
+            if !matches!(l.service_date.as_str(), "" | "1900-01-01")
+                || !matches!(q.service_date.as_str(), "" | "1900-01-01")
+                || l.payment_cents != 0
+            {
+                return Err(bad(
+                    "A pricing response cannot report a service date or payment.",
+                ));
+            }
+        } else if l.service_date.is_empty() || l.service_date != q.service_date {
             return Err(bad(
                 "Every service must have the same known date within a claim",
             ));
@@ -148,6 +166,12 @@ fn finish(claim: &mut Option<Claim>, a: &mut Advice) -> ApiResult<()> {
     Ok(())
 }
 pub(super) fn parse(content: &str) -> ApiResult<Advice> {
+    read(content, false)
+}
+pub(super) fn pricing(content: &str) -> ApiResult<Advice> {
+    read(content, true)
+}
+fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
     let input = interchange::read(content, &["835"])?;
     let component = input.component;
     let mut a = Advice {
@@ -162,6 +186,13 @@ pub(super) fn parse(content: &str) -> ApiResult<Advice> {
                     return Err(bad("Debits and reversals must be reviewed manually"));
                 }
                 a.deposit_cents = money(required(s, 2)?)?;
+                if pricing
+                    && (a.deposit_cents != 0
+                        || field(s, 4) != "NON"
+                        || !matches!(field(s, 1), "H" | "I"))
+                {
+                    return Err(bad("Choose an 835 pricing response with no payment."));
+                }
                 a.method = match field(s, 4) {
                     "CHK" => "check",
                     "ACH" => "eft",
@@ -175,15 +206,37 @@ pub(super) fn parse(content: &str) -> ApiResult<Advice> {
                 a.reference = required(s, 2)?.into()
             }
             "N1" if field(s, 1) == "PR" && a.carrier.is_empty() && claim.is_none() => {
-                a.carrier = required(s, 2)?.into()
+                a.carrier = required(s, 2)?.into();
+                if pricing && (!field(s, 3).is_empty() || !field(s, 4).is_empty()) {
+                    if field(s, 3) != "PI" {
+                        return Err(bad("Check the payer identifier qualifier."));
+                    }
+                    a.payer_id = required(s, 4)?.into();
+                }
             }
             "N1" if field(s, 1) == "PE" && a.payee.is_empty() && claim.is_none() => {
-                a.payee = required(s, 2)?.into()
+                a.payee = required(s, 2)?.into();
+                if pricing && (!field(s, 3).is_empty() || !field(s, 4).is_empty()) {
+                    if field(s, 3) != "XX" {
+                        return Err(bad("Check the payee identifier qualifier."));
+                    }
+                    a.payee_npi = required(s, 4)?.into();
+                }
             }
             "CLP" => {
                 finish(&mut claim, &mut a)?;
                 let status = required(s, 2)?;
-                if !matches!(status, "1" | "2" | "3" | "4" | "19" | "20" | "21") {
+                if pricing && status != "25" {
+                    return Err(bad(
+                        "Only pricing responses with CLP status 25 can be reviewed here.",
+                    ));
+                }
+                if !pricing && status == "25" {
+                    return Err(bad(
+                        "Open the matching Predetermination for pricing-only 835 responses. No funds were paid.",
+                    ));
+                }
+                if !pricing && !matches!(status, "1" | "2" | "3" | "4" | "19" | "20" | "21") {
                     return Err(bad(
                         "Unsupported claim status. Reversals and special payments require manual review.",
                     ));
@@ -204,6 +257,17 @@ pub(super) fn parse(content: &str) -> ApiResult<Advice> {
             }
             "NM1" if matches!(field(s, 1), "QC" | "IL") => {
                 let q = claim.as_mut().ok_or_else(|| bad("Missing claim"))?;
+                if pricing
+                    && (field(s, 2) != "1" || (!field(s, 9).is_empty() && field(s, 8) != "MI"))
+                {
+                    return Err(bad("Check the member name and identifier qualifier."));
+                }
+                if pricing && field(s, 1) == "IL" {
+                    if !q.subscriber.is_empty() {
+                        return Err(bad("Repeated subscriber identifier."));
+                    }
+                    q.subscriber = format!("{} {}", required(s, 4)?, required(s, 3)?);
+                }
                 if field(s, 1) == "QC" {
                     if !q.patient.is_empty() {
                         return Err(bad("Repeated patient identifier"));
@@ -261,7 +325,20 @@ pub(super) fn parse(content: &str) -> ApiResult<Advice> {
                 }
                 l.service_date = day(required(s, 2)?)?;
             }
+            "CAS" if !pricing && s.iter().skip(2).step_by(3).any(|x| x.trim() == "101") => {
+                return Err(bad("Anticipated benefits cannot be posted as payments."));
+            }
             "CAS" => adjustment(service(&mut claim)?, s)?,
+            "REF" if pricing && field(s, 1) == "G3" => {
+                let q = claim
+                    .as_mut()
+                    .ok_or_else(|| bad("Missing predetermination"))?;
+                let reference = required(s, 2)?;
+                if !q.estimate_reference.is_empty() && q.estimate_reference != reference {
+                    return Err(bad("Different estimate references require manual review."));
+                }
+                q.estimate_reference = reference.into();
+            }
             "REF" if field(s, 1) == "6R" => {
                 let l = service(&mut claim)?;
                 if !l.control.is_empty() {
@@ -299,6 +376,9 @@ pub(super) fn parse(content: &str) -> ApiResult<Advice> {
         return Err(bad(
             "Missing payment, trace, payer or claim information, or over 500 service lines",
         ));
+    }
+    if pricing && a.claims.len() != 1 {
+        return Err(bad("Use one estimate response per transaction."));
     }
     if a.deposit_cents != a.claims.iter().map(|c| c.payment_cents).sum::<i64>() {
         return Err(bad("BPR deposit does not match claim payments"));

@@ -220,7 +220,7 @@ test("present estimated patient costs, recheck a changed quote, and release the 
   await click("Accept option");
   await expect(page.locator("#status")).toContainText("decision has been recorded");
 });
-test("review and download a primary benefit file, retire and replace it without a payment claim", async ({
+test("replace and download a primary benefit file, then match pricing without a payment claim", async ({
   page,
   practice,
 }) => {
@@ -292,4 +292,68 @@ test("review and download a primary benefit file, retire and replace it without 
   expect(s.predeterminations[0].status).toBe("sent");
   for (const kind of ["ledger", "claims", "claim_files", "claim_batches"])
     expect(s[kind]).toHaveLength(0);
+  await priceExample(page, practice, s);
 });
+async function priceExample(page, practice, s) {
+  const { click, fill, button, modal, api, save, shot } = practice;
+  const r = s.predeterminations[0],
+    p = s.estimate_files.at(-1).profile.values;
+  const [today, expires] = await page.evaluate(() => [localDate(), dayOffset(localDate(), 120)]);
+  const make = (member) => {
+    const stamp = today.replaceAll("-", "");
+    const body = `ST*835*0001~BPR*H*0*C*NON************${stamp}~TRN*1*DEMO-PRICE-24~N1*PR*Example Benefits*PI*${p.payer_id}~N1*PE*${p.organization}*XX*${p.billing_npi}~N3*Unused street~CLP*ENAMEL-EST-${r.id}*25*85*0*25*12*PAYER22~NM1*QC*1*RIVERA*ALEX****MI*${member}~REF*G3*EST-22~SVC*AD:D0000*85*0~DTM*472*19000101~CAS*OA*101*52~CAS*PR*1*12**2*13~CAS*CO*45*8~REF*6R*ENAMEL-EST-3~`;
+    return {
+      name: "demo.835",
+      mimeType: "text/plain",
+      buffer: Buffer.from(body + `SE*${body.split("~").length}*0001~`),
+    };
+  };
+  await click("Import pricing 835");
+  const file = modal.getByLabel("Pricing file");
+  await file.setInputFiles(make("OTHER"));
+  await fill("Valid from", today);
+  await fill("Valid through", expires);
+  await fill("Review note", "Staff-only note for the example");
+  await click("Preview pricing");
+  await expect(page.locator("#form-error")).toContainText("do not match");
+  await file.setInputFiles(make("TEST-PD-1"));
+  await click("Preview pricing");
+  const result = page.locator("#prc-result");
+  await expect(result).toContainText("EST-22");
+  await expect(result).toContainText("$52.00");
+  await expect(result).toContainText("$25.00");
+  await expect(result).toContainText("Deductible $12.00");
+  await expect(result).not.toContainText("Unused street");
+  await fill("Review note", "Reviewed fictional pricing");
+  await expect(result).toBeEmpty();
+  await click("Preview pricing");
+  await modal.getByLabel(/reviewed the matched services/).check();
+  const table = result.locator(".table-wrap");
+  await expect
+    .poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  await shot("pricing-preview");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => table.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(1);
+  await result.locator("table").scrollIntoViewIfNeeded();
+  await expect(result.locator("tbody td").first()).toHaveAttribute("data-label", "Service");
+  await shot("pricing-mobile");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const before = await api("state");
+  expect(before.estimate_pricing).toHaveLength(0);
+  await save("Record pricing estimate");
+  await expect(button("Import pricing 835")).toHaveCount(0);
+  await click("Review pricing 835");
+  const paper = page.locator("#work-paper");
+  await expect(paper).toContainText("DEMO-PRICE-24");
+  await expect(paper).toContainText("Pricing only");
+  await shot("pricing-paper");
+  await click("Close preview");
+  const after = await api("state");
+  expect(after.predeterminations[0].estimate.reference).toBe("EST-22");
+  expect(after.estimate_pricing).toHaveLength(1);
+  for (const key of ["ledger", "claims", "electronic_advice", "remittances"])
+    expect(after[key]).toHaveLength(0);
+}

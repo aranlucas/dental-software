@@ -179,3 +179,69 @@ details.pde-entry[open] > summary > span:first-child::before {
   padding: 6px 0 12px;
   background: none;
 }
+#prc-result {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#prc-result table {
+  width: 100%;
+  min-width: 0;
+}
+#prc-result th,
+#prc-result td {
+  padding: 9px 6px;
+  font-size: 12px;
+  white-space: normal;
+  text-align: right;
+  letter-spacing: normal;
+}
+#prc-result th:first-child,
+#prc-result td:first-child {
+  text-align: left;
+}
+#prc-result td:last-child {
+  min-width: 110px;
+}
+#prc-result .work-check {
+  margin: 10px 0;
+}
+@media screen and (max-width: 660px) {
+  #prc-result thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #prc-result table,
+  #prc-result tbody,
+  #prc-result tr {
+    display: block;
+  }
+  #prc-result tbody tr {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  #prc-result td {
+    display: block;
+    text-align: right;
+    padding: 6px 4px 6px 40%;
+    border: 0;
+    position: relative;
+    min-height: 27px;
+  }
+  #prc-result td:first-child {
+    text-align: right;
+  }
+  #prc-result td:before {
+    content: attr(data-label);
+    position: absolute;
+    left: 4px;
+    width: 37%;
+    font-weight: 600;
+    text-align: left;
+  }
+  #prc-result td:empty {
+    display: none;
+  }
+}
