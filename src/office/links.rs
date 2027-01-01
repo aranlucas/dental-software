@@ -142,6 +142,13 @@ pub(super) fn save_room(tx: &Connection, v: Value) -> Created {
     {
         return Err(bad("Choose a room from setup or the schedule"));
     }
+    for slot in openings::reservations(tx)? {
+        if slot["operatory"] == room && timestamp(&slot, "start")?.date() >= day {
+            return Err(conflict(
+                "Release the held time before changing this room’s location.",
+            ));
+        }
+    }
     let history = list(tx, "room_placements")?;
     let prior = history.iter().rfind(|p| p["room"] == room);
     latest(prior, &v)?;

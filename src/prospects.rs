@@ -4,13 +4,17 @@
 use super::*;
 use workflow::{check_revision, create, object, optional, past_day, signed_attempt, transition};
 mod followup;
+pub(crate) mod holds;
+pub(crate) mod welcome;
+pub(super) const HOLD: &str = "first_visit_holds";
 mod registration;
 pub(super) const INQUIRY: &str = "prospect_inquiries";
 pub(super) const MATCH: &str = "prospect_registrations";
-pub(super) const RECORDS: &[&str] = &[INQUIRY, MATCH];
+pub(super) const RECORDS: &[&str] = &[INQUIRY, MATCH, HOLD];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(welcome::routes())
         .route(
             "/prospects.js",
             asset("text/javascript", include_str!("../static/prospects.js")),

@@ -45,6 +45,7 @@ window.enamelSearchModel = (() => {
     "Return list": "recalls reactivation lapsed overdue",
     "Group booking": "recurring families repeated series",
     "Patient booking": "self service online times portal",
+    "Welcome passes": "new patient booking requests appointment first visit kiosk contact registration leads",
     "Fill openings": "short notice asap waitlist earlier hold",
     Reminders: "confirmations appointment messages",
     Eligibility: "insurance coverage benefits 270 271 electronic checks",

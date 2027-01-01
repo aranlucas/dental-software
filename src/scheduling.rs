@@ -486,6 +486,19 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
             }
             if id > 0 {
                 let old = record(c, k, id)?;
+                if (old["name"] != v["name"] || v["active"] == false)
+                    && openings::reservations(c)?.iter().any(|slot| {
+                        if k == "providers" {
+                            has_provider(slot, old["name"].as_str().unwrap_or_default())
+                        } else {
+                            slot["operatory"] == old["name"]
+                        }
+                    })
+                {
+                    return Err(conflict(
+                        "Release the held times before changing this resource.",
+                    ));
+                }
                 if old["name"] != v["name"] {
                     let field = if k == "providers" {
                         "provider"

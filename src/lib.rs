@@ -537,22 +537,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
                 }
             }
             if active(v) {
-                openings::check_holds(c, v)?;
-                for other in list(c, k)? {
-                    if other["id"] == id || !active(&other) {
-                        continue;
-                    }
-                    if start < timestamp(&other, "end")?
-                        && end > timestamp(&other, "start")?
-                        && (scheduling::providers_overlap(v, &other)?
-                            || v["operatory"] == other["operatory"]
-                            || v["patient_id"] == other["patient_id"])
-                    {
-                        return Err(conflict(
-                            "Patient, provider, or operatory already booked during this time",
-                        ));
-                    }
-                }
+                check_occupancy(c, v, id)?;
             }
         }
         "procedures" => {
@@ -690,6 +675,28 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
     }
     Ok(())
 }
+/// Check a potential appointment or a reservation without a patient chart.
+fn check_occupancy(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
+    let start = timestamp(v, "start")?;
+    let end = timestamp(v, "end")?;
+    openings::check_holds(c, v)?;
+    for other in list(c, "appointments")? {
+        if other["id"] == id || !active(&other) {
+            continue;
+        }
+        if start < timestamp(&other, "end")?
+            && end > timestamp(&other, "start")?
+            && (scheduling::providers_overlap(v, &other)?
+                || v["operatory"] == other["operatory"]
+                || v["patient_id"].is_i64() && v["patient_id"] == other["patient_id"])
+        {
+            return Err(conflict(
+                "Patient, provider, or operatory already booked during this time",
+            ));
+        }
+    }
+    Ok(())
+}
 fn active(v: &Value) -> bool {
     !matches!(v["status"].as_str(), Some("cancelled" | "broken"))
 }
@@ -786,6 +793,13 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    v["first_visit_times"] = json!(prospects::holds::reservations(&c)?);
+    if actor
+        .as_ref()
+        .is_some_and(|a| matches!(a.role.as_str(), "admin" | "receptionist"))
+    {
+        v["first_visit_access"] = json!(prospects::welcome::issued(&c)?);
+    }
     if actor
         .as_ref()
         .is_some_and(|a| matches!(a.role.as_str(), "clinician" | "admin" | "read_only"))

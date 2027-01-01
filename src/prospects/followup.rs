@@ -51,6 +51,13 @@ pub(super) async fn update(
             {
                 return Err(bad("A birth date must be on or before the inquiry date."));
             }
+            if d["site"]["id"] != item["details"]["site"]["id"]
+                && holds::preview(&tx, &item)?["held"] == true
+            {
+                return Err(conflict(
+                    "Release the held time before changing the preferred office.",
+                ));
+            }
             if d == item["details"] {
                 return Err(bad("Update the contact, preferences or source first."));
             }
@@ -84,7 +91,12 @@ pub(super) async fn update(
             event["delivery"] = json!("outside");
             json!(action)
         }
+        "release" => {
+            holds::release(&tx, &item, "release", note)?;
+            item["status"].clone()
+        }
         "close" => {
+            holds::release(&tx, &item, "close", note)?;
             let outcome = text(&v, "outcome")?;
             if !matches!(
                 outcome,

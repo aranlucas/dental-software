@@ -31,9 +31,11 @@
     reopen: "Reopened",
     edit: "Details corrected",
     opt_out: "Outbound contact stopped",
+    release: "Requested time released",
     register: "Linked to chart",
   };
   const channels = {
+    kiosk: "Welcome pass",
     phone: "Phone",
     email: "Email",
     walk_in: "Walk-in",
@@ -172,7 +174,12 @@
       note(
         "Use fictional details. Collect only what the front desk needs. An inquiry can be recorded before a patient chart exists.",
       ) +
-        select("channel", "How they reached us", Object.entries(channels), "phone") +
+        select(
+          "channel",
+          "How they reached us",
+          Object.entries(channels).filter(([key]) => key !== "kiosk"),
+          "phone",
+        ) +
         field("received_on", "Received on", "date", today(), `required max="${today()}"`) +
         contactFields() +
         assigned() +
@@ -198,6 +205,7 @@
   });
   const settings = {
     edit: ["Correct details", "Save correction", "Reason for correction"],
+    release: ["Release hold", "Release requested time", "Reason for releasing the time"],
     assign: ["Assign or reschedule", "Save follow-up", "Handoff note"],
     attempted: ["Record attempt", "Record attempt", "Attempt note"],
     contacted: ["Log conversation", "Save conversation", "Conversation note"],
@@ -301,6 +309,72 @@
       ${actions(b("Open chart", `inq-chart:${reg.patient_id}`, ""), v ? b("Open visit", `inq-visit:${v.id}`) : b("Schedule", `inq-book:${reg.patient_id}`))}</div>`,
     );
   }
+
+  const heldTime = (r) =>
+    r.requested_time ? records("first_visit_holds").find((h) => h.inquiry_id === r.id) : null;
+  const holding = (h) => h?.status === "held" && h.expires * 1000 > Date.now();
+  const showTime = (h) =>
+    `${h.slot.start.replace("T", " ")}–${h.slot.end.slice(11)} · ${h.slot.provider} · ${h.slot.operatory}`;
+  const holdStatus = (h) =>
+    holding(h)
+      ? `Held until ${new Date(h.expires * 1000).toLocaleTimeString()}`
+      : h.status === "held" || h.status === "expired"
+        ? "Hold expired"
+        : h.status === "booked"
+          ? "Booked during registration"
+          : "Released";
+  function requestPanel(r) {
+    const h = heldTime(r);
+    if (!h) return "";
+    return panel(
+      "Requested visit",
+      `<div class="body"><b>${esc(showTime(h))}</b><p>${esc(holdStatus(h))}</p>
+      ${holding(h) ? notice("Review registration to book this time. Closing the inquiry releases the hold.") : ""}</div>`,
+      holding(h) ? actionButton(r, "release") : "",
+    );
+  }
+  function holdFields(h) {
+    if (!h) return "";
+    if (!h.held)
+      return note(
+        `${showTime(h)} · This time is no longer held. Check availability with the visitor before scheduling.`,
+      );
+    return `<div class="wide">${notice(`${showTime(h)} · Held until ${new Date(h.expires * 1000).toLocaleTimeString()}`)}${select(
+      "hold_action",
+      "Requested time",
+      [
+        ["", "Choose after review"],
+        ["book", "Book this exact time"],
+        ["release", "Release it and choose separately"],
+      ],
+      "",
+      "required",
+    )}</div>`;
+  }
+  const asVisit = (slot, reason) => ({
+    start: slot.start,
+    minutes: (Date.parse(slot.end + "Z") - Date.parse(slot.start + "Z")) / 60000,
+    provider: slot.provider,
+    operatory: slot.operatory,
+    reason,
+  });
+  function open(id) {
+    selected = +id;
+    go("Inbox", title);
+  }
+  window.enamelProspects = {
+    offices,
+    owners,
+    sourceOptions,
+    bookingField,
+    holdStatus,
+    holding,
+    showTime,
+    open,
+    channels,
+    stages,
+    outcomes,
+  };
   function detail(r) {
     const p = person(r);
     return (
@@ -312,7 +386,7 @@
           active(r) ? b("Review registration", `inq-review:${r.id}`, "") : "",
         ),
       ) +
-      `<div class="inq-grid"><div>${panel("Inquiry details", `<div class="body">${description(r.details)}</div>`, active(r) ? actionButton(r, "edit") : "")}
+      `<div class="inq-grid"><div>${requestPanel(r)}${panel("Inquiry details", `<div class="body">${description(r.details)}</div>`, active(r) ? actionButton(r, "edit") : "")}
       ${
         active(r)
           ? panel(
@@ -402,7 +476,7 @@
             return row([
               `<b>${esc(p.name)}</b>${small(`Inquiry #${r.id} · ${channels[r.channel]}`)}`,
               `${esc(d.interest)}${small([d.site?.name, d.source?.name].filter(Boolean).join(" · ") || "Received " + r.received_on)}`,
-              `${esc(stages[r.status])}${active(r) ? small(options[p.callback]) : ""}`,
+              `${esc(stages[r.status])}${active(r) ? small(options[p.callback]) : ""}${holding(heldTime(r)) ? small(holdStatus(heldTime(r))) : ""}`,
               esc(owner(r)),
               r.next_on
                 ? `<span class="${r.next_on < today() ? "team-overdue" : ""}">${esc(r.next_on)}</span>`
@@ -425,6 +499,7 @@
         "Coordinate first contacts and next visits across the practice.",
         actions(
           b("Referral sources", "inq-sources"),
+          b("Welcome passes", "welcome-start"),
           b("Refresh", "refresh"),
           b("New inquiry", "inq-new", ""),
         ),
@@ -547,20 +622,24 @@
         ) +
         candidates(report) +
         attach +
+        holdFields(report.hold) +
         appointmentFields() +
         noteField("Registration review note") +
         confirm("I checked the identity, matches, source and any appointment before registering."),
       async (d) => {
         if (!d.choice) throw Error("Choose a chart after review.");
-        const book = d.book
-          ? {
-              start: d.start,
-              minutes: +d.minutes,
-              provider: d.provider,
-              operatory: d.operatory,
-              reason: d.reason,
-            }
-          : null;
+        const book =
+          d.hold_action === "book"
+            ? asVisit(report.hold.slot, r.details.interest)
+            : d.book
+              ? {
+                  start: d.start,
+                  minutes: +d.minutes,
+                  provider: d.provider,
+                  operatory: d.operatory,
+                  reason: d.reason,
+                }
+              : null;
         await api(path + "register", {
           ...request,
           digest: report.digest,
@@ -569,6 +648,7 @@
           different_person: !!d.different_person,
           assign_source: !!d.assign_source,
           appointment: book,
+          hold_action: d.hold_action || null,
           note: d.note,
           confirm: !!d.confirm,
           request_id,
@@ -580,6 +660,7 @@
     const choice = $("#fields [name=choice]"),
       book = $("#fields [name=book]"),
       visit = $("#inq-visit");
+    const hold = $("#fields [name=hold_action]");
     const sync = () => {
       const creating = choice.value === "new";
       $("#inq-status").hidden = !creating;
@@ -599,9 +680,13 @@
           ? "A source is already on file. Use Referral sources to review it."
           : "";
       }
+      book.disabled = !!hold && hold.value !== "release";
+      book.closest("div").hidden = book.disabled;
+      if (book.disabled) book.checked = false;
       visit.hidden = !book.checked;
       visit.disabled = !book.checked;
     };
+    hold?.addEventListener("change", sync);
     book.addEventListener("change", sync);
     choice.addEventListener("change", sync);
     sync();

@@ -25,6 +25,18 @@ pub(super) fn current_actor() -> Option<Actor> {
 pub(super) fn actor_snapshot() -> Option<Value> {
     current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}))
 }
+/// A new visitor has no chart. Give the kiosk its own audit identity.
+pub(crate) fn welcome_scope<T>(f: impl FnOnce() -> T) -> T {
+    ACTOR.sync_scope(
+        Actor {
+            id: 0,
+            name: "First visit kiosk".into(),
+            role: "visitor".into(),
+            station: String::new(),
+        },
+        f,
+    )
+}
 /// Patient actions have a distinct non-staff attribution in record histories.
 pub(super) fn patient_scope<T>(patient_id: i64, f: impl FnOnce() -> T) -> T {
     ACTOR.sync_scope(
@@ -756,6 +768,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
     let path = request.uri().path();
     if !path.starts_with("/api/")
         || portal::PATIENT_ROUTES.contains(&path)
+        || prospects::welcome::ROUTES.contains(&path)
         || ["/api/auth/status", "/api/auth/bootstrap", "/api/auth/login"].contains(&path)
     {
         return next.run(request).await;

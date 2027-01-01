@@ -514,6 +514,25 @@ fn restrict(group: &Value, right: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub(crate) fn welcome(c: &Connection, staff_id: i64, role: &str, times: bool) -> ApiResult<()> {
+    if !matches!(role, "admin" | "receptionist") {
+        return Err(forbidden());
+    }
+    let a = Actor {
+        id: staff_id,
+        role: role.into(),
+        name: String::new(),
+        station: String::new(),
+    };
+    if let Some(group) = assigned(c, &a)? {
+        restrict(&group, "portal")?;
+        restrict(&group, "outreach")?;
+        if times {
+            restrict(&group, "book")?;
+        }
+    }
+    Ok(())
+}
 pub(crate) fn portal(
     c: &Connection,
     offer: bool,
@@ -593,6 +612,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
     let key = match k {
         sources::SOURCE | sources::LINK => "patient",
         prospects::MATCH => "patient",
+        prospects::HOLD => "book",
         prospects::INQUIRY | sources::THANKS => "outreach",
         "patients" if id.is_none() => "new_patient",
         "patients" | "patient_contacts" | "practice_flags" | "patient_sites"

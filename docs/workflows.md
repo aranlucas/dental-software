@@ -338,6 +338,16 @@ Use fictional exercises only. No clinical recommendations, automated translation
 - Choose whether to assign the reviewed source and book an appointment. An existing source stays in place until explicitly corrected in **Patients → Referral sources**. Registration checks matches again, then saves the chart link, source and appointment together. When a match changes or a chair is taken, review the inquiry again. Do not create a second patient as a workaround.
 - Permission groups can restrict inquiry updates, new charts, patient changes and bookings independently. A blocked step rolls back the whole registration.
 
+## Welcome passes and first appointments
+
+[Open Dental’s new-patient scheduling options](https://opendental.com/manual/webschednewpatsetup.html) informed the location, notice, time and duplicate checks. Enamel uses a staff-issued **local** pass and a reception review. It has no unrestricted web booking URL.
+
+1. In **Schedule → Welcome passes** or **Inbox → Inquiries → Welcome passes**, choose **New welcome pass**. Use a generic visit label, a location, an owner and an optional internal referral source. Offer contact only or up to 36 times, in up to seven groups. Select individual times on the review screen. The office, hours, availability, room placement, active resources and five-minute notice are checked again at issue and on request.
+2. Copy the one-use pass and choose **Sign out & open kiosk**. Clear the clipboard after entering the code. A visitor uses the welcome-pass sign-in screen at `/welcome.html`. There is a ten-minute sign-in window and a 15-minute visit session. The kiosk clears unsent information after three minutes without activity. Both the issuer and administrators can revoke an active or unused pass. Restarting the server invalidates all passes.
+3. A visitor can review fictional details and request a time or choose one with reception. A callback needs separate permission. The visitor sees only the visit label, public office name, phone, address and selected times. Completed requests produce a receipt. No matches, patient records, staff names or clinical information are returned.
+4. A requested time reserves the room and provider for up to 15, 30, 60 or 120 minutes, ending by the requested start. Offering times alone reserves nothing. Bookings and changes to schedules respect live holds. Open the hold from **Chair view** or select the inquiry under **Welcome passes**. Other staff see a generic first-visit block on the calendar.
+5. In **Review registration**, verify identity and either book the requested time or release it. A failed registration leaves the original hold intact until expiry. A hold can also be released separately or by closing the inquiry. Reopening does not re-reserve the time. Requests and outcomes remain in the office history even after session credentials expire.
+
 ## Referral sources
 
 [Open Dental referral setup](https://www.opendental.com/manual/referralsetup.html) separates the referral list from [clinical referral activity](https://www.opendental.com/manual/referrals.html). [Dentrix’s referral analysis](https://hsps.pro/Dentrix/Help/mergedProjects/Office%20Manager/Referral%20Analysis/Analyzing_referrals_by_doctors.htm) also tracks sources across patients and time periods.
