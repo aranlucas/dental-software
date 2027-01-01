@@ -7,6 +7,7 @@ pub(super) struct Packet<'a> {
     pub sender: &'a str,
     pub receiver: &'a str,
     pub component: char,
+    pub repetition: char,
     pub rows: Vec<Vec<&'a str>>,
 }
 pub(super) fn field<'a>(s: &[&'a str], i: usize) -> &'a str {
@@ -106,6 +107,12 @@ pub(super) fn read<'a>(content: &'a str, allowed: &[&str]) -> ApiResult<Packet<'
     if parts.len() < if wrapped { 7 } else { 3 } {
         return Err(bad("Incomplete transaction"));
     }
+    let repetition = if wrapped { bytes[82] as char } else { '^' };
+    if wrapped
+        && (!repetition.is_ascii_punctuation() || [element, component, end].contains(&repetition))
+    {
+        return Err(bad("Invalid repetition delimiter"));
+    }
     let mut sender = "";
     let mut receiver = "";
     if wrapped {
@@ -164,6 +171,7 @@ pub(super) fn read<'a>(content: &'a str, allowed: &[&str]) -> ApiResult<Packet<'
         sender,
         receiver,
         component,
+        repetition,
         rows: parts,
     })
 }

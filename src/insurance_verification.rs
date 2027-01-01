@@ -29,7 +29,7 @@ fn with_revisions(target: Value, scope: &str, benefits: &[Value], exclusions: &[
     }
     target
 }
-fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value> {
+pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value> {
     let versions = list(c, "insurance_benefit_versions")?;
     let exclusions = list(c, "insurance_exclusion_versions")?;
     match scope {
@@ -71,6 +71,17 @@ pub(super) async fn review(
     Json(q): Json<Review>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let result = record_review(&tx, q, None)?;
+    tx.commit()?;
+    Ok(Json(result))
+}
+pub(super) fn record_review(
+    tx: &Connection,
+    q: Review,
+    response: Option<(i64, NaiveDate)>,
+) -> ApiResult<Value> {
     if q.revision < 0
         || ![
             "pending",
@@ -115,22 +126,20 @@ pub(super) async fn review(
     } else if q.verified_on.is_some() || q.valid_through.is_some() {
         return Err(bad("Only verified reviews may have validity dates"));
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let current = snapshot(&tx, &q.scope, q.target_id)?;
+    let current = snapshot(tx, &q.scope, q.target_id)?;
     if current != q.expected {
         return Err(conflict(
             "Insurance details changed; reload before recording review",
         ));
     }
-    let events = list(&tx, "insurance_verifications")?;
+    let events = list(tx, "insurance_verifications")?;
     let latest = code_rules::latest(&events, &q.scope, q.target_id);
     if latest.and_then(|e| e["revision"].as_i64()).unwrap_or(0) != q.revision {
         return Err(conflict("Verification changed; reload before saving"));
     }
     let assigned = if let Some(id) = q.assignee_id {
         Some(
-            assignees(&tx)?
+            assignees(tx)?
                 .into_iter()
                 .find(|s| s["id"] == id)
                 .ok_or_else(|| {
@@ -145,13 +154,14 @@ pub(super) async fn review(
         .revision
         .checked_add(1)
         .ok_or_else(|| bad("Revision limit"))?;
-    let result = insert(
-        &tx,
-        "insurance_verifications",
-        json!({"scope":q.scope,"target_id":q.target_id,"revision":revision,"previous_id":latest.map(|e|e["id"].clone()),"snapshot":current,"status":q.status,"source":q.source,"note":q.note.trim(),"assignee":assigned,"verified_on":q.verified_on,"valid_through":q.valid_through,"actor":actor,"verification_method":"staff_recorded","electronic_response":false}),
-    )?;
-    tx.commit()?;
-    Ok(Json(result))
+    let mut data = json!({"scope":q.scope,"target_id":q.target_id,"revision":revision,"previous_id":latest.map(|e|e["id"].clone()),"snapshot":current,"status":q.status,"source":q.source,"note":q.note.trim(),"assignee":assigned,"verified_on":q.verified_on,"valid_through":q.valid_through,"actor":actor,"verification_method":"staff_recorded","electronic_response":false});
+    if let Some((id, day)) = response {
+        data["electronic_response"] = json!(true);
+        data["eligibility_response_id"] = json!(id);
+        data["verification_method"] = json!("staff_reviewed_271");
+        data["service_date"] = json!(day);
+    }
+    insert(tx, "insurance_verifications", data)
 }
 pub(super) fn validate(v: &Value) -> ApiResult<()> {
     choice(v, "scope", &["benefits", "eligibility"])?;
@@ -171,7 +181,27 @@ pub(super) struct QueueQuery {
     offset: Option<usize>,
     limit: Option<usize>,
 }
-fn review_state(latest: Option<&Value>, expected: &Value, service: NaiveDate) -> &'static str {
+pub(super) fn for_date<'a>(
+    events: &'a [Value],
+    scope: &str,
+    id: i64,
+    service: NaiveDate,
+) -> Option<&'a Value> {
+    let date = service.to_string();
+    events
+        .iter()
+        .filter(|e| {
+            e["scope"] == scope
+                && e["target_id"] == id
+                && (e["electronic_response"] != true || e["service_date"] == date)
+        })
+        .max_by_key(|e| e["revision"].as_i64().unwrap_or(0))
+}
+pub(super) fn review_state(
+    latest: Option<&Value>,
+    expected: &Value,
+    service: NaiveDate,
+) -> &'static str {
     let Some(e) = latest else { return "pending" };
     if e["snapshot"] != *expected {
         return "changed";
@@ -306,7 +336,8 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
                     eligibility_context(e, plan, patients.get(&pid).unwrap_or(&Value::Null))
                 };
                 let latest = code_rules::latest(&events, scope, id);
-                let status = review_state(latest, &expected, service);
+                let applicable = for_date(&events, scope, id, service);
+                let status = review_state(applicable, &expected, service);
                 let assigned = latest
                     .and_then(|e| e["assignee"]["id"].as_i64())
                     .unwrap_or(0);
