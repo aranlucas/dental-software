@@ -226,6 +226,15 @@ This local demonstration provides no public patient-facing service. The tests us
 - For **Post remittance**, select submitted claims from one carrier. Enter the control total and each service's payment, write-off and deductible. A zero response records a breakdown without a receipt. An optional checkbox posts write-offs as separate negative adjustments. Credits are allocated to the open service charges up to the outstanding amount. Preview displays any unallocated credit. Confirm to commit the receipt, response and allocations together. Correct a posted amount with an adjustment or refund. Use the individual claim for supplemental payments. Compare [Dentrix insurance payments](https://hsps.pro/Dentrix/Help/Routines/Processing_insurance_payments_and_guarantor_payments.htm) and [Open Dental EOB details](https://opendental.com/manual/claimseraeobdetails.html).
 - **Download JSON template** in the remittance editor and **Remittances → Load JSON** use an Enamel-specific file with integer cents. Import always opens a review. For a test 835 file, use **Electronic advice** instead. No clearinghouse, payer network or bank connection is used. Reports and downloadable files contain fictional data only.
 
+### Pre-treatment benefit estimates
+
+In **Claims → Predeterminations**, request an estimate from one plan for proposed, accepted or planned care. Use **Preauthorizations** for treatment approval. Compare [Dentrix service decisions](https://hsps.pro/Dentrix/Help/Routines/Processing_insurance_payments_and_guarantor_payments.htm) and [Open Dental estimate entry](https://www.opendental.com/Manual/preauth.html).
+
+1. Select the enrollment, proposed service date and fees. Administrators can select documents held separately. Review the draft and print a request. **Record handoff** logs a local simulation. Changed services, coverage or attachments require a fresh review.
+2. Track requests for information, filter follow-ups by due date, patient or payer, then enter a dated response and reference. Record an estimate, reduction and deductible per service. Explain any exclusion or alternate benefit. The estimated patient share equals the submitted fee less the estimated reduction and payer benefit. It already includes the deductible.
+3. Print the patient copy, amend a response with a reason or withdraw the request. The history preserves earlier figures. No ledger changes are posted. Benefits can change and the figures cover one plan only.
+4. A later claim for matching services at the same fees captures applicable estimate references separately from approval numbers. Confirm the reference in **Claim files** before including it. Existing claim snapshots do not change after a new estimate.
+
 ### Printing and reprinting insurance worksheets
 
 From **Claim worklist**, expand a claim or use **Print selected** for up to 100 visible, open claims. **Preauthorizations** has a request worksheet showing planned care, narrative, requested fees and any recorded decision. Both use current patient demographics. Follow-up notes stay off the worksheets.

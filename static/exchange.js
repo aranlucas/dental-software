@@ -595,6 +595,22 @@
         30,
         related.length ? "required" : "",
       ) +
+      (p.predeterminations?.length
+        ? note(
+            "Estimates at draft creation · " +
+              p.predeterminations
+                .map(
+                  (q) =>
+                    q.reference +
+                    " through " +
+                    q.expires +
+                    " for " +
+                    q.procedure_ids.map((id) => "#" + id).join(", "),
+                )
+                .join(" / ") +
+              ". Confirm the applicable reference before including it.",
+          )
+        : "") +
       supplementalFields(p, v) +
       codingFields(p, v) +
       note(

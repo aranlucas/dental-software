@@ -36,6 +36,7 @@ window.enamelSearchModel = (() => {
     "Fill openings": "short notice asap waitlist earlier hold",
     Reminders: "confirmations appointment messages",
     Eligibility: "insurance coverage benefits 270 271 electronic checks",
+    Predeterminations: "benefits patient share coverage estimate pre treatment exclusions",
     "Claim files": "837D 999 277CA response rejection edi interchange",
     "Electronic advice": "ERA 835 EOB payer import remittance",
     Coordination: "COB secondary tertiary payers",

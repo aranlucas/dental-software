@@ -2280,6 +2280,7 @@ mod patient_lists;
 mod permissions;
 mod pivot;
 mod portal;
+mod predet;
 mod prior;
 mod prostheses;
 mod recare;
