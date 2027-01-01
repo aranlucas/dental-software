@@ -16,7 +16,14 @@ const sectionDirectory = (() => {
       ],
       [
         "Clinical setup & prices",
-        ["Procedure codes", "Diagnosis list", "Chart buttons", "Note templates", "Fee tools"],
+        [
+          "Procedure codes",
+          "Diagnosis list",
+          "Chart buttons",
+          "Note templates",
+          "Instruction templates",
+          "Fee tools",
+        ],
       ],
       [
         "Import & recovery",
@@ -45,6 +52,7 @@ const sectionDirectory = (() => {
           "Quick chart",
           "Prior care",
           "Progress notes",
+          "Patient instructions",
         ],
       ],
       [
@@ -85,7 +93,17 @@ const sectionDirectory = (() => {
       ],
     ],
     Inbox: [
-      ["Team", ["Team tasks", "Note review", "Rx review", "Imaging review", "Intake review"]],
+      [
+        "Team",
+        [
+          "Team tasks",
+          "Note review",
+          "Aftercare review",
+          "Rx review",
+          "Imaging review",
+          "Intake review",
+        ],
+      ],
       [
         "Patient communication",
         ["Outreach", "Patient portal", "Reminders", "Return list", "Contact log"],

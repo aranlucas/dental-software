@@ -157,6 +157,17 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 - New exams record the convention used by [Periodontal Chart Online](https://www.periodontalchart-online.com/?lang=en-gb). Recession is negative. The app calculates attachment level as probing depth minus signed gingival margin in millimeters. It omits calculations when a value or the margin convention is unknown. A zero measurement counts as recorded. Site percentages use only recorded yes and no flags for each observation. No diagnosis or grading is inferred.
 - Choose an earlier final exam under **Compare exams**. Inspect the graph, matched sites, changes or tooth status and print the recorded values. The recent summary uses up to six final exams and excludes superseded originals. **Export CSV** saves the selected exam and comparison. See [Dentrix Ascend exam comparison](https://hsps.pro/DentrixAscend/Help/Comparing_perio_exams.htm).
 
+## Patient instructions and follow-up
+
+[Dental Intelligence’s post-op setup](https://educate.dentalintel.com/en/articles/11503025-automatically-send-post-op-instructions-to-patients-after-their-appointment) maps procedure codes to patient handouts. [Open Dental’s instruction sheets](https://opendental.com/manual/sheetsrxpatinstruct.html) illustrate the practice template and paper workflow. Enamel queues a clinical review when care is completed. The clinician controls what the patient receives.
+
+- Under **Manage → Instruction templates**, clinical staff can publish, translate manually, revise and retire practice-written text. Code matching is case insensitive. A template without codes is available for manual use. Each matching active version creates one suggestion per completed procedure, including zero-fee work. Publication has no effect on earlier visits.
+- In **Inbox → Aftercare review**, open a chart to sign or dismiss each suggestion. **Chart → Patient instructions** also supports free text. Select one day of completed procedures, review the wording, and optionally add a private staff follow-up date. Signing records the author, displayed patient name, services and wording. Related suggestions close together. The clinical timeline keeps earlier copies.
+- Print the checked handout or explicitly select up to ten current instructions for a patient pass. The pass contains the signed text, date, language and signer. Handoff notes, procedure details and follow-up work stay with staff. Record an in-person handoff separately from a portal receipt. Acknowledging receipt leaves clinical follow-up open.
+- Corrections keep the original wording, signature and activity on file. Withdrawn, replaced and mismatched-name copies disappear when the portal refreshes and cannot be newly acknowledged. Make a fresh pass to share a correction. Already printed or viewed material cannot be recalled. Arrange any necessary outreach separately.
+
+Use fictional exercises only. No clinical recommendations, automated translations, email, SMS or outside delivery are supplied.
+
 ## Clinical notes and sign-off
 
 - Publish templates from **Manage → Note templates**. Prompts can use short text, paragraphs, single choices or yes/no. No answer is selected automatically. Required questions block signing while allowing a partial draft. Revising or retiring a template preserves the exact version used in existing notes. Compare [Open Dental Auto Notes](https://www.opendental.com/manual/autonotes.html).

@@ -2241,6 +2241,7 @@ mod case_estimates;
 mod access;
 mod acknowledge;
 mod activity;
+mod aftercare;
 mod answers;
 mod balances;
 mod booking;

@@ -138,6 +138,7 @@ async fn issue(
             "form_ids",
             "show_balance",
             "walkout_id",
+            "instruction_ids",
             "offer",
             "booking",
             "case_id",
@@ -162,11 +163,18 @@ async fn issue(
         .as_array()
         .filter(|ids| ids.len() <= 20)
         .ok_or_else(|| bad("Choose up to 20 forms"))?;
+    let instructions: &[Value] = match v.get("instruction_ids") {
+        None => &[],
+        Some(value) => value
+            .as_array()
+            .filter(|a| a.len() <= 10)
+            .ok_or_else(|| bad("Choose up to ten instruction sheets."))?,
+    };
     let balance = v["show_balance"]
         .as_bool()
         .ok_or_else(|| bad("Select whether to show the balance"))?;
     if ((balance || !v["walkout_id"].is_null()) && staff.role != "admin")
-        || ((!ids.is_empty() || !v["case_id"].is_null())
+        || ((!ids.is_empty() || !instructions.is_empty() || !v["case_id"].is_null())
             && !matches!(staff.role.as_str(), "admin" | "clinician"))
     {
         return Err(ApiError(
@@ -198,7 +206,13 @@ async fn issue(
         return Err(bad("Choose one type of booking offer"));
     }
     let booking = booking::release(&tx, pid, &v["booking"])?;
-    auth::permissions::portal(&tx, !v["offer"].is_null(), &booking, !ids.is_empty())?;
+    auth::permissions::portal(
+        &tx,
+        !v["offer"].is_null(),
+        &booking,
+        !ids.is_empty(),
+        !instructions.is_empty(),
+    )?;
     let count = booking["slots"].as_array().map_or(0, Vec::len);
     let slots = offers(&tx, pid, &v["offer"])?;
     let locations = slots
@@ -207,7 +221,8 @@ async fn issue(
         .collect::<ApiResult<Vec<_>>>()?;
     let intake = intake::release(&tx, &patient, &v, &staff.role)?;
     let walkout = cashier::walkouts::release(&tx, pid, &v)?;
-    let scope = json!({"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let handouts = aftercare::release(&tx, pid, instructions)?;
+    let scope = json!({"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let code = secret()?;
     let expiry = Utc::now() + Duration::minutes(10);
     tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
@@ -216,7 +231,7 @@ async fn issue(
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -378,7 +393,7 @@ impl Session {
             Value::Null
         };
         Ok(
-            json!({"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
+            json!({"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
           "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
         )
     }
@@ -501,6 +516,9 @@ async fn action(
                 return Ok(json!({"ended":true}));
             }
             "refresh" => object(&v, &["action"])?,
+            "acknowledge-instructions" => {
+                aftercare::acknowledge(&tx, pid, &session.scope["instructions"], &v)?
+            }
             "arrive" | "confirm" => update_visit(&tx, pid, &v, kind == "arrive")?,
             "opening" => openings::patient_reply(&tx, pid, &v)?,
             "stop_reminders" => reminders::portal_stop(&tx, pid, &v)?,

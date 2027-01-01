@@ -1,0 +1,108 @@
+.ac-page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ac-page small,
+.ac-page td strong {
+  display: block;
+}
+.ac-page small {
+  margin-top: 4px;
+  color: var(--muted, #5a716b);
+  line-height: 1.5;
+}
+.ac-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.ac-card {
+  min-width: 0;
+  border: 1px solid var(--line, #d8e3df);
+  padding: 18px;
+  border-radius: 14px;
+}
+.ac-letter + .ac-letter {
+  margin-top: 12px;
+}
+.ac-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.ac-heading strong {
+  font-size: 16px;
+}
+.ac-card details {
+  padding: 10px 0 0;
+  margin: 0 0 12px;
+  border-top: 1px solid #e3eae6;
+}
+.ac-card summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0a6457;
+}
+.ac-card p {
+  margin: 12px 0;
+  line-height: 1.5;
+}
+.ac-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  padding: 14px 0;
+}
+.ac-progress {
+  color: #35675e;
+  font-size: 14px;
+}
+.ac-event {
+  margin-block: 10px;
+  border-left: 2px solid #b2d5cb;
+  padding: 5px 12px;
+}
+.ac-procedures {
+  max-height: 175px;
+  overflow: auto;
+  padding: 5px 0;
+}
+.ac-procedures label {
+  overflow-wrap: anywhere;
+}
+.ac-paper {
+  overflow-wrap: anywhere;
+}
+.ac-paper .ac-text {
+  margin: 20px 0;
+  font-size: 16px;
+}
+.ac-byline {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: #17695c;
+}
+.ac-signature {
+  margin-top: 24px;
+  line-height: 1.7;
+  border-top: 1px solid #d2deda;
+  padding-top: 16px;
+  font-size: 14px;
+  break-inside: avoid;
+}
+@media (max-width: 640px) {
+  .ac-card {
+    padding: 12px;
+  }
+  .ac-heading {
+    gap: 6px;
+  }
+  .ac-page .actions {
+    gap: 6px;
+  }
+}

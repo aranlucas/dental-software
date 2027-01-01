@@ -519,6 +519,7 @@ pub(crate) fn portal(
     offer: bool,
     booking: &Value,
     has_forms: bool,
+    has_instructions: bool,
 ) -> ApiResult<()> {
     let Some(a) = current_actor() else {
         return Ok(());
@@ -527,6 +528,9 @@ pub(crate) fn portal(
         return Ok(());
     };
     restrict(&g, "portal")?;
+    if has_instructions {
+        restrict(&g, "clinical")?;
+    }
     if has_forms {
         restrict(&g, "forms")?
     }
@@ -635,7 +639,9 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         _ if eligibility::RECORDS.contains(&k) => "eligibility",
         _ if recare::RECORDS.contains(&k) => "recall",
         _ if packets::RECORDS.contains(&k) => "forms",
-        _ if care::RECORDS.contains(&k)
+        aftercare::PROMPT if id.is_none() => "complete",
+        _ if aftercare::RECORDS.contains(&k)
+            || care::RECORDS.contains(&k)
             || notes::RECORDS.contains(&k)
             || prior::RECORDS.contains(&k)
             || medical::RECORDS.contains(&k)
