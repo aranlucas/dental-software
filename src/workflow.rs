@@ -1,6 +1,18 @@
 //! Shared boundaries for patient workflows that only accept server-built records.
 use super::*;
 
+/// Extra collections have dedicated write handlers. Including them in the
+/// read projection must never opt them into the generic create/update API.
+pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
+    care::RECORDS
+        .iter()
+        .chain(team::RECORDS)
+        .chain(revenue::RECORDS)
+}
+pub(super) fn global(kind: &str) -> bool {
+    revenue::GLOBAL.contains(&kind)
+}
+
 pub(super) fn object(v: &Value, keys: &[&str]) -> ApiResult<()> {
     let map = v.as_object().ok_or_else(|| bad("Expected a JSON object"))?;
     if map.keys().any(|key| !keys.contains(&key.as_str())) {

@@ -35,7 +35,9 @@ mod provider_timing;
 mod recalls;
 mod recurring;
 mod refunds;
+mod remit;
 mod reports;
+mod revenue;
 mod scheduling;
 mod statements;
 mod storage;
@@ -315,6 +317,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         "laboratories",
     ]
     .contains(&k)
+        && !workflow::global(k)
     {
         reference(c, v, "patient_id", "patients")?;
     }
@@ -328,7 +331,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        k if care::RECORDS.contains(&k) || team::RECORDS.contains(&k) => {
+        k if workflow::kinds().any(|kind| *kind == k) => {
             // Constructed only by the dedicated endpoints, never by generic writes.
             integer(v, "revision")?;
         }
@@ -667,7 +670,10 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
-    for k in KINDS.iter().chain(care::RECORDS).chain(team::RECORDS) {
+    if actor.as_ref().is_some_and(|a| a.role == "billing") {
+        v["billable_services"] = revenue::billable_services(&c)?;
+    }
+    for k in KINDS.iter().chain(workflow::kinds()) {
         if actor
             .as_ref()
             .is_some_and(|a| !auth::can_read_kind(&a.role, k))
@@ -837,6 +843,9 @@ async fn create(
     if k == "ledger"
         && (v.get("procedure_id").is_some()
             || v.get("claim_id").is_some()
+            || v.get("remittance_reference").is_some()
+            || v.get("writeoff_procedure_id").is_some()
+            || v.get("outcome_id").is_some()
             || v.get("refund_payment_id").is_some()
             || v["kind"].as_str().map(str::trim) == Some("refund"))
     {
@@ -1237,6 +1246,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/team.css")),
         )
         .route("/api/team/contacts", post(team::contact))
+        .merge(revenue::routes())
         .merge(portal::routes())
         .merge(care::routes())
         .route("/api/state", get(state))

@@ -81,30 +81,41 @@ pub(super) async fn record_outcome(
     State(db): State<Db>,
     Path(id): Path<i64>,
     headers: HeaderMap,
-    Json(mut q): Json<RecordOutcome>,
+    Json(q): Json<RecordOutcome>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let event = apply(&tx, id, q, false)?;
+    tx.commit()?;
+    Ok(Json(event))
+}
+
+pub(super) fn apply(
+    tx: &Connection,
+    id: i64,
+    mut q: RecordOutcome,
+    writeoffs_posted: bool,
+) -> ApiResult<Value> {
     if q.note.trim().is_empty() || q.note.chars().count() > 2000 {
         return Err(bad("Source / correction note required (1–2000 characters)"));
     }
     if q.revision < 0 {
         return Err(bad("Revision must be nonnegative"));
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let mut claim = record(&tx, "claims", id)?;
+    let mut claim = record(tx, "claims", id)?;
     if !matches!(claim["status"].as_str(), Some("submitted" | "received")) {
         return Err(conflict(
             "Submit the claim before recording a payer response",
         ));
     }
-    let events = list(&tx, "claim_outcomes")?;
+    let events = list(tx, "claim_outcomes")?;
     let prior = latest(&events, id);
     if q.expected != claim || prior.and_then(|e| e["revision"].as_i64()).unwrap_or(0) != q.revision
     {
         return Err(conflict("Claim or breakdown changed; reload before saving"));
     }
-    claim_receipts::check_legacy_returns(&tx, &claim)?;
+    claim_receipts::check_legacy_returns(tx, &claim)?;
     let claim_lines = claim["lines"]
         .as_array()
         .ok_or_else(|| bad("Claim has no procedure lines"))?;
@@ -161,9 +172,9 @@ pub(super) async fn record_outcome(
         .ok_or_else(|| bad("Revision limit"))?;
     let actor = auth::actor_snapshot();
     let event = insert(
-        &tx,
+        tx,
         "claim_outcomes",
-        json!({"patient_id":claim["patient_id"],"claim_id":id,"enrollment_id":claim["enrollment_id"],"service_date":claim["service_date"],"revision":revision,"previous_id":prior.map(|e|e["id"].clone()),"claim_snapshot":claim,"lines":lines,"note":q.note.trim(),"actor":actor,"source":"staff_recorded_claim_response","writeoffs_posted":false}),
+        json!({"patient_id":claim["patient_id"],"claim_id":id,"enrollment_id":claim["enrollment_id"],"service_date":claim["service_date"],"revision":revision,"previous_id":prior.map(|e|e["id"].clone()),"claim_snapshot":claim,"lines":lines,"note":q.note.trim(),"actor":actor,"source":"staff_recorded_claim_response","writeoffs_posted":writeoffs_posted}),
     )?;
     if claim["status"] == "submitted" {
         claim["status"] = json!("received");
@@ -174,10 +185,9 @@ pub(super) async fn record_outcome(
     claim["outcome_reconciliation_required"] = json!(false);
     claim["outcome_revision"] = json!(revision);
     claim["outcome_id"] = event["id"].clone();
-    save(&tx, "claims", id, &claim)?;
-    audit(&tx, "claim_outcome_recorded", "claims", id)?;
-    tx.commit()?;
-    Ok(Json(event))
+    save(tx, "claims", id, &claim)?;
+    audit(tx, "claim_outcome_recorded", "claims", id)?;
+    Ok(event)
 }
 pub(super) fn validate(v: &Value) -> ApiResult<()> {
     if integer(v, "claim_id")? < 1 || integer(v, "revision")? < 1 {

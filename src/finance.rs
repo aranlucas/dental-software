@@ -93,7 +93,11 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
     Ok(())
 }
 
-fn selected_lines(c: &Connection, v: &Value, statuses: &[&str]) -> ApiResult<(Vec<Value>, i64)> {
+pub(super) fn selected_lines(
+    c: &Connection,
+    v: &Value,
+    statuses: &[&str],
+) -> ApiResult<(Vec<Value>, i64)> {
     reference(c, v, "patient_id", "patients")?;
     let ids = v["procedure_ids"]
         .as_array()
@@ -183,6 +187,12 @@ pub(super) async fn create_claim(
     let plan_id = integer(&enrollment, "plan_id")?;
     let plan = record(&tx, "insurance_plans", plan_id)?;
     let (lines, total) = selected_lines(&tx, &v, &["completed"])?;
+    if v.get("expected_lines").is_some() && v["expected_lines"].as_array() != Some(&lines) {
+        return Err(conflict(
+            "Service details changed. Refresh before creating the claim.",
+        ));
+    }
+    let authorizations = revenue::matching_approvals(&tx, &enrollment, service_date, &lines)?;
     let revisions = list(&tx, "enrollment_revisions")?;
     let enrollments = list(&tx, "enrollments")?;
     let target_aliases = member_aliases(&enrollment, &revisions);
@@ -224,7 +234,7 @@ pub(super) async fn create_claim(
     let item = insert(
         &tx,
         "claims",
-        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":plan_id,"plan_snapshot":plan,"priority":enrollment["priority"],"coverage_order_snapshot":coverage_order,"service_date":service_date.to_string(),"enrollment_snapshot":enrollment,"procedure_ids":v["procedure_ids"],"lines":lines,"total_cents":total,"status":"draft","transmission":"manual tracking only"}),
+        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":plan_id,"plan_snapshot":plan,"priority":enrollment["priority"],"coverage_order_snapshot":coverage_order,"service_date":service_date.to_string(),"enrollment_snapshot":enrollment,"procedure_ids":v["procedure_ids"],"lines":lines,"total_cents":total,"status":"draft","transmission":"manual tracking only","authorizations":authorizations}),
     )?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(item)))
@@ -241,7 +251,13 @@ pub(super) async fn claim_status(
     let target = text(&patch, "status")?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let mut claim = record(&tx, "claims", id)?;
+    let claim = set_status(&tx, id, target)?;
+    tx.commit()?;
+    Ok(Json(claim))
+}
+
+pub(super) fn set_status(tx: &Connection, id: i64, target: &str) -> ApiResult<Value> {
+    let mut claim = record(tx, "claims", id)?;
     let current = text(&claim, "status")?;
     if !matches!(
         (current, target),
@@ -252,7 +268,7 @@ pub(super) async fn claim_status(
         ));
     }
     if target != "void" {
-        let enrollment = record(&tx, "enrollments", integer(&claim, "enrollment_id")?)?;
+        let enrollment = record(tx, "enrollments", integer(&claim, "enrollment_id")?)?;
         if !coverage_contains(&enrollment, date(&claim, "service_date")?)? {
             return Err(conflict(
                 "Current enrollment no longer covers this claim date; resolve coverage or void the pending claim",
@@ -261,10 +277,9 @@ pub(super) async fn claim_status(
     }
     claim["status"] = json!(target);
     claim["updated_at"] = json!(Utc::now().to_rfc3339());
-    save(&tx, "claims", id, &claim)?;
-    audit(&tx, &format!("claim_{target}"), "claims", id)?;
-    tx.commit()?;
-    Ok(Json(claim))
+    save(tx, "claims", id, &claim)?;
+    audit(tx, &format!("claim_{target}"), "claims", id)?;
+    Ok(claim)
 }
 
 pub(super) async fn receive_claim(
@@ -280,7 +295,21 @@ pub(super) async fn receive_claim(
     }
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let mut claim = record(&tx, "claims", id)?;
+    let claim = apply_receipt(&tx, id, amount, None)?;
+    tx.commit()?;
+    Ok(Json(claim))
+}
+
+pub(super) fn apply_receipt(
+    tx: &Connection,
+    id: i64,
+    amount: i64,
+    remit: Option<(&str, &str, &str)>,
+) -> ApiResult<Value> {
+    if amount <= 0 {
+        return Err(bad("Insurance payment must be positive"));
+    }
+    let mut claim = record(tx, "claims", id)?;
     let zero_response =
         claim["status"] == "received" && claim["paid_cents"] == 0 && claim["payment_id"].is_null();
     if claim["status"] != "submitted" && !zero_response {
@@ -291,11 +320,13 @@ pub(super) async fn receive_claim(
     if amount > integer(&claim, "total_cents")? {
         return Err(bad("Payment exceeds billed amount"));
     }
-    let payment = insert(
-        &tx,
-        "ledger",
-        json!({"patient_id":claim["patient_id"],"kind":"payment","amount_cents":amount,"description":format!("Insurance payment for claim #{id}"),"claim_id":id}),
-    )?;
+    let mut entry = json!({"patient_id":claim["patient_id"],"kind":"payment","amount_cents":amount,"description":format!("Insurance payment for claim #{id}"),"claim_id":id});
+    if let Some((reference, received, method)) = remit {
+        entry["service_date"] = json!(received);
+        entry["payment_method"] = json!(method);
+        entry["remittance_reference"] = json!(reference);
+    }
+    let payment = insert(tx, "ledger", entry)?;
     claim["status"] = json!("received");
     claim["received_at"] = json!(Utc::now().to_rfc3339());
     claim["paid_cents"] = json!(amount);
@@ -306,10 +337,9 @@ pub(super) async fn receive_claim(
         claim["outcome_id"] = Value::Null;
         claim["outcome_reconciliation_required"] = json!(true);
     }
-    save(&tx, "claims", id, &claim)?;
-    audit(&tx, "claim_received", "claims", id)?;
-    tx.commit()?;
-    Ok(Json(claim))
+    save(tx, "claims", id, &claim)?;
+    audit(tx, "claim_received", "claims", id)?;
+    Ok(claim)
 }
 
 pub(super) async fn save_plan(

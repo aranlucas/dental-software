@@ -9,6 +9,24 @@ fn test_app() -> Router {
     app(Arc::new(Mutex::new(c)))
 }
 
+async fn demo_with_admin() -> (Router, String, Db) {
+    let c = Connection::open_in_memory().unwrap();
+    init(&c).unwrap_or_else(|e| panic!("{}", e.1));
+    seed(&c).unwrap_or_else(|e| panic!("{}", e.1));
+    let db = Arc::new(Mutex::new(c));
+    let app = auth::protect(app(db.clone()), db.clone());
+    let (_,a)=request(&app,"POST","/api/auth/bootstrap",json!({"username":"admin","display_name":"Admin","password":"Fictional-only-passphrase-901!"})).await;
+    (app, a["token"].as_str().unwrap().to_owned(), db)
+}
+
+async fn demo_staff(app: &Router, admin: &str, role: &str) -> String {
+    let login = json!({"username":role,"display_name":role,"role":role,"password":"Example-only-passphrase-111!"});
+    let (s, v) = authenticated_request(app, admin, "POST", "/api/staff", login.clone()).await;
+    assert_eq!(s, 201, "{v}");
+    let (_, v) = request(app, "POST", "/api/auth/login", login).await;
+    v["token"].as_str().unwrap().to_owned()
+}
+
 async fn request(app: &Router, method: &str, uri: &str, body: Value) -> (StatusCode, Value) {
     let response = app
         .clone()
@@ -468,11 +486,7 @@ async fn exported_backup_opens_as_a_database_with_the_same_records() {
     let token = login["token"].as_str().unwrap();
     let (_, state) =
         authenticated_request(&restored, token, "GET", "/api/state", json!(null)).await;
-    for kind in KINDS
-        .iter()
-        .chain(crate::care::RECORDS)
-        .chain(crate::team::RECORDS)
-    {
+    for kind in KINDS.iter().chain(crate::workflow::kinds()) {
         assert_eq!(state[*kind], source_state[*kind], "{kind}");
     }
     let (_, account) =
@@ -2209,4 +2223,5 @@ fn argon2_hash_from_independent_reference_implementation_still_verifies() {
 mod care;
 
 mod portal;
+mod revenue;
 mod team;

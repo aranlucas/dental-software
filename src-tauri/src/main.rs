@@ -122,6 +122,43 @@ async fn save_reply(
     .map_err(|e| e.to_string())?
 }
 
+fn export_file_name(name: &str, format: &str) -> Result<String, String> {
+    if !(1..=100).contains(&name.len())
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+        || !matches!(format, "json" | "csv")
+    {
+        return Err("Invalid export name".into());
+    }
+    Ok(format!("enamel-{name}.{format}"))
+}
+
+#[tauri::command]
+async fn save_practice_export(
+    app: tauri::AppHandle,
+    name: String,
+    format: String,
+    content: String,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let filename = export_file_name(&name, &format)?;
+    if content.len() > 32 * 1024 * 1024 {
+        return Err("Export exceeds 32 MB. Narrow the selection.".into());
+    }
+    let mut reply = dispatch(
+        router.inner().clone(),
+        "GET",
+        "/api/auth/me",
+        None,
+        session_token.as_deref(),
+    )
+    .await?;
+    reply.body = content.into_bytes();
+    save_reply(app, reply, filename).await
+}
+
 #[tauri::command]
 async fn save_backup(
     app: tauri::AppHandle,
@@ -394,6 +431,7 @@ fn main() {
             save_rendered_image,
             save_rendered_chart,
             save_report,
+            save_practice_export,
             save_form
         ])
         .run(tauri::generate_context!())
@@ -402,6 +440,21 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn practice_export_names_are_local_files_with_known_types() {
+        assert_eq!(
+            super::export_file_name("claims-2", "json").unwrap(),
+            "enamel-claims-2.json"
+        );
+        for (name, kind) in [
+            ("folder/claims", "csv"),
+            ("..", "json"),
+            ("file", "app"),
+            ("", "csv"),
+        ] {
+            assert!(super::export_file_name(name, kind).is_err());
+        }
+    }
     use super::*;
     #[tokio::test]
     async fn bridge_restricts_paths_methods_and_request_size() {

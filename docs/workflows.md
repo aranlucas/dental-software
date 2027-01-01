@@ -33,6 +33,13 @@ The [CareStack patient portal](https://carestack.com/dental-software/features/pa
 
 This local demonstration provides no public patient-facing service. The tests use a private loopback server and fictitious records. Review [OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) before considering a connected deployment.
 
+## Insurance operations
+
+- **Claims → Preauthorizations** assembles an estimated date, payer, frozen procedure fees, supporting document references and a follow-up date. Record an information request, approval, partial approval, denial or withdrawal. A new claim captures still-valid references with matching services and coverage. A preauthorization is no guarantee of payment. See [Open Dental preauthorizations](https://www.opendental.com/Manual/preauth.html).
+- **Unbilled** lists completed services by coverage. **Claim worklist** filters drafts, outstanding balances, follow-ups and unreconciled responses. Record payer inquiries, denials, appeals, resubmissions and resolution. Select drafts to review a batch, then record a submission made outside Enamel. A batch exports the reviewed data and an attachment manifest. An administrator selects the original documents. See [Open Dental claim submission](https://opendental.com/manual/claimsend.html) and [Dentrix Ascend claim history](https://hsps.pro/DentrixAscend/Help/Viewing_a_patient_s_claim_history.htm).
+- For **Post remittance**, select submitted claims from one carrier. Enter the control total and each service's payment, write-off and deductible. A zero response records a breakdown without a receipt. An optional checkbox posts write-offs as separate negative adjustments. Credits are allocated to the open service charges up to the outstanding amount. Preview displays any unallocated credit. Confirm to commit the receipt, response and allocations together. Correct a posted amount with an adjustment or refund. Use the individual claim for supplemental payments. Compare [Dentrix insurance payments](https://hsps.pro/Dentrix/Help/Routines/Processing_insurance_payments_and_guarantor_payments.htm) and [Open Dental EOB details](https://opendental.com/manual/claimseraeobdetails.html).
+- **Download JSON template** in the remittance editor and **Remittances → Load JSON** use an Enamel-specific file with integer cents. Import always opens a review. No X12, clearinghouse, payer network or bank connection is used. Reports and downloadable files contain fictional data only.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

@@ -140,6 +140,51 @@ const workspace = (() => {
       )
       .join("");
   }
+
+  async function download(name, data, format = "json") {
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(name) || !["json", "csv"].includes(format))
+      throw Error("Choose a valid export name.");
+    const content =
+      format === "json"
+        ? JSON.stringify(data, null, 2) + "\n"
+        : data
+            .map((row) =>
+              row
+                .map((value) => {
+                  const text = String(value ?? ""),
+                    cell =
+                      typeof value !== "number" && /^\s*[=+\-@]/.test(text) ? "'" + text : text;
+                  return `"${cell.replaceAll('"', '""')}"`;
+                })
+                .join(","),
+            )
+            .join("\r\n") + "\r\n";
+    if (window.__TAURI__?.core?.invoke) {
+      try {
+        const path = await window.__TAURI__.core.invoke("save_practice_export", {
+          name,
+          format,
+          content,
+          sessionToken: window.enamelSessionToken,
+        });
+        notify(path ? `Saved to ${path}` : "Save cancelled.");
+      } catch (e) {
+        throw Error(e?.message || String(e));
+      }
+      return;
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([content], {
+        type: format === "json" ? "application/json" : "text/csv;charset=utf-8",
+      }),
+    );
+    link.download = `enamel-${name}.${format}`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   return {
     role,
     section,
@@ -154,6 +199,7 @@ const workspace = (() => {
     notice,
     facts,
     cents,
+    download,
     events,
   };
 })();
