@@ -276,6 +276,15 @@ The [Dentrix data entry guide](https://hsps.pro/Dentrix/Help/Initial_Dentrix_set
 - A recall needs a due date and can include the interval in months. Use a vertical bar between treatment IDs in service_ids. An appointment requires a future local start and end, a provider, an operatory and a description. Set recall_id to inherit the linked treatments. Earlier batches can supply the linked IDs. The server checks current records, timing, published hours, schedule conflicts and holds again when applying a preview.
 - The receipt preserves the incoming decisions, source references and local IDs. Visit lengths stay locked to the reviewed times. A saved appointment follows the usual attendance and recall workflow. The preview rolls back its writes and the import saves in a single transaction.
 
+## Targeted patient lists
+
+[The Dentrix Ascend patient list report](https://hsps.pro/DentrixAscend/Help/Patient_List_Report_-_Standard_report.htm) informed the use of visit ranges, preferred locations, patient status and demographics. Open **Patients → Patient lists** to build a list.
+
+- Select criteria and columns. A chart must match every filter. Completed visits determine first and last dates. The next appointment is the earliest booked, arrived or seated visit whose end has yet to pass. A broken visit is distinct from a cancellation. The earliest open recall controls the date range. Disabled cycles are excluded. Contact details and text consent are independent.
+- Clinical roles can filter by one service’s code, status and completion or creation date. Displayed counts cover all services in that status for each match. Financial roles can filter by signed patient balance and current enrollment dates. Enrollment alone does not verify eligibility. A user without access to a field cannot filter by it. The report projects only selected columns plus the chart ID and task eligibility.
+- Sort a displayed column, select across pages and use print or CSV. With no selection the export contains all matches. Open a chart by name. Save criteria and columns under **My lists** to run them again on current data. Only their owner can open or archive saved views. Read-only accounts can run lists without saving or assigning work.
+- Select up to 100 active or prospective charts to assign staff review. Each task has a generic title. The server rechecks list membership and permissions, skips duplicate open review tasks and saves the batch together. An existing list never authorizes a message or sends one.
+
 ## Practice transfer
 
 [Standard report exports in Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Transaction_Detail_Report.htm) and [Dentally data export](https://help.dentally.com/en/articles/7854275-how-to-export-your-data) distinguish spreadsheet reports and whole-practice data. In **Manage → Practice transfer**, an administrator can select independent conversion files or a structured extract. Use fictional records only.
