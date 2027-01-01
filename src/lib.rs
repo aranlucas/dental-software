@@ -40,6 +40,7 @@ mod intake;
 mod interchange;
 mod labs;
 mod medical;
+mod migration;
 mod notes;
 mod office;
 mod openings;
@@ -1308,6 +1309,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(migration::routes())
         .merge(eligibility::routes())
         .merge(acknowledge::routes())
         .merge(exchange::routes())

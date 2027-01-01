@@ -2237,6 +2237,7 @@ mod groups;
 mod insights;
 mod intake;
 mod medical;
+mod migration;
 mod notes;
 mod office;
 mod openings;
