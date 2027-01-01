@@ -1,0 +1,81 @@
+.era-center .panel {
+  margin: 18px 0;
+}
+.era-center td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.era-center td p,
+.era-claim p {
+  color: #4e635d;
+  margin: 6px 0;
+}
+.era-center .panel-head label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.era-claim {
+  padding: 16px;
+  border: 1px solid #d7e4dc;
+  border-radius: 12px;
+}
+.era-line {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 15px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.era-line small {
+  font-size: 13px;
+  color: #435d54;
+}
+.era-claim .work-check {
+  margin-top: 12px;
+}
+.era-claim select {
+  max-width: 100%;
+  min-width: 0;
+}
+.era-line label {
+  min-width: 0;
+}
+.era-claim {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 650px) {
+  .era-line {
+    grid-template-columns: 1fr;
+  }
+  .era-center .toolbar .actions {
+    flex-wrap: wrap;
+  }
+  .era-center .panel-head select {
+    max-width: 130px;
+  }
+  .era-center .panel-head {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+}
+#dialog:has(.era-claim) #form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 56px);
+}
+#dialog:has(.era-claim) #fields {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 3px;
+}
+#dialog:has(.era-claim) .dialog-actions {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+#dialog:has(.era-claim) #form-error:empty {
+  margin: 0;
+}

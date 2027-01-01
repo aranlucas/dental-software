@@ -2229,6 +2229,7 @@ mod calendar;
 mod cashier;
 mod chairside;
 mod cob;
+mod era;
 mod groups;
 mod insights;
 mod intake;

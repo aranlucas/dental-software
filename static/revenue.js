@@ -910,6 +910,7 @@
         .join("")
     );
   }
+  window.enamelReceiptTable = receiptTable;
   function remittances() {
     const history = rows("remittances").slice().reverse();
     return (
