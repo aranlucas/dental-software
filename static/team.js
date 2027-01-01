@@ -40,6 +40,14 @@
       : "No date";
   const taskActions = (t) =>
     [
+      t.preparation &&
+      pending(
+        rows("appointments").find((v) => v.id === t.preparation.appointment_id) || {
+          status: "cancelled",
+        },
+      )
+        ? b("Prepare visit", "vp-view:" + t.preparation.appointment_id)
+        : "",
       window.enamelThreadLink?.(t) || "",
       t.treatment_outreach ? b("Review attempts", "tc-open:" + t.patient_id) : "",
       t.patient_id ? href("Chart", t.patient_id, "Chart") : "",
@@ -540,7 +548,7 @@
                   `${esc(a.provider)}<small>${esc(a.operatory)}</small>`,
                   `${badge(a.status === "completed" ? "completed" : attendanceState(a))}<small>${esc(a.confirmation || "unconfirmed")}</small>`,
                   patientFlags(a),
-                  `<div class="actions">${href("Chart", a.patient_id)}${a.seated_at || a.status === "completed" ? b("Check out", "dp-view:" + a.id) : ""}${staffCanBook() && pending(a) && !a.dismissed_at ? btn(label, `attendance-${action}:${a.id}`, "secondary") : ""}${writable() && pending(a) ? b("Contact", `contact:${a.patient_id}:${a.id}`) : ""}</div>`,
+                  `<div class="actions">${href("Chart", a.patient_id)}${pending(a) ? b("Prepare", "vp-view:" + a.id) : ""}${a.seated_at || a.status === "completed" ? b("Check out", "dp-view:" + a.id) : ""}${staffCanBook() && pending(a) && !a.dismissed_at ? btn(label, `attendance-${action}:${a.id}`, "secondary") : ""}${writable() && pending(a) ? b("Contact", `contact:${a.patient_id}:${a.id}`) : ""}</div>`,
                 ]);
               }),
             )

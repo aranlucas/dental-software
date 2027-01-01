@@ -86,7 +86,7 @@
   }
   function card(t) {
     const short = t.last.body.replace(/\s+/g, " ");
-    return `<button class="cv-card" data-work="cv-open:${t.id}" aria-pressed="${t.id === selected && t.patient_id === patientId}">
+    return `<button class="conversation-card" data-work="cv-open:${t.id}" aria-pressed="${t.id === selected && t.patient_id === patientId}">
     <span class="cv-meta">${esc(t.patient)} ${t.unread ? '<span class="mb-unread">Unread</span>' : ""}</span>
     <b>${esc(t.subject)}</b><span>${t.waiting ? "" : "Office · "}${esc(short)}</span>
     <small>${esc(date(t.last.created_at))} · ${esc(t.archived ? "Archived" : owner(t))}${urgent(t) ? " · Urgent" : ""}</small></button>`;
@@ -119,7 +119,7 @@
     const items = all().filter(matches);
     const t = items.find((x) => x.id === selected && x.patient_id === patientId);
     return `<div class="cv-nav"><div class="cv-count">${items.length} ${items.length === 1 ? "conversation" : "conversations"}</div>
-    <div id="cv-cards">${items.length ? items.map(card).join("") : notice("No conversations match this view.")}</div></div>
+    <div id="conversation-cards">${items.length ? items.map(card).join("") : notice("No conversations match this view.")}</div></div>
     <div class="cv-reading">${t ? thread(t) : notice("Select a conversation to review its messages and team follow-up.")}</div>`;
   }
   function draw() {
@@ -156,10 +156,10 @@
       clear();
       folder = "all";
     }
-    const top = $("#cv-cards")?.scrollTop || 0;
+    const top = $("#conversation-cards")?.scrollTop || 0;
     selected = t.id;
     go("Inbox", title, t.patient_id);
-    if ($("#cv-cards")) $("#cv-cards").scrollTop = top;
+    if ($("#conversation-cards")) $("#conversation-cards").scrollTop = top;
     const pane = $(".cv-reading");
     if (pane && window.innerWidth < 1000) pane.scrollIntoView({ block: "start" });
   });

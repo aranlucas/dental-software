@@ -247,6 +247,77 @@ pub(super) fn review_state(
         _ => "pending",
     }
 }
+pub(super) struct ScheduleIndex {
+    plans: HashMap<i64, Value>,
+    patients: HashMap<i64, Value>,
+    enrollments: Vec<Value>,
+    events: Vec<Value>,
+}
+impl ScheduleIndex {
+    pub(super) fn load(c: &Connection) -> ApiResult<Self> {
+        let benefit_versions = list(c, "insurance_benefit_versions")?;
+        let exclusions = list(c, "insurance_exclusion_versions")?;
+        let calendars = list(c, benefits::POLICY)?;
+        let categories = list(c, benefits::categories::VERSION)?;
+        let limits = list(c, benefits::limits::EDITION)?;
+        let plans: HashMap<i64, Value> = list(c, "insurance_plans")?
+            .into_iter()
+            .map(|p| {
+                (
+                    p["id"].as_i64().unwrap(),
+                    with_revisions(
+                        benefits::stamp(p, &calendars, &categories),
+                        "plan",
+                        &benefit_versions,
+                        &exclusions,
+                        &limits,
+                    ),
+                )
+            })
+            .collect();
+        let patients: HashMap<i64, Value> = list(c, "patients")?
+            .into_iter()
+            .map(|p| (p["id"].as_i64().unwrap(), p))
+            .collect();
+        let enrollments: Vec<_> = list(c, "enrollments")?
+            .into_iter()
+            .map(|e| with_revisions(e, "enrollment", &benefit_versions, &exclusions, &limits))
+            .collect();
+        let events = list(c, "insurance_verifications")?;
+        Ok(Self {
+            plans,
+            patients,
+            enrollments,
+            events,
+        })
+    }
+    // Only the outcomes are needed in the preparation list. The evidence
+    // token changes on corrected policies, enrollments and verification.
+    pub(super) fn checks(&self, pid: i64, service: NaiveDate) -> ApiResult<Vec<Value>> {
+        let mut results = vec![];
+        let prefix = service.to_string();
+        for e in self.enrollments.iter().filter(|r| r["patient_id"] == pid) {
+            if service < date(e, "effective_date")?
+                || e["end_date"]
+                    .as_str()
+                    .is_some_and(|s| !s.is_empty() && prefix.as_str() > s)
+            {
+                continue;
+            }
+            let plan = self
+                .plans
+                .get(&integer(e, "plan_id")?)
+                .ok_or_else(|| bad("Review the enrollment and plan."))?;
+            let expected =
+                eligibility_context(e, plan, self.patients.get(&pid).unwrap_or(&Value::Null));
+            let eligible = for_date(&self.events, "eligibility", integer(e, "id")?, service);
+            let terms = for_date(&self.events, "benefits", integer(plan, "id")?, service);
+            results.push(json!({"eligibility":review_state(eligible,&expected,service),"benefits":review_state(terms,plan,service),
+      "evidence":sha256_hex(&json!([expected,plan,eligible.map(|r|&r["id"]),terms.map(|r|&r["id"])]).to_string())}));
+        }
+        Ok(results)
+    }
+}
 fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
     let from = canonical_day(&q.date_from)?;
     let to = canonical_day(&q.date_to)?;
@@ -275,35 +346,12 @@ fn queue(c: &Connection, q: QueueQuery) -> ApiResult<Value> {
     if !(1..=100).contains(&limit) {
         return Err(bad("Page size must be 1–100"));
     }
-    let benefit_versions = list(c, "insurance_benefit_versions")?;
-    let exclusions = list(c, "insurance_exclusion_versions")?;
-    let calendars = list(c, benefits::POLICY)?;
-    let categories = list(c, benefits::categories::VERSION)?;
-    let limits = list(c, benefits::limits::EDITION)?;
-    let plans: HashMap<i64, Value> = list(c, "insurance_plans")?
-        .into_iter()
-        .map(|p| {
-            (
-                p["id"].as_i64().unwrap(),
-                with_revisions(
-                    benefits::stamp(p, &calendars, &categories),
-                    "plan",
-                    &benefit_versions,
-                    &exclusions,
-                    &limits,
-                ),
-            )
-        })
-        .collect();
-    let patients: HashMap<i64, Value> = list(c, "patients")?
-        .into_iter()
-        .map(|p| (p["id"].as_i64().unwrap(), p))
-        .collect();
-    let enrollments: Vec<_> = list(c, "enrollments")?
-        .into_iter()
-        .map(|e| with_revisions(e, "enrollment", &benefit_versions, &exclusions, &limits))
-        .collect();
-    let events = list(c, "insurance_verifications")?;
+    let ScheduleIndex {
+        plans,
+        patients,
+        enrollments,
+        events,
+    } = ScheduleIndex::load(c)?;
     let mut rows: BTreeMap<(String, i64), Value> = BTreeMap::new();
     let mut missing = Vec::new();
     let mut appointments = list(c, "appointments")?;

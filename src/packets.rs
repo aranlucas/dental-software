@@ -155,7 +155,7 @@ struct History {
     first_visit: Option<NaiveDateTime>,
 }
 
-struct Index {
+pub(super) struct Index {
     histories: BTreeMap<i64, History>,
     schedule: Vec<Value>,
     templates: BTreeMap<i64, Value>,
@@ -163,7 +163,7 @@ struct Index {
     available: BTreeSet<i64>,
 }
 impl Index {
-    fn load(c: &Connection) -> ApiResult<Self> {
+    pub(super) fn load(c: &Connection) -> ApiResult<Self> {
         let mut histories: BTreeMap<i64, History> = BTreeMap::new();
         let mut available = BTreeSet::new();
         for p in list(c, "patients")? {
@@ -240,6 +240,17 @@ impl Index {
         })
     }
 
+    pub(super) fn for_visit(&self, visit: &Value) -> ApiResult<Vec<Value>> {
+        let mut rows = vec![];
+        let pid = integer(visit, "patient_id")?;
+        let day = timestamp(visit, "start")?.date();
+        for p in &self.packets {
+            if let Some(row) = self.preview(pid, Some(visit), day, p)? {
+                rows.push(row);
+            }
+        }
+        Ok(rows)
+    }
     fn preview(
         &self,
         pid: i64,
@@ -362,11 +373,7 @@ async fn due(State(db): State<Db>, Query(q): Query<Filter>) -> ApiResult<Json<Va
         if q.patient_id.is_some_and(|v| pid != v) {
             continue;
         }
-        for p in &idx.packets {
-            if let Some(row) = idx.preview(pid, Some(a), day, p)? {
-                rows.push(row);
-            }
-        }
+        rows.extend(idx.for_visit(a)?);
     }
     if let Some(pid) = q.patient_id.filter(|_| rows.is_empty()) {
         for p in &idx.packets {

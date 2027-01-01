@@ -633,7 +633,11 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         installments::ENTRY | installments::BATCH => "payments",
         _ if financing::RECORDS.contains(&k) => "accounts",
         departures::BILLING => "accounts",
-        mailbox::routing::ROUTE | "tasks" | unbooked::BATCH | unbooked::LINK => "tasks",
+        preparation::EVENT
+        | mailbox::routing::ROUTE
+        | "tasks"
+        | unbooked::BATCH
+        | unbooked::LINK => "tasks",
         "recalls" => "recall",
         "insurance_verifications" => "eligibility",
         "treatment_cases"

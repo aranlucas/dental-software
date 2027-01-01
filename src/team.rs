@@ -22,7 +22,14 @@ fn assignment(c: &Connection, input: &Value) -> ApiResult<Value> {
         .ok_or_else(|| bad("Choose an active staff member"))
 }
 
-pub(super) fn create_task(c: &Connection, mut input: Value) -> ApiResult<Value> {
+pub(super) fn create_task(c: &Connection, input: Value) -> ApiResult<Value> {
+    create_linked_task(c, input, None)
+}
+pub(super) fn create_linked_task(
+    c: &Connection,
+    mut input: Value,
+    preparation: Option<(i64, &str)>,
+) -> ApiResult<Value> {
     object(
         &input,
         &[
@@ -45,8 +52,15 @@ pub(super) fn create_task(c: &Connection, mut input: Value) -> ApiResult<Value> 
         input["priority"] = json!("normal");
     }
     choice(&input, "priority", &["normal", "urgent"])?;
-    let task = json!({"title":text(&input,"title")?,"status":input["status"],"details":optional(&input,"details")?,
+    let mut task = json!({"title":text(&input,"title")?,"status":input["status"],"details":optional(&input,"details")?,
         "priority":input["priority"],"due_date":input["due_date"],"patient_id":input["patient_id"],"assignee":assigned,"events":[]});
+    if let Some((id, area)) = preparation {
+        let visit = record(c, "appointments", id)?;
+        if visit["patient_id"] != task["patient_id"] {
+            return Err(bad("Review the visit and patient."));
+        }
+        task["preparation"] = json!({"appointment_id":id,"area":area});
+    }
     workflow::create(c, "tasks", task)
 }
 
@@ -96,6 +110,15 @@ pub(super) fn edit_task(c: &Connection, id: i64, mut input: Value) -> ApiResult<
     if input.get("assignee_id").is_some() && input["assignee_id"] != item["assignee"]["id"] {
         before["assignee"] = item["assignee"].clone();
         item["assignee"] = assignment(c, &input)?;
+        if let (Some(area), Some(role)) = (
+            item["preparation"]["area"].as_str(),
+            item["assignee"]["role"].as_str(),
+        ) && !preparation::can_review(role, area)
+        {
+            return Err(bad(
+                "Choose a staff member who can review this part of visit preparation.",
+            ));
+        }
     }
     if item.get("priority").is_some() {
         choice(&item, "priority", &["normal", "urgent"])?;

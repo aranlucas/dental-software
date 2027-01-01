@@ -76,6 +76,7 @@ mod payment_requests;
 mod pivot;
 mod portal;
 mod predet;
+mod preparation;
 mod pricing_preferences;
 mod prior;
 mod procedure_catalog;
@@ -1513,6 +1514,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(preparation::routes())
         .merge(mailbox::routes())
         .merge(uploads::routes())
         .merge(sharing::routes())
