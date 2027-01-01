@@ -138,6 +138,7 @@ async fn issue(
             "form_ids",
             "show_balance",
             "offer",
+            "booking",
             "case_id",
             "case_revision",
             "contact_review",
@@ -191,13 +192,18 @@ async fn issue(
             return Err(conflict("Review the current case before releasing options"));
         }
     }
+    if !v["booking"].is_null() && !v["offer"].is_null() {
+        return Err(bad("Choose one type of booking offer"));
+    }
+    let booking = booking::release(&tx, pid, &v["booking"])?;
+    let count = booking["slots"].as_array().map_or(0, Vec::len);
     let slots = offers(&tx, pid, &v["offer"])?;
     let locations = slots
         .iter()
         .map(|s| office::public_site(&tx, s))
         .collect::<ApiResult<Vec<_>>>()?;
     let intake = intake::release(&tx, &patient, &v, &staff.role)?;
-    let scope = json!({"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let scope = json!({"booking":booking,"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let code = secret()?;
     let expiry = Utc::now() + Duration::minutes(10);
     tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
@@ -206,7 +212,7 @@ async fn issue(
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len(),"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -364,7 +370,7 @@ impl Session {
         };
         Ok(
             json!({"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
-          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
+          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
         )
     }
 }
@@ -438,7 +444,7 @@ fn update_visit(c: &Connection, pid: i64, v: &Value, arriving: bool) -> ApiResul
     }
     save(c, "appointments", id, &visit)
 }
-fn receive_message(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> {
+pub(super) fn receive_message(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> {
     object(v, &["action", "subject", "body"])?;
     let subject = text(v, "subject")?.trim();
     let body = text(v, "body")?.trim();
@@ -489,6 +495,14 @@ async fn action(
             "arrive" | "confirm" => update_visit(&tx, pid, &v, kind == "arrive")?,
             "opening" => openings::patient_reply(&tx, pid, &v)?,
             "stop_reminders" => reminders::portal_stop(&tx, pid, &v)?,
+            "booking" => {
+                booking::respond(&tx, pid, &session.scope["booking"], &v)?;
+                session.scope["booking"] = Value::Null;
+                tx.execute(
+                    "UPDATE temp.patient_access SET scope=? WHERE patient_id=?",
+                    params![session.scope.to_string(), pid],
+                )?;
+            }
             "book" => {
                 object(&v, &["action", "index", "start"])?;
                 let slot =

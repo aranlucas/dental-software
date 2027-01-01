@@ -175,6 +175,15 @@ The practice books are a fictional single-currency exercise. They perform no tra
 4. **Review changes** lets a clinician or administrator inspect matching past completions and revised defaults. Check the suggested patients and dates before applying. Patient-specific intervals persist. Newer source information invalidates the preview. A booked recall uses its saved interval on completion, even after archiving the type. Cancellation or a broken visit returns the same recall to the due list.
 5. Open **Cycle history** as a clinician, administrator or read-only reviewer to trace a patient's changes, previous dates and source procedures.
 
+## Patient booking and changes
+
+**Schedule → Patient booking** uses local passes for staff-approved self-service. Compare [Open Dental Web Sched Recall](https://www.opendental.com/manual/webschedrecallsetup.html). These choices run on the local demo, with no public registration, online identity check or external messages.
+
+1. Choose **Offer a visit**, **Offer recall times**, **Offer a move** or **Offer cancellation**. **Offer times** on the recall list opens the same workflow for that patient. Only approved moves can include a cancellation option. A move retains the room, provider, duration and treatment. Recall visits start on or after the due date and use the saved length when there is one.
+2. Choose dates, hours, weekdays, minimum notice and a patient-facing label. The 1–14 day search uses existing appointment rules for providers, rooms, working hours, blockouts, short-notice reservations and conflicts. With no configured schedule, staff set the available hours. Up to 84 choices are spread across the dates. Select 1–36 times to release. A cancellation invitation has no alternate times.
+3. **Review invitation** and **Issue booking pass**. A new pass revokes any previous pass or session for this patient. No time is held. A patient may make one selection. The server checks the patient, visit or recall, notice, location, linked treatment and open time again when booking. A taken time can be refreshed without losing other choices.
+4. A completed action leaves a portal message and team task. Cancelling a scheduled recall reopens that recall. Booking or moving a visit never completes treatment or posts charges.
+
 ## Reminder rules and correspondence
 
 In **Inbox → Reminders**, an administrator can create or revise a rule for confirmations, upcoming appointments, missed visits, follow-ups or recall dates. Pick a channel, time offset and window. The **Use suggested wording** button replaces the draft and timing with a starting example. Compare [Open Dental reminder rules](https://opendental.com/manual/editrule.html), [Dentrix Ascend appointment communications](https://hsps.pro/DentrixAscend/Help/Customizing_appointment_communications.htm) and [Dentally correspondence templates](https://help.dentally.com/en/articles/3615150-how-to-manage-correspondence-templates).

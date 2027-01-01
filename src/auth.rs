@@ -381,7 +381,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/intake/contacts/") {
         return matches!(role, "clinician" | "receptionist");
     }
-    if matches!(path, "/api/portal/issue" | "/api/portal/revoke") {
+    if matches!(
+        path,
+        "/api/portal/issue" | "/api/portal/revoke" | "/api/booking/preview"
+    ) {
         return ["clinician", "receptionist"].contains(&role);
     }
     if matches!(path, "/api/team/contacts" | "/api/portal/reply") {

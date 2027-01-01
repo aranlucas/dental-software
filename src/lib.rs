@@ -5,6 +5,7 @@ mod appointment_queue;
 mod attendance;
 mod auth;
 mod billed_fees;
+mod booking;
 mod books;
 mod calendar;
 mod care;
@@ -1306,6 +1307,7 @@ fn app(db: Db) -> Router {
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())
+        .merge(booking::routes())
         .merge(intake::routes())
         .merge(medical::routes())
         .merge(groups::routes())

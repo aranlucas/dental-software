@@ -128,7 +128,7 @@ pub(super) async fn schedule(
     normalize(&mut body);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let mut recall = editable(&tx, id, &body)?;
+    let recall = editable(&tx, id, &body)?;
     if recall["status"] != "due" {
         return Err(conflict("Enable the recall before scheduling"));
     }
@@ -139,13 +139,27 @@ pub(super) async fn schedule(
     }
     procedure_timing::validate_save(&tx, &mut appointment, None)?;
     let appointment = insert(&tx, "appointments", appointment)?;
+    let recall = attach(&tx, recall, &appointment)?;
+    tx.commit()?;
+    Ok(Json(json!({"recall":recall,"appointment":appointment})))
+}
+pub(super) fn attach(c: &Connection, mut recall: Value, appointment: &Value) -> ApiResult<Value> {
+    let id = integer(&recall, "id")?;
+    if recall["status"] != "due"
+        || appointment["recall_id"] != id
+        || appointment["patient_id"] != recall["patient_id"]
+        || appointment["procedure_ids"] != recall["procedure_ids"]
+    {
+        return Err(conflict(
+            "Select the current recall and its associated treatment",
+        ));
+    }
     recall["status"] = json!("scheduled");
     recall["appointment_id"] = appointment["id"].clone();
     recall["revision"] = json!(integer(&recall, "revision")? + 1);
-    save(&tx, "recalls", id, &recall)?;
-    audit(&tx, "schedule", "recalls", id)?;
-    tx.commit()?;
-    Ok(Json(json!({"recall":recall,"appointment":appointment})))
+    save(c, "recalls", id, &recall)?;
+    audit(c, "schedule", "recalls", id)?;
+    Ok(recall)
 }
 pub(super) fn appointment_updated(c: &Connection, appointment: &Value) -> ApiResult<()> {
     for mut recall in list(c, "recalls")? {

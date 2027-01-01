@@ -240,6 +240,37 @@
       input.disabled = !representative;
     });
   }
+
+  function bookingView(b) {
+    if (!b) return "";
+    if (b.unavailable)
+      return `<section><h2>Booking options changed</h2><p>Please contact the office for an updated invitation.</p></section>`;
+    const heading =
+      b.mode === "move"
+        ? "Change your appointment"
+        : b.mode === "cancel"
+          ? "Cancel your appointment"
+          : b.mode === "recall"
+            ? "Book your recall visit"
+            : "Choose a time";
+    const grouped = new Map();
+    for (const choice of b.slots) {
+      const day = choice.start.slice(0, 10);
+      if (!grouped.has(day)) grouped.set(day, []);
+      grouped.get(day).push(choice);
+    }
+    return `<section class="booking-offer"><h2>${html(heading)}</h2><p><b>${html(b.label)}</b>${b.due_date ? ` · Due ${html(b.due_date)}` : ""}</p>
+ ${b.current ? `<p>Currently booked for ${html(when(b.current.start))} with ${html(b.current.provider)}.</p>` : ""}
+ ${
+   b.slots.length
+     ? `<p>${b.current ? "Choose a new time with" : "Available times with"} ${html(b.slots[0].provider)}. ${b.lead_hours ? `At least ${b.lead_hours} hours of notice is required.` : ""} Choices may change until confirmed.</p>${locationInfo(b.slots[0].location)}
+ ${Array.from(grouped.entries(), ([day, choices]) => `<div class="booking-group"><h3>${html(new Date(day + "T12:00").toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" }))}</h3><div class="actions">${choices.map((s) => button(`${time(s.start)} – ${time(s.end)}`, `pick:${s.index}`)).join("")}</div></div>`).join("")}`
+     : b.mode !== "cancel"
+       ? "<p>No offered times are still available. Please contact the office.</p>"
+       : ""
+ }
+ ${b.cancel ? `<p>${b.mode === "cancel" ? "Use this option if you no longer need this appointment." : "You can also cancel this visit without booking a replacement."}</p>${button("Cancel this appointment", "cancel-slot")}` : ""}</section>`;
+  }
   function render(message = "") {
     closeModal();
     status.classList.remove("error");
@@ -285,7 +316,7 @@
       )
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
- <div class="layout"><div>${reservations}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
+ <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
  <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
@@ -444,6 +475,44 @@
               decision: accept ? "accepted" : "declined",
             },
             accept ? "Your appointment is confirmed." : "The reserved time was released.",
+          ),
+      );
+    }
+
+    if (key === "pick" || key === "cancel-slot") {
+      const b = view.booking,
+        cancel = key === "cancel-slot",
+        moving = b.mode === "move";
+      const a = cancel ? b.current : b.slots.find((s) => s.index === Number(id));
+      if (!a) return;
+      const title = cancel
+        ? "Cancel this appointment?"
+        : moving
+          ? "Move to this time?"
+          : "Confirm this opening?";
+      const submit = cancel
+        ? "Yes, cancel appointment"
+        : moving
+          ? "Confirm move"
+          : "Confirm booking";
+      return ask(
+        title,
+        `<p>${html(b.label)} with ${html(a.provider)}</p>${moving && !cancel ? `<p>Previous time · ${html(when(b.current.start))}</p>` : ""}<h3>${html(when(a.start))} – ${html(time(a.end))}</h3>${locationInfo(a.location)}<p>${cancel ? "This time will be released. Contact the office to arrange a new visit." : "Confirming will remove the other choices in this invitation."}</p>`,
+        submit,
+        () =>
+          save(
+            {
+              action: "booking",
+              choice: cancel ? "cancel" : b.mode,
+              index: cancel ? null : a.index,
+              start: a.start,
+              confirm: true,
+            },
+            cancel
+              ? "Your appointment was cancelled."
+              : moving
+                ? "Your appointment was moved and confirmed."
+                : "Your appointment is booked and confirmed.",
           ),
       );
     }
