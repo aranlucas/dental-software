@@ -1,0 +1,77 @@
+.ml-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  background: #fff9ed;
+  border-radius: 12px;
+  color: #764815;
+  border: 1px solid #ebd8b6;
+  margin-bottom: 18px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.ml-banner button {
+  font-size: 12px;
+  padding: 7px 9px;
+}
+.ml-banner.ml-warn {
+  background: #fff5f1;
+  color: #893515;
+  border-color: #e5c8bb;
+}
+.ml-entry {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 385px;
+  line-height: 1.5;
+}
+.ml-flag {
+  font-weight: 700;
+  color: #99381f;
+}
+.ml-detail,
+.ml-check {
+  border: 1px solid #d8e3dd;
+  border-radius: 10px;
+  background: white;
+  padding: 14px 18px;
+  margin: 10px 0;
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+}
+.ml-check {
+  margin: 0;
+}
+.ml-check h3 {
+  margin: 0 0 10px;
+}
+.ml-check p,
+.ml-reference p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  margin: 4px 0 14px;
+}
+.ml-reference {
+  background: #f2f7f5;
+  padding: 14px;
+  border-radius: 10px;
+}
+.ml-reference p {
+  margin: 5px 0 0;
+}
+.ml-reference small {
+  color: #486759;
+}
+#fields .ml-evidence {
+  margin: 0;
+}
+@media print {
+  .ml-banner {
+    display: none;
+  }
+}

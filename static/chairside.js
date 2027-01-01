@@ -703,7 +703,13 @@
     )
       throw Error("This draft changed. Review it again.");
     const h = related("health_reviews").at(-1);
-    if ((h?.id ?? null) !== review.health_review_id) {
+    const lists = window.enamelMedical?.snapshot(patientId);
+    if (
+      (h?.id ?? null) !== review.health_review_id ||
+      (lists &&
+        (lists.review_id !== review.medical_snapshot.review_id ||
+          lists.entry_ids.join(",") !== review.medical_snapshot.entry_ids.join(",")))
+    ) {
       await load();
       throw Error("Health history changed. Read the latest review and check the group again.");
     }
@@ -711,6 +717,7 @@
     dialog(
       "Review chart group",
       note(title) +
+        (window.enamelMedical?.evidence(review.medical_snapshot) || "") +
         (review.medical_alerts ? note("Medical alert · " + review.medical_alerts) : "") +
         (h ? note(`Health review ${h.reviewed_on} · ${h.allergies}`) : "") +
         `<div class="wide">${lineTable(payload.lines)}<p><b>Planned fees · ${money(review.total_cents)}</b></p><p>No ledger entries are created when charting.</p></div>` +

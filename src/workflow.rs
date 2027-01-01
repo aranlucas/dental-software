@@ -18,6 +18,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(series::RECORDS)
         .chain(overlays::RECORDS)
         .chain(intake::RECORDS)
+        .chain(medical::RECORDS)
         .chain(packets::RECORDS)
 }
 pub(super) fn global(kind: &str) -> bool {
@@ -32,6 +33,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == "chart_buttons"
         || kind == "progress_templates"
         || kind == "image_mounts"
+        || kind == "medical_terms"
         || kind == "form_packets"
         || kind == "intake_mappings"
 }

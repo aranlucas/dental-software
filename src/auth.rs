@@ -164,6 +164,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         || notes::RECORDS.contains(&k)
         || series::RECORDS.contains(&k)
         || overlays::RECORDS.contains(&k)
+        || medical::RECORDS.contains(&k)
         || packets::RECORDS.contains(&k)
     {
         return role == "clinician";

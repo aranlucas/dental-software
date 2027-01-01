@@ -87,6 +87,7 @@
         (linked
           ? `<details><summary>Health review #${linked.id} at signing</summary>${healthFacts(linked)}</details>`
           : '<p class="muted">No linked health review.</p>') +
+        (window.enamelMedical?.evidence(e.medical_snapshot) || "") +
         observations
           .map(
             (f) =>
@@ -138,7 +139,7 @@
     );
   });
   careAction("exam", () => {
-    const model = baseFields();
+    const model = { ...baseFields(), medical_snapshot: window.enamelMedical?.snapshot(patientId) };
     const visits = related("appointments")
       .filter(
         (a) => !["cancelled", "broken"].includes(a.status) && a.start.slice(0, 10) <= localDate(),
@@ -162,6 +163,7 @@
           ...visits.map((a) => [a.id, `${a.start.replace("T", " ")} · ${a.reason}`]),
         ]) +
         `<p class="muted">${review() ? `Health review #${review().id} · Allergies: ${esc(review().allergies)}` : "No structured health history on file."}</p>` +
+        (window.enamelMedical?.evidence(model.medical_snapshot) || "") +
         (findings.length
           ? `<details class="wide"><summary>Link chart findings</summary>${findings
               .filter((f) => !replaced.has(f.id))

@@ -461,7 +461,9 @@
     const patientFlags = (a) => {
       const id = a.patient_id,
         flags = [];
-      if (patient(id)?.medical_alerts) flags.push("Medical alert");
+      if (patient(id)?.medical_alerts || window.enamelMedical?.alerts(id).length)
+        flags.push("Medical alert");
+      if (window.enamelMedical?.due(id, day)) flags.push("Health check due");
       if (rows("patient_forms").some((f) => f.patient_id === id && f.status === "draft"))
         flags.push("Forms pending");
       if (lab.some((l) => l.patient_id === id)) flags.push("Lab due");
