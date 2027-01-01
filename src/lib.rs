@@ -1068,6 +1068,11 @@ async fn create(
         ));
     }
     if k == "ledger"
+        && (v.get("overdue_batch_id").is_some() || v.get("overdue_offset_id").is_some())
+    {
+        return Err(bad("Use the reviewed overdue charge workflow."));
+    }
+    if k == "ledger"
         && (v["kind"].as_str().map(str::trim) == Some("opening")
             || v.get("aging_date").is_some()
             || v.get("opening_adjustment_id").is_some())

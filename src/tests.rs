@@ -2293,6 +2293,7 @@ mod intake;
 mod lab_bills;
 mod lab_tracking;
 mod labwork;
+mod late_fees;
 mod letters;
 mod limits;
 mod mailbox;

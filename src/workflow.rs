@@ -78,7 +78,12 @@ pub(super) fn global(kind: &str) -> bool {
         || income::compensation::RECORDS.contains(&kind)
         || matches!(
             kind,
-            cycles::BATCH | cycles::LOG | cycles::ASSIGN | cycles::MESSAGE
+            cycles::BATCH
+                | cycles::LOG
+                | cycles::ASSIGN
+                | cycles::MESSAGE
+                | cycles::late::RULE
+                | cycles::late::RUN
         )
         || letters::GLOBAL.contains(&kind)
         || kind == unbooked::BATCH

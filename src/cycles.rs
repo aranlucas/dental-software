@@ -1,5 +1,5 @@
 //! Guarantor billing cycles. Compute a worklist on demand. Staff review each
-//! family before preparing statements. No background delivery or ledger writes.
+//! family before preparing statements. Standard cycles do not post to accounts. Overdue adjustments require a separate review.
 use super::*;
 use chrono::{Datelike, Months};
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,8 +11,22 @@ pub(super) const EVENT: &str = "family_statement_events";
 pub(super) const LOG: &str = "family_statement_updates";
 pub(super) const ASSIGN: &str = "receivable_task_runs";
 pub(super) const MESSAGE: &str = "statement_messages";
+pub(crate) mod late;
 mod messages;
-pub(super) const RECORDS: &[&str] = &[PREF, BATCH, COPY, EVENT, LOG, ASSIGN, MESSAGE];
+pub(super) const RECORDS: &[&str] = &[
+    PREF,
+    BATCH,
+    COPY,
+    EVENT,
+    LOG,
+    ASSIGN,
+    MESSAGE,
+    late::RULE,
+    late::AGREEMENT,
+    late::CHARGE,
+    late::RUN,
+    late::VOID,
+];
 mod documents;
 mod followup;
 mod handling;
@@ -21,6 +35,7 @@ pub(super) use handling::individual;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(messages::routes())
+        .merge(late::routes())
         .merge(documents::routes())
         .merge(receivables::routes())
         .merge(followup::routes())

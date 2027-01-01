@@ -161,6 +161,8 @@ window.enamelSearchModel = (() => {
     "Checkout report":
       "workflow compliance visit routing duration waiting time operations check out tasks exceptions",
     "Payment credits": "patient unapplied income cash manual payment splits",
+    "Overdue charges": "billing fees apply monthly finance interest late charges family accounts",
+    "Charge rules": "billing late fees household percentage finance charge rules flat",
     "Credit manager":
       "unapplied credits unearned income allocate oldest payment splits receipt balance",
     "Income allocation":

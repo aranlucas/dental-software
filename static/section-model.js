@@ -157,6 +157,8 @@ const sectionDirectory = (() => {
           "Credit manager",
           "Billing cycles",
           "Statement messages",
+          "Overdue charges",
+          "Charge rules",
           "Family statements",
           "Collections",
           "Receivables",
