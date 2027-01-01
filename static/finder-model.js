@@ -33,6 +33,7 @@ window.enamelSearchModel = (() => {
     "Practice transfer": "export data migration csv archive",
     "Patient import": "csv roster migration family transfer",
     "Record copies": "patient export archive release records documents",
+    "Campaign results": "marketing ROI monthly spending campaign sources cost per lead patient acquisition conversion seen visits CAC return budget",
     "Referral analysis": "referring doctor first visit new patient marketing performance production collections sources",
     "Treatment results": "follow up return scheduled conversion booked fees attempts contacts",
     "Treatment outreach": "callbacks phone due follow up attempts unscheduled patient tasks",

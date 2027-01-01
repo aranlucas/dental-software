@@ -49,8 +49,8 @@ fn funding(h: &History) -> ApiResult<BTreeMap<i64, Applied>> {
 }
 /// Include a zero-fee service in first-care dates without inventing a charge.
 /// Payments applied to unrelated charges never count as procedure collections.
-type ByChart = BTreeMap<i64, Vec<(NaiveDate, Value)>>;
-fn services(h: &History) -> ApiResult<ByChart> {
+pub(super) type ByChart = BTreeMap<i64, Vec<(NaiveDate, Value)>>;
+pub(super) fn services(h: &History) -> ApiResult<ByChart> {
     let mut charges = BTreeMap::new();
     let mut paid = funding(h)?;
     for charge in h

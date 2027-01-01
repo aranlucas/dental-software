@@ -8,6 +8,7 @@ mod acquisition;
 pub(crate) mod compensation;
 pub(crate) mod credits;
 mod history;
+pub(crate) mod marketing;
 mod receivables;
 mod report;
 
@@ -16,6 +17,7 @@ pub(super) fn routes() -> Router<Db> {
         .merge(credits::routes())
         .merge(receivables::routes())
         .merge(acquisition::routes())
+        .merge(marketing::routes())
         .merge(compensation::routes())
         .route(
             "/income-model.js",

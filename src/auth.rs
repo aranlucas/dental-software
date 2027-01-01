@@ -142,6 +142,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     }
     if k == portal::representatives::GRANT
         || income::compensation::RECORDS.contains(&k)
+        || income::marketing::PRIVATE.contains(&k)
         || k == evidence::PROOF
         || migration::RECORDS.contains(&k)
         || copies::RECORDS.contains(&k)
@@ -343,6 +344,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/retention/") && method == "GET" {
         return matches!(role, "clinician" | "receptionist" | "read_only");
+    }
+    if path.starts_with("/api/marketing/") {
+        return false;
     }
     if path.starts_with("/api/income/compensation/") {
         return false;
