@@ -1,11 +1,13 @@
 //! Guarantor checkout, family credit transfers and statement runs.
 //! Recording a receipt never initiates a charge with an outside processor.
 use super::*;
+pub(super) mod walkouts;
 use std::collections::BTreeSet;
 use workflow::{object, on_patient, optional};
 pub(super) const METHODS: &[&str] = &["cash", "check", "card", "eft", "other"];
 pub(super) const GLOBAL: &[&str] = &["statement_runs"];
 pub(super) const RECORDS: &[&str] = &[
+    walkouts::KIND,
     "family_receipts",
     "credit_transfers",
     "statement_runs",
@@ -14,6 +16,7 @@ pub(super) const RECORDS: &[&str] = &[
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(walkouts::routes())
         .route(
             "/cashier.js",
             asset("text/javascript", include_str!("../static/cashier.js")),

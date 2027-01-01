@@ -79,6 +79,7 @@ window.enamelSearchModel = (() => {
       "balances receipts refunds bills claims payments benefits enrollments charges",
     "Claim worklist": "insurance carrier outstanding claims denial appeals",
     Remittances: "insurance payment posting explanation benefits EOB adjustments",
+    Walkouts: "checkout visit statement receipt family daily charges",
     Checkout: "household payment transfer credit allocate balance",
     Procedures: "plans tooth fees chart codes",
     Cases: "treatment options estimates prices accept consent",

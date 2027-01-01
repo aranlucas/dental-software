@@ -334,6 +334,15 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 - **Collections** tracks contact, payment promises, callbacks, holds and releases. The shared task contains no billing note or amount. An open statement hold prevents new individual statements and inclusion in a run, including when a promise is logged after the hold.
 - **Statements** filters by outstanding balance, oldest open charge, patient status, open claims, payment plans and recent statements. One statement is saved per selected patient, with a separate printed page per statement. The run keeps a delivery history for staff to record manual actions. No email is sent. Compare [Open Dental batch billing](https://opendental.com/manual/billing.html).
 
+### Walkout statements
+
+**Finance → Checkout → Visit statement** and **Account → Walkouts** prepare a receipt for a selected activity date. Compare [Open Dental’s single-day walkout](https://www.opendental.com/manual/statementwindow.html) and [Dentrix’s family walkout](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/U_through_Z/Walkout_-_Family_Walkout.htm).
+
+1. Start with one patient. Choose any additional members of that guarantor’s household explicitly. Prior and closing balances and next appointments are optional. Check the patient-facing message and permission to share every selected account. The day includes posted activity and completed no-charge procedures. Staff-only payment descriptions, transfer reasons, billing references and appointment reasons stay private.
+2. **Preview walkout** shows charges, insurance and patient payments, adjustments and refunds for each selected member. Combined figures cover the selected accounts. The closing balance excludes projected benefits. A statement hold on any selected member blocks the document. Check a new preview after edits, new charges, changed visits or intervening payments.
+3. **Save walkout** keeps the approved details. Print or withdraw from the history. Reprinting uses the saved figures and next appointment as of preparation, with the practice’s current print letterhead. A new hold, changed name, changed household or withdrawal blocks reprinting. The receipt does not post money or change collection dates.
+4. In **Inbox → Patient portal**, an administrator can release a specific individual walkout with a one-use pass. It includes the balances and message saved on that copy. Family copies are unavailable. Current balance access remains a separate choice. Portal refresh rechecks whether that copy is still available.
+
 ## End of day and accounting
 
 1. **Finance → Day close** lists charges, adjustments, collections, refunds, open visits, covered services without a claim and missing charges. Choose a service date and compare counted cash with the day's net cash. A variance, missing charge or revised closeout needs an explanation. Each review preserves a snapshot. Later activity displays a warning when you revisit the date. Compare [Dentrix Ascend end-of-day tasks](https://hsps.pro/DentrixAscend/Help/performing_end-of-day_tasks.htm).

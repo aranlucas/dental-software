@@ -627,6 +627,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "payment_plans"
         | "payment_plan_payments"
         | "statements"
+        | "walkouts"
         | "statement_runs"
         | "collection_events" => "accounts",
         _ if ortho_billing::RECORDS.contains(&k) => "accounts",

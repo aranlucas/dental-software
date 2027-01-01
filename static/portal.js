@@ -171,6 +171,29 @@
         ),
     );
   }
+
+  function walkout(s) {
+    if (!s) return "";
+    const item = (label, n) =>
+      `<div class="line"><span>${html(label)}</span><strong>${html(money(n))}</strong></div>`;
+    return `<section><h2>Visit statement</h2><p>${html(s.day)} · #${s.id}</p>
+     ${s.prior != null ? item("Previous balance", s.prior) : ""}
+     ${s.entries
+       .map((x) => {
+         const t = x.treatment;
+         const name = t
+           ? [t.code, t.description, t.tooth && `Tooth ${t.tooth}`, t.surfaces, t.provider]
+               .filter(Boolean)
+               .join(" · ")
+           : [x.label, x.method].filter(Boolean).join(" · ");
+         return item(name, x.amount_cents);
+       })
+       .join("")}
+     ${s.balance != null ? item("Closing balance", s.balance) : ""}
+     ${s.message ? `<p class="portal-visit-message">${html(s.message)}</p>` : ""}
+     ${s.next ? `<p>Appointment at preparation · ${html(when(s.next.start))} · ${html(s.next.provider)}</p>` : ""}
+     <small>Prepared ${html(s.prepared)}. Check your appointments above for changes.</small></section>`;
+  }
   function statements(billing) {
     return billing.statements
       .map(
@@ -327,7 +350,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
