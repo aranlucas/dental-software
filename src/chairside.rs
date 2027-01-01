@@ -301,7 +301,7 @@ fn prepare(c: &Connection, v: &Value) -> ApiResult<Value> {
         .rfind(|r| r["patient_id"] == pid);
     Ok(
         json!({"patient_id":pid,"patient_name":p["name"],"provider":provider,"observed_date":day,
-        "medical_alerts":p["medical_alerts"],"health_review_id":review.map(|h|h["id"].clone()),"lines":prepared,"current":current,
+        "medical_alerts":p["medical_alerts"],"medical_snapshot":medical::context(c,pid)?,"health_review_id":review.map(|h|h["id"].clone()),"lines":prepared,"current":current,
         "duplicates":duplicates,"total_cents":total}),
     )
 }
@@ -362,7 +362,7 @@ async fn commit(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
     let session = create(
         &tx,
         "chart_sessions",
-        json!({"patient_id":review["patient_id"],"request":req,"entries":saved,"health_review_id":review["health_review_id"],
+        json!({"patient_id":review["patient_id"],"request":req,"entries":saved,"health_review_id":review["health_review_id"],"medical_snapshot":review["medical_snapshot"],
         "observed_date":review["observed_date"],"provider":review["provider"],"total_cents":review["total_cents"],"duplicates":review["duplicates"]}),
     )?;
     tx.commit()?;

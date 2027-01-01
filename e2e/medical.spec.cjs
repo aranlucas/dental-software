@@ -1,0 +1,61 @@
+"use strict";
+const { test, expect } = require("./practice.cjs");
+test("record a reported reaction, reconcile the lists and preserve the alert in the original review", async ({
+  practice,
+  page,
+}) => {
+  const { click, modal, fill, save, shot, api, button } = practice;
+  const choose = (name, value) =>
+    modal.getByRole("combobox", { name, exact: true }).selectOption(value);
+  await click("Chart");
+  await click("Medical lists");
+  await click("Create term");
+  await fill("Term name", "Example material");
+  await save("Save term");
+  await click("Add allergy");
+  await choose("Practice term", { label: "Example material" });
+  await expect(modal.getByLabel("Allergy name")).toHaveValue("Example material");
+  await fill("Reported reaction", "Example reaction");
+  await choose("Reported severity", "Moderate");
+  await fill("Details and notes", "Fictional history for review");
+  await modal.getByLabel(/I checked this information/).check();
+  await save("Record item");
+  const banner = page.getByRole("region", { name: "Patient clinical flags" });
+  await expect(banner).toContainText("Example material");
+  await click("Treatment");
+  await expect(banner).toContainText("List review due");
+  await page.locator("#patient-select").selectOption("4");
+  await expect(banner).toHaveCount(0);
+  await page.locator("#patient-select").selectOption("1");
+  await click("View medical lists");
+  await click("Reconcile lists");
+  await choose("Allergies review", "reviewed");
+  await choose("Conditions review", "unknown");
+  await choose("Medications review", "none reported");
+  await fill("Reconciliation notes", "Confirmed example reaction");
+  await modal.getByRole("checkbox").check();
+  await save("Sign list review");
+  await expect(banner).not.toContainText("List review due");
+  await shot("medical-lists");
+  await click("Update item");
+  await choose("Entry status", "inactive");
+  await fill("Reason for update", "Changed per report");
+  await modal.getByLabel(/I checked this information/).check();
+  await save("Record item");
+  await expect(banner).not.toContainText("Example material");
+  await expect(banner).toContainText("List review due");
+  await click("View reconciliation");
+  const paper = page.locator("#work-paper");
+  await expect(paper).toContainText("Example reaction");
+  await expect(paper).toContainText("Confirmed example reaction");
+  await expect(paper).not.toContainText("Changed per report");
+  await click("Close preview");
+  await click("History");
+  await expect(paper).toContainText("Changed per report");
+  await click("Close preview");
+  const state = await api("state");
+  expect(state.medical_entries[0].flag).toBe(true);
+  expect(state.medical_entries[1].flag).toBe(false);
+  expect(state.list_reviews[0].entry_ids).toEqual([state.medical_entries[0].id]);
+  expect(await button("Add allergy").isEnabled()).toBe(true);
+});

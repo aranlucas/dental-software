@@ -29,7 +29,7 @@ pub(super) fn routes() -> Router<Db> {
 
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 
-fn current_review(c: &Connection, v: &Value) -> ApiResult<Option<Value>> {
+pub(super) fn current_review(c: &Connection, v: &Value) -> ApiResult<Option<Value>> {
     let review = list(c, "health_reviews")?
         .into_iter()
         .rev()
@@ -97,6 +97,7 @@ async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
             "plan",
             "attest",
             "finding_ids",
+            "medical_snapshot",
         ],
     )?;
     normalize(&mut v);
@@ -120,6 +121,7 @@ async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
     let tx = c.transaction()?;
     let patient_id = integer(&v, "patient_id")?;
     let review = current_review(&tx, &v)?;
+    let medical_snapshot = medical::checked(&tx, patient_id, &v)?;
     if let Some(visit) = linked(&tx, &v, "appointment_id", "appointments")?
         && (!active(&visit) || timestamp(&visit, "start")?.date() != day)
     {
@@ -153,7 +155,7 @@ async fn exam(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
         "examinations",
         json!({
             "patient_id":patient_id,"exam_date":day,"exam_type":v["exam_type"], "appointment_id":v["appointment_id"],
-            "health_review_id":review.map(|r|r["id"].clone()),"finding_ids":findings,
+            "health_review_id":review.map(|r|r["id"].clone()),"medical_snapshot":medical_snapshot,"finding_ids":findings,
             "subjective":text(&v,"subjective")?,"objective":text(&v,"objective")?,
             "assessment":text(&v,"assessment")?,"plan":text(&v,"plan")?,"status":"signed"
         }),

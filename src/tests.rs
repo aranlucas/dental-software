@@ -2228,6 +2228,7 @@ mod cashier;
 mod chairside;
 mod insights;
 mod intake;
+mod medical;
 mod notes;
 mod office;
 mod overlays;
