@@ -141,8 +141,24 @@ fn apply_move(db: Db, v: Value) -> Created {
     if let Some(prior) = cashier::previous(&tx, "supply_moves", &v)? {
         return Ok((StatusCode::OK, Json(prior)));
     }
+    let out = move_stock(&tx, v)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(out)))
+}
+
+/// Use the same patient, lot and stock checks inside the registering transaction.
+pub(crate) fn issue_device(tx: &Connection, v: Value) -> ApiResult<Value> {
+    if v["kind"] != "use" || v["quantity"] != 1 || v["patient_id"].as_i64().is_none() {
+        return Err(bad("Issue one unit to the selected patient"));
+    }
+    if cashier::previous(tx, "supply_moves", &v)?.is_some() {
+        return Err(conflict("Stock issue was already recorded"));
+    }
+    move_stock(tx, v)
+}
+fn move_stock(tx: &Connection, v: Value) -> ApiResult<Value> {
     let lot_id = integer(&v, "lot_id")?;
-    let mut lot = record(&tx, "supply_lots", lot_id)?;
+    let mut lot = record(tx, "supply_lots", lot_id)?;
     check_revision(&lot, &v)?;
     let before = integer(&lot, "quantity")?;
     let kind = text(&v, "kind")?;
@@ -158,7 +174,7 @@ fn apply_move(db: Db, v: Value) -> Created {
         ));
     }
     let id = integer(&lot, "item_id")?;
-    let item = active_record(&tx, "supply_items", id)?;
+    let item = active_record(tx, "supply_items", id)?;
     let mut moved = movement(&lot, kind, before, after);
     moved["note"] = json!(if kind == "use" {
         optional(&v, "note")?
@@ -171,17 +187,17 @@ fn apply_move(db: Db, v: Value) -> Created {
         if !expiry.is_empty() && canonical_day(expiry)? < Local::now().date_naive() {
             return Err(conflict("An expired lot cannot be issued"));
         }
-        if last_hold(&tx, id, text(&lot, "batch")?)?.is_some_and(|h| h["held"] == true) {
+        if last_hold(tx, id, text(&lot, "batch")?)?.is_some_and(|h| h["held"] == true) {
             return Err(conflict("The selected lot is on hold"));
         }
         if !v["patient_id"].is_null() {
-            reference(&tx, &v, "patient_id", "patients")?;
+            reference(tx, &v, "patient_id", "patients")?;
         }
         for (field, kind) in [
             ("procedure_id", "procedures"),
             ("appointment_id", "appointments"),
         ] {
-            if let Some(link) = workflow::linked(&tx, &v, field, kind)? {
+            if let Some(link) = workflow::linked(tx, &v, field, kind)? {
                 if link["status"] == "cancelled" || link["status"] == "declined" {
                     return Err(bad("Choose a current procedure or visit"));
                 }
@@ -197,7 +213,7 @@ fn apply_move(db: Db, v: Value) -> Created {
         let line =
             json!({"quantity":amount,"batch":lot["batch"],"expiry":lot["expiry"],"location":dest});
         let added = add_lot(
-            &tx,
+            tx,
             &item,
             &line,
             integer(&lot, "unit_cents")?,
@@ -209,11 +225,9 @@ fn apply_move(db: Db, v: Value) -> Created {
     }
     lot["quantity"] = json!(after);
     lot["revision"] = json!(integer(&lot, "revision")? + 1);
-    save(&tx, "supply_lots", lot_id, &lot)?;
-    audit(&tx, kind, "supply_lots", lot_id)?;
-    let out = workflow::create(&tx, "supply_moves", moved)?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(out)))
+    save(tx, "supply_lots", lot_id, &lot)?;
+    audit(tx, kind, "supply_lots", lot_id)?;
+    workflow::create(tx, "supply_moves", moved)
 }
 
 pub(super) async fn hold(

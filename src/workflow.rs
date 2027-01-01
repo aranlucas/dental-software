@@ -20,6 +20,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(intake::RECORDS)
         .chain(medical::RECORDS)
         .chain(calendar::RECORDS)
+        .chain(implants::RECORDS)
         .chain(ortho_claims::RECORDS)
         .chain(ortho_billing::RECORDS)
         .chain(ortho::RECORDS)
@@ -147,4 +148,28 @@ pub(super) fn transition(
         .push(event);
     save(c, kind, id, item)?;
     audit(c, &status, kind, id)
+}
+
+/// Bind retries of a confirmed record to the original request and staff member.
+pub(super) fn signed_attempt(
+    c: &Connection,
+    kind: &str,
+    v: &Value,
+) -> ApiResult<(String, Option<Value>)> {
+    if v["confirm"] != true {
+        return Err(bad("Review and confirm before saving this record"));
+    }
+    let id = text(v, "request_id")?;
+    if !(16..=128).contains(&id.len()) {
+        return Err(bad("Missing request identifier"));
+    }
+    let fingerprint = sha256_hex(&json!([v, auth::actor_snapshot()]).to_string());
+    let prior = list(c, kind)?.into_iter().find(|x| x["request_id"] == id);
+    if prior
+        .as_ref()
+        .is_some_and(|x| x["fingerprint"] != fingerprint)
+    {
+        return Err(conflict("This request already signed a different record"));
+    }
+    Ok((fingerprint, prior))
 }

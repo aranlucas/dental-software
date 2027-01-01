@@ -75,6 +75,15 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 3. Review up to 50 stages together. Check the suggested remaining months for each date of service, then preview the new drafts or matching single-line drafts to update. The server runs the batch in a rolled-back transaction before rechecking it for confirmation. Existing claims stay attached to their original service lines. Downstream coordination, coverage and file review still apply.
 4. The claim packet and test 837D include the placement date (DTP 452) and treatment months (DN1). No scheduled service is invented, transmitted or charged. This local workflow requires staff confirmation and supports a subset of payer formats.
 
+## Implant register and passport
+
+**Chart → Implants** records fixtures and components, including outside placements. Compare [CareStack’s implant tracker](https://carestack.com/dental-software/features/implant-tracker), [WinOMS implant tracking](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Managing_Your_Practice/Tracking_Implants.htm) and the [OrisDent implant passport](https://orisline.com/en/implant-passport-for-dentists/). All entries in Enamel are fictional.
+
+1. Register the device from a chart or earlier specialty record. Include the Universal site, provider, placement date, manufacturer, system, reference, dimensions and available lot, serial and device identifiers. A component can refer to a fixture on the same tooth. Link an appointment, procedure and original document if applicable.
+2. Enter details by hand, link a material already issued for this patient or issue one unit now. Direct issues run in the same transaction as registration and require inventory and clinical access. Existing units can only be assigned up to the recorded quantity. A correction preserves its inventory source. Voiding a chart entry never puts a unit back into stock.
+3. Sign reviews, restoration, failure and removal events. Revisions and voids retain the original and rebuild the current history in order. The chart shows registered active fixtures while preserving explicit tooth findings. Set a review date and open the regular appointment editor to schedule the visit.
+4. Use **Practice register** to trace patients by lot, identifier, serial, provider, status or date of placement, restoration, failure, removal or follow-up. A stock hold appears on matching issued units. Review a filtered register before printing or exporting it. **Print passport** lists the patient’s devices and lifecycle dates without internal notes. Clinical history and signed record copies include the underlying dated entries.
+
 ## Prior care and historical notes
 
 [Open Dental’s procedure guide](https://opendental.com/manual/procedureedit.html) distinguishes existing work by other providers. In **Chart → Prior care**, record a previous procedure, visit or transcribed note with its actual date, original provider, reference and source. Link a document or referral from the same chart. Use fictional records only. No appointment, charge or active treatment is created.

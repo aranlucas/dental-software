@@ -73,7 +73,7 @@ async fn rule(
     normalize(&mut v);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let (fingerprint, prior) = ortho::previous(&tx, RULE, &v)?;
+    let (fingerprint, prior) = workflow::signed_attempt(&tx, RULE, &v)?;
     if let Some(before) = prior {
         return Ok(Json(before));
     }
@@ -256,7 +256,7 @@ async fn batch(
     normalize(&mut v);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let (fingerprint, prior) = ortho::previous(&tx, RUN, &v)?;
+    let (fingerprint, prior) = workflow::signed_attempt(&tx, RUN, &v)?;
     if let Some(saved) = prior {
         return Ok(Json(saved));
     }

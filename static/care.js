@@ -338,8 +338,9 @@
         toolbar(
           "Specialty records",
           `${esc(current().name)} · Device tracking, visits and historical documentation`,
-          b("Open orthodontics", "ortho-back") +
-          (clinicalRole() ? b("Add record", "specialty", "") : ""),
+          b("Open implants", "imp-back") +
+            b("Open orthodontics", "ortho-back") +
+            (clinicalRole() ? b("Add record", "specialty", "") : ""),
         ) +
         (items
           .map((i) =>
