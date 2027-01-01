@@ -35,7 +35,7 @@
     );
   const value = (v) => `<span class="ik-value">${esc(v || "—")}</span>`;
   const patientInfo = (r) =>
-    `${patient(r.patient_id).name} · Record #${r.patient_id} · Submitted by ${signer(r)} · ${date(r.created_at)}`;
+    `${patient(r.patient_id).name} · Record #${r.patient_id} · Submitted by ${signer(r)} · ${date(r.created_at)}${r.source ? ` · Signed form #${r.source.form_id} on ${date(r.source.signed_at)}` : ""}`;
   function rowsFor(me) {
     return [...rows("contact_intakes"), ...rows("health_intakes")]
       .filter((r) => !me || r.patient_id === patientId)
@@ -66,6 +66,9 @@
           `${badge(r.status)}<small>${r.opted_out ? "Texts stopped · " : ""}${details}</small>`,
           actions(
             b("Submission", `ik-paper:${kind}:${r.id}`),
+            r.source && !role("receptionist")
+              ? b(`Form #${r.source.form_id}`, `fp-open:${r.source.form_id}`)
+              : "",
             r.status === "pending" && canReview(kind)
               ? b(
                   health(r) ? "Review health" : "Review contact",

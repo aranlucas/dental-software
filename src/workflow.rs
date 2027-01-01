@@ -33,6 +33,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == "progress_templates"
         || kind == "image_mounts"
         || kind == "form_packets"
+        || kind == "intake_mappings"
 }
 
 pub(super) fn object(v: &Value, keys: &[&str]) -> ApiResult<()> {
