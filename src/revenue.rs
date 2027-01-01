@@ -15,6 +15,14 @@ pub(super) type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(
+            "/claim-paper.js",
+            asset("text/javascript", include_str!("../static/claim-paper.js")),
+        )
+        .route(
+            "/claim-paper.css",
+            asset("text/css", include_str!("../static/claim-paper.css")),
+        )
+        .route(
             "/revenue.js",
             asset("text/javascript", include_str!("../static/revenue.js")),
         )

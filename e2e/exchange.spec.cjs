@@ -135,6 +135,21 @@ test("validate a ready claim, inspect a test file, download and record an outsid
     "SV3*AD:D0000*85.00**01*R******2:1~TOO*JP*8~TOO*JP*9~TOO*JP*10~DTP*139*D8*20190924~REF*6R*ENAMEL-3~",
   );
   expect((await api("state")).claims[0].status).toBe("ready");
+  await click("File worksheets");
+  const sheet = page.locator(".cw-page");
+  await expect(sheet).toContainText("D0000");
+  await expect(sheet).toContainText("Teeth 8, 9, 10");
+  await expect(sheet).toContainText("Replacement · estimated prior placement 2019-09-24");
+  await expect(sheet).toContainText("#9 missing");
+  await expect(sheet).not.toContainText("#5 missing");
+  await expect(sheet).toContainText("A Z77.777 · B X99.001");
+  await expect(sheet).toContainText("B, A");
+  await expect(sheet).not.toContainText("A00.XX");
+  await expect(sheet).not.toContainText("Private test documentation");
+  await expect(sheet).toContainText("Fictional test file");
+  await expect(sheet).toContainText("77 Fictional Road");
+  await shot("claim-file-sheet");
+  await click("Close preview");
   await click("Inspect");
   await expect(page.locator("#work-paper")).toContainText("SV3*AD:D0000*85.00");
   const [manifest] = await Promise.all([page.waitForEvent("download"), click("Export manifest")]);
