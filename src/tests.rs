@@ -2276,6 +2276,7 @@ mod lab_tracking;
 mod labwork;
 mod manager;
 mod medical;
+mod memberships;
 mod migration;
 mod notes;
 mod notices;
