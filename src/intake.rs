@@ -3,7 +3,7 @@
 use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, on_patient, optional, transition};
-pub(super) const RECORDS: &[&str] = &["contact_intakes", "health_intakes"];
+pub(super) const RECORDS: &[&str] = &["contact_intakes", "health_intakes", "intake_mappings"];
 const FIELDS: &[&str] = &[
     "preferred_name",
     "phone",
@@ -125,6 +125,16 @@ pub(super) fn receive(c: &Connection, p: &Value, scope: &mut Value, v: &Value) -
         ],
     )?;
     let signed = signer(v)?;
+    collect(c, p, scope, v, &signed, &Value::Null)
+}
+pub(super) fn collect(
+    c: &Connection,
+    p: &Value,
+    scope: &mut Value,
+    v: &Value,
+    signed: &Value,
+    source: &Value,
+) -> ApiResult<()> {
     let pid = integer(p, "id")?;
     let fields = &v["values"];
     match text(v, "action")? {
@@ -180,7 +190,7 @@ pub(super) fn receive(c: &Connection, p: &Value, scope: &mut Value, v: &Value) -
             create(
                 c,
                 "contact_intakes",
-                json!({"patient_id":pid,"before":scope["contact"],"changes":changes,"opted_out":opted_out,"signer":signed,"status":status,"events":[]}),
+                json!({"patient_id":pid,"before":scope["contact"],"changes":changes,"opted_out":opted_out,"signer":signed,"source":source,"status":status,"events":[]}),
             )?;
             scope["contact"] = Value::Null;
             scope["contact_sent"] = json!(true);
@@ -200,7 +210,7 @@ pub(super) fn receive(c: &Connection, p: &Value, scope: &mut Value, v: &Value) -
             create(
                 c,
                 "health_intakes",
-                json!({"patient_id":pid,"report":report,"signer":signed,"status":"pending","events":[]}),
+                json!({"patient_id":pid,"report":report,"signer":signed,"source":source,"status":"pending","events":[]}),
             )?;
             scope["health"] = json!(false);
             scope["health_sent"] = json!(true);
@@ -281,6 +291,7 @@ async fn review_contact(
         text(&v, "reason")?
     };
     if !names.is_empty() {
+        answers::check_source(&tx, &row)?;
         update_patient(&tx, &mut patient, pid)?
     }
     let status = if skipped == 0 {
@@ -327,6 +338,7 @@ async fn review_health(
     let reason = text(&v, "reason")?;
     let review = match text(&v, "status")? {
         "reviewed" => {
+            answers::check_source(&tx, &row)?;
             let mut content = v.clone();
             content["reviewed_on"] = json!(Local::now().date_naive());
             let item = care::add_review(&tx, &content, Some(id))?;

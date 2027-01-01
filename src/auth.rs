@@ -156,7 +156,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     if k == "contact_intakes" {
         return matches!(role, "clinician" | "receptionist");
     }
-    if k == "health_intakes" {
+    if matches!(k, "health_intakes" | "intake_mappings") {
         return role == "clinician";
     }
     if care::RECORDS.contains(&k)

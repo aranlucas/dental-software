@@ -1,4 +1,5 @@
 mod accounts;
+mod answers;
 mod appointment_history;
 mod appointment_queue;
 mod attendance;
@@ -1271,6 +1272,7 @@ fn app(db: Db) -> Router {
         .merge(revenue::routes())
         .merge(portal::routes())
         .merge(intake::routes())
+        .merge(answers::routes())
         .merge(packets::routes())
         .merge(care::routes())
         .route("/api/state", get(state))
