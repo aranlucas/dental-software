@@ -53,7 +53,7 @@ pub(super) fn file(c: &Connection, id: i64, doc: &Value) -> ApiResult<Vec<u8>> {
     }
     Ok(bytes)
 }
-fn checked(c: &Connection, pid: i64, entry: &Value) -> ApiResult<Value> {
+pub(super) fn checked(c: &Connection, pid: i64, entry: &Value) -> ApiResult<Value> {
     object(entry, &["document_id", "revision", "title"])?;
     let title = label(entry, "title", 100)?;
     let id = integer(entry, "document_id")?;
@@ -235,7 +235,9 @@ pub(crate) fn open(c: &Connection, p: &Value, scope: &mut Value, v: &Value) -> A
         opened.push(json!(index));
     }
     audit(c, "portal_file_opened", "documents", doc_id)?;
-    let mime = text(entry, "media_type")?;
+    file_response(text(entry, "media_type")?, bytes)
+}
+pub(super) fn file_response(mime: &str, bytes: Vec<u8>) -> ApiResult<Response> {
     let disposition = match mime {
         "application/pdf" => "attachment; filename=enamel-file.pdf",
         "image/jpeg" => "attachment; filename=enamel-file.jpg",

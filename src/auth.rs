@@ -25,6 +25,17 @@ pub(super) fn current_actor() -> Option<Actor> {
 pub(super) fn actor_snapshot() -> Option<Value> {
     current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}))
 }
+pub(crate) fn specialist_scope<T>(f: impl FnOnce() -> T) -> T {
+    ACTOR.sync_scope(
+        Actor {
+            id: 0,
+            name: "Specialist pass".into(),
+            role: "specialist".into(),
+            station: String::new(),
+        },
+        f,
+    )
+}
 /// A new visitor has no chart. Give the kiosk its own audit identity.
 pub(crate) fn welcome_scope<T>(f: impl FnOnce() -> T) -> T {
     ACTOR.sync_scope(
@@ -95,7 +106,7 @@ fn staff(c: &Connection, id: i64) -> ApiResult<Value> {
 fn digest(token: &str) -> String {
     STANDARD.encode(Sha256::digest(token.as_bytes()))
 }
-fn token(headers: &HeaderMap) -> ApiResult<&str> {
+pub(super) fn token(headers: &HeaderMap) -> ApiResult<&str> {
     headers
         .get(header::AUTHORIZATION)
         .and_then(|h| h.to_str().ok())
@@ -779,6 +790,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
     if !path.starts_with("/api/")
         || portal::PATIENT_ROUTES.contains(&path)
         || prospects::welcome::ROUTES.contains(&path)
+        || consults::specialist::PUBLIC.contains(&path)
         || ["/api/auth/status", "/api/auth/bootstrap", "/api/auth/login"].contains(&path)
     {
         return next.run(request).await;

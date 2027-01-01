@@ -215,6 +215,32 @@ async fn portal_file_reply(
     .await?;
     checked_file(reply, "enamel-file")
 }
+async fn specialist_file_reply(
+    router: Router,
+    index: usize,
+    token: Option<&str>,
+) -> Result<(ApiReply, String), String> {
+    let reply = dispatch(
+        router,
+        "POST",
+        "/api/specialist/action",
+        Some(serde_json::json!({"action":"open_file","index":index})),
+        token,
+    )
+    .await?;
+    checked_file(reply, "enamel-specialist")
+}
+#[tauri::command]
+async fn save_specialist_file(
+    app: tauri::AppHandle,
+    index: usize,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let (reply, name) =
+        specialist_file_reply(router.inner().clone(), index, session_token.as_deref()).await?;
+    save_reply(app, reply, name).await
+}
 async fn upload_reply(
     router: Router,
     body: Value,
@@ -307,6 +333,30 @@ async fn save_transfer(
     save_reply(app, reply, "enamel-practice-transfer.zip".into()).await
 }
 
+async fn referral_reply(
+    router: Router,
+    body: Value,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    let reply = dispatch(router, "POST", "/api/consults/archive", Some(body), token).await?;
+    if reply.status != 200
+        || reply.headers.get("content-type").map(String::as_str) != Some("application/zip")
+        || !reply.body.starts_with(b"PK\x03\x04")
+    {
+        return Err("Review the approved referral packet before saving.".into());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_referral(
+    app: tauri::AppHandle,
+    body: Value,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let reply = referral_reply(router.inner().clone(), body, session_token.as_deref()).await?;
+    save_reply(app, reply, "enamel-referral.zip".into()).await
+}
 #[tauri::command]
 async fn save_claim_attachment(
     app: tauri::AppHandle,
@@ -655,9 +705,11 @@ fn main() {
             save_backup,
             save_document,
             save_portal_file,
+            save_specialist_file,
             save_pending_upload,
             save_record_copy,
             save_claim_attachment,
+            save_referral,
             save_letters,
             save_transfer,
             save_rendered_image,
@@ -719,25 +771,84 @@ mod tests {
             .is_err()
         );
     }
+    async fn send(router: &Router, path: &str, data: Value, token: Option<&str>) -> Value {
+        let r = dispatch(
+            router.clone(),
+            if data.is_null() { "GET" } else { "POST" },
+            path,
+            (!data.is_null()).then_some(data),
+            token,
+        )
+        .await
+        .unwrap();
+        let out: Value = serde_json::from_slice(&r.body).unwrap();
+        assert!((200..300).contains(&r.status), "{path} {out}");
+        out
+    }
+
+    #[tokio::test]
+    async fn bridge_limits_referral_archive_to_current_approval() {
+        use serde_json::json;
+        let dir = tempfile::tempdir().unwrap();
+        let router = enamel::open_app(&dir.path().join("referral-test.sqlite3"), true).unwrap();
+        let auth=send(&router,"/api/auth/bootstrap",json!({"username":"referrals","display_name":"Example Admin","password":"Fictional-clinic-passphrase!"}),None).await;
+        let token = auth["token"].as_str();
+        let state = send(&router, "/api/state", Value::Null, token).await;
+        let today = &state["appointments"][0]["start"].as_str().unwrap()[..10];
+        let r=send(&router,"/api/care/referrals",json!({"patient_id":1,"direction":"outgoing","contact":"Dr. Two","specialty":"Clinic","reason":"Visit","due_date":today}),token).await;
+        let data = b"%PDF-1.4\nfictional";
+        let d=send(&router,"/api/documents",json!({"patient_id":1,"name":"Details.pdf","media_type":"application/pdf","content_base64":STANDARD.encode(data)}),token).await;
+        let q = json!({"patient_id":1,"referral_id":r["id"],"revision":1,"sender":"Office","callback":"Sample","through":today,
+       "files":[{"document_id":d["id"],"revision":1,"title":"Selected file"}],"service_ids":[],"include_phone":false,"subject":"Review","message":"Fictional exchange"});
+        let p = send(&router, "/api/consults/preview", q.clone(), token).await;
+        let case=send(&router,"/api/consults/prepare",json!({"plan":q,"digest":p["digest"],"authority":"Test","recipient":"Dr. Two","originals_checked":true,"request_id":"desktop-consult-001","confirm":true}),token).await;
+        let input = json!({"patient_id":1,"packet_id":case["id"],"digest":p["digest"]});
+        assert!(
+            referral_reply(router.clone(), input.clone(), None)
+                .await
+                .is_err()
+        );
+        let reply = referral_reply(router.clone(), input.clone(), token)
+            .await
+            .unwrap();
+        assert!(reply.body.windows(11).any(|v| v == b"letter.html"));
+        let pass=send(&router,"/api/consults/issue",json!({"patient_id":1,"packet_id":case["id"],"recipient":"Dr. Two","digest":p["digest"],"confirm":true}),token).await;
+        let session = send(
+            &router,
+            "/api/specialist/enter",
+            json!({"pass":pass["pass"],"recipient":"Dr. Two"}),
+            None,
+        )
+        .await;
+        let user = session["token"].as_str();
+        assert!(
+            specialist_file_reply(router.clone(), 0, token)
+                .await
+                .is_err()
+        );
+        assert!(
+            specialist_file_reply(router.clone(), 1, user)
+                .await
+                .is_err()
+        );
+        let (file, name) = specialist_file_reply(router.clone(), 0, user)
+            .await
+            .unwrap();
+        assert_eq!(file.body, data);
+        assert_eq!(name, "enamel-specialist.pdf");
+        send(&router,"/api/consults/delivery",json!({"packet_id":case["id"],"patient_id":1,"status":"withdrawn","note":"Correction","confirm":true,"request_id":"desktop-withdraw-01"}),token).await;
+        assert!(
+            specialist_file_reply(router.clone(), 0, user)
+                .await
+                .is_err()
+        );
+        assert!(referral_reply(router, input, token).await.is_err());
+    }
     #[tokio::test]
     async fn bridge_rechecks_claim_attachment_approval_and_payload() {
         use serde_json::json;
         let dir = tempfile::tempdir().unwrap();
         let router = enamel::open_app(&dir.path().join("clinical-test.sqlite3"), true).unwrap();
-        async fn send(router: &Router, path: &str, data: Value, token: Option<&str>) -> Value {
-            let r = dispatch(
-                router.clone(),
-                if data.is_null() { "GET" } else { "POST" },
-                path,
-                (!data.is_null()).then_some(data),
-                token,
-            )
-            .await
-            .unwrap();
-            let out: Value = serde_json::from_slice(&r.body).unwrap();
-            assert!((200..300).contains(&r.status), "{path} {out}");
-            out
-        }
         let auth=send(&router,"/api/auth/bootstrap",json!({"username":"attachments","display_name":"Example Admin","password":"Fictional-claim-passphrase!"}),None).await;
         let token = auth["token"].as_str();
         let p = send(

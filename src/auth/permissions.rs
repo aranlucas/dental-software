@@ -46,7 +46,7 @@ const RIGHTS: &[(&str, &str, &str, &[&str])] = &[
     (
         "portal",
         "Issue portal passes",
-        "Share local access to forms, case decisions or appointments.",
+        "Share local access to forms, case decisions, appointments or a specialist packet.",
         FRONT,
     ),
     (
@@ -526,6 +526,23 @@ pub(crate) fn inquiry_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bo
     };
     Ok(assigned(c, &a)?.is_none_or(|g| restrict(&g, "outreach").is_ok()))
 }
+pub(crate) fn specialist(c: &Connection, staff_id: i64, role: &str) -> ApiResult<()> {
+    if !matches!(role, "admin" | "clinician") {
+        return Err(forbidden());
+    }
+    let a = Actor {
+        id: staff_id,
+        role: role.into(),
+        name: String::new(),
+        station: String::new(),
+    };
+    if let Some(g) = assigned(c, &a)? {
+        for k in ["portal", "clinical", "documents"] {
+            restrict(&g, k)?;
+        }
+    }
+    Ok(())
+}
 pub(crate) fn welcome(c: &Connection, staff_id: i64, role: &str, times: bool) -> ApiResult<()> {
     if !matches!(role, "admin" | "receptionist") {
         return Err(forbidden());
@@ -622,6 +639,10 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         return Ok(());
     };
     let key = match k {
+        consults::packet::PACKET | consults::packet::LOG => {
+            restrict(&group, "documents")?;
+            "clinical"
+        }
         sources::SOURCE | sources::LINK => "patient",
         prospects::MATCH => "patient",
         prospects::HOLD => "book",

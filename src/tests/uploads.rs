@@ -17,7 +17,7 @@ pub(super) fn file() -> Value {
 fn req(u: &Value) -> Value {
     json!({"patient_id":u["patient_id"],"upload_id":u["id"],"digest":u["digest"]})
 }
-fn review(u: &Value, yes: bool) -> Value {
+pub(super) fn review(u: &Value, yes: bool) -> Value {
     let mut q = req(u);
     q["confirm"] = json!(true);
     q["request_id"] = json!(format!("upload-review-{}-{}", u["id"], yes));

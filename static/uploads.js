@@ -43,13 +43,17 @@
     const r = resolution(u.id),
       p = patient(u.patient_id);
     const doc = r?.document_id && byId("documents", r.document_id);
+    const from = records("specialist_replies").find(
+      (s) => s.upload_id === u.id && s.patient_id === u.patient_id,
+    );
     return `<article class="uf-item">
-   <div class="uf-info"><div><small>${esc(date(u.created_at))} · ${esc(kinds[u.kind])} · ${esc(fmt(u))}</small>
+   <div class="uf-info"><div><small>${esc(date(u.created_at))} · ${esc(u.recorded_by?.role === "specialist" ? "Specialist reply" : kinds[u.kind])} · ${esc(fmt(u))}</small>
    ${!personal ? person(p) : ""}<h3>${esc(u.title)}</h3></div>${badge(status(r))}</div>
    ${u.comment ? `<p class="uf-comment">${esc(u.comment)}</p>` : ""}
    ${r ? `<p class="muted">${esc(date(r.created_at))} · ${esc(r.recorded_by.name)} · ${doc ? `Document #${doc.id} · ${esc(doc.name)}` : esc(r.reason)}</p>` : ""}
    ${actions(
      !personal ? b("Open patient uploads", "upload-patient:" + u.patient_id) : "",
+     from ? b("Referral #" + from.referral_id, "consult-open:" + from.referral_id) : "",
      personal && doc ? b("Open documents", "upload-documents") : "",
      !r && personal && manage()
        ? b("Decline upload", "upload-decline:" + u.id) +
@@ -100,7 +104,7 @@
   }
   function details(u) {
     const p = current();
-    return `<div class="wide">${facts({ Patient: `${p.name} · #${p.id}`, "Birth date": p.dob || "Unknown", "Patient title": u.title, Type: `${kinds[u.kind]} · ${fmt(u)}`, "Patient comment": u.comment || "None" })}</div>`;
+    return `<div class="wide">${facts({ Patient: `${p.name} · #${p.id}`, "Birth date": p.dob || "Unknown", [u.recorded_by?.role === "specialist" ? "Specialist title" : "Patient title"]: u.title, Type: `${kinds[u.kind]} · ${fmt(u)}`, [u.recorded_by?.role === "specialist" ? "Intake note" : "Patient comment"]: u.comment || "None" })}</div>`;
   }
   action("upload-decline", (id) => {
     const u = own(id),

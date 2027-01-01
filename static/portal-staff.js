@@ -28,7 +28,7 @@
   if (loginScreen)
     loginScreen.insertAdjacentHTML(
       "beforeend",
-      '<a class="open-kiosk" href="/portal.html">I have a patient pass →</a><a class="open-kiosk" href="/welcome.html">I have a welcome pass →</a>',
+      '<a class="open-kiosk" href="/portal.html">I have a patient pass →</a><a class="open-kiosk" href="/welcome.html">I have a welcome pass →</a><a class="open-kiosk" href="/specialist.html">I have a specialist pass →</a>',
     );
   function draw() {
     const p = current();
@@ -108,7 +108,9 @@
   });
   function present(result, p) {
     const welcome = result.welcome === true;
-    passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">${welcome ? "Welcome pass" : "Pass for " + esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
+    if (result.specialist) passWindow.innerHTML = window.enamelSpecialist.display(result);
+    else
+      passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">${welcome ? "Welcome pass" : "Pass for " + esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
     <label>${welcome ? "Welcome pass" : "Patient pass"}<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${welcome ? esc(result.label) + " · " + (result.count === 1 ? "1 time" : result.count + " times") + " · Reception review required" : result.representatives ? `Representative access · ${result.representatives} ${result.representatives === 1 ? "person" : "people"} · Selected details only` : `${result.allow_uploads ? "File upload enabled · " : ""}${result.share_id ? `File release #${result.share_id} · ` : ""}${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}`}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", welcome ? "open-kiosk:welcome" : "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
@@ -119,7 +121,13 @@
   action("open-kiosk", async (kind) => {
     conceal();
     await window.enamelLogout();
-    location.replace(kind === "welcome" ? "/welcome.html" : "/portal.html");
+    location.replace(
+      kind === "specialist"
+        ? "/specialist.html"
+        : kind === "welcome"
+          ? "/welcome.html"
+          : "/portal.html",
+    );
   });
   action("copy-pass", async () => {
     const input = passWindow.querySelector("input"),

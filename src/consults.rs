@@ -1,13 +1,22 @@
 //! Clinical handoffs with explicit chart and report review. Scheduling and the
 //! ledger remain independent of transcribed outside service information.
 use super::*;
+pub(crate) mod packet;
 mod services;
+pub(crate) mod specialist;
 use workflow::{check_revision, object, on_patient, past_day, signed_attempt};
 pub(super) const REVIEW: &str = "referral_reviews";
-pub(super) const RECORDS: &[&str] = &[REVIEW];
+pub(super) const RECORDS: &[&str] = &[
+    REVIEW,
+    packet::PACKET,
+    packet::LOG,
+    specialist::replies::REPLY,
+];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(packet::routes())
+        .merge(specialist::routes())
         .route("/api/consults/record", post(record_event))
         .route(
             "/consult-services.js",
@@ -28,7 +37,12 @@ pub(super) fn routes() -> Router<Db> {
 fn terminal(status: &Value) -> bool {
     matches!(status.as_str(), Some("closed" | "cancelled" | "declined"))
 }
-pub(super) fn check_transition(item: &Value, status: &Value) -> ApiResult<()> {
+pub(super) fn check_transition(c: &Connection, item: &Value, status: &Value) -> ApiResult<()> {
+    if terminal(status) && specialist::replies::unresolved(c, integer(item, "id")?)? {
+        return Err(conflict(
+            "Handle outstanding specialist replies before closing this referral.",
+        ));
+    }
     if terminal(&item["status"]) {
         return Err(conflict("Reopen this referral before adding progress."));
     }
@@ -290,16 +304,26 @@ async fn record_event(
     if terminal(&r["status"]) != (action == "reopen") {
         return Err(conflict("Review this referral’s current status."));
     }
-    let (next, item) = details(&tx, &r, action, &v["detail"])?;
+    let (action, payload, reply_id) = if action == "handle_reply" {
+        let (a, d, id) = specialist::replies::disposition(&tx, &r, &v["detail"])?;
+        (a, d, Some(id))
+    } else {
+        (action, v["detail"].clone(), None)
+    };
+    let (next, item) = if reply_id.is_some() && matches!(action, "reply_read" | "reply_declined") {
+        (r["status"].clone(), json!({}))
+    } else {
+        details(&tx, &r, action, &payload)?
+    };
     if action != "reopen" {
-        check_transition(&r, &next)?;
+        check_transition(&tx, &r, &next)?;
     }
     let due = canonical_day(text(&v, "due_date")?)?;
     let review = workflow::create(
         &tx,
         REVIEW,
         json!({"patient_id":r["patient_id"],"referral_id":r["id"],"referral_revision":r["revision"],
-   "action":action,"status":next,"due_date":due,"detail":item,"note":text(&v,"note")?,"request_id":v["request_id"],"fingerprint":fingerprint}),
+   "action":action,"status":next,"due_date":due,"reply_id":reply_id,"detail":item,"note":text(&v,"note")?,"request_id":v["request_id"],"fingerprint":fingerprint}),
     )?;
     apply(&mut r, &review)?;
     let event = json!({"status":next,"note":review["note"],"review_id":review["id"],"action":action,"previous_due_date":r["due_date"],"due_date":due});
