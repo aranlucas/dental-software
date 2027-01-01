@@ -76,6 +76,21 @@ fn persist(
     }
     Ok(())
 }
+pub(super) fn portal_arrival(c: &Connection, a: &mut Value) -> ApiResult<()> {
+    let mut next = times(a);
+    if next.arrived_at.is_some() || next.dismissed_at.is_some() || a["status"] != "scheduled" {
+        return Err(conflict("This appointment is no longer awaiting check-in"));
+    }
+    next.arrived_at = Some(Utc::now().to_rfc3339());
+    persist(
+        c,
+        a,
+        next,
+        "arrive",
+        "Patient checked in at the local kiosk",
+    )
+}
+
 // Preserve legacy status entry points while recording their operational changes.
 pub(super) fn status_changed(
     c: &Connection,

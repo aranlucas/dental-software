@@ -1,0 +1,216 @@
+"use strict";
+(() => {
+  const { role, action, button: b, dialog, section, notice, go } = workspace;
+  const access = () => role("admin", "clinician", "receptionist");
+  const forms = () =>
+    related("patient_forms").filter(
+      (f) =>
+        f.status === "draft" &&
+        !f.correction &&
+        !Object.keys(f.answers || {}).length &&
+        ["consent", "intake"].includes(f.template_snapshot.kind),
+    );
+  const composer = () => role("admin", "clinician", "billing", "receptionist");
+  const passWindow = document.createElement("dialog");
+  passWindow.id = "portal-pass-dialog";
+  passWindow.setAttribute("aria-labelledby", "pass-heading");
+  document.body.append(passWindow);
+  let expiry;
+  function conceal() {
+    clearTimeout(expiry);
+    passWindow.replaceChildren();
+    if (passWindow.open) passWindow.close();
+  }
+  window.addEventListener("enamel-logout", conceal);
+  window.addEventListener("pagehide", conceal);
+  passWindow.addEventListener("close", conceal);
+  const loginScreen = document.querySelector(".auth-card");
+  if (loginScreen)
+    loginScreen.insertAdjacentHTML(
+      "beforeend",
+      '<a class="open-kiosk" href="/portal.html">I have a patient pass →</a>',
+    );
+  function draw() {
+    const p = current();
+    if (!p) return notice("Choose a patient in the header to manage local access.");
+    const messages = related("communications")
+      .filter((m) => m.channel === "portal")
+      .reverse();
+    const active = ["active", "prospective"].includes(p.status || "active");
+    const drafts = forms();
+    const share = access()
+      ? panel(
+          "Local access",
+          `<div class="body">
+        <p>Each pass works once for ${esc(p.name)}. It expires in 10 minutes. After sign-in the patient has up to 20 minutes to confirm visits, check in, complete assigned forms or message the office.</p>
+        ${!active ? notice("This patient is inactive. New passes are unavailable.") : ""}
+        <div class="actions">${active ? b("Create patient pass", "make-pass", "") : ""}${b("Revoke access", "end-pass")}</div></div>`,
+        )
+      : "";
+    const ready = role("admin", "clinician")
+      ? panel(
+          "Ready to share",
+          `<div class="body">${drafts.length ? drafts.map((d) => `<div class="work-line"><b>${esc(d.template_snapshot.title)}</b>${badge(d.template_snapshot.kind)}</div>`).join("") : notice("Create a blank intake or consent draft in Forms to offer it here.")}<p class="muted">Only blank intake and consent forms can be released. Exam forms, corrections and saved answers stay in the chart.</p></div>`,
+          b("Open forms", "portal-forms"),
+        )
+      : "";
+    const thread = messages.length
+      ? messages
+          .map(
+            (m) =>
+              `<div class="work-line"><div><small>${esc(m.direction === "inbound" ? p.name : "Office")} · ${esc(date(m.created_at))}</small><strong>${esc(m.subject)}</strong><p class="portal-message">${esc(m.body)}</p></div>${m.direction === "inbound" && composer() ? b("Reply", `write-portal:${m.id}`) : ""}</div>`,
+          )
+          .join("")
+      : notice("No patient portal messages yet.");
+    return (
+      toolbar(
+        "Patient portal",
+        esc(p.name) + " · Fictional data only",
+        b("Refresh", "refresh") + (composer() ? b("Write message", "write-portal", "") : ""),
+      ) +
+      `<div class="portal-staff">${share}${ready}</div>` +
+      panel(
+        "Shared with this patient",
+        `<div class="body"><p class="muted">Messages here appear in the patient portal. Internal contact notes stay in the staff contact log. Incoming messages also create a task in the team inbox.</p>${thread}</div>`,
+      )
+    );
+  }
+  section("Inbox", "Team tasks", "Patient portal", draw);
+  section("Patients", "Directory", "Patient portal", draw);
+  action("portal-forms", () => go("Forms"));
+  action("write-portal", (id) => {
+    const p = current();
+    const prev = related("communications").find(
+      (c) => c.channel === "portal" && c.id === Number(id),
+    );
+    dialog(
+      `Message for ${p.name}`,
+      (prev ? `<div class="wide work-note portal-message">${esc(prev.body)}</div>` : "") +
+        field(
+          "subject",
+          "Subject",
+          "text",
+          prev ? `Re · ${prev.subject}`.slice(0, 160) : "",
+          "required maxlength=160",
+        ) +
+        field("message", "Message to patient", "textarea", "", "required maxlength=3000") +
+        `<div class="procedure-checks"><label><input type="checkbox" name="publish" required>Share this message with ${esc(p.name)} in the local portal. Include fictional information only.</label></div>`,
+      (d) =>
+        api("portal/reply", {
+          patient_id: p.id,
+          subject: d.subject,
+          body: d.message,
+          publish: !!d.publish,
+        }),
+      "Post to portal",
+    );
+  });
+  action("end-pass", () => {
+    const p = current();
+    dialog(
+      `Revoke access for ${p.name}`,
+      `<div class="wide">${notice("Any unused pass or active portal session for this patient will stop working. Messages and completed forms stay on file.")}</div>`,
+      async () => api("portal/revoke", { patient_id: p.id }),
+      "Revoke now",
+    );
+  });
+  function present(result, p) {
+    passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">Pass for ${esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
+    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings · Balance ${result.show_balance ? "included" : "hidden"}</p>
+    <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
+    passWindow.showModal();
+    passWindow.querySelector("input").select();
+    expiry = setTimeout(conceal, Math.max(0, new Date(result.expires_at) - Date.now()));
+  }
+  action("open-kiosk", async () => {
+    conceal();
+    await window.enamelLogout();
+    location.replace("/portal.html");
+  });
+  action("copy-pass", async () => {
+    const input = passWindow.querySelector("input"),
+      help = passWindow.querySelector("#pass-help");
+    input.select();
+    try {
+      await navigator.clipboard.writeText(input.value);
+      help.textContent = "Pass copied. It can be used once. Clear your clipboard after signing in.";
+    } catch {
+      help.textContent = "Press ⌘C or Ctrl+C to copy the selected pass.";
+    }
+  });
+  action("close-pass", conceal);
+  action("make-pass", () => {
+    const p = current(),
+      drafts = forms(),
+      epoch = window.enamelSessionEpoch;
+    const prev = related("appointments").at(-1);
+    const providers = (state.providers || []).filter((i) => i.active),
+      rooms = (state.operatories || []).filter((i) => i.active);
+    const place = (key, label, items, found, defaultText) =>
+      items.length
+        ? workspace.select(
+            key,
+            label,
+            items.map((i) => i.name),
+            found,
+            "required",
+          )
+        : field(key, label, "text", found || defaultText, "required maxlength=160");
+
+    const cases = related("treatment_cases").filter((c) =>
+      ["presented", "deferred"].includes(c.status),
+    );
+    const offerCase =
+      cases.length && role("admin", "clinician")
+        ? `<div class="wide">${workspace.select("case_id", "Treatment decision (optional)", [["", "No case shared"], ...cases.map((c) => [c.id, `${c.name} · #${c.id}`])])}<small>Releases the selected options, procedure descriptions and cost estimates for the patient’s decision. Staff notes stay private.</small></div>`
+        : "";
+    const choices = drafts
+      .map(
+        (d) =>
+          `<label><input type="checkbox" name="release_${d.id}">${esc(d.template_snapshot.title)} · #${d.id}</label>`,
+      )
+      .join("");
+    dialog(
+      `Patient pass · ${p.name}`,
+      `<div class="wide">${notice("This replaces any prior pass or active session for this patient. Visits and the portal conversation are always included.")}</div>` +
+        offerCase +
+        `<div class="procedure-checks">${choices}${role("admin") ? '<label><input type="checkbox" name="balance">Include current balance, recent activity and three latest statements</label>' : ""}<label><input type="checkbox" name="booking">Offer appointment times</label></div>` +
+        `<div class="patient-field-grid wide" id="offer-details" hidden>${field("start", "First opening", "datetime-local", dayOffset(localDate(), 1) + "T09:00", "required")}${field("reason", "Visit label", "text", "Dental visit", "required maxlength=140")}${place("provider", "Provider", providers, prev?.provider, "Dr. Morgan")}${place("operatory", "Operatory", rooms, prev?.operatory, "Room 1")}${field("duration", "Minutes per visit", "number", 30, "required min=15 max=180 step=5")}${field("count", "Consecutive openings", "number", 2, "required min=1 max=12")}<p class="wide muted">Offer up to 12 consecutive times on one day. All times must be available. The patient may book one of them. Offering a time does not reserve it.</p></div>`,
+      async (d) => {
+        const issued = await api("portal/issue", {
+          patient_id: p.id,
+          form_ids: drafts.filter((f) => d[`release_${f.id}`]).map((f) => f.id),
+          show_balance: !!d.balance,
+          case_id: Number(d.case_id) || null,
+          case_revision: cases.find((c) => c.id === Number(d.case_id))?.revision ?? null,
+          offer: d.booking
+            ? {
+                start: d.start,
+                reason: d.reason,
+                provider: d.provider,
+                operatory: d.operatory,
+                duration: Number(d.duration),
+                count: Number(d.count),
+              }
+            : null,
+        });
+        if (epoch === window.enamelSessionEpoch && patientId === p.id) {
+          $("#dialog").close();
+          present(issued, p);
+        }
+        return { skipReload: true };
+      },
+      "Issue one-time pass",
+      true,
+    );
+    const booking = $("#fields [name=booking]"),
+      details = $("#offer-details");
+    function toggle() {
+      details.hidden = !booking.checked;
+      for (const control of details.querySelectorAll("input, select"))
+        control.disabled = !booking.checked;
+    }
+    booking.addEventListener("change", toggle);
+    toggle();
+  });
+})();

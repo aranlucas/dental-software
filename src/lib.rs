@@ -27,6 +27,7 @@ mod labs;
 mod patient_matches;
 mod patients;
 mod payment_plans;
+mod portal;
 mod pricing_preferences;
 mod procedure_catalog;
 mod procedure_timing;
@@ -1236,6 +1237,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/team.css")),
         )
         .route("/api/team/contacts", post(team::contact))
+        .merge(portal::routes())
         .merge(care::routes())
         .route("/api/state", get(state))
         .route("/api/form-templates/create", post(forms::create_template))

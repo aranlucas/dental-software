@@ -24,6 +24,18 @@ pub(super) fn current_actor() -> Option<Actor> {
 pub(super) fn actor_snapshot() -> Option<Value> {
     current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}))
 }
+/// Patient actions have a distinct non-staff attribution in record histories.
+pub(super) fn patient_scope<T>(patient_id: i64, f: impl FnOnce() -> T) -> T {
+    ACTOR.sync_scope(
+        Actor {
+            id: 0,
+            name: format!("Patient portal #{patient_id}"),
+            role: "patient_portal".into(),
+        },
+        f,
+    )
+}
+
 pub(super) fn schema(c: &Connection) -> ApiResult<()> {
     c.execute_batch("CREATE TABLE IF NOT EXISTS staff(id INTEGER PRIMARY KEY,username TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL,active INTEGER NOT NULL);CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,staff_id INTEGER NOT NULL REFERENCES staff(id),expires_at INTEGER NOT NULL);CREATE TABLE IF NOT EXISTS auth_attempts(username TEXT PRIMARY KEY,failures INTEGER NOT NULL,locked_until INTEGER NOT NULL);")?;
     Ok(())
@@ -259,7 +271,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         .split('/')
         .next()
         .unwrap_or("");
-    if path == "/api/team/contacts" {
+    if matches!(path, "/api/portal/issue" | "/api/portal/revoke") {
+        return ["clinician", "receptionist"].contains(&role);
+    }
+    if matches!(path, "/api/team/contacts" | "/api/portal/reply") {
         return ["clinician", "receptionist", "billing"].contains(&role);
     }
     match role {
@@ -311,6 +326,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
 async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) -> Response {
     let path = request.uri().path();
     if !path.starts_with("/api/")
+        || portal::PATIENT_ROUTES.contains(&path)
         || ["/api/auth/status", "/api/auth/bootstrap", "/api/auth/login"].contains(&path)
     {
         return next.run(request).await;

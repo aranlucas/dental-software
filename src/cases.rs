@@ -167,17 +167,23 @@ pub(super) async fn decide(
             "attest",
         ],
     )?;
-    normalize(&mut v);
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let item = apply_decision(&tx, id, &mut v)?;
+    tx.commit()?;
+    Ok(Json(item))
+}
+
+pub(super) fn apply_decision(tx: &Connection, id: i64, v: &mut Value) -> ApiResult<Value> {
+    normalize(v);
     choice(
-        &v,
+        v,
         "status",
         &["accepted", "declined", "deferred", "withdrawn"],
     )?;
-    let status = text(&v, "status")?;
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let mut item = on_patient(&tx, integer(&v, "patient_id")?, "treatment_cases", id)?;
-    check_revision(&item, &v)?;
+    let status = text(v, "status")?;
+    let mut item = on_patient(tx, integer(v, "patient_id")?, "treatment_cases", id)?;
+    check_revision(&item, v)?;
     if !matches!(item["status"].as_str(), Some("presented" | "deferred")) {
         return Err(conflict(
             "A final decision is already recorded for this case",
@@ -186,20 +192,20 @@ pub(super) async fn decide(
     let options = item["options"]
         .as_array()
         .ok_or_else(|| bad("Invalid case options"))?;
-    let mut event = json!({"status":status,"note":optional(&v,"note")?});
+    let mut event = json!({"status":status,"note":optional(v,"note")?});
     if status == "accepted" || status == "declined" {
         if v["attest"] != true {
             return Err(bad(
                 "Confirm that the patient or representative reviewed the choice",
             ));
         }
-        event["signer"] = json!(text(&v, "signer")?);
+        event["signer"] = json!(text(v, "signer")?);
         event["attested"] = json!(true);
     } else {
-        text(&v, "note")?;
+        text(v, "note")?;
     }
     let selected = if status == "accepted" {
-        let index = integer(&v, "option_index")?;
+        let index = integer(v, "option_index")?;
         if index < 0 || index as usize >= options.len() {
             return Err(bad("Select an option from this case"));
         }
@@ -212,7 +218,7 @@ pub(super) async fn decide(
         None
     };
     if status == "deferred" {
-        let follow = canonical_day(text(&v, "follow_up")?)?;
+        let follow = canonical_day(text(v, "follow_up")?)?;
         if follow < Local::now().date_naive() {
             return Err(bad("Choose today or a future follow-up date"));
         }
@@ -240,13 +246,12 @@ pub(super) async fn decide(
             }
         }
         for (pid, target) in treatments {
-            change_procedure(&tx, id, pid, "proposed", target)?;
+            change_procedure(tx, id, pid, "proposed", target)?;
         }
         item["selected_option"] = json!(selected);
     }
-    workflow::transition(&tx, "treatment_cases", &mut item, event)?;
-    tx.commit()?;
-    Ok(Json(item))
+    workflow::transition(tx, "treatment_cases", &mut item, event)?;
+    Ok(item)
 }
 
 pub(super) async fn reconsider(

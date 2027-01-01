@@ -448,9 +448,25 @@ pub(super) async fn finalize_form(
     let captured = signature(&v)?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let mut form = draft(&tx, id, &v)?;
+    let form = draft(&tx, id, &v)?;
+    let form = finalize(&tx, id, form, captured)?;
+    tx.commit()?;
+    Ok(Json(form))
+}
+
+/// Only a specifically released, unmodified blank consent or intake form can
+/// be completed using a patient pass. Validate answers and sign atomically.
+pub(super) fn portal_sign(c: &Connection, id: i64, form: Value, v: &Value) -> ApiResult<()> {
+    let mut form = form;
+    let captured = signature(v)?;
+    form["answers"] = v["answers"].clone();
+    finalize(c, id, form, captured)?;
+    Ok(())
+}
+
+fn finalize(tx: &Connection, id: i64, mut form: Value, captured: Value) -> ApiResult<Value> {
     if let Some(correction) = form.get("correction") {
-        let source = record(&tx, "patient_forms", integer(correction, "source_id")?)?;
+        let source = record(tx, "patient_forms", integer(correction, "source_id")?)?;
         verify(&source)?;
         if source["sha256"] != correction["source_sha256"]
             || source["patient_id"] != form["patient_id"]
@@ -465,10 +481,9 @@ pub(super) async fn finalize_form(
     form["finalized_at"] = json!(Utc::now().to_rfc3339());
     form["captured_actor"] = json!(auth::actor_snapshot());
     form["sha256"] = json!(sha256_hex(&canonical_payload(&form)?));
-    save(&tx, "patient_forms", id, &form)?;
-    audit(&tx, "finalize", "patient_forms", id)?;
-    tx.commit()?;
-    Ok(Json(form))
+    save(tx, "patient_forms", id, &form)?;
+    audit(tx, "finalize", "patient_forms", id)?;
+    Ok(form)
 }
 pub(super) async fn export(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Response> {
     let c = lock(&db)?;

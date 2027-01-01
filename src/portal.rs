@@ -1,0 +1,575 @@
+//! Patient kiosk. A staff-issued, single-use pass opens a separate patient
+//! session. Only the two exact patient endpoints use this credential.
+//! Passes and sessions live in SQLite TEMP storage, outside practice backups.
+use super::*;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use chrono::Duration;
+use rand::{TryRng, rngs::SysRng};
+use workflow::object;
+
+pub(super) const PATIENT_ROUTES: &[&str] = &["/api/portal/enter", "/api/portal/action"];
+
+pub(super) fn routes() -> Router<Db> {
+    Router::new()
+        .route(
+            "/portal.html",
+            get(|| async { Html(include_str!("../static/portal.html")) }),
+        )
+        .route(
+            "/portal.js",
+            asset("text/javascript", include_str!("../static/portal.js")),
+        )
+        .route(
+            "/portal.css",
+            asset("text/css", include_str!("../static/portal.css")),
+        )
+        .route(
+            "/portal-staff.js",
+            asset("text/javascript", include_str!("../static/portal-staff.js")),
+        )
+        .route(
+            "/portal-staff.css",
+            asset("text/css", include_str!("../static/portal-staff.css")),
+        )
+        .route("/api/portal/reply", post(reply))
+        .route("/api/portal/issue", post(issue))
+        .route("/api/portal/revoke", post(revoke))
+        .route(PATIENT_ROUTES[0], post(enter))
+        .route(PATIENT_ROUTES[1], post(action))
+}
+
+fn invalid() -> ApiError {
+    ApiError(
+        StatusCode::UNAUTHORIZED,
+        "This patient pass or session has ended. Ask the front desk for a new pass.".into(),
+    )
+}
+fn prepare(c: &Connection) -> ApiResult<()> {
+    c.execute_batch("CREATE TEMP TABLE IF NOT EXISTS patient_access(
+      digest TEXT PRIMARY KEY, patient_id INTEGER NOT NULL UNIQUE, issued_by INTEGER NOT NULL,
+      issuer_role TEXT NOT NULL, expires INTEGER NOT NULL, active INTEGER NOT NULL, scope TEXT NOT NULL);")?;
+    c.execute(
+        "DELETE FROM temp.patient_access WHERE expires<=?",
+        [Utc::now().timestamp()],
+    )?;
+    Ok(())
+}
+fn secret() -> ApiResult<String> {
+    let mut bytes = [0_u8; 24];
+    SysRng
+        .try_fill_bytes(&mut bytes)
+        .map_err(|_| bad("Unable to generate patient access"))?;
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn released_form(c: &Connection, pid: i64, id: i64) -> ApiResult<Value> {
+    let form = workflow::on_patient(c, pid, "patient_forms", id)?;
+    if form["status"] != "draft"
+        || form["answers"] != json!({})
+        || form.get("correction").is_some()
+        || !matches!(
+            form["template_snapshot"]["kind"].as_str(),
+            Some("intake" | "consent")
+        )
+    {
+        return Err(conflict(
+            "Select only blank, unsigned intake or consent forms",
+        ));
+    }
+    Ok(form)
+}
+
+fn offers(c: &Connection, pid: i64, v: &Value) -> ApiResult<Vec<Value>> {
+    if v.is_null() {
+        return Ok(vec![]);
+    }
+    object(
+        v,
+        &[
+            "start",
+            "provider",
+            "operatory",
+            "duration",
+            "count",
+            "reason",
+        ],
+    )?;
+    let start = timestamp(v, "start")?;
+    let count = integer(v, "count")?;
+    let minutes = integer(v, "duration")?;
+    let now = Local::now().naive_local();
+    if start <= now
+        || start > now + Duration::days(365)
+        || !(1..=12).contains(&count)
+        || !(15..=180).contains(&minutes)
+        || minutes % 5 != 0
+    {
+        return Err(bad(
+            "Choose 1–12 future openings within a year, 15–180 minutes long in five-minute steps",
+        ));
+    }
+    let mut slots = Vec::new();
+    for n in 0..count {
+        let from = start + Duration::minutes(minutes * n);
+        let to = from + Duration::minutes(minutes);
+        if from.date() != start.date() || to.date() != start.date() {
+            return Err(bad("Keep offered times on one day"));
+        }
+        let mut visit = json!({"patient_id":pid,"provider":text(v,"provider")?,"operatory":text(v,"operatory")?,
+          "start":from.format("%Y-%m-%dT%H:%M").to_string(),"end":to.format("%Y-%m-%dT%H:%M").to_string(),
+          "reason":text(v,"reason")?,"confirmation":"confirmed","time_locked":true});
+        defaults("appointments", &mut visit);
+        validate(c, "appointments", &visit, 0)?;
+        slots.push(visit);
+    }
+    Ok(slots)
+}
+
+async fn issue(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    object(
+        &v,
+        &[
+            "patient_id",
+            "form_ids",
+            "show_balance",
+            "offer",
+            "case_id",
+            "case_revision",
+        ],
+    )?;
+    let staff = auth::current_actor().ok_or_else(invalid)?;
+    let pid = integer(&v, "patient_id")?;
+    let mut c = lock(&db)?;
+    prepare(&c)?;
+    let tx = c.transaction()?;
+    let patient = record(&tx, "patients", pid)?;
+    if matches!(
+        patient["status"].as_str(),
+        Some("archived" | "deceased" | "inactive")
+    ) {
+        return Err(conflict("Choose an active patient"));
+    }
+    let ids = v["form_ids"]
+        .as_array()
+        .filter(|ids| ids.len() <= 20)
+        .ok_or_else(|| bad("Choose up to 20 forms"))?;
+    let balance = v["show_balance"]
+        .as_bool()
+        .ok_or_else(|| bad("Select whether to show the balance"))?;
+    if (balance && staff.role != "admin")
+        || ((!ids.is_empty() || !v["case_id"].is_null())
+            && !matches!(staff.role.as_str(), "admin" | "clinician"))
+    {
+        return Err(ApiError(
+            StatusCode::FORBIDDEN,
+            "Your role cannot share these records".into(),
+        ));
+    }
+    let mut forms = serde_json::Map::new();
+    for id in ids {
+        let id = id.as_i64().ok_or_else(|| bad("Invalid form ID"))?;
+        let item = released_form(&tx, pid, id)?;
+        if forms
+            .insert(id.to_string(), item["revision"].clone())
+            .is_some()
+        {
+            return Err(bad("A form can only be assigned once"));
+        }
+    }
+    if !v["case_id"].is_null() {
+        let case = workflow::on_patient(&tx, pid, "treatment_cases", integer(&v, "case_id")?)?;
+        if !matches!(case["status"].as_str(), Some("presented" | "deferred"))
+            || case["revision"] != integer(&v, "case_revision")?
+        {
+            return Err(conflict("Review the current case before releasing options"));
+        }
+    }
+    let slots = offers(&tx, pid, &v["offer"])?;
+    let scope = json!({"forms":forms,"show_balance":balance,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let code = secret()?;
+    let expiry = Utc::now() + Duration::minutes(10);
+    tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
+    tx.execute("INSERT INTO temp.patient_access(digest,patient_id,issued_by,issuer_role,expires,active,scope) VALUES(?,?,?,?,?,0,?)",
+        params![sha256_hex(&code),pid,staff.id,staff.role,expiry.timestamp(),scope.to_string()])?;
+    audit(&tx, "portal_pass_issued", "patients", pid)?;
+    tx.commit()?;
+    Ok(Json(
+        json!({"pass":code,"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len(),"show_balance":balance}),
+    ))
+}
+
+async fn revoke(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    object(&v, &["patient_id"])?;
+    let pid = integer(&v, "patient_id")?;
+    let mut c = lock(&db)?;
+    prepare(&c)?;
+    let tx = c.transaction()?;
+    record(&tx, "patients", pid)?;
+    tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
+    audit(&tx, "portal_access_revoked", "patients", pid)?;
+    tx.commit()?;
+    Ok(Json(json!({"revoked":true})))
+}
+
+struct Session {
+    patient: Value,
+    scope: Value,
+    expires: i64,
+}
+impl Session {
+    fn read(c: &Connection, token: &str, active: bool) -> ApiResult<Self> {
+        if token.len() != 32 {
+            return Err(invalid());
+        }
+        let (pid,scope,expires):(i64,String,i64)=c.query_row(
+            "SELECT a.patient_id,a.scope,a.expires FROM temp.patient_access a JOIN staff s ON a.issued_by=s.id
+             WHERE a.digest=? AND a.active=? AND a.expires>? AND s.active=1 AND s.role=a.issuer_role",
+            params![sha256_hex(token),active,Utc::now().timestamp()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?.ok_or_else(invalid)?;
+        let patient = record(c, "patients", pid)?;
+        if matches!(
+            patient["status"].as_str(),
+            Some("inactive" | "archived" | "deceased")
+        ) {
+            return Err(invalid());
+        }
+        Ok(Self {
+            patient,
+            scope: serde_json::from_str(&scope).map_err(|_| invalid())?,
+            expires,
+        })
+    }
+    fn id(&self) -> i64 {
+        self.patient["id"].as_i64().unwrap()
+    }
+    fn released_case(&self, c: &Connection) -> ApiResult<Value> {
+        let Some(id) = self.scope["case_id"].as_i64() else {
+            return Ok(Value::Null);
+        };
+        let case = workflow::on_patient(c, self.id(), "treatment_cases", id)?;
+        if case["revision"] != self.scope["case_revision"]
+            || !matches!(case["status"].as_str(), Some("presented" | "deferred"))
+        {
+            return Ok(Value::Null);
+        }
+        let options=case["options"].as_array().ok_or_else(invalid)?.iter().map(|o|{
+            let lines=o["lines"].as_array().ok_or_else(invalid)?.iter().map(|l|json!({"phase":l["phase"],"tooth":l["tooth"],"description":l["description"],"fee_cents":l["fee_cents"]})).collect::<Vec<_>>();
+            Ok(json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],"lines":lines}))
+        }).collect::<ApiResult<Vec<_>>>()?;
+        Ok(json!({"id":id,"revision":case["revision"],"name":case["name"],"options":options}))
+    }
+    fn record_decision(&self, c: &Connection, v: &Value) -> ApiResult<()> {
+        object(
+            v,
+            &[
+                "action",
+                "id",
+                "revision",
+                "status",
+                "option_index",
+                "signer",
+                "attest",
+            ],
+        )?;
+        let case = self.released_case(c)?;
+        let id = integer(v, "id")?;
+        if case["id"] != id || case["revision"] != integer(v, "revision")? {
+            return Err(conflict(
+                "These options are no longer available. Ask the office to review the case.",
+            ));
+        }
+        choice(v, "status", &["accepted", "declined"])?;
+        let mut decision = json!({"patient_id":self.id(),"revision":case["revision"],"status":v["status"],"signer":v["signer"],"attest":v["attest"],"option_index":v["option_index"]});
+        cases::apply_decision(c, id, &mut decision)?;
+        team::create_task(
+            c,
+            json!({"patient_id":self.id(),"title":format!("Review patient decision on case #{id}"),"due_date":Local::now().date_naive()}),
+        )?;
+        Ok(())
+    }
+    fn overview(&self, c: &Connection) -> ApiResult<Value> {
+        let pid = self.id();
+        let now = Local::now().naive_local();
+        let mut visits = Vec::new();
+        for v in list(c, "appointments")? {
+            if v["patient_id"] == pid
+                && active(&v)
+                && v["status"] != "completed"
+                && timestamp(&v, "start")?.date() >= now.date()
+            {
+                visits.push(
+                    json!({"id":v["id"],"start":v["start"],"end":v["end"],"provider":v["provider"],
+                    "confirmed":v["confirmation"]=="confirmed","arrived":!v["arrived_at"].is_null(),
+                    "confirmation_revision":v["confirmation_revision"].as_i64().unwrap_or(0),
+                    "attendance_revision":v["attendance_revision"].as_i64().unwrap_or(0)}),
+                );
+            }
+        }
+        visits.sort_by(|a, b| a["start"].as_str().cmp(&b["start"].as_str()));
+        let mut forms = Vec::new();
+        for (id, revision) in self.scope["forms"].as_object().ok_or_else(invalid)? {
+            let id = id.parse().map_err(|_| invalid())?;
+            if let Ok(form) = released_form(c, pid, id)
+                && &form["revision"] == revision
+            {
+                let template = &form["template_snapshot"];
+                forms.push(json!({"id":id,"title":template["title"],"body":template["body"],"fields":template["fields"]}));
+            }
+        }
+        let mut available = Vec::new();
+        for (index, offer) in self.scope["offers"]
+            .as_array()
+            .ok_or_else(invalid)?
+            .iter()
+            .enumerate()
+        {
+            if timestamp(offer, "start")? > now && validate(c, "appointments", offer, 0).is_ok() {
+                available.push(json!({"index":index,"start":offer["start"],"end":offer["end"],"provider":offer["provider"],"reason":offer["reason"]}));
+            }
+        }
+        let messages=list(c,"communications")?.into_iter().filter(|m|m["patient_id"]==pid&&m["channel"]=="portal")
+            .map(|m|json!({"direction":m["direction"],"subject":m["subject"],"body":m["body"],"created_at":m["created_at"]})).collect::<Vec<_>>();
+        let billing = if self.scope["show_balance"] == true {
+            let summary = accounts::summary(c, pid, now.date())?;
+            let lines=summary["ledger"].as_array().ok_or_else(invalid)?.iter().rev().take(25)
+               .map(|line|json!({"kind":line["kind"],"service_date":line["service_date"],"amount_cents":line["amount_cents"]})).collect::<Vec<_>>();
+            let statements=list(c,"statements")?.into_iter().rev().filter(|s|s["patient_id"]==pid).take(3).map(|s|{
+                let account=&s["account"];
+                let entries=account["ledger"].as_array().ok_or_else(invalid)?.iter().map(|line|json!({"kind":line["kind"],"service_date":line["service_date"],"amount_cents":line["amount_cents"]})).collect::<Vec<_>>();
+                Ok(json!({"id":s["id"],"as_of":s["as_of"],"balance_cents":account["balance_cents"],"entries":entries}))
+            }).collect::<ApiResult<Vec<_>>>()?;
+            json!({"balance_cents":summary["balance_cents"],"lines":lines,"statements":statements})
+        } else {
+            Value::Null
+        };
+        Ok(
+            json!({"name":self.patient["name"],"today":now.date(),"expires":self.expires,
+          "visits":visits,"offers":available,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
+        )
+    }
+}
+
+async fn enter(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    object(&v, &["pass"])?;
+    let mut c = lock(&db)?;
+    prepare(&c)?;
+    let tx = c.transaction()?;
+    let mut session = Session::read(&tx, text(&v, "pass")?, false)?;
+    let access = secret()?;
+    session.expires = (Utc::now() + Duration::minutes(20)).timestamp();
+    tx.execute(
+        "UPDATE temp.patient_access SET digest=?,expires=?,active=1 WHERE patient_id=?",
+        params![sha256_hex(&access), session.expires, session.id()],
+    )?;
+    let view = session.overview(&tx)?;
+    auth::patient_scope(session.id(), || {
+        audit(&tx, "portal_enter", "patients", session.id())
+    })?;
+    tx.commit()?;
+    Ok(Json(json!({"token":access,"view":view})))
+}
+fn update_visit(c: &Connection, pid: i64, v: &Value, arriving: bool) -> ApiResult<()> {
+    object(v, &["action", "id", "start", "revision"])?;
+    let id = integer(v, "id")?;
+    let mut visit = workflow::on_patient(c, pid, "appointments", id)
+        .map_err(|_| conflict("This visit is no longer available"))?;
+    defaults("appointments", &mut visit);
+    let day = timestamp(&visit, "start")?.date();
+    let today = Local::now().date_naive();
+    let revision = if arriving {
+        "attendance_revision"
+    } else {
+        "confirmation_revision"
+    };
+    if visit["status"] != "scheduled"
+        || !visit["arrived_at"].is_null()
+        || visit["start"] != v["start"]
+        || day < today
+        || visit[revision].as_i64().unwrap_or(0) != integer(v, "revision")?
+    {
+        return Err(conflict(
+            "Visit details have changed. Refresh and review the appointment.",
+        ));
+    }
+    if arriving {
+        if day != today {
+            return Err(conflict("You can check in on the day of your appointment"));
+        }
+        attendance::portal_arrival(c, &mut visit)?;
+        audit(c, "attendance", "appointments", id)?;
+    } else {
+        let previous = visit["confirmation"].clone();
+        if previous == "confirmed" {
+            return Err(conflict("The appointment is already confirmed"));
+        }
+        visit["confirmation"] = json!("confirmed");
+        confirmations::record_change(
+            c,
+            &mut visit,
+            &previous,
+            "portal",
+            "Confirmed in the patient portal",
+        )?;
+    }
+    save(c, "appointments", id, &visit)
+}
+fn receive_message(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> {
+    object(v, &["action", "subject", "body"])?;
+    let subject = text(v, "subject")?.trim();
+    let body = text(v, "body")?.trim();
+    if subject.len() > 160 || body.len() > 3000 {
+        return Err(bad(
+            "Use up to 160 bytes for the subject and 3,000 for the message",
+        ));
+    }
+    let follow_up = team::create_task(
+        c,
+        json!({"patient_id":pid,"title":format!("Portal · {subject}"),
+        "due_date":Local::now().date_naive(),"details":"Review this patient’s portal messages and reply in the portal."}),
+    )?;
+    workflow::create(
+        c,
+        "communications",
+        json!({"patient_id":pid,"channel":"portal","direction":"inbound",
+         "subject":subject,"body":body,"delivery":"in_portal","task_id":follow_up["id"],"outcome":"received"}),
+    )?;
+    Ok(())
+}
+async fn action(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(mut v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    let bearer = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|s| s.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .ok_or_else(invalid)?;
+    let mut c = lock(&db)?;
+    prepare(&c)?;
+    let tx = c.transaction()?;
+    let mut session = Session::read(&tx, bearer, true)?;
+    let pid = session.id();
+    let result = auth::patient_scope(pid, || -> ApiResult<Value> {
+        let kind = text(&v, "action")?;
+        match kind {
+            "exit" => {
+                object(&v, &["action"])?;
+                tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
+                audit(&tx, "portal_exit", "patients", pid)?;
+                return Ok(json!({"ended":true}));
+            }
+            "refresh" => object(&v, &["action"])?,
+            "arrive" | "confirm" => update_visit(&tx, pid, &v, kind == "arrive")?,
+            "book" => {
+                object(&v, &["action", "index", "start"])?;
+                let slot =
+                    usize::try_from(integer(&v, "index")?).map_err(|_| bad("Choose an opening"))?;
+                let appointment = session.scope["offers"]
+                    .get(slot)
+                    .filter(|a| a["start"] == v["start"])
+                    .ok_or_else(|| conflict("This opening is no longer available"))?
+                    .clone();
+                if timestamp(&appointment, "start")? <= Local::now().naive_local() {
+                    return Err(conflict("Choose a future time"));
+                }
+                // Revalidate against current provider shifts, room and patient
+                // availability while holding the same transaction as the insert.
+                let visit = insert(&tx, "appointments", appointment)?;
+                audit(
+                    &tx,
+                    "portal_booking",
+                    "appointments",
+                    integer(&visit, "id")?,
+                )?;
+                session.scope["offers"] = json!([]);
+                tx.execute(
+                    "UPDATE temp.patient_access SET scope=? WHERE patient_id=?",
+                    params![session.scope.to_string(), pid],
+                )?;
+            }
+            "decision" => session.record_decision(&tx, &v)?,
+            "message" => receive_message(&tx, pid, &v)?,
+            "sign" => {
+                object(
+                    &v,
+                    &[
+                        "action",
+                        "id",
+                        "answers",
+                        "signer_name",
+                        "acknowledged",
+                        "signer_role",
+                        "guardian_relationship",
+                        "signature_method",
+                        "strokes",
+                    ],
+                )?;
+                let id = integer(&v, "id")?;
+                let expected = session.scope["forms"]
+                    .get(id.to_string())
+                    .ok_or_else(|| bad("This form was not released to you"))?;
+                let form = released_form(&tx, pid, id)?;
+                if &form["revision"] != expected {
+                    return Err(conflict(
+                        "The office changed this form. Ask for a new pass.",
+                    ));
+                }
+                normalize(&mut v);
+                forms::portal_sign(&tx, id, form, &v)?;
+            }
+            _ => return Err(bad("Unknown portal action")),
+        }
+        session.overview(&tx)
+    })?;
+    tx.commit()?;
+    Ok(Json(result))
+}
+
+/// The staff reply endpoint intentionally accepts no internal notes, visit
+/// confirmation, delivery status or arbitrary sender information.
+async fn reply(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    object(&v, &["patient_id", "subject", "body", "publish"])?;
+    if v["publish"] != true {
+        return Err(bad("Confirm that this reply is for the patient"));
+    }
+    let pid = integer(&v, "patient_id")?;
+    let subject = text(&v, "subject")?.trim();
+    let body = text(&v, "body")?.trim();
+    if subject.len() > 160 || body.len() > 3000 {
+        return Err(bad(
+            "Use up to 160 bytes for the subject and 3,000 for the reply",
+        ));
+    }
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    record(&tx, "patients", pid)?;
+    let sent = workflow::create(
+        &tx,
+        "communications",
+        json!({"patient_id":pid,"channel":"portal","direction":"outbound",
+        "subject":subject,"body":body,"delivery":"in_portal","outcome":"connected"}),
+    )?;
+    tx.commit()?;
+    Ok(Json(sent))
+}
