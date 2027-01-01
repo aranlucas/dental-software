@@ -328,6 +328,51 @@ async fn save_rendered_image(
     save_reply(app, reply, format!("enamel-image-{id}-rendered.png")).await
 }
 
+async fn sheet_reply(
+    router: Router,
+    selection: Value,
+    token: Option<&str>,
+    content_base64: &str,
+) -> Result<(ApiReply, String), String> {
+    let reply = rendered_png(content_base64, "series")?;
+    let check = dispatch(
+        router,
+        "POST",
+        "/api/care/images/sheet",
+        Some(selection),
+        token,
+    )
+    .await?;
+    if check.status != 200 {
+        let message = serde_json::from_slice::<Value>(&check.body)
+            .ok()
+            .and_then(|v| v["error"].as_str().map(str::to_owned))
+            .unwrap_or_else(|| "Image selection is unavailable".into());
+        return Err(message);
+    }
+    let v: Value = serde_json::from_slice(&check.body).map_err(|e| e.to_string())?;
+    let id = v["series_id"].as_u64().ok_or("Missing series identifier")?;
+    let version = v["version"].as_u64().ok_or("Missing series version")?;
+    Ok((reply, format!("enamel-series-{id}-v{version}.png")))
+}
+#[tauri::command]
+async fn save_series_sheet(
+    app: tauri::AppHandle,
+    selection: Value,
+    content_base64: String,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let (reply, name) = sheet_reply(
+        router.inner().clone(),
+        selection,
+        session_token.as_deref(),
+        &content_base64,
+    )
+    .await?;
+    save_reply(app, reply, name).await
+}
+
 async fn chart_rendered_reply(
     router: Router,
     id: i64,
@@ -493,6 +538,7 @@ fn main() {
             save_transfer,
             save_rendered_image,
             save_rendered_chart,
+            save_series_sheet,
             save_report,
             save_practice_export,
             save_form
@@ -617,6 +663,33 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(export.body, STANDARD.decode(&rendered).unwrap());
+        let s=dispatch(router.clone(),"POST","/api/care/images/series",Some(serde_json::json!({"patient_id":patient["id"],"request_id":"desktop-sheet-0001","service_date":"2021-01-01","title":"Test mount","provider":"Demo","status":"draft","columns":1,"slots":[{"label":"Position","document_id":id,"document_revision":1,"rotation":0,"flip_x":false}]})),Some(token)).await.unwrap();
+        assert_eq!(s.status, 201, "{}", String::from_utf8_lossy(&s.body));
+        let snapshot: Value = serde_json::from_slice(&s.body).unwrap();
+        let selection = serde_json::json!({"patient_id":patient["id"],"series_id":snapshot["id"],"files":[{"slot":0,"document_id":id,"overlay_id":null}],"markups":false,"labels":false,"confirm":true});
+        assert!(
+            sheet_reply(router.clone(), selection.clone(), None, &rendered)
+                .await
+                .is_err()
+        );
+        assert!(
+            sheet_reply(router.clone(), selection.clone(), Some(token), "no")
+                .await
+                .is_err()
+        );
+        let (sheet, name) = sheet_reply(router.clone(), selection.clone(), Some(token), &rendered)
+            .await
+            .unwrap();
+        assert_eq!(sheet.body, export.body);
+        assert_eq!(name, format!("enamel-series-{}-v1.png", snapshot["id"]));
+        let mut wrong = selection;
+        wrong["files"][0]["document_id"] = serde_json::json!(-1);
+        assert!(
+            sheet_reply(router.clone(), wrong, Some(token), &rendered)
+                .await
+                .is_err()
+        );
+
         let download = dispatch(
             router.clone(),
             "GET",

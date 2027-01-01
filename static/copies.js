@@ -271,5 +271,34 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     notify("Download prepared. Check the extracted record and originals before delivery.");
   });
+
+  window.enamelCopies = {
+    files(pid, ids) {
+      const files = documents();
+      const selected = [...new Set(ids)];
+      if (
+        !role("admin") ||
+        patientId !== pid ||
+        !selected.length ||
+        selected.some((id) => !files.some((d) => d.id === id))
+      )
+        throw Error("Choose documents for the current patient.");
+      review = {
+        selection: {
+          patient_id: pid,
+          recipient: "",
+          purpose: "",
+          from: "",
+          to: "",
+          sections: [],
+          document_ids: selected,
+          exclude: [],
+        },
+      };
+      workspace.go("Patients", "Record copies");
+      $("#copy-choice")?.scrollIntoView({ block: "start" });
+      $("#copy-choice [name=recipient]")?.focus({ preventScroll: true });
+    },
+  };
   section("Patients", "Directory", "Record copies", draw, () => role("admin"));
 })();

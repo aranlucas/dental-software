@@ -201,7 +201,14 @@
       list
         .filter(([k]) => !choice || k === choice)
         .map((pair) =>
-          panel(esc(title(pair)), `<div class="dc-list">${pair[1].map(card).join("")}</div>`),
+          panel(
+            esc(title(pair)),
+            `<div class="dc-list">${pair[1].map(card).join("")}</div>`,
+            actions(
+              canWrite() ? b("Arrange study", `is-study:${pair[1][0].id}:arrange`) : "",
+              role("admin") ? b("Copy study files", `is-study:${pair[1][0].id}:copy`) : "",
+            ),
+          ),
         )
         .join("")
     );

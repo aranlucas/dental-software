@@ -15,6 +15,18 @@ pub(super) fn routes() -> Router<Db> {
             "/series.css",
             asset("text/css", include_str!("../static/series.css")),
         )
+        .route(
+            "/study-selection.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/study-selection.js"),
+            ),
+        )
+        .route(
+            "/image-sheet.js",
+            asset("text/javascript", include_str!("../static/image-sheet.js")),
+        )
+        .route("/api/care/images/sheet", post(check_sheet))
         .route("/api/care/images/import", post(import))
         .route("/api/care/images/mounts", post(mount))
         .route("/api/care/images/series", post(series))
@@ -407,4 +419,74 @@ async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
     )?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(saved)))
+}
+/// Confirm the current source selection immediately before a local composite
+/// export. No rendered bytes, chart text or measurement labels enter the log.
+async fn check_sheet(
+    State(db): State<Db>,
+    headers: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&headers)?;
+    object(
+        &v,
+        &[
+            "patient_id",
+            "series_id",
+            "files",
+            "markups",
+            "labels",
+            "confirm",
+        ],
+    )?;
+    if v["confirm"] != true || !v["markups"].is_boolean() || !v["labels"].is_boolean() {
+        return Err(bad(
+            "Review the selected images and captions before exporting.",
+        ));
+    }
+    let pid = integer(&v, "patient_id")?;
+    let sid = integer(&v, "series_id")?;
+    let files = v["files"]
+        .as_array()
+        .filter(|files| (1..=24).contains(&files.len()))
+        .ok_or_else(|| bad("Select 1–24 positions."))?;
+    let c = lock(&db)?;
+    let series = current(&c, "image_series", sid)?;
+    if series["patient_id"] != pid || series["status"] == "void" {
+        return Err(bad("Choose a current series for this patient."));
+    }
+    let overlays = if v["markups"] == true {
+        list(&c, "image_overlays")?
+    } else {
+        vec![]
+    };
+    let mut seen = BTreeSet::new();
+    for file in files {
+        object(file, &["slot", "document_id", "overlay_id"])?;
+        let i = integer(file, "slot")?;
+        let id = integer(file, "document_id")?;
+        if !(0..24).contains(&i)
+            || !seen.insert(i)
+            || series["slots"][i as usize]["document_id"] != id
+        {
+            return Err(bad("Select a distinct assigned image in each position."));
+        }
+        let doc = on_patient(&c, pid, "documents", id)?;
+        if !matches!(doc["media_type"].as_str(),Some("image/png"|"image/jpeg"))||!c.query_row("SELECT EXISTS(SELECT 1 FROM files WHERE id=? AND media_type=? AND length(content)>0)",params![id,doc["media_type"].as_str()],|r|r.get::<_,bool>(0))?{
+        return Err(conflict("One or more source images are unavailable."))
+    }
+        let latest = overlays
+            .iter()
+            .rev()
+            .find(|o| o["document_id"] == id && o["patient_id"] == pid);
+        if latest.map(|o| &o["id"]).unwrap_or(&Value::Null) != &file["overlay_id"] {
+            return Err(conflict(
+                "Saved annotations changed. Reopen the series and review again.",
+            ));
+        }
+    }
+    audit(&c, "prepare_series_export", "image_series", sid)?;
+    Ok(Json(
+        json!({"series_id":sid,"version":series["version"],"count":files.len()}),
+    ))
 }
