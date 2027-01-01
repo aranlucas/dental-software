@@ -214,7 +214,7 @@
   trigger.addEventListener("click", open);
   document.addEventListener("keydown", (e) => {
     if (!window.enamelStaff || e.defaultPrevented || e.isComposing) return;
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
       e.preventDefault();
       if (box.open) box.close();
       else open();
@@ -233,7 +233,9 @@
     const last = tabs.lastElementChild,
       first = tabs.firstElementChild;
     if (!first || !last) return;
-    const overflow = last.offsetLeft + last.offsetWidth - first.offsetLeft > strip.clientWidth + 1;
+    const launcher = strip.querySelector(".sd-trigger");
+    const available = strip.clientWidth - (launcher ? launcher.offsetWidth + 6 : 0);
+    const overflow = last.offsetLeft + last.offsetWidth - first.offsetLeft > available + 1;
     for (const arrow of arrows) arrow.hidden = !overflow;
     if (!overflow) return;
     if (center && current) {

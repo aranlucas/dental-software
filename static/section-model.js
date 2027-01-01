@@ -1,0 +1,78 @@
+"use strict";
+const sectionDirectory = (() => {
+  const groups = {
+    Manage: [
+      ["Offices & appointments", ["Practice setup", "Setup guide", "Offices", "Visit types"]],
+      [
+        "Staff & access",
+        [
+          "Staff schedule",
+          "Time clock",
+          "Time cards",
+          "Sign-in & sessions",
+          "Permission groups",
+          "Audit trail",
+        ],
+      ],
+      [
+        "Clinical setup & prices",
+        ["Procedure codes", "Chart buttons", "Note templates", "Fee tools"],
+      ],
+      [
+        "Import & recovery",
+        [
+          "Patient import",
+          "Opening balances",
+          "Care import",
+          "History import",
+          "Practice transfer",
+          "Backup & recovery",
+        ],
+      ],
+    ],
+    Schedule: [
+      ["Today", ["Appointments", "Chair view", "Waiting room", "Daily huddle"]],
+      ["Booking", ["Group booking", "Patient booking", "Fill openings"]],
+      ["Preparation & follow-up", ["Eligibility", "Recall center"]],
+    ],
+    Chart: [
+      ["Records", ["Chart & history", "Quick chart", "Prior care", "Progress notes"]],
+      ["Clinical", ["Exams & health", "Medical lists", "Periodontal", "Specialty records"]],
+      ["Care team", ["Contacts", "Referrals", "Materials"]],
+    ],
+    Patients: [
+      ["Patients", ["Directory", "Overview", "Patient lists", "Home office"]],
+      ["Access & intake", ["Family & contacts", "Patient portal", "Intake", "Record copies"]],
+    ],
+    Claims: [
+      ["Claims", ["Claim worklist", "Unbilled", "Preauthorizations", "Coordination"]],
+      ["Files & payments", ["Batches", "Claim files", "Electronic advice", "Remittances"]],
+    ],
+    Inbox: [
+      ["Team", ["Team tasks", "Note review", "Imaging review", "Intake review"]],
+      [
+        "Patient communication",
+        ["Outreach", "Patient portal", "Reminders", "Return list", "Contact log"],
+      ],
+    ],
+    Finance: [
+      ["Accounts", ["Checkout", "Statements", "Collections", "Payables"]],
+      ["Practice accounting", ["Day close", "Deposits", "Books", "Reconcile"]],
+    ],
+  };
+  function organize(tab, routes) {
+    const available = new Map(routes.filter((r) => r.tab === tab).map((r) => [r.label, r]));
+    const result = [];
+    for (const [name, labels] of groups[tab] || []) {
+      const entries = labels.map((label) => available.get(label)).filter(Boolean);
+      entries.forEach((r) => available.delete(r.label));
+      if (entries.length) result.push({ name, entries });
+    }
+    if (available.size)
+      result.push({ name: result.length ? "More" : tab, entries: [...available.values()] });
+    return result;
+  }
+  const valid = (list, label) => (list.some((s) => s.label === label) ? label : "");
+  return Object.freeze({ organize, valid });
+})();
+if (typeof module !== "undefined") module.exports = sectionDirectory;

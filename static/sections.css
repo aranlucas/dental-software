@@ -1,0 +1,350 @@
+.sd-trigger {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 7px;
+  margin-bottom: 5px;
+  color: #22594f;
+  background: #fff;
+  border: 1px solid #d7e4df;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.sd-trigger:hover,
+.sd-trigger:focus-visible {
+  background: #e6f4ed;
+  color: #0b5144;
+}
+#section-directory {
+  width: min(790px, 94vw);
+  max-width: none;
+  max-height: 88dvh;
+  overflow: hidden;
+  margin: auto;
+  border: none;
+  border-radius: 18px;
+  padding: 0;
+  box-shadow: 0 20px 100px #051e1845;
+  background: white;
+  color: #193931;
+}
+#section-directory::backdrop {
+  background: #06231f73;
+}
+.sd-wrap {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+.sd-top,
+.sd-footer,
+.sd-input,
+.sd-row,
+.sd-row button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sd-top {
+  justify-content: space-between;
+  padding: 22px 24px 17px;
+}
+.sd-top small {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: #417669;
+  font-weight: 700;
+}
+.sd-top h2 {
+  margin-top: 4px;
+  font-size: 21px;
+}
+.sd-input {
+  margin: 0 24px 14px;
+  position: relative;
+}
+.sd-input input {
+  width: 100%;
+  min-width: 0;
+  background: #f8faf9;
+  padding: 12px 124px 12px 14px;
+  font: inherit;
+  font-size: 14px;
+}
+#sd-live {
+  position: absolute;
+  right: 14px;
+  color: #627771;
+  font-size: 12px;
+  pointer-events: none;
+}
+#sd-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 23px 30px;
+  padding: 8px 24px 22px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#sd-results section:only-child {
+  grid-column: 1/-1;
+}
+#sd-results h3 {
+  margin: 0 0 7px;
+  padding: 0 8px;
+  color: #567168;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.1px;
+}
+.sd-row {
+  gap: 2px;
+  min-width: 0;
+  margin: 2px 0;
+}
+.sd-row button {
+  border: 0;
+  box-shadow: none;
+  background: white;
+  color: #243f38;
+  font-size: 14px;
+  text-align: left;
+  padding: 9px 11px;
+  font-weight: 500;
+  min-width: 0;
+  justify-content: space-between;
+}
+.sd-row [data-sd-open] {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.sd-row button[aria-current="page"] {
+  color: #006957;
+  font-weight: 650;
+}
+.sd-row button:hover,
+.sd-row button:focus-visible,
+#section-directory:has(#sd-query:focus) .sd-row button.sd-focus {
+  background: #eaf6f1;
+  color: #055c4a;
+}
+.sd-row button.sd-home {
+  width: 35px;
+  padding: 8px 9px;
+  color: #879c94;
+  justify-content: center;
+}
+.sd-row button.sd-home[aria-pressed="true"],
+.sd-row button.sd-home:hover {
+  color: #076652;
+  background: #e2f2eb;
+}
+.sd-row button.sd-home[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.sd-footer {
+  padding: 16px 24px;
+  font-size: 13px;
+  color: #49675f;
+  border-top: 1px solid #dce8e2;
+  background: #f7faf8;
+}
+.sd-footer svg {
+  flex-shrink: 0;
+  color: #096450;
+}
+.sd-none {
+  grid-column: 1/-1;
+  font-size: 14px;
+  color: #547066;
+  margin: 6px 0;
+}
+@media screen and (min-width: 801px) {
+  body > aside {
+    overflow: hidden;
+  }
+  body > aside nav#practice-menu {
+    min-height: 0;
+    flex: 0 1 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #56796e transparent;
+  }
+  body > aside .staff-session,
+  body > aside .aside-bottom,
+  body > aside .practice,
+  body > aside .brand {
+    flex: none;
+  }
+  body > aside .practice {
+    max-height: 18vh;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  body > aside .staff-session strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+}
+@media screen and (min-width: 801px) and (max-height: 920px) {
+  body > aside {
+    padding-block: 16px 12px;
+  }
+  body > aside .practice {
+    padding: 10px 12px;
+    margin: 14px 0 9px;
+  }
+  body > aside .nav-group {
+    margin: 11px 12px 5px;
+  }
+  body > aside .staff-session {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  body > aside .aside-bottom {
+    padding: 8px 8px 0;
+  }
+  body > aside nav button {
+    padding-block: 7px;
+  }
+}
+@media screen and (min-width: 801px) and (max-height: 820px) {
+  body > aside .aside-bottom {
+    display: none;
+  }
+  body > aside .staff-session {
+    margin-top: auto;
+  }
+  body > aside .practice {
+    margin-block: 12px 4px;
+  }
+  body > aside nav#practice-menu {
+    padding-bottom: 10px;
+  }
+  body > aside .nav-group {
+    margin: 9px 11px 4px;
+  }
+  body > aside nav button {
+    padding-block: 6px;
+  }
+}
+@media screen and (min-width: 801px) and (max-height: 635px) {
+  body > aside .practice {
+    display: none;
+  }
+  body > aside nav#practice-menu {
+    margin: 6px 0;
+  }
+}
+@media screen and (min-width: 801px) and (max-height: 360px) {
+  body > aside .brand {
+    display: none;
+  }
+  body > aside {
+    padding-block: 5px;
+  }
+}
+@media screen and (max-width: 1100px) {
+  .sd-trigger span {
+    display: none;
+  }
+  .sd-trigger {
+    padding: 6px 7px;
+  }
+}
+@media screen and (max-width: 650px) {
+  #sd-results {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 4px 14px 14px;
+    gap: 16px;
+  }
+  .sd-top,
+  .sd-footer {
+    padding: 15px 16px;
+  }
+  .sd-input {
+    margin: 0 16px 15px;
+  }
+  .sd-input input {
+    padding-right: 105px;
+  }
+  #sd-live {
+    right: 10px;
+  }
+  .sd-row button {
+    min-height: 40px;
+  }
+  .sd-row button.sd-home {
+    width: 40px;
+  }
+  .sd-trigger {
+    margin-bottom: 1px;
+  }
+}
+@media screen and (min-width: 801px) and (max-height: 740px) {
+  body > aside nav#practice-menu {
+    gap: 1px;
+    padding-bottom: 3px;
+  }
+  body > aside nav#practice-menu button {
+    padding-block: 5px;
+  }
+  body > aside nav#practice-menu .nav-group {
+    margin-top: 7px;
+  }
+  body > aside .staff-session {
+    padding-inline: 0;
+  }
+}
+@media screen and (min-width: 801px) and (max-height: 640px) {
+  body > aside {
+    padding-block: 10px;
+  }
+  body > aside nav#practice-menu {
+    gap: 0;
+    margin: 4px 0;
+  }
+  body > aside nav#practice-menu .nav-group {
+    margin-block: 5px 3px;
+  }
+  body > aside nav#practice-menu button {
+    padding-block: 4px;
+  }
+}
+@media screen and (min-width: 651px) and (max-height: 850px) {
+  #section-directory,
+  .sd-wrap {
+    max-height: 94dvh;
+  }
+  .sd-top {
+    padding-block: 16px 11px;
+  }
+  .sd-input {
+    margin-bottom: 11px;
+  }
+  .sd-input input {
+    padding-block: 10px;
+  }
+  #sd-results {
+    padding-block: 6px 14px;
+    row-gap: 15px;
+  }
+  .sd-row {
+    margin: 0;
+  }
+  .sd-row button {
+    padding-block: 6px;
+  }
+  .sd-row button.sd-home {
+    padding-block: 6px;
+  }
+  .sd-footer {
+    padding-block: 12px;
+  }
+}
