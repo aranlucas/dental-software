@@ -629,3 +629,16 @@ dialog h3 {
 #my-payments summary {
   padding: 12px 0;
 }
+#my-payment-request {
+  border-color: #9bcfbb;
+  overflow-wrap: anywhere;
+}
+#my-payment-request .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#my-payment-request button {
+  flex: 1 1 auto;
+  white-space: normal;
+}

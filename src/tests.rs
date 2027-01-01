@@ -2287,6 +2287,7 @@ mod ortho_claims;
 mod overlays;
 mod packets;
 mod patient_lists;
+mod payment_requests;
 mod permissions;
 mod pivot;
 mod portal;

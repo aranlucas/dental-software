@@ -3,7 +3,7 @@
 use super::*;
 use workflow::on_patient;
 
-fn identity(c: &Connection, p: &Value) -> ApiResult<String> {
+pub(crate) fn identity(c: &Connection, p: &Value) -> ApiResult<String> {
     let pid = integer(p, "id")?;
     let gid = p["guarantor_id"].as_i64().unwrap_or(pid);
     let head = record(c, "patients", gid)?;
