@@ -540,7 +540,7 @@
     dialog(
       `Reminder preferences · ${p.name}`,
       note(
-        "Select the channels and reminders to block. This applies to reminder batches only. Text consent must still be on file for text reminders.",
+        "Select the channels and reminders to block. This applies to reminder batches and the return list. Text consent must still be on file for text reminders.",
       ) +
         `<div class="wide"><b>Block channels</b>${options(channels, r?.blocked_channels)}</div><div class="wide"><b>Block reminder types</b>${options(types, r?.blocked_events)}</div>` +
         field("pause_through", "Pause through (optional)", "date", r?.pause_through || "") +

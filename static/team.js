@@ -320,7 +320,17 @@
         a.start.slice(0, 10) <= through &&
         a.confirmation !== "confirmed",
     );
-    const recalls = rows("recalls").filter((r) => r.status === "due" && r.due_date <= through);
+    const held = new Set();
+    for (const event of rows("return_events")) {
+      for (const id of event.recall_ids) {
+        if (["stopped", "limit"].includes(event.status) || event.next_day > localDate())
+          held.add(id);
+        else held.delete(id);
+      }
+    }
+    const recalls = rows("recalls").filter(
+      (r) => r.status === "due" && r.due_date <= through && !held.has(r.id) && !role("billing"),
+    );
     const contacts = new Map(rows("communications").map((c) => [c.patient_id, c]));
     const items = [
       ...visits.map((a) => ({
@@ -329,7 +339,12 @@
         due: a.start,
         reason: `Visit · ${a.confirmation || "unconfirmed"}`,
       })),
-      ...recalls.map((r) => ({ pid: r.patient_id, due: r.due_date, reason: `Recall · ${r.kind}` })),
+      ...recalls.map((r) => ({
+        pid: r.patient_id,
+        due: r.due_date,
+        recall: r.id,
+        reason: `Recall · ${r.kind}`,
+      })),
     ].sort((a, b) => a.due.localeCompare(b.due));
     return (
       toolbar(
@@ -360,7 +375,7 @@
                   `<b>${esc(p?.name)}</b><small>${esc(p?.mobile_phone || p?.phone || p?.email || "No contact on file")}</small>`,
                   esc(i.reason),
                   last ? `${esc(last.outcome)}<small>${esc(date(last.created_at))}</small>` : "—",
-                  `<div class="actions">${writable() ? b("Log contact", `contact:${i.pid}:${i.visit || ""}:${i.visit ? "appointment" : "recall"}`) : ""}${href("Chart", i.pid, "History", "Contacts")}</div>`,
+                  `<div class="actions">${i.recall ? b("Review return", `rt-locate:${i.pid}`) : writable() ? b("Log contact", `contact:${i.pid}:${i.visit}:appointment`) : ""}${href("Chart", i.pid, "History", "Contacts")}</div>`,
                 ]);
               }),
             )
