@@ -39,7 +39,14 @@ fn build_option(
 ) -> ApiResult<Value> {
     object(
         input,
-        &["name", "notes", "lines", "insurance_cents", "estimate"],
+        &[
+            "name",
+            "notes",
+            "lines",
+            "insurance_cents",
+            "estimate",
+            "membership",
+        ],
     )?;
     let requested = input["lines"]
         .as_array()

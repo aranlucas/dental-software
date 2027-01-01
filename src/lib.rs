@@ -765,6 +765,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         .is_some_and(|a| matches!(a.role.as_str(), "clinician" | "admin" | "read_only"))
     {
         v["case_estimates"] = case_estimates::offers(&c)?;
+        v["case_memberships"] = memberships::estimates::terms(&c)?;
     }
     v["vital_measures"] = vitals::catalog();
     if let Some(a) = actor.as_ref() {
@@ -798,6 +799,25 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
             if *k == "patients" {
                 redact_patient(record);
             }
+        }
+        if *k == "treatment_cases" {
+            let mut stale = vec![];
+            for item in records
+                .iter()
+                .filter(|x| matches!(x["status"].as_str(), Some("presented" | "deferred")))
+            {
+                for option in item["options"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|o| o["membership"].is_object())
+                {
+                    if !memberships::estimates::fresh(&c, integer(item, "patient_id")?, option)? {
+                        stale.push(&option["membership"]["digest"])
+                    }
+                }
+            }
+            v["stale_membership_quotes"] = json!(stale);
         }
         if *k == "procedures"
             && actor

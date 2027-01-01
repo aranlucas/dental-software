@@ -138,6 +138,14 @@
   function costReview(o) {
     const q = o.estimate;
     const total = `Total ${html(money(o.total_cents))}`;
+
+    if (o.membership) {
+      const m = o.membership;
+      return `${total} · Membership savings ${money(m.savings_cents)}
+       <br><strong>Estimated patient share ${money(m.patient_cents)}</strong><br>
+       ${m.phases.map((p) => `<small>Phase ${p.phase} · ${html(p.day)} · ${html(p.office || "Unassigned office")} · ${html(p.plan || "Outside member term")}</small>`).join("<br>")}
+       <br><small>Changing dates, offices or other visits can change the savings. This estimate does not reserve benefits.</small>`;
+    }
     if (o.insurance_cents == null) return `${total} · No insurance estimate`;
     const patient = q ? q.patient_cents : o.total_cents - o.insurance_cents;
     return `${total} · Estimated insurance ${html(money(o.insurance_cents))}
@@ -147,7 +155,7 @@
   }
   function treatment(c) {
     if (!c) return "";
-    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>${costReview(o)}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
+    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l, i) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}${o.membership ? `<br><small>After savings ${money(o.membership.lines[i].net_cents)}</small>` : ""}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>${costReview(o)}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
   }
   function decide(index) {
     const c = view.treatment,

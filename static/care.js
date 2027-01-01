@@ -437,6 +437,7 @@
     });
   }
   function estimateText(o) {
+    if (o.membership) return window.enamelMemberPricing.describe(o.membership);
     const q = o.estimate;
     return q
       ? `${q.carrier} · ${q.plan_name} · Through ${q.expires} · Est. insurance ${money(q.benefit_cents)} · Reduction ${money(q.reduction_cents)} · Est. patient ${money(q.patient_cents)} including ${money(q.deductible_cents)} deductible`
@@ -446,6 +447,7 @@
   }
   const keyOf = (q) => (q ? `${q.id}-${q.revision}` : "");
   function isStale(o) {
+    if (o.membership) return state.stale_membership_quotes?.includes(o.membership.digest);
     return o.estimate && !quotesFor(o.lines).some((q) => keyOf(q) === keyOf(o.estimate));
   }
   function quoteControls(lines, selected = "") {
@@ -468,6 +470,8 @@
     );
   }
   function captureEstimate(root) {
+    const membership = window.enamelMemberPricing?.capture(root);
+    if (membership) return { membership };
     const key = root.querySelector("[name=quote]")?.value;
     if (key) {
       const q = related("case_estimates").find((q) => keyOf(q) === key);
@@ -494,6 +498,7 @@
     const field = root.querySelector("[name=insurance]");
     field.disabled = linked;
     field.parentElement.hidden = linked;
+    window.enamelMemberPricing?.sync(root);
   }
   careAction("case-estimate", (id, index) => {
     const c = currentItem("treatment_cases", id),
@@ -527,6 +532,7 @@
     );
     const root = $("#fields");
     linkControls(root, o.lines, keyOf(o.estimate));
+    window.enamelMemberPricing.attach(root, o);
     const picker = root.querySelector("[name=quote]");
     picker?.addEventListener("change", () => linkControls(root, o.lines, undefined, false));
   });
@@ -548,12 +554,16 @@
     const phaseCards = phases
       .map((phase) => {
         const lines = option.lines.filter((l) => l.phase === phase);
+        const projection = option.membership?.schedule.find((s) => s.phase === phase);
         const schedule =
           chosen && clinicalRole() && phaseTargets(item, phase).length
             ? b(`Schedule phase ${phase}`, `phase:${item.id}:${phase}`)
             : "";
         return (
           `<div class="work-phase"><div class="work-line"><b>Phase ${phase}</b><span>${money(lines.reduce((sum, l) => sum + l.fee_cents, 0))}</span></div>` +
+          (projection
+            ? `<p class="muted">${esc(window.enamelMemberPricing.phaseText(projection))}</p>`
+            : "") +
           lines
             .map((l) => {
               const p = currentItem("procedures", l.procedure_id),
@@ -565,11 +575,14 @@
                     ? `Booked ${visit.start.replace("T", " ")}`
                     : p?.status
                 : "";
+              const priced = option.membership?.lines.find(
+                (x) => x.procedure_id === l.procedure_id,
+              )?.line;
               const reconsider =
                 p?.declined_case_id === item.id && clinicalRole()
                   ? b("Reconsider", `reconsider:${item.id}:${p.id}`)
                   : "";
-              return `<div class="work-line"><div>${esc(l.description)}<small>${esc(l.code)} ${l.tooth ? `· Tooth ${esc(l.tooth)} ${esc(l.surfaces)}` : ""} ${status ? `· ${esc(status)}` : ""}</small></div><span>${money(l.fee_cents)}</span></div>${reconsider}`;
+              return `<div class="work-line"><div>${esc(l.description)}<small>${esc(l.code)} ${l.tooth ? `· Tooth ${esc(l.tooth)} ${esc(l.surfaces)}` : ""} ${status ? `· ${esc(status)}` : ""}</small>${priced ? `<small>${esc(window.enamelMemberships.explain(priced))} · ${money(priced.discount_cents)} off · Est. ${money(priced.net_cents)}</small>` : ""}</div><span>${money(l.fee_cents)}</span></div>${reconsider}`;
             })
             .join("") +
           schedule +
@@ -597,7 +610,7 @@
     return panel(
       `${esc(item.name)} · #${item.id}`,
       `<div class="body"><div class="work-line"><div>${badge(item.status)} ${item.exam_id ? `· Exam #${item.exam_id}` : ""} · ${author(item)} · ${esc(date(item.created_at))}</div>${pending ? `<b>Follow up ${esc(item.follow_up)}</b>` : ""}</div>` +
-        `<div class="work-options">${item.options.map((option, i) => optionCard(item, option, i)).join("")}</div><p class="muted">Fees at presentation. Estimates do not guarantee insurance payment. Actual benefits may change.</p>` +
+        `<div class="work-options">${item.options.map((option, i) => optionCard(item, option, i)).join("")}</div><p class="muted">Fees at presentation. Estimates do not guarantee insurance payment or reserve membership benefits. Actual benefits may change.</p>` +
         (final?.attested
           ? `<p>Decision recorded for <b>${esc(final.signer)}</b> by ${esc(final.recorded_by?.name)} on ${esc(date(final.recorded_at))}.</p>`
           : "") +
@@ -700,6 +713,7 @@
       true,
     );
     const container = $("#case-options");
+    window.enamelMemberPricing.attach(container.firstElementChild);
     const renumber = () => {
       [...container.children].forEach((el, i) => {
         el.querySelector("legend").textContent = `Option ${i + 1}`;
@@ -712,6 +726,7 @@
     $("#fields [data-work=add-option]").onclick = () => {
       if (container.childElementCount >= 5) return;
       container.insertAdjacentHTML("beforeend", option(container.childElementCount + 1));
+      window.enamelMemberPricing.attach(container.lastElementChild);
       renumber();
       container.lastElementChild.querySelector("[name=option_name]").focus();
     };
