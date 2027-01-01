@@ -84,7 +84,21 @@ const workspace = (() => {
   });
   action("jump", (name, id, label) => go(name, label, Number(id)));
   action("refresh", () => load());
-  action("print", () => window.print());
+  action("print", async () => {
+    const check = beforePrint;
+    if (!check) return window.print();
+    const epoch = window.enamelSessionEpoch;
+    try {
+      await check();
+      if (check === beforePrint && paperView.open && epoch === window.enamelSessionEpoch)
+        window.print();
+    } catch (error) {
+      if (check === beforePrint && paperView.open && epoch === window.enamelSessionEpoch) {
+        clearPaper();
+        notify(error);
+      }
+    }
+  });
   document.addEventListener("click", async (event) => {
     const target = event.target.closest("[data-work]");
     if (!target || target.disabled || !window.enamelStaff) return;
@@ -176,12 +190,15 @@ const workspace = (() => {
   const paperView = document.createElement("dialog");
   paperView.id = "work-paper";
   document.body.append(paperView);
+  let beforePrint = null;
   function clearPaper() {
+    beforePrint = null;
     document.body.classList.remove("paper-active");
     paperView.replaceChildren();
     if (paperView.open) paperView.close();
   }
-  function paper(title, html, actions = "") {
+  function paper(title, html, actions = "", checkCurrent = null) {
+    beforePrint = checkCurrent;
     paperView.setAttribute("aria-label", title);
     paperView.innerHTML = `<div class="paper-controls"><strong>${esc(title)}</strong><div class="actions">${actions}${button("Print", "print", "")}${button("Close preview", "close-paper")}</div></div><div class="paper-pages">${html}</div>`;
     window.enamelOffice?.letterhead(paperView);

@@ -1,0 +1,84 @@
+/* US Letter, 30 labels, 2.625 in wide with a 2.75 in horizontal pitch.
+   Keep physical dimensions in preview so the fit check uses the same type. */
+#work-paper .paper-pages > article.mail-sheet {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(3, 2.625in);
+  grid-template-rows: repeat(10, 1in);
+  align-content: start;
+  justify-content: start;
+  gap: 0 0.125in;
+  width: 8.5in;
+  max-width: none;
+  height: 11in;
+  padding: 0.5in 0.1875in;
+  border: 0;
+  background: #fff;
+}
+.mail-sheet .mail-cell {
+  padding: 0.07in 0.125in;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  color: black;
+  font:
+    10pt/1.15 Arial,
+    sans-serif;
+  letter-spacing: normal;
+}
+.mail-sheet .mail-text {
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mail-text b,
+.mail-text span {
+  display: block;
+  font: inherit;
+}
+.mail-text b {
+  font-weight: 700;
+}
+@media screen {
+  .mail-sheet .mail-cell {
+    outline: 1px dashed #c8dbd4;
+    outline-offset: -1px;
+  }
+  .mail-sheet .mail-long {
+    background: #fff0e8;
+    outline: 2px solid #ae4b27;
+    outline-offset: -2px;
+  }
+  #work-paper:has(.mail-sheet) .paper-pages {
+    overflow-x: auto;
+  }
+}
+@page enamelLabels {
+  size: letter;
+  margin: 0;
+}
+@media print {
+  body.paper-active:has(.mail-sheet),
+  body.paper-active:has(.mail-sheet) > #work-paper[open],
+  #work-paper .paper-pages:has(.mail-sheet),
+  #work-paper .paper-pages > article.mail-sheet {
+    page: enamelLabels;
+    margin: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  body.paper-active:has(.mail-sheet) {
+    padding: 0 !important;
+  }
+  #work-paper .paper-pages > article.mail-sheet {
+    break-inside: avoid;
+  }
+  #work-paper .paper-pages:has(.mail-long) {
+    display: none !important;
+  }
+}

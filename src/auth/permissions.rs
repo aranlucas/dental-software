@@ -596,6 +596,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "appointment_queue" | "booking_groups" | "opening_preferences" | "opening_offers" => "book",
         "attendance_events" => "attendance",
         "communications" | unbooked::outreach::ACTION => "outreach",
+        _ if letters::RECORDS.contains(&k) => "outreach",
         departures::EVENT if v["action"] == "complete" => "complete",
         departures::EVENT => "attendance",
         payment_requests::KIND

@@ -3,29 +3,19 @@ const sectionDirectory = (() => {
   const groups = {
     Manage: [
       ["Offices & appointments", ["Practice setup", "Setup guide", "Offices", "Visit types"]],
+      ["Team & hours", ["Staff schedule", "Time clock", "Time cards"]],
+      ["Security", ["Sign-in & sessions", "Permission groups", "Audit trail"]],
       [
-        "Staff & access",
+        "Clinical setup",
         [
-          "Staff schedule",
-          "Time clock",
-          "Time cards",
-          "Sign-in & sessions",
-          "Permission groups",
-          "Audit trail",
-        ],
-      ],
-      [
-        "Clinical setup & prices",
-        [
-          "Procedure codes",
           "Diagnosis list",
           "Chart buttons",
           "Note templates",
           "Instruction templates",
-          "Fee tools",
-          "Membership plans",
+          "Letter templates",
         ],
       ],
+      ["Codes & coverage", ["Procedure codes", "Fee tools", "Membership plans", "Benefit years"]],
       [
         "Import & recovery",
         [
@@ -41,7 +31,7 @@ const sectionDirectory = (() => {
     Schedule: [
       ["Today", ["Appointments", "Chair view", "Waiting room", "Visit checkout", "Daily huddle"]],
       ["Booking", ["Group booking", "Patient booking", "Fill openings"]],
-      ["Preparation & follow-up", ["Eligibility", "Recall center"]],
+      ["Preparation & follow-up", ["Eligibility", "Coverage review", "Recall center"]],
     ],
     Chart: [
       [
@@ -68,12 +58,13 @@ const sectionDirectory = (() => {
           "Implants",
           "Prostheses",
           "Specialty records",
+          "Lab cases",
         ],
       ],
       ["Care team", ["Contacts", "Referrals", "Materials"]],
     ],
     Patients: [
-      ["Patients", ["Directory", "Overview", "Patient lists", "Home office"]],
+      ["Patients", ["Directory", "Overview", "Patient lists", "Home office", "Letters"]],
       ["Access & intake", ["Family & contacts", "Patient portal", "Intake", "Record copies"]],
     ],
     Claims: [
@@ -107,12 +98,29 @@ const sectionDirectory = (() => {
       ],
       [
         "Patient communication",
-        ["Outreach", "Patient portal", "Reminders", "Return list", "Contact log"],
+        [
+          "Outreach",
+          "Patient portal",
+          "Reminders",
+          "Return list",
+          "Contact log",
+          "Treatment outreach",
+          "Correspondence",
+        ],
       ],
     ],
     Reports: [
       ["Reports", ["Practice reports", "Report builder", "Performance", "Goals"]],
-      ["Patient care", ["Chair capacity", "Checkout report", "Treatment follow-up"]],
+      [
+        "Patient care",
+        [
+          "Chair capacity",
+          "Checkout report",
+          "Treatment follow-up",
+          "Treatment finder",
+          "Treatment results",
+        ],
+      ],
     ],
     Finance: [
       [
@@ -130,6 +138,7 @@ const sectionDirectory = (() => {
           "Outside payments",
           "Payment worksheets",
           "Payables",
+          "Lab invoices",
         ],
       ],
       ["Practice accounting", ["Day close", "Deposits", "Books", "Reconcile"]],
