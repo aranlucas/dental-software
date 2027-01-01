@@ -256,6 +256,16 @@
           `<div class="line"><h3>${html(f.title)}</h3>${button("Review form", `form:${f.id}`)}</div>`,
       )
       .join("");
+
+    const reservations = (view.reservations || [])
+      .map(
+        (o) => `<section><h2>Time held for you</h2>
+  <p>${o.previous ? `Move your appointment from ${html(when(o.previous))} to this earlier time.` : "The practice has reserved a time for your visit."}</p>
+  <h3>${html(when(o.start))} – ${html(time(o.end))}</h3><p>With ${html(o.provider)}</p>
+  ${locationInfo(o.location)}<p>Held until ${html(when(o.expires * 1000))}.</p>
+  ${actions(button("Take this time", `take:${o.id}`, true), button("Pass on this time", `pass:${o.id}`))}</section>`,
+      )
+      .join("");
     const openings = offers.length
       ? `<section><h2>Book a visit</h2><p>${html(offers[0].reason)} with ${html(offers[0].provider)}. Choose one available time.</p>${locationInfo(offers[0]?.location)}${offers.map((o) => `<div class="line"><strong>${html(when(o.start))} – ${html(time(o.end))}</strong>${button("Choose", `offer:${o.index}`)}</div>`).join("")}</section>`
       : "";
@@ -271,7 +281,7 @@
       )
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
- <div class="layout"><div><section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
+ <div class="layout"><div>${reservations}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
  <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
@@ -394,6 +404,33 @@
     if (key === "update-health") return completeIntake(true);
     if (key === "message") return compose();
     if (key === "billing") return compose("Question about my account");
+
+    if (key === "take" || key === "pass") {
+      const reservation = (view.reservations || []).find((o) => o.id === Number(id));
+      if (!reservation) return;
+      const accept = key === "take",
+        movable = reservation.previous;
+      return ask(
+        accept
+          ? movable
+            ? "Move your appointment?"
+            : "Confirm this appointment?"
+          : "Release this time?",
+        `<p>${html(when(reservation.start))} – ${html(time(reservation.end))} with ${html(reservation.provider)}</p>${locationInfo(reservation.location)}<p>${movable && accept ? `Your previous time of ${html(when(movable))} will become available for another patient.` : accept ? "Your visit will be confirmed." : "Your existing appointments will stay the same."}</p>`,
+        accept ? "Confirm reservation" : "Release reservation",
+        () =>
+          save(
+            {
+              action: "opening",
+              id: reservation.id,
+              start: reservation.start,
+              revision: reservation.revision,
+              decision: accept ? "accepted" : "declined",
+            },
+            accept ? "Your appointment is confirmed." : "The reserved time was released.",
+          ),
+      );
+    }
     if (key === "offer") {
       const slot = view.offers.find((i) => i.index === Number(id));
       return ask(

@@ -2232,6 +2232,7 @@ mod intake;
 mod medical;
 mod notes;
 mod office;
+mod openings;
 mod overlays;
 mod packets;
 mod portal;
