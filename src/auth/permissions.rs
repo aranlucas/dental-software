@@ -592,7 +592,21 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "communications" => "outreach",
         departures::EVENT if v["action"] == "complete" => "complete",
         departures::EVENT => "attendance",
-        payment_requests::KIND => "accounts",
+        payment_requests::KIND
+        | memberships::OFFER
+        | memberships::DECISION
+        | memberships::TERM
+        | memberships::SIGNUP
+        | memberships::RETURN => "accounts",
+        memberships::USE => "complete",
+        "ledger" if a.role == "clinician" && v["membership_term_id"].is_i64() => "complete",
+        "allocations" if v["system_kind"] == "membership" => {
+            if a.role == "clinician" {
+                "complete"
+            } else {
+                "adjust"
+            }
+        }
         payment_requests::RESULT => "payments",
         installments::ENROLL => "accounts",
         installments::ENTRY | installments::BATCH => "payments",

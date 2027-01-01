@@ -237,6 +237,56 @@
     );
   }
 
+  function clubTerms(x) {
+    const d = x.terms,
+      pct = (b) => `${b / 100}%`;
+    return `<h3>${html(d.name)}</h3><p>${html(x.start)} – ${html(x.through)} · ${html(d.code)} · Version ${x.edition}</p>
+       <p><strong>${money(x.total_cents)} total</strong> · ${x.billing === "monthly" ? `${x.schedule.length} monthly payments, no interest` : "One payment"}</p>
+       <p>${d.sites.length ? `Offices · ${html(d.sites.map((o) => o.name).join(", "))}` : "All offices"} · ${d.cap_cents ? `${money(d.cap_cents)} maximum savings for this term` : "No savings cap"}</p>
+       ${d.groups.map((g) => `<p class="portal-term"><strong>${html(g.label)}</strong> · ${g.discount_bps ? `${pct(g.discount_bps)} off · ${g.limit ? `up to ${g.limit} uses shared across this group` : "unlimited uses"}` : "Excluded"}<br>${html(g.codes.join(", "))}</p>`).join("")}
+       <p>Other procedures use ${d.schedule ? `the ${html(d.schedule.name)} price list (v${d.schedule.revision}) when available, otherwise ` : ""}the default discount of ${pct(d.default_bps)}. Each discounted procedure in a group counts as one use. A group that runs out has no further discount.</p>
+       <p class="portal-membership-terms">${html(d.terms)}</p>
+       <h3>Payment schedule</h3><ol>${x.schedule.map((i) => `<li>${html(i.due_date)} · ${money(i.amount_cents)}</li>`).join("")}</ol>`;
+  }
+  function membershipCard(x) {
+    if (!x) return "";
+    return `<section class="portal-financing" id="my-membership"><h2>Membership offer</h2>
+    ${
+      x.decision
+        ? `<p><strong>${x.status === "active" ? "Activated" : x.decision.choice === "signed" ? "Signed for review" : "Declined"}</strong> · ${html(x.decision.name)} · ${html(when(x.decision.received))}</p>`
+        : `<p>Decision and practice activation by ${html(x.valid_through)}.</p>`
+    }
+    ${clubTerms(x)}
+    ${x.status === "offered" ? `<p>Your signature sends the choice to the practice for review. No money is collected.</p>${button("Review & accept", "membership:signed")}${button("Decline membership", "membership:declined")}` : ""}
+    ${button("Ask about membership", "ask-membership")}</section>`;
+  }
+  function membershipDecision(choice) {
+    const x = view.membership,
+      yes = choice === "signed";
+    if (!x || x.status !== "offered" || (!yes && choice !== "declined")) return;
+    ask(
+      yes ? "Review membership" : "Decline membership",
+      `<div class="portal-financing"><p>${html(x.signer_name)} · Offer #${x.id}</p>${clubTerms(x)}</div>
+    <p>The practice must activate signed terms separately. This choice does not authorize automatic payments.</p>
+    <label>Your full name<input name="signer_name" required maxlength="300" autocomplete="off"></label>
+    <label class="check"><input type="checkbox" name="confirm" required>${yes ? "I accept these membership terms." : "I decline this membership."} Use my typed name as my signature.</label>`,
+      yes ? "Sign membership" : "Sign decline",
+      (d) =>
+        save(
+          {
+            action: "membership",
+            id: x.id,
+            revision: x.revision,
+            choice,
+            signer_name: d.signer_name,
+            confirm: !!d.confirm,
+          },
+          yes
+            ? "Your choice was recorded for practice review."
+            : "Your decision to decline was recorded.",
+        ),
+    );
+  }
   const answerLabels = {
     reported: "Report outside payment",
     help: "Ask for help",
@@ -507,7 +557,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -625,6 +675,9 @@
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key === "form") return sign(item(view.forms));
+    if (key === "membership") return membershipDecision(id);
+    if (key === "ask-membership" && view.membership)
+      return compose(`Membership offer #${view.membership.id}`);
     if (key === "finance") return decideFinancing(id);
     if (key === "answer-payment") return answerRequest(id);
     if (key === "ask-plan" && view.payment_plan) return compose("My payment plan");

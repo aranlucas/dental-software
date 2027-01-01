@@ -984,6 +984,14 @@ async fn create(
         return Err(bad("Use the dedicated workflow for this collection"));
     }
     if k == "ledger"
+        && v.as_object()
+            .is_some_and(|m| m.keys().any(|k| k.starts_with("membership_")))
+    {
+        return Err(bad(
+            "Use the membership workflow for member charges and adjustments.",
+        ));
+    }
+    if k == "ledger"
         && ["finance_plan_id", "finance_period", "finance_reversal_id"]
             .iter()
             .any(|key| v.get(*key).is_some())
@@ -1297,7 +1305,8 @@ fn complete_procedure(c: &Connection, id: i64, appointment: Option<&Value>) -> A
         if let Some(site) = v.get("service_location") {
             charge["service_location"] = site.clone();
         }
-        insert(c, "ledger", charge)?;
+        let posted = insert(c, "ledger", charge)?;
+        memberships::benefits::completed(c, &v, &posted)?;
     }
     audit(c, "complete", "procedures", id)?;
     appointment_queue::treatment_completed(c, id)?;
