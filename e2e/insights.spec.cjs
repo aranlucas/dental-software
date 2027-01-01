@@ -18,9 +18,11 @@ test("goals, period comparisons, source drill, shortcut privacy and chair openin
     kind: "charge",
     description: "Example fee",
   });
+  // The seeded provider has visits in two different rooms. Adding a single
+  // window for that provider is unsafe while those visits are still ahead.
   await api("schedules", {
-    provider: "Dr. Morgan",
-    operatory: "Room 1",
+    provider: "Dr. Green",
+    operatory: "Review room",
     start: today + "T08:00",
     end: today + "T18:00",
     kind: "working",
@@ -70,6 +72,10 @@ test("goals, period comparisons, source drill, shortcut privacy and chair openin
   await button("Draft visit").first().click();
   await expect(modal.getByLabel("Start", { exact: true })).toHaveValue(today + "T08:00");
   await expect(modal.getByLabel("End", { exact: true })).toHaveValue(today + "T08:30");
+  await expect(modal.getByLabel("Operatory", { exact: true })).toHaveValue("Review room");
+  await expect(modal.getByLabel("Dentist / primary provider", { exact: true })).toHaveValue(
+    "Dr. Green",
+  );
   await click("Cancel");
   await click("Treatment follow-up");
   await expect(page.locator(".rcm-summary")).toContainText("$340.00");
