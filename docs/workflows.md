@@ -363,6 +363,17 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 - Visit times use paired real timestamps. The median includes zero-minute intervals and the 90th percentile uses the nearest rank. Missing, reversed and invalid intervals are excluded. A long wait exceeds the chosen number of minutes from arrival to seating. Clinical completion and staff dismissal may occur at different times.
 - Only staff with account access see the latest recorded review outcome. These are counts of appointments, including any sharing a patient and date. Use the ledger for monetary totals. Print the aggregate without patient names, or export the filtered visit list with names to CSV.
 
+### Compare installment options
+
+**Account → Financing** compares payment terms for one patient’s open charges. [Open Dental’s payment plan guide](https://www.opendental.com/manual/paymentplandynamic.html) and [Dentrix Ascend’s plan setup](https://hsps.pro/DentrixAscend/Help/Creating_payment_plans.htm) informed these choices.
+
+1. Select outstanding charges or adjustments. Open plans already reserve their charges. The remaining net balance limits new offers, including the effect of unapplied credits. Allocate credits first if the whole charge no longer fits.
+2. Compare up to three options. Set a first installment, down payment, frequency, nominal annual rate and optional interest-free periods. Choose an installment count or a regular amount. Each schedule must reduce principal in every period and finish within 120 periods. The last installment may be smaller.
+3. The example divides the annual rate by 52, 26, 12 or 4 according to frequency. See the [periodic rate example](https://support.microsoft.com/en-us/excel/functions/pmt-function). Each period uses its opening principal, with interest rounded to the nearest cent, half up. A count-based option uses the smallest level cent amount that retires the principal in time, leaving at least a cent of principal per installment. Monthly and quarterly dates use the original day or the last day of a shorter month.
+4. Review the full schedule and save the offer. It reserves no charges and records no payment or additional debt. **Print comparison** checks the patient, guarantor, allocations, open plans, available balance, offer date and statement holds again. Printed copies omit ledger descriptions and internal notes. **Revise as new** starts with fresh charges and leaves the earlier offer on file. Withdraw superseded offers with a reason.
+
+All schedules use fictional data for illustration. There is no lending, recurring card processing or automatic collection.
+
 ### Walkout statements
 
 **Finance → Checkout → Visit statement** and **Account → Walkouts** prepare a receipt for a selected activity date. Compare [Open Dental’s single-day walkout](https://www.opendental.com/manual/statementwindow.html) and [Dentrix’s family walkout](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/U_through_Z/Walkout_-_Family_Walkout.htm).
