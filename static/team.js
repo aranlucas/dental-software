@@ -373,7 +373,7 @@
   const staffCanBook = () => role("admin", "clinician", "receptionist");
   const daily = () =>
     rows("appointments")
-      .filter((a) => a.start.slice(0, 10) === day)
+      .filter((a) => a.start.slice(0, 10) === day && (window.enamelOffice?.matches(a) ?? true))
       .sort((a, b) => a.start.localeCompare(b.start));
   const tasksForToday = () =>
     rows("tasks")
@@ -527,6 +527,7 @@
   const hhmm = (min) =>
     `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
   const coversDay = (a) =>
+    (window.enamelOffice?.matches(a) ?? true) &&
     active(a) &&
     a.start.slice(0, 10) <= day &&
     a.end > day + "T00:00" &&
@@ -535,7 +536,11 @@
     [
       ...new Set([
         ...rows("operatories")
-          .filter((r) => r.active !== false)
+          .filter(
+            (r) =>
+              r.active !== false &&
+              (window.enamelOffice?.matches({ operatory: r.name, start: day }) ?? true),
+          )
           .map((r) => r.name),
         ...rows("appointments")
           .filter(coversDay)

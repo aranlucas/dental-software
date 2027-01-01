@@ -40,6 +40,7 @@ const workspace = (() => {
     window.scrollTo(0, 0);
   }
   function draw(name) {
+    window.enamelOffice?.updateHeader();
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
     const items = (sections.get(name) || []).filter((s) => s.allowed());
     if (!items.length) return views[name]();
@@ -50,7 +51,9 @@ const workspace = (() => {
     return (
       (items.length > 1
         ? `<div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div>`
-        : "") + active.draw()
+        : "") +
+      (name === "Schedule" ? window.enamelOffice?.scheduleBar() || "" : "") +
+      active.draw()
     );
   }
   action("section", (index) => {
@@ -157,6 +160,7 @@ const workspace = (() => {
   function paper(title, html, actions = "") {
     paperView.setAttribute("aria-label", title);
     paperView.innerHTML = `<div class="paper-controls"><strong>${esc(title)}</strong><div class="actions">${actions}${button("Print", "print", "")}${button("Close preview", "close-paper")}</div></div><div class="paper-pages">${html}</div>`;
+    window.enamelOffice?.letterhead(paperView);
     document.body.classList.add("paper-active");
     paperView.showModal();
     paperView.scrollTop = 0;

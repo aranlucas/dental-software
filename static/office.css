@@ -1,0 +1,132 @@
+aside .practice {
+  overflow-wrap: anywhere;
+}
+.office-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.office-profile {
+  padding: 21px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.office-profile h3 {
+  margin: 12px 0 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.office-profile p,
+.office-filter span {
+  color: #506961;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.office-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--teal-strong);
+  font-weight: 650;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+.office-heading,
+.office-footer {
+  break-inside: avoid;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.office-heading {
+  padding-bottom: 12px;
+  margin-bottom: 22px;
+  border-bottom: 2px solid #305a53;
+}
+.office-heading b {
+  display: block;
+  font-size: 18px;
+}
+.office-footer {
+  margin-top: 24px;
+  padding-top: 10px;
+  border-top: 1px solid #b3c3be;
+}
+.office-type {
+  display: inline-block;
+  border-left: 3px solid currentColor;
+  border-radius: 3px;
+  padding: 3px 8px;
+  line-height: 1.42;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.office-teal {
+  color: #106059;
+  background: #e5f4ef;
+}
+.office-blue {
+  color: #154989;
+  background: #e9f0ff;
+}
+.office-gold {
+  color: #784b02;
+  background: #fff2d4;
+}
+.office-rose {
+  color: #9a3040;
+  background: #ffebed;
+}
+.office-violet {
+  color: #604594;
+  background: #f1edff;
+}
+.office-slate {
+  color: #435263;
+  background: #eef2f5;
+}
+.office-filter {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin: -4px 0 18px;
+}
+.office-filter label {
+  min-width: 205px;
+  max-width: 36%;
+}
+.office-filter select {
+  width: 100%;
+  margin-top: 4px;
+}
+#office-location {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #275b4f;
+  background: #eff6f3;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .office-filter {
+    display: grid;
+    gap: 8px;
+  }
+  .office-filter label {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+.office-filter button {
+  white-space: nowrap;
+}
+.office-filter span {
+  flex: 1;
+}

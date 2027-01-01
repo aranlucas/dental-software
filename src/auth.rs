@@ -212,6 +212,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         "recurring_schedules",
     ];
     team::RECORDS.contains(&k)
+        || office::RECORDS.contains(&k)
         || common.contains(&k)
         || (role == "clinician" && clinical.contains(&k))
         || (role == "billing" && financial.contains(&k))
@@ -305,6 +306,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         .unwrap_or("");
     if path.starts_with("/api/books/") {
         return role == "billing" && matches!(path, "/api/books/deposits" | "/api/books/close");
+    }
+    if path.starts_with("/api/office/") {
+        return path == "/api/office/home"
+            && matches!(role, "receptionist" | "clinician" | "billing");
     }
     if path.starts_with("/api/supplies/") {
         return role == "clinician"

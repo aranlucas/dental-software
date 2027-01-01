@@ -2224,6 +2224,7 @@ mod care;
 
 mod books;
 mod cashier;
+mod office;
 mod portal;
 mod revenue;
 mod supplies;

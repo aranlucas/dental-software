@@ -13,6 +13,20 @@
     problem = $("#problem");
   const button = (label, key, primary = false) =>
     `<button type="button" data-do="${html(key)}" class="${primary ? "" : "secondary"}">${html(label)}</button>`;
+
+  const locationInfo = (loc) =>
+    loc
+      ? `<p class="portal-office"><strong>${html(loc.name)}</strong>${[
+          loc.address,
+          loc.phone,
+          loc.email,
+          loc.hours,
+          loc.directions,
+        ]
+          .filter(Boolean)
+          .map((s) => `<br>${html(s)}`)
+          .join("")}</p>`
+      : "";
   const when = (s) =>
     new Date(s).toLocaleString([], {
       weekday: "short",
@@ -114,7 +128,7 @@
     return `<article class="visit ${today ? "today" : ""}">
    <div class="calendar"><span>${html(d.toLocaleString([], { month: "short" }))}</span><b>${d.getDate()}</b></div>
    <div class="main"><div class="mini">${today ? "Today" : html(d.toLocaleDateString([], { weekday: "long", year: "numeric" }))}</div>
-   <h3>${html(time(v.start))} – ${html(time(v.end))}</h3><p>${html(v.provider)}</p>
+   <h3>${html(time(v.start))} – ${html(time(v.end))}</h3><p>${html(v.provider)}</p>${locationInfo(v.location)}
    <span class="tag ${!arrived && !v.confirmed ? "pending" : ""}">${arrived ? "Checked in" : v.confirmed ? "Confirmed" : "Awaiting confirmation"}</span></div>
    ${arrived ? "" : actions(today ? button("Check in", `arrive:${v.id}`, true) : "", !v.confirmed ? button("Confirm visit", `confirm:${v.id}`, !today) : "", button("Request change", `change:${v.id}`))}
    </article>`;
@@ -171,7 +185,7 @@
       )
       .join("");
     const openings = offers.length
-      ? `<section><h2>Book a visit</h2><p>${html(offers[0].reason)} with ${html(offers[0].provider)}. Choose one available time.</p>${offers.map((o) => `<div class="line"><strong>${html(when(o.start))} – ${html(time(o.end))}</strong>${button("Choose", `offer:${o.index}`)}</div>`).join("")}</section>`
+      ? `<section><h2>Book a visit</h2><p>${html(offers[0].reason)} with ${html(offers[0].provider)}. Choose one available time.</p>${locationInfo(offers[0]?.location)}${offers.map((o) => `<div class="line"><strong>${html(when(o.start))} – ${html(time(o.end))}</strong>${button("Choose", `offer:${o.index}`)}</div>`).join("")}</section>`
       : "";
     const account = billing
       ? `<section><div class="mini">Current balance</div><h2 class="amount">${html(money(billing.balance_cents))}</h2>${billing.lines.length ? `<details><summary>Recent activity</summary>${billing.lines.map((l) => `<div class="line"><span>${html(l.service_date)} · ${html(l.kind)}</span><strong>${html(money(l.amount_cents))}</strong></div>`).join("")}</details>` : ""}${statements(billing)}${actions(button("Ask about billing", "billing"))}</section>`
@@ -186,7 +200,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div><section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div><section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section></div></div>`;
+ <div><section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -310,7 +324,7 @@
       const slot = view.offers.find((i) => i.index === Number(id));
       return ask(
         "Book this appointment?",
-        `<p>${html(slot.reason)} with ${html(slot.provider)}</p><h3>${html(when(slot.start))} – ${html(time(slot.end))}</h3><p>Booking this opening will remove the other choices in this offer.</p>`,
+        `<p>${html(slot.reason)} with ${html(slot.provider)}</p><h3>${html(when(slot.start))} – ${html(time(slot.end))}</h3>${locationInfo(slot.location)}<p>Booking this opening will remove the other choices in this offer.</p>`,
         "Book visit",
         () =>
           save(
