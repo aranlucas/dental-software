@@ -40,3 +40,31 @@ async function prepare({ api, click, modal, save }, page, family = false) {
   await expect(page.locator("#mbo-list")).toContainText("Awaiting decision");
 }
 module.exports = { prepare };
+async function enroll(practice, page, family = false) {
+  const { api } = practice;
+  await prepare(practice, page, family);
+  const r = (await api("state")).membership_offers.at(-1);
+  const d = await api("memberships/decision", {
+    patient_id: r.patient_id,
+    id: r.id,
+    revision: r.revision,
+    choice: "signed",
+    signer_name: "Alex Rivera",
+    reference: "TEST-SIGNATURE",
+    confirm: true,
+    request_id: "saved-decision-member-test",
+  });
+  const bill = await api("memberships/activate", {
+    patient_id: r.patient_id,
+    id: r.id,
+    revision: r.revision + 1,
+    decision_id: d.id,
+    price_cents: r.snapshot.household.price_cents,
+    first_due_date: r.snapshot.start,
+    confirm: true,
+    request_id: "activate-member-test",
+  });
+  await page.evaluate(() => load());
+  return bill;
+}
+module.exports.enroll = enroll;

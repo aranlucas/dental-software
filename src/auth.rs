@@ -526,6 +526,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/installments/") {
         return role == "billing";
     }
+    if path == "/api/memberships/estimate" {
+        return method == "POST" && role == "clinician";
+    }
     if path.starts_with("/api/memberships/") {
         return method == "POST" && role == "billing" && path != "/api/memberships/publish";
     }

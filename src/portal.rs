@@ -314,6 +314,7 @@ impl Session {
         let options=case["options"].as_array().ok_or_else(invalid)?.iter().map(|o|{
             let lines=o["lines"].as_array().ok_or_else(invalid)?.iter().map(|l|json!({"phase":l["phase"],"tooth":l["tooth"],"description":l["description"],"fee_cents":l["fee_cents"]})).collect::<Vec<_>>();
             let mut option=json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],"lines":lines});
+            if let Some(q)=o.get("membership"){option["membership"]=memberships::estimates::portal(q);}
             if let Some(q)=o.get("estimate"){
                 option["estimate"]=json!({"received_on":q["received_on"],"expires":q["expires"],"patient_cents":q["patient_cents"],"reduction_cents":q["reduction_cents"],"deductible_cents":q["deductible_cents"]});
             }

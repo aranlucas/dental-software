@@ -261,6 +261,7 @@
     location: "Outside eligible offices",
     frequency: "Group limit reached",
     cap: "Savings cap reached",
+    no_term: "No active term for this phase",
     nonstandard: "Code outside membership pricing",
     insurance: "Insurance on service date",
     no_benefit: "No discount",

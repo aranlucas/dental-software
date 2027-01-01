@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, signed_attempt};
 pub(super) mod agreements;
 pub(super) mod benefits;
+pub(super) mod estimates;
 mod savings;
 pub(super) const SIGNUP: &str = "membership_signups";
 pub(super) const TERM: &str = "membership_terms";
@@ -17,6 +18,7 @@ pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(agreements::routes())
         .merge(benefits::routes())
+        .merge(estimates::routes())
         .route(
             "/memberships.js",
             asset("text/javascript", include_str!("../static/memberships.js")),

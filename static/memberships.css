@@ -181,3 +181,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.member-price-fields {
+  margin: 10px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-price-fields [data-options]:not([hidden]) {
+  padding: 15px 0 0;
+  min-width: 0;
+}
+.member-price-fields [data-phases] > div {
+  margin: 10px 0;
+}
+.member-price-fields [data-result] {
+  min-width: 0;
+}
+.member-price-fields [data-result] td small {
+  display: block;
+  min-width: 100px;
+}
+.member-price-fields [data-result] td + td {
+  white-space: nowrap;
+}
