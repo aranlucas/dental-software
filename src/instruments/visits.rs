@@ -18,7 +18,7 @@ pub(super) fn routes() -> Router<Db> {
             ),
         )
 }
-fn latest_by_pack(c: &Connection) -> ApiResult<BTreeMap<String, Value>> {
+pub(super) fn latest_by_pack(c: &Connection) -> ApiResult<BTreeMap<String, Value>> {
     list(c, EVENT)?
         .into_iter()
         .map(|v| Ok((text(&v, "code")?.to_owned(), v)))
@@ -103,6 +103,7 @@ fn review(c: &Connection, q: &Value) -> ApiResult<Value> {
         .map(|v| Ok((integer(&v, "load_id")?, v)))
         .collect::<ApiResult<BTreeMap<_, _>>>()?;
     let prior = latest_by_pack(c)?;
+    let withdrawn = trace::removed(c)?;
     let mut matches = vec![];
     for code in codes {
         let &(load, pack) = inventory
@@ -129,6 +130,11 @@ fn review(c: &Connection, q: &Value) -> ApiResult<Value> {
         if !load["site"].is_null() && load["site"]["id"] != encounter["site_id"] {
             return Err(conflict(
                 "A pack and the appointment belong to different offices.",
+            ));
+        }
+        if withdrawn.contains(&code) {
+            return Err(conflict(
+                "A pack was permanently withdrawn during a trace review.",
             ));
         }
         let previous = prior.get(&code);

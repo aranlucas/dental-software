@@ -351,7 +351,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
     }
-    if path == "/api/notices/view" && method == "GET" {
+    if matches!(path, "/api/notices/view" | "/api/instruments/trace") && method == "GET" {
         return matches!(role, "clinician" | "read_only");
     }
     if path.starts_with("/api/ortho-claims/") && method == "GET" {
@@ -772,6 +772,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
                     | "/api/instruments/use"
                     | "/api/instruments/correct"
                     | "/api/instruments/preview"
+                    | "/api/instruments/trace/review"
             );
     }
     if path.starts_with("/api/calendar/") {

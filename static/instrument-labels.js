@@ -18,7 +18,11 @@
   const history = (l) => records("instrument_label_sheets").filter((r) => r.load_id === l.id);
   const eligible = (l) => {
     const seen = new Set(records("instrument_pack_events").map((r) => r.code));
-    return l.packs.filter((p) => !seen.has(p.code) && (!p.expires || p.expires >= localDate()));
+    const withdrawn = window.enamelInstrumentTrace?.withdrawn() || new Set();
+    return l.packs.filter(
+      (p) =>
+        !withdrawn.has(p.code) && !seen.has(p.code) && (!p.expires || p.expires >= localDate()),
+    );
   };
   const canPrepare = (l) => write() && stage(l) === "released" && eligible(l).length;
   const button = (l) => (canPrepare(l) ? b("Prepare labels", "ip-labels:" + l.id) : "");

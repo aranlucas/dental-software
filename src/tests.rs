@@ -2334,6 +2334,7 @@ mod inquiries;
 mod insights;
 mod installments;
 mod instrument_labels;
+mod instrument_trace;
 mod instrument_visits;
 mod instruments;
 mod intake;

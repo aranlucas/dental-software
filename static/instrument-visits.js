@@ -53,6 +53,9 @@
                 actions(
                   b("Visit", "iv-visit:" + e.appointment_id),
                   b("Load", "il-open:" + e.load_id),
+                  ["failed", "held"].includes(stage(l))
+                    ? b("Trace packs", "it-focus:" + e.load_id)
+                    : "",
                   active && write() ? b("Correct", "iv-correct:" + e.id) : "",
                 ),
               ]),

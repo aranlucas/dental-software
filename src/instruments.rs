@@ -6,11 +6,19 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, optional, signed_attempt};
 mod directory;
 mod labels;
+pub(crate) mod trace;
 pub(crate) mod visits;
 use directory::Directory;
 const LOAD: &str = "instrument_loads";
 const DECISION: &str = "instrument_decisions";
-pub(super) const GLOBAL: &[&str] = &[directory::ENTRY, LOAD, DECISION, labels::SHEET];
+pub(super) const GLOBAL: &[&str] = &[
+    directory::ENTRY,
+    LOAD,
+    DECISION,
+    labels::SHEET,
+    trace::STEP,
+    trace::CLOSE,
+];
 pub(super) const RECORDS: &[&str] = &[
     directory::ENTRY,
     LOAD,
@@ -18,12 +26,15 @@ pub(super) const RECORDS: &[&str] = &[
     labels::SHEET,
     visits::ACTION,
     visits::EVENT,
+    trace::STEP,
+    trace::CLOSE,
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(directory::routes())
         .merge(labels::routes())
         .merge(visits::routes())
+        .merge(trace::routes())
         .route(
             "/instruments.js",
             asset("text/javascript", include_str!("../static/instruments.js")),
@@ -261,6 +272,9 @@ async fn decide(
         return Err(conflict(
             "Keep the history of a previously released load. Use a hold or record a failure.",
         ));
+    }
+    if prev["status"] == "held" && matches!(status, "released" | "voided") {
+        trace::check_release(&tx, &load)?;
     }
     let event = create(
         &tx,

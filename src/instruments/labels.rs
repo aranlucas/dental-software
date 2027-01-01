@@ -35,11 +35,17 @@ fn sheet(c: &Connection, receipt: &Value) -> ApiResult<Value> {
         return Err(stale());
     }
     let recorded = visits::recorded(c)?;
+    let withdrawn = trace::removed(c)?;
     let mut labels = vec![];
     let mut seen = BTreeSet::new();
     let now = Local::now().date_naive();
     for raw in receipt["codes"].as_array().into_iter().flatten() {
         let code = raw.as_str().ok_or_else(|| bad("Select a label code."))?;
+        if withdrawn.contains(code) {
+            return Err(conflict(
+                "A pack was permanently withdrawn during a trace review.",
+            ));
+        }
         if recorded.contains(code) {
             return Err(conflict("A pack already appears on a clinical record."));
         }

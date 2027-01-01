@@ -514,6 +514,25 @@ fn restrict(group: &Value, right: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub(crate) fn pack_reviewer(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
+    if role == "admin" {
+        return Ok(true);
+    }
+    if role != "clinician" {
+        return Ok(false);
+    }
+    let staff = Actor {
+        id,
+        role: role.into(),
+        name: String::new(),
+        station: String::new(),
+    };
+    Ok(assigned(c, &staff)?.is_none_or(|g| {
+        ["clinical", "supplies"]
+            .iter()
+            .all(|k| restrict(&g, k).is_ok())
+    }))
+}
 pub(crate) fn inquiry_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
     if !matches!(role, "admin" | "receptionist") {
         return Ok(false);
@@ -786,7 +805,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         {
             "clinical"
         }
-        instruments::visits::ACTION | instruments::visits::EVENT => {
+        instruments::visits::ACTION | instruments::visits::EVENT | instruments::trace::STEP => {
             restrict(&group, "clinical")?;
             "supplies"
         }

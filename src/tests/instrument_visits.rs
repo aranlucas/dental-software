@@ -99,6 +99,7 @@ async fn instrument_visits_review_again_after_an_intervening_hold_or_chart_chang
     )
     .await;
     call(&a, &t, USE, first.clone(), 409).await;
+    super::instrument_trace::account_unused(&a, &t).await;
     call(
         &a,
         &t,
