@@ -25,6 +25,7 @@ mod code_rules;
 mod confirmations;
 mod coordination;
 mod copies;
+mod dentition;
 mod eligibility;
 mod enrollments;
 mod era;
@@ -817,6 +818,21 @@ fn origin(headers: &HeaderMap) -> ApiResult<()> {
     Ok(())
 }
 fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
+    if kind == "tooth_findings"
+        && ([
+            "additional_status_ids",
+            "exclude_claim",
+            "status_procedure_id",
+        ]
+        .iter()
+        .any(|k| value.get(*k).is_some())
+            || matches!(
+                value["finding"].as_str().map(str::trim),
+                Some("extraction_planned" | "undetermined")
+            ))
+    {
+        return Err(bad("Use the dentition review to sign this status"));
+    }
     if matches!(kind, "ledger" | "procedures" | "appointments")
         && value.get("service_location").is_some()
     {
@@ -1388,6 +1404,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(dentition::routes())
         .merge(prostheses::routes())
         .merge(labwork::routes())
         .merge(rx::routes())

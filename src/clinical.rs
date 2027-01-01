@@ -53,6 +53,8 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                     "present",
                     "missing",
                     "unerupted",
+                    "extraction_planned",
+                    "undetermined",
                     "implant",
                     "caries",
                     "restoration",
@@ -85,7 +87,7 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                 }
                 if list(c, k)?
                     .iter()
-                    .any(|f| f["id"] != id && f["supersedes_id"] == prior_id)
+                    .any(|f| f["id"] != id && dentition::previous(f).any(|key| key == prior_id))
                 {
                     return Err(conflict("Finding already has a successor"));
                 }
@@ -235,6 +237,9 @@ pub(super) async fn create_exam(
             "perio_exams",
             integer(&v, "corrects_id")?,
         )?;
+        if let Some(initial) = before.get("initial_statuses") {
+            v["initial_statuses"] = initial.clone();
+        }
         for key in [
             "exam_date",
             "provider",
@@ -254,8 +259,10 @@ pub(super) async fn create_exam(
                 "notes",
                 "teeth",
                 "margin_convention",
+                "chart_status_ids",
             ],
         )?;
+        dentition::seed_exam(&tx, &mut v)?;
     }
     v["status"] = json!("draft");
     let item = workflow::create(&tx, "perio_exams", v)?;
@@ -306,6 +313,16 @@ pub(super) async fn update_exam(
         }
     }
     exam["revision"] = json!(integer(&exam, "revision")? + 1);
+    if exam["initial_statuses"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|row| row["observed_date"].as_str() > exam["exam_date"].as_str())
+    {
+        return Err(bad(
+            "The exam date cannot precede a carried chart observation",
+        ));
+    }
     validate(&tx, "perio_exams", &exam, id)?;
     save(&tx, "perio_exams", id, &exam)?;
     audit(&tx, "update", "perio_exams", id)?;

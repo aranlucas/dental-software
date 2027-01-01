@@ -109,6 +109,11 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             .filter(|i| devices && i["patient_id"] == id)
             .filter_map(|i| Some((i["supersedes_id"].as_i64()?, i["id"].clone())))
             .collect::<std::collections::BTreeMap<_, _>>();
+        let replaced_findings = items
+            .iter()
+            .filter(|f| kind == "tooth_findings" && f["patient_id"] == id)
+            .flat_map(|f| dentition::previous(f).map(move |prior| (prior, f["id"].clone())))
+            .collect::<std::collections::BTreeMap<_, _>>();
         for mut item in items {
             if item["patient_id"] != id || kind == "image_series" && item["status"] != "final" {
                 continue;
@@ -138,6 +143,12 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 for key in ["request_id", "fingerprint"] {
                     item.as_object_mut().unwrap().remove(key);
                 }
+            }
+            if kind == "tooth_findings"
+                && let Some(replacement) = replaced_findings.get(&integer(&item, "id")?)
+            {
+                item["status"] = json!("superseded");
+                item["replacement_id"] = replacement.clone();
             }
             if devices {
                 if let Some(next) = changes.get(&integer(&item, "id")?) {
@@ -610,7 +621,20 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "supersedes_id",
                 "recorded_by",
             ],
-            "tooth_findings" => &["tooth", "surfaces", "finding", "note", "supersedes_id"],
+            "tooth_findings" => &[
+                "tooth",
+                "surfaces",
+                "finding",
+                "note",
+                "supersedes_id",
+                "additional_status_ids",
+                "exclude_claim",
+                "status_procedure_id",
+                "provider",
+                "recorded_by",
+                "status",
+                "replacement_id",
+            ],
             "perio_exams" => &[
                 "provider",
                 "status",
@@ -620,6 +644,7 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "corrects_id",
                 "correction_reason",
                 "margin_convention",
+                "initial_statuses",
                 "recorded_by",
                 "finalized_at",
                 "finalized_by",

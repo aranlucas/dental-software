@@ -2251,6 +2251,7 @@ mod catalog;
 mod chairside;
 mod cob;
 mod copies;
+mod dentition;
 mod eligibility;
 mod era;
 mod exchange;

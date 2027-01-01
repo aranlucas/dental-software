@@ -151,8 +151,7 @@
         (a) => !["cancelled", "broken"].includes(a.status) && a.start.slice(0, 10) <= localDate(),
       )
       .sort((a, b) => b.start.localeCompare(a.start));
-    const findings = related("tooth_findings"),
-      replaced = new Set(findings.map((f) => f.supersedes_id));
+    const findings = currentFindings();
     dialog(
       "New examination",
       select("exam_type", "Exam type", [
@@ -173,7 +172,6 @@
         (window.enamelVitals?.select() || "") +
         (findings.length
           ? `<details class="wide"><summary>Link chart findings</summary>${findings
-              .filter((f) => !replaced.has(f.id))
               .map(
                 (f) =>
                   `<label class="work-check"><input type="checkbox" name="exam_finding" value="${f.id}"><span>${esc(f.observed_date)} · #${esc(f.tooth)} ${esc(f.surfaces)} · ${esc(f.finding)}</span></label>`,

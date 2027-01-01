@@ -1,0 +1,248 @@
+.dt-area {
+  container-type: inline-size;
+}
+.dt-area .panel {
+  margin-top: 14px;
+}
+.dt-area p,
+.dt-control p,
+.dt-carry p {
+  margin: 5px 0 9px;
+  color: #4b665e;
+  overflow-wrap: anywhere;
+}
+.dt-area td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dt-area td > small {
+  display: block;
+  color: #4b665e;
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
+.dt-legend,
+.dt-selection,
+.dt-heading,
+.dt-bulk,
+.dt-selection .actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dt-heading,
+.dt-selection {
+  justify-content: space-between;
+}
+.dt-legend {
+  gap: 6px 17px;
+  padding: 6px 0 14px;
+  font-size: 12px;
+  color: #445e56;
+}
+.dt-legend b {
+  display: inline-block;
+  color: #136554;
+  font-size: 14px;
+  min-width: 12px;
+}
+.dt-selection,
+.dt-bulk {
+  background: #edf6f2;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 2px 0 12px;
+}
+.dt-selection {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.dt-arch {
+  padding: 12px 0 14px;
+  border-top: 1px solid #e0e9e5;
+}
+.dt-heading button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.dt-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 15px;
+  margin: 3px 0 0;
+}
+.dt-side {
+  min-width: 0;
+}
+.dt-side small {
+  color: #516860;
+  font-size: 12px;
+}
+.dt-side > div {
+  display: grid;
+  grid-template-columns: repeat(var(--dt-count), minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 5px;
+}
+.dt-tooth {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 55px;
+  padding: 7px 0;
+  background: #fafcfb;
+  color: #19332d;
+  border: 1px solid #cad9d3;
+  border-radius: 11px;
+  line-height: 1.2;
+}
+.dt-tooth span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #536a60;
+}
+.dt-tooth b {
+  font-size: 14px;
+}
+.dt-tooth.missing,
+.dt-tooth.extracted {
+  background: #f9e9e8;
+  border-color: #d6a9aa;
+  color: #873e44;
+}
+.dt-tooth.implant,
+.dt-tooth.present {
+  background: #e1f3eb;
+  color: #125e4b;
+  border-color: #97cdb9;
+}
+.dt-tooth.undetermined,
+.dt-tooth.unerupted {
+  background: #e9ecfa;
+  color: #464d81;
+  border-color: #b6bce8;
+}
+.dt-tooth.review,
+.dt-tooth.extraction_planned {
+  background: #fff2d6;
+  color: #795012;
+  border-color: #e2c27e;
+}
+.dt-tooth:hover {
+  outline: 2px solid #126c59;
+  outline-offset: 1px;
+}
+.dt-tooth[aria-pressed="true"] {
+  background: #126c59;
+  border-color: #0b5341;
+  color: white;
+}
+.dt-tooth[aria-pressed="true"] span {
+  color: white;
+}
+.dt-tooth:focus-visible {
+  outline: 3px solid #d37d24;
+  outline-offset: 2px;
+}
+.dt-bulk {
+  margin: 0;
+  align-items: end;
+}
+.dt-bulk > label {
+  flex: 1 1 200px;
+}
+.dt-control {
+  background: #f4f8f6;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 13px;
+  gap: 8px 16px;
+  min-width: 0;
+}
+.dt-control p {
+  font-size: 12px;
+  margin: 4px 0;
+}
+.dt-control .wide,
+.dt-control > div,
+.dt-control label {
+  min-width: 0;
+}
+.dt-control .wide {
+  grid-column: 1/-1;
+}
+.dt-control select {
+  max-width: 100%;
+}
+.dt-carry {
+  border: 1px solid #c3dad0;
+  border-radius: 10px;
+  min-width: 0;
+  padding: 12px;
+}
+.dt-carry legend {
+  font-weight: 650;
+}
+.dt-carry > div {
+  display: grid;
+  gap: 8px;
+  max-height: 156px;
+  overflow: auto;
+}
+.dt-carry:has(:disabled) label:has(:disabled) {
+  opacity: 0.6;
+}
+#dialog:has(.dt-control, .dt-carry) #form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 56px);
+}
+#dialog:has(.dt-control, .dt-carry) #fields {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+}
+#dialog:has(.dt-control, .dt-carry) .dialog-actions {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+@container (max-width:730px) {
+  .dt-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .dt-heading {
+    gap: 4px;
+  }
+}
+@container (max-width:410px) {
+  .dt-side > div {
+    gap: 3px;
+  }
+  .dt-tooth b {
+    font-size: 12px;
+  }
+  .dt-selection {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .dt-selection .actions {
+    gap: 6px;
+  }
+  .dt-selection button,
+  .dt-area .toolbar button {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 650px) {
+  .dt-control {
+    grid-template-columns: 1fr;
+  }
+}

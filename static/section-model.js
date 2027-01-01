@@ -36,7 +36,7 @@ const sectionDirectory = (() => {
       ["Preparation & follow-up", ["Eligibility", "Recall center"]],
     ],
     Chart: [
-      ["Records", ["Chart & history", "Quick chart", "Prior care", "Progress notes"]],
+      ["Records", ["Chart & history", "Dentition", "Quick chart", "Prior care", "Progress notes"]],
       [
         "Clinical",
         [
@@ -47,6 +47,7 @@ const sectionDirectory = (() => {
           "Periodontal",
           "Orthodontics",
           "Implants",
+          "Prostheses",
           "Specialty records",
         ],
       ],
