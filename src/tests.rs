@@ -2264,6 +2264,7 @@ mod migration;
 mod notes;
 mod office;
 mod openings;
+mod ortho;
 mod overlays;
 mod packets;
 mod patient_lists;

@@ -45,6 +45,7 @@ window.enamelSearchModel = (() => {
     "Compare & measure": "side by side annotations measurements x ray radiograph",
     "Image series": "radiographs x rays reports",
     "Prior care": "history historical completed procedures",
+    Orthodontics: "braces ortho banding wires aligners visits retainer appliances",
     "Quick chart": "teeth tooth odontogram surfaces batch progress treatment",
     "Medical lists": "allergies allergy medications reconciliation problem list alerts conditions",
     "Progress notes": "clinical notes sign off templates addendum",

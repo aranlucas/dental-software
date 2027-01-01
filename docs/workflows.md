@@ -48,6 +48,15 @@ Enamel is a local development app for a fictional practice. This comparison uses
 
 A case uses unassigned planned procedures. Procedures already booked, queued or attached to an unresolved recall stay under those workflows. Presented care is held for review. A deferred case retains the hold and a follow-up date. Withdrawal releases the procedures. Acceptance releases only the chosen care for scheduling and marks the remaining procedures declined. Reconsideration needs a reason. Charges are posted on completion. Prior treatment and ledger entries are preserved.
 
+## Orthodontic cases and visits
+
+**Chart → Orthodontics** follows the longitudinal case and card workflows in [Open Dental cases](https://www.opendental.com/manual/orthocase.html), [Open Dental charting](https://opendental.com/Manual/orthochart.html) and [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Managing_a_patient_s_orthodontic_treatment.htm).
+
+1. Start one open case for the current patient. Sign a consultation or active plan with provider, appliance, planned visits, expected end, optional transfer source and linked procedure. Each change records a new dated plan. Pause, resume, start retention, complete, transfer or discontinue as appropriate. Closing is permanent. Start a new case for a later course of care.
+2. Sign dated visit cards with arch and wire details, aligner sequence, observations, next steps and links to a same-day appointment or signed note, procedure and signed image series. An entered-in-error card can be voided with a reason. Corrections and voids preserve every signed version, including after case closure. The chart, print preview and patient record copies retain history. Export visits for current cards only.
+3. Use **Practice cases** to find cases by patient, provider, stage and follow-up need. The newest effective plan or current visit supplies the follow-up date. The displayed date is a target, independent of the appointment book. **Schedule follow-up** opens the regular appointment editor for staff review. Signing clinical records never completes a procedure, creates a charge or sends a reminder.
+4. Older single-entry orthodontic visits stay available in Specialty records. Clinical write access is required to sign plans or cards. The billing and front desk roles have no access to case notes.
+
 ## Prior care and historical notes
 
 [Open Dental’s procedure guide](https://opendental.com/manual/procedureedit.html) distinguishes existing work by other providers. In **Chart → Prior care**, record a previous procedure, visit or transcribed note with its actual date, original provider, reference and source. Link a document or referral from the same chart. Use fictional records only. No appointment, charge or active treatment is created.

@@ -64,6 +64,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "exam_addenda",
         "referrals",
         "specialty_records",
+        "ortho_plans",
+        "ortho_visits",
     ];
     if q.kind
         .as_ref()
@@ -103,13 +105,18 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             } else if kind == prior::REVIEW {
                 item.as_object_mut().unwrap().remove("request");
             }
+            if matches!(kind, "ortho_plans" | "ortho_visits") {
+                for key in ["request_id", "fingerprint"] {
+                    item.as_object_mut().unwrap().remove(key);
+                }
+            }
             let value = match kind {
                 prior::ENTRY => &item["service_date"],
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
-                "specialty_records" | "signed_notes" | "image_series" | "medical_entries"
-                | "list_reviews" => &item["service_date"],
+                "ortho_plans" | "ortho_visits" | "specialty_records" | "signed_notes"
+                | "image_series" | "medical_entries" | "list_reviews" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -124,6 +131,18 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "title",
                 "reaction",
                 "severity",
+                "goals",
+                "assistant",
+                "visit_type",
+                "upper",
+                "lower",
+                "appliance",
+                "elastics",
+                "hygiene",
+                "cooperation",
+                "aligners",
+                "next_steps",
+                "transfer_from",
                 "exam_type",
                 "subjective",
                 "objective",
@@ -311,6 +330,56 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "reason",
                 "tooth",
                 "status",
+                "recorded_by",
+            ],
+            "ortho_plans" => &[
+                "case_id",
+                "plan_number",
+                "previous_id",
+                "title",
+                "appliance",
+                "provider",
+                "status",
+                "transfer_from",
+                "opened_on",
+                "start_date",
+                "expected_end",
+                "target_visits",
+                "procedure_id",
+                "goals",
+                "next_date",
+                "reason",
+                "recorded_by",
+            ],
+            "ortho_visits" => &[
+                "appointment_start",
+                "room",
+                "code",
+                "description",
+                "case_id",
+                "plan_id",
+                "visit_type",
+                "provider",
+                "assistant",
+                "appliance",
+                "upper",
+                "lower",
+                "hygiene",
+                "elastics",
+                "cooperation",
+                "aligners",
+                "tray_number",
+                "tray_total",
+                "notes",
+                "next_steps",
+                "next_date",
+                "status",
+                "appointment_id",
+                "procedure_id",
+                "series_id",
+                "signed_note_id",
+                "supersedes_id",
+                "reason",
                 "recorded_by",
             ],
             "specialty_records" => &[

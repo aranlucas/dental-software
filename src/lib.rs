@@ -47,6 +47,7 @@ mod migration;
 mod notes;
 mod office;
 mod openings;
+mod ortho;
 mod overlays;
 mod packets;
 mod patient_lists;
@@ -1378,6 +1379,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(ortho::routes())
         .merge(pivot::routes())
         .merge(activity::routes())
         .merge(retention::routes())
