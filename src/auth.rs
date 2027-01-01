@@ -111,7 +111,7 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
-    if migration::RECORDS.contains(&k) || copies::RECORDS.contains(&k) {
+    if k == evidence::PROOF || migration::RECORDS.contains(&k) || copies::RECORDS.contains(&k) {
         return role == "admin";
     }
     if role == "admin" || role == "read_only" {
@@ -215,6 +215,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || evidence::RECORDS.contains(&k) && role == "billing"
         || cycles::RECORDS.contains(&k) && role == "billing"
         || sequences::RECORDS.contains(&k) && matches!(role, "receptionist" | "clinician")
         || mailbox::RECORDS.contains(&k)
@@ -318,6 +319,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if (path == "/api/departures/day" || path == "/api/preparation/day") && method == "GET" {
         return true;
+    }
+    if path.starts_with("/api/evidence/") && method == "GET" {
+        return path == "/api/evidence/work"
+            && matches!(role, "billing" | "read_only" | "clinician");
     }
     if path.starts_with("/api/cycles/") && method == "GET" {
         return matches!(role, "billing" | "read_only");
@@ -629,6 +634,16 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/cycles/") {
         return method == "POST" && role == "billing";
+    }
+    if path.starts_with("/api/evidence/") {
+        return method == "POST"
+            && match path {
+                "/api/evidence/event" => role == "billing",
+                "/api/evidence/preview" | "/api/evidence/propose" | "/api/evidence/review" => {
+                    role == "clinician"
+                }
+                _ => false,
+            };
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

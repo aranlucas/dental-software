@@ -49,6 +49,7 @@ const sectionDirectory = (() => {
           "Quick chart",
           "Prior care",
           "Progress notes",
+          "Claim support",
           "Patient instructions",
         ],
       ],
@@ -78,6 +79,8 @@ const sectionDirectory = (() => {
         "Claims",
         [
           "Claim worklist",
+          "Claim attachments",
+          "Attachment rules",
           "Unbilled",
           "Preauthorizations",
           "Predeterminations",
@@ -96,6 +99,7 @@ const sectionDirectory = (() => {
         [
           "Team tasks",
           "Note review",
+          "Claim requests",
           "Aftercare review",
           "Rx review",
           "Imaging review",

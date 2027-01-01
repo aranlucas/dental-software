@@ -239,6 +239,11 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
             "Self coverage requires matching subscriber and patient names",
         ));
     }
+    if let Some(r) = p["support"]["reference"].as_str()
+        && workflow::optional(v, "attachment_ref")? != r
+    {
+        return Err(conflict("Use the reference recorded in Claim attachments."));
+    }
     if p["attachments"]
         .as_array()
         .is_some_and(|items| !items.is_empty())

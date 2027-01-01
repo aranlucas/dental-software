@@ -599,9 +599,9 @@
       entry(
         "attachment_ref",
         "Separate attachment ID",
-        v.attachment_ref,
+        p.support?.reference || v.attachment_ref,
         30,
-        related.length ? "required" : "",
+        p.support?.reference ? "readonly" : related.length ? "required" : "",
       ) +
       (p.predeterminations?.length
         ? note(
