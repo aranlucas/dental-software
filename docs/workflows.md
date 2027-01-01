@@ -354,6 +354,15 @@ In **Claims → Status inquiries**, choose a submitted dental claim or use **Che
 - Billing staff or an administrator review the patient account independently. Day charges, net patient payments, walkouts and coverage reminders cover all this patient’s activity on the selected day. The current balance includes earlier postings. Use **Payments**, **Unbilled** or **Visit statement** as needed. Record the payment outcome separately. A review posts no money and creates no claim. Account changes can flag a review as stale.
 - Earlier outcomes, staff identities and task links stay in checkout history. An administrator can reopen the handoff without undoing attendance, tasks, completed care or financial activity. Recheck a changed visit before saving. Team members without clinical or account access see only the permitted part of the workflow.
 
+### Checkout report and visit times
+
+[The Dentrix Ascend workflow report](https://hsps.pro/DentrixAscend/Help/Workflow_Compliance_Report.htm) and [Open Dental’s waiting room](https://opendental.com/manual/waitingroom.html) informed **Reports → Checkout report**.
+
+- Start with appointments marked completed, including visits with unfinished desk work. Select dates, provider, room, office, staff, outcome or wait target. Select a comparison row to narrow the summary, visit list and export. **View visit** reopens that appointment in the queue for review.
+- Resolution rates use only checked-out appointments where a field was missing at the first handoff in the current cycle. A transfer between desks keeps the starting checks. Reopening starts a fresh cycle. A missing detail at departure stays visible even if staff assigned a follow-up. **Open tasks** counts distinct linked tasks still open across all cycles of each visit.
+- Visit times use paired real timestamps. The median includes zero-minute intervals and the 90th percentile uses the nearest rank. Missing, reversed and invalid intervals are excluded. A long wait exceeds the chosen number of minutes from arrival to seating. Clinical completion and staff dismissal may occur at different times.
+- Only staff with account access see the latest recorded review outcome. These are counts of appointments, including any sharing a patient and date. Use the ledger for monetary totals. Print the aggregate without patient names, or export the filtered visit list with names to CSV.
+
 ### Walkout statements
 
 **Finance → Checkout → Visit statement** and **Account → Walkouts** prepare a receipt for a selected activity date. Compare [Open Dental’s single-day walkout](https://www.opendental.com/manual/statementwindow.html) and [Dentrix’s family walkout](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/U_through_Z/Walkout_-_Family_Walkout.htm).

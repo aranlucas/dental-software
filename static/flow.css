@@ -1,0 +1,220 @@
+.fl-page {
+  min-width: 0;
+}
+.fl-controls {
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  align-items: end;
+  border: 1px solid #dce7e1;
+  background: white;
+  border-radius: 16px;
+}
+.fl-controls label,
+.fl-controls select,
+.fl-controls input {
+  min-width: 0;
+  width: 100%;
+}
+.fl-scope {
+  font-weight: 600;
+  line-height: 1.6;
+  font-size: 13px;
+  color: #48645e;
+  padding: 16px 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.fl-scope[data-dirty] {
+  color: #965508;
+}
+.fl-pair:has(.fl-review) {
+  display: grid;
+  grid-template-columns: minmax(360px, 1.5fr) minmax(260px, 1fr);
+  gap: 16px;
+}
+.fl-tip {
+  padding: 14px 18px 18px;
+  font-size: 13px;
+  color: #536f68;
+  line-height: 1.55;
+}
+.fl-review strong {
+  font-size: 23px;
+  color: #176152;
+}
+.fl-review p {
+  line-height: 1.55;
+  margin: 8px 0;
+}
+.fl-page .table-wrap small {
+  display: block;
+  max-width: 220px;
+  white-space: normal;
+  color: #5b736d;
+  margin-top: 4px;
+}
+.fl-page td p {
+  margin: 4px 0;
+  white-space: normal;
+  min-width: 160px;
+}
+.fl-rate {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.fl-rate meter {
+  width: 86px;
+  height: 16px;
+}
+.fl-rate meter::-webkit-meter-optimum-value {
+  background: #1c886e;
+}
+.fl-rate meter::-webkit-meter-bar {
+  border: 0;
+  background: #e4efeb;
+}
+.fl-paper .panel,
+.fl-paper .rcm-summary {
+  break-inside: avoid;
+}
+.fl-paper .panel {
+  margin: 14px 0;
+}
+.fl-paper .fl-tip {
+  font-size: 12px;
+}
+.fl-page td,
+.fl-paper td {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1020px) {
+  .fl-pair:has(.fl-review) {
+    display: block;
+  }
+}
+@media (max-width: 580px) {
+  .fl-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .fl-controls .actions {
+    grid-column: 1/-1;
+  }
+}
+@media print {
+  .fl-paper .fl-rate meter {
+    display: none;
+  }
+  .fl-paper .panel {
+    border-color: #ccc;
+    box-shadow: none;
+    break-inside: auto;
+  }
+  .fl-paper table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  .fl-paper th,
+  .fl-paper td {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    font-size: 9pt;
+    padding: 6px 4px;
+  }
+  .fl-paper .rcm-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fl-paper .rcm-summary > div {
+    padding: 9px;
+  }
+  .fl-paper .rcm-summary b {
+    font-size: 16px;
+  }
+  .fl-paper .fl-pair:has(.fl-review) {
+    display: block;
+  }
+}
+.fl-controls > .actions {
+  grid-column: 1/-1;
+  justify-self: end;
+  justify-content: flex-end;
+}
+#work-paper .fl-paper tr > * {
+  width: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#work-paper .fl-paper th {
+  letter-spacing: normal;
+  text-transform: none;
+  line-height: 1.3;
+}
+#work-paper .fl-paper .panel-head {
+  min-height: auto;
+  padding: 12px 14px;
+}
+#work-paper .fl-paper .panel-head h3 {
+  margin: 0;
+}
+#work-paper .fl-paper .table-wrap {
+  margin: 0;
+}
+#work-paper .fl-paper td,
+#work-paper .fl-paper th {
+  padding: 9px 8px;
+}
+@media print {
+  #work-paper .fl-paper .table-wrap {
+    overflow: visible;
+  }
+  #work-paper .fl-paper td,
+  #work-paper .fl-paper th {
+    padding: 5px 6px;
+    font-size: 9pt;
+  }
+  #work-paper .fl-paper .panel-head {
+    padding: 8px;
+  }
+  #work-paper .fl-paper .panel-head h3 {
+    font-size: 11pt;
+  }
+  #work-paper .fl-paper .rcm-summary {
+    margin: 10px 0;
+  }
+  #work-paper .fl-paper .rcm-summary > div {
+    padding: 8px;
+  }
+  #work-paper .fl-paper .fl-tip {
+    padding: 6px 8px;
+    font-size: 8.5pt;
+  }
+  #work-paper .fl-paper .fl-review {
+    padding: 8px;
+    font-size: 9pt;
+  }
+  #work-paper .fl-paper .fl-review strong {
+    font-size: 11pt;
+  }
+  #work-paper .fl-paper .panel {
+    margin-bottom: 8px;
+    border-radius: 5px;
+    overflow: visible;
+  }
+  #work-paper .fl-paper .panel-head {
+    break-after: avoid;
+  }
+  #work-paper .fl-paper p {
+    margin-block: 6px;
+    font-size: 9pt;
+  }
+}
