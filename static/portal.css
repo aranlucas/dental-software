@@ -723,3 +723,25 @@ dialog h3 {
 .pu-conversation .actions {
   margin-top: 13px;
 }
+.rep-back {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin: 0.25rem 0 1rem;
+  color: #456468;
+}
+.rep-directory .line > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rep-directory .line button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .rep-directory .line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -111,7 +111,8 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
-    if income::compensation::RECORDS.contains(&k)
+    if k == portal::representatives::GRANT
+        || income::compensation::RECORDS.contains(&k)
         || k == evidence::PROOF
         || migration::RECORDS.contains(&k)
         || copies::RECORDS.contains(&k)
@@ -270,6 +271,9 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
 fn allowed(role: &str, method: &str, path: &str) -> bool {
     if role == "admin" {
         return true;
+    }
+    if path.starts_with("/api/representatives/") {
+        return false;
     }
     if path.starts_with("/api/factor/") {
         return method == "POST"

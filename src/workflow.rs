@@ -66,6 +66,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(groups::RECORDS)
         .chain(openings::RECORDS)
         .chain(relatives::RECORDS)
+        .chain([&portal::representatives::GRANT])
         .chain(packets::RECORDS)
 }
 pub(super) fn global(kind: &str) -> bool {

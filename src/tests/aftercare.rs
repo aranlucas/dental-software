@@ -28,7 +28,7 @@ async fn state(a: &Router, t: &str) -> Value {
 async fn complete(a: &Router, t: &str) {
     call(a, t, "/api/procedures/3/complete", json!({}), 200).await;
 }
-async fn signed(a: &Router, t: &str) -> Value {
+pub(super) async fn signed(a: &Router, t: &str) -> Value {
     complete(a, t).await;
     call(a, t, S, letter(), 200).await
 }

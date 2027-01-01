@@ -45,7 +45,7 @@ fn window(v: &Value) -> ApiResult<()> {
     }
     Ok(())
 }
-fn in_effect(row: &Value) -> ApiResult<bool> {
+pub(crate) fn in_effect(row: &Value) -> ApiResult<bool> {
     let today = Local::now().date_naive();
     Ok(row["status"] == "active"
         && date(row, "starts_on")? <= today

@@ -134,7 +134,7 @@
       }
     }
   }, 30000);
-  function visitCard(v) {
+  function visitCard(v, representative = false) {
     const today = v.start.startsWith(view.today),
       d = new Date(v.start),
       arrived = v.arrived;
@@ -143,7 +143,7 @@
    <div class="main"><div class="mini">${today ? "Today" : html(d.toLocaleDateString([], { weekday: "long", year: "numeric" }))}</div>
    <h3>${html(time(v.start))} – ${html(time(v.end))}</h3><p>${html(v.provider)}</p>${locationInfo(v.location)}
    <span class="tag ${!arrived && !v.confirmed ? "pending" : ""}">${arrived ? "Checked in" : v.confirmed ? "Confirmed" : "Awaiting confirmation"}</span></div>
-   ${arrived ? "" : actions(today ? button("Check in", `arrive:${v.id}`, true) : "", !v.confirmed ? button("Confirm visit", `confirm:${v.id}`, !today) : "", button("Request change", `change:${v.id}`))}
+   ${representative ? (v.can_confirm ? actions(button("Confirm visit", `representative-confirm:${v.key}`, true)) : "") : arrived ? "" : actions(today ? button("Check in", `arrive:${v.id}`, true) : "", !v.confirmed ? button("Confirm visit", `confirm:${v.id}`, !today) : "", button("Request change", `change:${v.id}`))}
    </article>`;
   }
 
@@ -760,6 +760,66 @@
       })
       .join("");
   }
+
+  function representativeView() {
+    const scopes = {
+      balance: "Balance total",
+      instructions: "Care instructions",
+      visits: "Appointments",
+      confirm: "Confirm visits",
+    };
+    const p = view.selected;
+    const introduction = `<div class="title"><div><div class="mini">Representative access · ${html(view.name)}</div>
+      <h1>${p ? html(p.name) : "Whose information do you need?"}</h1></div><small>Session ends at ${html(time(new Date(view.expires * 1000)))} or after 5 minutes of inactivity.</small></div>`;
+    if (!p) {
+      app.innerHTML =
+        introduction +
+        `<section class="rep-directory"><h2>People on your pass</h2>
+      <p>You can open the items the practice shared for each person. Contact the office to request changes.</p>
+      ${view.representatives.map((r) => `<div class="line"><div><h3>${html(r.name)}</h3><p>${r.scopes.map((s) => html(scopes[s])).join(" · ")}</p></div>${button(`View ${r.name}`, `representative-select:${r.key}`, true)}</div>`).join("")}</section>`;
+      return;
+    }
+    const account = Number.isInteger(p.balance_cents)
+      ? `<section><div class="mini">Individual balance</div><h2 class="amount">${html(money(p.balance_cents))}</h2><p>As of ${html(view.today)} for ${html(p.name)}.</p></section>`
+      : "";
+    const visits = p.visits
+      ? `<section><h2>Shared appointments</h2>${p.visits.map((v) => visitCard(v, true)).join("")}</section>`
+      : "";
+    const sheets = (p.instructions || [])
+      .map(
+        (s) =>
+          `<section class="patient-sheet"><div class="mini">Visit instructions · ${html(s.language)}</div><h2>${html(s.title)}</h2><p>${html(s.service_date)} · ${html(s.provider)}</p><div class="copy">${html(s.body)}</div></section>`,
+      )
+      .join("");
+    const back = `<div class="rep-back">${button("Back to people", "representative-select")}<span>Only items shared on this pass are shown.</span></div>`;
+    app.innerHTML =
+      introduction +
+      back +
+      (account && (visits || sheets)
+        ? `<div class="layout"><div>${visits}${sheets}</div><div>${account}</div></div>`
+        : `${visits}${account}${sheets}`);
+  }
+  function representativeAction(key, id) {
+    if (key === "refresh")
+      return run(() => save({ action: "refresh" }, "Shared details are up to date."));
+    if (key === "representative-select")
+      return run(() => save({ action: "representative_select", key: id || null }, ""));
+    const p = view.selected;
+    if (key === "representative-confirm" && p) {
+      const v = p.visits?.find((row) => row.key === id);
+      if (!v?.can_confirm) return;
+      return ask(
+        `Confirm for ${p.name}?`,
+        `<p>Confirm ${html(p.name)}’s visit with ${html(v.provider)} on ${html(when(v.start))}.</p>${locationInfo(v.location)}`,
+        "Confirm appointment",
+        () =>
+          save(
+            { action: "representative_confirm", key: p.key, visit_key: v.key, confirm: true },
+            `Visit confirmed for ${p.name}.`,
+          ),
+      );
+    }
+  }
   function render(message = "") {
     closeModal();
     status.classList.remove("error");
@@ -768,6 +828,7 @@
       button("Refresh", "refresh"),
       button("Finish & sign out", "leave", true),
     );
+    if (view.representatives) return representativeView();
     const { visits, forms, offers, billing, messages } = view;
     const whenEnds = time(new Date(view.expires * 1000));
     const formsList = forms
@@ -798,7 +859,7 @@
       : "";
     const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
- <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
+ <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map((v) => visitCard(v)).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
  <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
@@ -922,6 +983,7 @@
     if (key === "cancel") return closeModal();
     if (key === "leave")
       return leave("You’ve signed out. You may return this device to the front desk.");
+    if (view.representatives) return representativeAction(key, id);
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key === "add-file") return uploadFile();
