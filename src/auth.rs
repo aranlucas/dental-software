@@ -412,6 +412,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             || path == "/api/scheduling/calendar"
             || (path.starts_with("/api/appointment-queue/") && path.ends_with("/slots"));
     }
+    if path == "/api/care/images/sheet" {
+        return method == "POST" && matches!(role, "clinician" | "read_only");
+    }
     if path == "/api/memberships/simulate" {
         return method == "POST" && matches!(role, "billing" | "read_only");
     }

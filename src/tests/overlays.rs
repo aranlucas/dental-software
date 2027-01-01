@@ -10,7 +10,7 @@ async fn file(app: &Router, t: &str) -> i64 {
     assert_eq!(s, 201);
     out["id"].as_i64().unwrap()
 }
-fn payload(id: i64) -> Value {
+pub(super) fn payload(id: i64) -> Value {
     let a = json!({"x":0.1,"y":0.2});
     let b = json!({"x":0.4,"y":0.2});
     let c = json!({"x":0.4,"y":0.6});

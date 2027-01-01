@@ -168,3 +168,130 @@
     gap: 7px;
   }
 }
+.is-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.is-tools small,
+.is-pick small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+#is-study section {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+#is-study section + section {
+  margin-top: 14px;
+}
+.is-item {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.is-pick {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.is-item .dc-film {
+  padding: 6px;
+  min-height: 105px;
+}
+.is-item .dc-film img {
+  height: 108px;
+}
+.is-item.is-off img {
+  opacity: 0.38;
+}
+.is-pick select {
+  max-width: 100%;
+  min-width: 0;
+}
+.is-pick label {
+  min-width: 0;
+}
+.im-slot.is-picked {
+  outline: 3px solid var(--accent, #168271);
+  outline-offset: 1px;
+}
+.im-slot.is-drop {
+  background: #d1eee5;
+}
+.im-slot [data-can-move="true"] {
+  cursor: grab;
+  user-select: none;
+}
+.im-scene img {
+  -webkit-user-drag: none;
+}
+.im-dragging,
+.im-dragging .im-scene[data-can-move] {
+  cursor: grabbing;
+}
+.im-slot.is-drop {
+  outline: 2px dashed #18775f;
+  outline-offset: -3px;
+}
+.im-swap-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px;
+  border-radius: 8px;
+  background: #eff6f3;
+}
+@media (max-width: 560px) {
+  .is-item {
+    grid-template-columns: 1fr;
+  }
+  .is-item .dc-film img {
+    height: 154px;
+  }
+}
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+#sheet-options {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#sheet-options > .work-check {
+  margin-top: 8px;
+}
+#sheet-options small,
+#sheet-preview small {
+  color: var(--muted);
+  display: block;
+  margin-top: 10px;
+}
+#sheet-preview {
+  text-align: center;
+  min-width: 0;
+}
+#sheet-preview canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+  border-radius: 8px;
+}

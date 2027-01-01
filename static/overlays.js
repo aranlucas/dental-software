@@ -356,6 +356,33 @@
     if (v.points.length) markPath(ctx, v.points.map(map.apply), "", tool, colors[color], ratio);
     return map;
   }
+
+  // A sheet uses the report's orientation and the selected saved overlay.
+  // Ignore active viewport transforms and uncommitted editing buffers.
+  window.enamelRenderSlot = (image, canvas, slot, overlay) => {
+    if (
+      overlay &&
+      (overlay.request.width !== image.naturalWidth ||
+        overlay.request.height !== image.naturalHeight)
+    )
+      throw Error("Saved marks do not match the image dimensions.");
+    const view = { ...G.neutral(), rotation: slot.rotation, mirror: slot.flip_x };
+    paint(
+      {
+        image,
+        layer: raw(overlay),
+        show: !!overlay,
+        view,
+        points: [],
+        brightness: 100,
+        contrast: 100,
+        gray: false,
+        invert: false,
+      },
+      canvas,
+      Math.max(0.85, canvas.width / 690),
+    );
+  };
   function renderPane(i) {
     const el = canvas(i),
       v = selected(i);

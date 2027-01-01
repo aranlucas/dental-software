@@ -481,8 +481,10 @@
         (a) => !["cancelled", "broken"].includes(a.status) && a.start.slice(0, 10) <= localDate(),
       )
       .toReversed();
+    let picked = null,
+      dragIndex = null;
     const card = (s, i) =>
-      `<div class="im-slot" data-im-index="${i}">${select("file_" + i, s.label, options, s.document_id, `data-im-file="${i}"`)}<div class="im-scene">${frame(s)}</div><div class="im-tools"><small>${orientation(s)}</small>${b("Rotate", "im-rotate:" + i)}${b("Mirror", "im-flip:" + i)}${i ? b("Swap back", "im-swap:" + i) : ""}</div></div>`;
+      `<div class="im-slot" data-im-index="${i}">${select("file_" + i, s.label, options, s.document_id, `data-im-file="${i}"`)}<div class="im-scene" data-can-move="${!!s.document_id}">${frame(s)}</div><div class="im-tools"><small>${orientation(s)}</small>${b("Rotate", "im-rotate:" + i)}${b("Mirror", "im-flip:" + i)}${i ? b("Swap back", "im-swap:" + i) : ""}${slots.length > 1 ? b("Pick up", "im-place:" + i, "secondary", `data-im-place="${i}"`) : ""}</div></div>`;
     dialog(
       correction ? "Correct imaging report" : prior ? "Review series" : "New image series",
       note(
@@ -509,6 +511,9 @@
           [["", "No visit"], ...visits.map((a) => [a.id, visitLabel(a)])],
           prior?.appointment_id,
         ) +
+        (slots.length > 1
+          ? '<div role="status" id="im-swap-status" class="wide im-swap-status"></div>'
+          : "") +
         `<div id="im-arrange" class="wide">${slots.map(card).join("")}</div>` +
         field("report", "Findings and report", "textarea", prior?.body) +
         field("missing", "Explanation for unfilled positions", "textarea", prior?.partial_reason) +
@@ -524,6 +529,7 @@
             : "Save without a signature to continue later. A signed report requires at least one image and written findings.",
         ),
       (data) => {
+        if (picked !== null) throw Error("Choose a position or cancel the move before saving.");
         const entries = slots.map((slot) => {
           const d = documentFor(slot.document_id);
           return {
@@ -561,6 +567,108 @@
         const el = root.querySelector(`[data-im-index="${i}"]`);
         el.outerHTML = card(slots[i], i);
       });
+
+    const resetSignature = () => {
+      const signed = $("#fields [name=attest]");
+      if (!signed.checked) return;
+      signed.checked = false;
+      signed.dispatchEvent(new Event("change"));
+    };
+    const sync = () => {
+      if (slots.length <= 1) return;
+      const status = $("#im-swap-status");
+      status.textContent =
+        picked === null
+          ? "Drag an image or use Pick up to move it to any position."
+          : `Moving ${slots[picked].label}. Choose a position to swap, or cancel.`;
+      for (const el of root.querySelectorAll("[data-im-place]")) {
+        const i = Number(el.dataset.imPlace);
+        const label =
+          picked === null
+            ? "Pick up"
+            : picked === i
+              ? "Cancel move"
+              : slots[i].document_id
+                ? "Swap here"
+                : "Place here";
+        el.disabled = picked === null && !slots[i].document_id;
+        el.textContent = label;
+        el.setAttribute("aria-label", `${label} · ${slots[i].label}`);
+        el.closest(".im-slot").classList.toggle("is-picked", picked === i);
+      }
+    };
+    const swap = (left, right) => {
+      if (left !== right) {
+        const a = slots[left],
+          other = slots[right];
+        slots[left] = { ...other, label: a.label };
+        slots[right] = { ...a, label: other.label };
+        redraw(left, right);
+        resetSignature();
+      }
+      picked = null;
+      sync();
+    };
+
+    // Pointer capture keeps the originating position available while the modal
+    // scrolls. Touch users can scroll normally and use Pick up / Place here.
+    let scrollFrame = 0;
+    const modal = $("#dialog");
+    const above = (x, y) => {
+      const hit = document.elementFromPoint(x, y)?.closest("[data-im-index]");
+      return hit && root.contains(hit) ? hit : null;
+    };
+    const stopDrag = () => {
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      scrollFrame = 0;
+      dragIndex = null;
+      root.classList.remove("im-dragging");
+      for (const slot of root.querySelectorAll(".is-drop")) slot.classList.remove("is-drop");
+    };
+    const target = (e) => {
+      const x = e.clientX,
+        y = e.clientY;
+      const candidate = above(x, y);
+      for (const slot of root.querySelectorAll("[data-im-index]")) {
+        slot.classList.toggle(
+          "is-drop",
+          candidate === slot && +slot.dataset.imIndex !== dragIndex.index,
+        );
+      }
+      const rect = modal.getBoundingClientRect();
+      const delta = y < rect.top + 50 ? -10 : y > rect.bottom - 40 ? 10 : 0;
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      if (delta)
+        scrollFrame = requestAnimationFrame(() => {
+          if (!dragIndex || !root.isConnected || !modal.open) return;
+          const before = modal.scrollTop;
+          modal.scrollTop += delta;
+          if (modal.scrollTop !== before) target(e);
+        });
+    };
+    root.addEventListener("dragstart", (e) => e.preventDefault());
+    root.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch" || e.button !== 0 || !e.isPrimary || slots.length < 2) return;
+      const el = e.target.closest('.im-scene[data-can-move="true"]');
+      if (!el) return;
+      e.preventDefault();
+      root.setPointerCapture(e.pointerId);
+      dragIndex = { id: e.pointerId, index: +el.closest("[data-im-index]").dataset.imIndex };
+      root.classList.add("im-dragging");
+    });
+    root.addEventListener("pointermove", (e) => {
+      if (e.pointerId === dragIndex?.id) target(e);
+    });
+    root.addEventListener("pointerup", (e) => {
+      if (e.pointerId !== dragIndex?.id) return;
+      const dest = above(e.clientX, e.clientY);
+      if (dest) swap(dragIndex.index, +dest.dataset.imIndex);
+      stopDrag();
+    });
+    root.addEventListener("lostpointercapture", stopDrag);
+    root.addEventListener("pointercancel", stopDrag);
+    modal.addEventListener("close", stopDrag, { once: true });
+    sync();
     $("#fields [name=attest]").addEventListener("change", (e) => {
       $("#form button[type=submit]").textContent = e.target.checked
         ? correction
@@ -579,6 +687,9 @@
         flip_x: false,
       };
       redraw(i);
+      picked = null;
+      sync();
+      resetSignature();
       root.querySelector(`[data-im-file="${i}"]`).focus({ preventScroll: true });
     });
     root.addEventListener("click", (e) => {
@@ -587,18 +698,48 @@
       const [code, raw] = btn.dataset.work.split(":"),
         i = Number(raw),
         slot = slots[i];
-      if (code === "im-swap") {
-        const last = slots[i - 1];
-        slots[i - 1] = { ...slot, label: last.label };
-        slots[i] = { ...last, label: slot.label };
-        redraw(i - 1, i);
+      if (code === "im-place") {
+        if (picked === null) {
+          picked = i;
+          sync();
+        } else swap(picked, i);
+        root.querySelector(`[data-im-place="${i}"]`)?.focus({ preventScroll: true });
+      } else if (code === "im-swap") {
+        swap(i - 1, i);
       } else if (slot.document_id) {
         if (code === "im-rotate") slot.rotation = (slot.rotation + 90) % 360;
         if (code === "im-flip") slot.flip_x = !slot.flip_x;
         redraw(i);
+        sync();
+        resetSignature();
       }
     });
   }
+
+  window.enamelMounts = {
+    list: () => [...mounts(), ...presets],
+    arrange(pid, ids, date, layout) {
+      if (
+        !canWrite() ||
+        pid !== patientId ||
+        !ids.length ||
+        ids.length > 24 ||
+        ids.some((id) => !imageDoc(documentFor(id)))
+      )
+        throw Error("Select display images from this chart.");
+      go("Imaging", "Image series");
+      seriesForm(
+        layout || {
+          title: "Study images",
+          columns: Math.min(4, ids.length),
+          labels: ids.map((_, i) => `View ${i + 1}`),
+        },
+        null,
+        ids,
+        date,
+      );
+    },
+  };
   action("im-use", (id) => seriesForm(get("image_mounts", id)));
   action("im-built", (id) => seriesForm(presets[+id]));
   action("im-batch", (id) => {
@@ -701,6 +842,12 @@
                 report(s) + grid(s) + versions(s),
                 actions(
                   b("Print series", `im-paper:${s.id}`),
+                  s.status !== "void" && s.slots.some((slot) => slot.document_id)
+                    ? b("Export sheet", `im-sheet:${s.id}`)
+                    : "",
+                  role("admin") && s.status !== "void" && s.slots.some((slot) => slot.document_id)
+                    ? b("Copy image files", `is-files:${s.id}`)
+                    : "",
                   canWrite() && s.status === "draft" ? b("Close draft", `im-void:${s.id}`) : "",
                   canWrite() && s.status !== "void"
                     ? b(

@@ -170,3 +170,63 @@ async fn print_only_includes_signed_reports_and_serial_corrections_keep_the_orig
         );
     }
 }
+#[tokio::test]
+async fn prepare_sheet_checks_role_chart_layout_latest_saved_layer_and_audits_the_run() {
+    let (a, t, db) = demo_with_admin().await;
+    let docs = post(&a, &t, IMPORT, batch(), 201).await;
+    let id = docs["document_ids"][0].as_i64().unwrap();
+    let row = post(&a, &t, SERIES, series(id), 201).await;
+    let path = "/api/care/images/sheet";
+    let body = json!({"patient_id":1,"series_id":row["id"],"markups":false,"labels":false,"confirm":true,
+ "files":[{"slot":0,"document_id":id,"overlay_id":null}]});
+    for (role, status) in [
+        ("clinician", 200),
+        ("read_only", 200),
+        ("receptionist", 403),
+        ("billing", 403),
+    ] {
+        let u = demo_staff(&a, &t, role).await;
+        post(&a, &u, path, body.clone(), status).await;
+    }
+    for (key, x) in [
+        ("/patient_id", json!(4)),
+        ("/files/0/document_id", docs["document_ids"][1].clone()),
+        ("/files/0/slot", json!(1)),
+        ("/files", json!([])),
+        ("/files", json!([body["files"][0], body["files"][0]])),
+        ("/confirm", json!(false)),
+    ] {
+        let mut v = body.clone();
+        *v.pointer_mut(key).unwrap() = x;
+        post(&a, &t, path, v, 422).await;
+    }
+    let mut marked = body.clone();
+    marked["markups"] = json!(true);
+    let overlay = post(
+        &a,
+        &t,
+        "/api/care/images/overlays",
+        super::overlays::payload(id),
+        201,
+    )
+    .await;
+    post(&a, &t, path, marked.clone(), 409).await;
+    marked["files"][0]["overlay_id"] = overlay["id"].clone();
+    let detail = post(&a, &t, path, marked, 200).await;
+    assert_eq!(detail, json!({"series_id":row["id"],"version":1,"count":1}));
+    let mut revised = series(id);
+    revised["request_id"] = json!("new-draft-sheet-v2");
+    revised["previous_id"] = row["id"].clone();
+    post(&a, &t, SERIES, revised, 201).await;
+    post(&a, &t, path, body, 409).await;
+    let count: i64 = db
+        .lock()
+        .unwrap()
+        .query_row(
+            "SELECT count(*) FROM audit WHERE action='prepare_series_export' AND patient_id=1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(count, 3);
+}
