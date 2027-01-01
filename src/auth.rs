@@ -229,6 +229,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || reminders::RECORDS.contains(&k) && role != "billing"
         || groups::RECORDS.contains(&k)
         || openings::RECORDS.contains(&k)
         || relatives::RECORDS.contains(&k)
@@ -353,6 +354,11 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/revenue/") || path.starts_with("/api/cashier/") {
         return role == "billing";
+    }
+    if path.starts_with("/api/reminders/") {
+        return !path.starts_with("/api/reminders/rules")
+            && method == "POST"
+            && matches!(role, "clinician" | "receptionist");
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

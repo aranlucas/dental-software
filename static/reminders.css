@@ -1,0 +1,126 @@
+.rem-top,
+.rem-filters,
+.rem-footer,
+.rem-choices {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rem-top,
+.rem-footer {
+  justify-content: space-between;
+}
+.rem-top {
+  padding-bottom: 17px;
+}
+.rem-top p,
+.reminders td p {
+  color: #4d655c;
+  line-height: 1.5;
+  margin: 5px 0;
+  font-size: 13px;
+}
+.rem-top > div:last-child {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #cfdfd6;
+  background: white;
+  max-width: 430px;
+}
+.reminders .rem-filters {
+  margin-bottom: 16px;
+}
+.reminders .rem-filters label {
+  font-weight: 550;
+  font-size: 13px;
+}
+.rem-filters select {
+  max-width: 290px;
+  margin-left: 8px;
+}
+.reminders td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.reminders td:first-child .work-check {
+  font-size: 0;
+  display: inline-flex;
+  cursor: pointer;
+  padding: 8px;
+}
+.reminders td:first-child input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--teal);
+}
+.reminders td .rem-message {
+  min-width: 175px;
+}
+.rem-message p,
+.rem-letter {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rem-review {
+  max-height: 40vh;
+  overflow: auto;
+}
+.rem-review > div {
+  padding: 14px 0;
+  border-bottom: 1px solid #d7e6dc;
+}
+.rem-review small {
+  display: block;
+  color: #54675f;
+  margin: 5px 0 12px;
+}
+.rem-review p {
+  margin-bottom: 0;
+}
+.rem-choices {
+  gap: 9px 18px;
+  margin: 12px 0;
+}
+.reminders td .rem-excluded,
+.rem-excluded {
+  color: #932e29;
+  font-weight: 600;
+}
+.rem-footer {
+  border-top: 1px solid var(--line);
+}
+.reminders .work-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.reminders .work-check input {
+  margin: 0;
+  width: 17px;
+  accent-color: var(--teal);
+}
+@media (max-width: 650px) {
+  .rem-top > div:last-child {
+    width: 100%;
+  }
+  .reminders td:first-child .work-check {
+    font-size: 13px;
+    padding: 0;
+  }
+  .reminders .rem-filters select {
+    margin-left: 0;
+    max-width: 195px;
+  }
+  .reminders td .rem-message {
+    min-width: 0;
+  }
+  .reminders .rem-filters label {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+  }
+}
+.rem-date {
+  white-space: nowrap;
+}

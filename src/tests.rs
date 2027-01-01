@@ -2238,6 +2238,7 @@ mod overlays;
 mod packets;
 mod portal;
 mod relatives;
+mod reminders;
 mod revenue;
 mod series;
 mod supplies;

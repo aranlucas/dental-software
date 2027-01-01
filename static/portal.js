@@ -269,6 +269,10 @@
     const openings = offers.length
       ? `<section><h2>Book a visit</h2><p>${html(offers[0].reason)} with ${html(offers[0].provider)}. Choose one available time.</p>${locationInfo(offers[0]?.location)}${offers.map((o) => `<div class="line"><strong>${html(when(o.start))} – ${html(time(o.end))}</strong>${button("Choose", `offer:${o.index}`)}</div>`).join("")}</section>`
       : "";
+
+    const reminderSettings = view.reminders
+      ? `<section><h2>Reminders</h2>${view.reminders.stopped ? "<p>Reminders are turned off. Contact the practice if you want to receive them again.</p>" : `<p>You can stop future practice reminders here. Existing appointments will stay booked.</p>${button("Stop reminders", "stop-reminders")}`}</section>`
+      : "";
     const account = billing
       ? `<section><div class="mini">Current balance</div><h2 class="amount">${html(money(billing.balance_cents))}</h2>${billing.lines.length ? `<details><summary>Recent activity</summary>${billing.lines.map((l) => `<div class="line"><span>${html(l.service_date)} · ${html(l.kind)}</span><strong>${html(money(l.amount_cents))}</strong></div>`).join("")}</details>` : ""}${statements(billing)}${actions(button("Ask about billing", "billing"))}</section>`
       : "";
@@ -282,7 +286,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
- <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -402,6 +406,18 @@
     if (key === "form") return sign(item(view.forms));
     if (key === "update-contact") return completeIntake(false);
     if (key === "update-health") return completeIntake(true);
+
+    if (key === "stop-reminders")
+      return ask(
+        "Stop future reminders?",
+        "<p>This turns off all reminder channels, including the patient portal. It does not cancel a visit or remove messages already posted. You can ask the office to turn reminders back on.</p>",
+        "Turn off reminders",
+        () =>
+          save(
+            { action: "stop_reminders", prior_id: view.reminders.id, confirm: true },
+            "Your reminder choices have been updated.",
+          ),
+      );
     if (key === "message") return compose();
     if (key === "billing") return compose("Question about my account");
 
