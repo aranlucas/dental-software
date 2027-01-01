@@ -2324,6 +2324,8 @@ mod retention;
 mod revenue;
 mod route_slips;
 mod rx;
+mod sequence_revision;
+mod sequences;
 mod series;
 mod setup;
 mod sharing;

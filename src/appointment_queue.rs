@@ -97,6 +97,7 @@ pub(super) fn validate(c: &Connection, v: &Value) -> ApiResult<()> {
         return Err(bad("Invalid queue revision"));
     }
     if pending(v) {
+        sequences::guard_assignment(c, v, v["id"].as_i64())?;
         scheduling::catalog_for_status(c, "providers", text(v, "provider")?, false)?;
         scheduling::catalog_for_status(c, "operatories", text(v, "operatory")?, false)?;
     }
@@ -249,7 +250,7 @@ fn event(c: &Connection, v: &mut Value, action: &str, reason: &str) -> ApiResult
     save(c, "appointment_queue", id, v)?;
     audit(c, action, "appointment_queue", id)
 }
-fn create_item(
+pub(super) fn create_item(
     c: &Connection,
     mut v: Value,
     status: &str,
@@ -305,6 +306,7 @@ pub(super) async fn edit(
     for (key, value) in details.as_object().unwrap() {
         item[key] = value.clone();
     }
+    sequences::protect_case(&tx, &prior, &item)?;
     procedure_timing::validate_save(&tx, &mut item, Some(&prior))?;
     validate(&tx, &item)?;
     let treatment = progress(&tx, &item)?;

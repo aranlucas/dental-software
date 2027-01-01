@@ -64,7 +64,8 @@
       field("directions", "Directions for patients", "textarea", o.directions);
   function header() {
     const label = document.querySelector("aside .practice");
-    if (label) label.firstChild.textContent = `${profile()?.name || (rows("patients").length ? "Northstar Dental" : "Your practice")} `;
+    if (label)
+      label.firstChild.textContent = `${profile()?.name || (rows("patients").length ? "Northstar Dental" : "Your practice")} `;
   }
   function letterhead(root) {
     const p = profile();
@@ -476,13 +477,27 @@
   });
   let scope = "";
   const matches = (a) => !scope || String(location(a) || "none") === scope;
+  const locationSelect = () =>
+    sites().length
+      ? select(
+          "schedule_office",
+          "Schedule location",
+          [
+            ["", "All locations"],
+            ["none", "Unassigned"],
+            ...sites().map((s) => [s.id, s.name + (s.active ? "" : " (Archived)")]),
+          ],
+          scope,
+          'id="office-filter"',
+        )
+      : "";
   const scheduleBar = () => {
     if (!sites().length) return "";
     const count = rows("appointments").filter(
       (a) =>
         a.start.slice(0, 10) === day && matches(a) && !["broken", "cancelled"].includes(a.status),
     ).length;
-    return `<div class="office-filter">${select("schedule_office", "Schedule location", [["", "All locations"], ["none", "Unassigned"], ...sites().map((s) => [s.id, s.name + (s.active ? "" : " (Archived)")])], scope, 'id="office-filter"')}<span><b>${count} active ${count === 1 ? "visit" : "visits"}</b> on ${esc(day)} before other filters. Tasks and unscheduled work cover the practice.</span>${scope ? b("Clear location", "office-clear") : ""}</div>`;
+    return `<div class="office-filter">${locationSelect()}<span><b>${count} active ${count === 1 ? "visit" : "visits"}</b> on ${esc(day)} before other filters. Tasks and unscheduled work cover the practice.</span>${scope ? b("Clear location", "office-clear") : ""}</div>`;
   };
   const setScope = (choice) => {
     scope = choice;
@@ -597,6 +612,7 @@
     roomSite,
     location,
     scheduleBar,
+    locationSelect,
     matches,
     visitFields,
     visitBadge,

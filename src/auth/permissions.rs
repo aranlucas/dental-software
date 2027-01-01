@@ -597,7 +597,11 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "appointments" => return visit(c, &group, id, v),
         benefits::visits::REVIEW if a.role == "billing" => "insurance",
         benefits::visits::REVIEW => "book",
-        "appointment_queue" | "booking_groups" | "opening_preferences" | "opening_offers" => "book",
+        sequences::PLAN
+        | "appointment_queue"
+        | "booking_groups"
+        | "opening_preferences"
+        | "opening_offers" => "book",
         "attendance_events" => "attendance",
         "communications" | unbooked::outreach::ACTION => "outreach",
         _ if letters::RECORDS.contains(&k) => "outreach",
