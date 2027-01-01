@@ -87,7 +87,7 @@
   }
   const alertText = (p) =>
     canRead() ? [p.medical_alerts, ...alerts(p.id).map(context)].filter(Boolean).join(" · ") : "";
-  window.enamelMedical = { alertText, snapshot, alerts, due, banner, evidence };
+  window.enamelMedical = { alertText, snapshot, alerts, due, banner, evidence, stale };
   function itemTable(data) {
     return table(
       ["Item", "Details", "Source", ""],

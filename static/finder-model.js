@@ -68,6 +68,7 @@ window.enamelSearchModel = (() => {
     Orthodontics: "braces ortho banding wires aligners visits retainer appliances",
     "Quick chart": "teeth tooth odontogram surfaces batch progress treatment",
     "Medical lists": "allergies allergy medications reconciliation problem list alerts conditions",
+    "Health summary": "after visit clinical summary encounter patient health handout care history print",
     "Patient instructions": "post-op post op handout aftercare home care visit letters",
     "Patient surveys": "questionnaire templates feedback visit ratings satisfaction recommendation",
     "Survey passes": "patient feedback kiosk invitation post visit survey",

@@ -59,6 +59,7 @@ const sectionDirectory = (() => {
           "Progress notes",
           "Claim support",
           "Patient instructions",
+          "Health summary",
         ],
       ],
       [

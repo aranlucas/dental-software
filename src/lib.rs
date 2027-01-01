@@ -110,6 +110,7 @@ mod sharing;
 mod sources;
 mod statements;
 mod storage;
+mod summaries;
 mod supplies;
 mod team;
 mod teeth;
@@ -1588,6 +1589,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(summaries::routes())
         .merge(instruments::routes())
         .merge(campaigns::routes())
         .merge(feedback::routes())

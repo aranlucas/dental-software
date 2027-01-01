@@ -130,7 +130,8 @@
     return `<section class="dp-group"><h4>Clinical handoff</h4>${services(c)}
     ${c.other_completed.length ? `<small>Other completed care on this date · ${esc(c.other_completed.map((id) => "#" + id).join(", "))}</small>` : ""}
     ${item("Signed notes & exams", `${c.linked_notes} linked to this appointment`, link("Notes", v, "Chart", "Progress notes"), !c.linked_notes ? "flag" : "")}
-    ${item("Patient instructions", `${c.suggestions} to review · ${c.handouts} signed for this date`, link("Handouts", v, "Chart", "Patient instructions"), c.suggestions ? "flag" : "")}</section>`;
+    ${item("Patient instructions", `${c.suggestions} to review · ${c.handouts} signed for this date`, link("Handouts", v, "Chart", "Patient instructions"), c.suggestions ? "flag" : "")}
+    ${window.enamelSummaries?.checkout(v) || ""}</section>`;
   }
   const { paymentOutcomes } = checkoutReport;
   function billing(v) {

@@ -82,7 +82,7 @@ async fn issue(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiR
     storage(&c)?;
     let tx = c.transaction()?;
     let a = auth::current_actor().ok_or_else(unavailable)?;
-    auth::permissions::specialist(&tx, a.id, &a.role)?;
+    auth::permissions::clinical_handoff(&tx, a.id, &a.role)?;
     let id = integer(&v, "packet_id")?;
     let pid = integer(&v, "patient_id")?;
     let data = packet::current(&tx, pid, id)?;
@@ -168,7 +168,7 @@ impl Session {
         }
         let(id,pid,scope,staff,role,expires):(i64,i64,String,i64,String,i64)=c.query_row("SELECT w.packet_id,w.patient_id,w.scope,w.issued_by,w.role,w.expires FROM temp.specialist_access w JOIN staff s ON w.issued_by=s.id
    WHERE w.digest=? AND w.active=? AND w.expires>? AND s.active=1 AND s.role=w.role",params![sha256_hex(token),active,Utc::now().timestamp()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?))).optional()?.ok_or_else(unavailable)?;
-        auth::permissions::specialist(c, staff, &role).map_err(|_| unavailable())?;
+        auth::permissions::clinical_handoff(c, staff, &role).map_err(|_| unavailable())?;
         let scope: Value = serde_json::from_str(&scope).map_err(|_| unavailable())?;
         let data = packet::current(c, pid, id).map_err(|_| unavailable())?;
         if data["digest"] != scope["digest"] {

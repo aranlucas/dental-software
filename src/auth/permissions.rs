@@ -545,7 +545,7 @@ pub(crate) fn inquiry_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bo
     };
     Ok(assigned(c, &a)?.is_none_or(|g| restrict(&g, "outreach").is_ok()))
 }
-pub(crate) fn specialist(c: &Connection, staff_id: i64, role: &str) -> ApiResult<()> {
+pub(crate) fn clinical_handoff(c: &Connection, staff_id: i64, role: &str) -> ApiResult<()> {
     if !matches!(role, "admin" | "clinician") {
         return Err(forbidden());
     }
@@ -789,7 +789,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         _ if recare::RECORDS.contains(&k) => "recall",
         _ if packets::RECORDS.contains(&k) => "forms",
         aftercare::PROMPT if id.is_none() => "complete",
-        _ if aftercare::RECORDS.contains(&k)
+        _ if summaries::RECORDS.contains(&k)
+            || aftercare::RECORDS.contains(&k)
             || care::RECORDS.contains(&k)
             || consults::RECORDS.contains(&k)
             || consults::incoming::PRIVATE.contains(&k)

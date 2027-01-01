@@ -50,6 +50,7 @@
   let fileUrl = "",
     fileTimer;
   function closeModal() {
+    clearSummary();
     if (fileUrl) {
       URL.revokeObjectURL(fileUrl);
       fileUrl = "";
@@ -215,6 +216,74 @@
     signature = window.enamelCaseInk.bind(modal);
   }
 
+  let shownSummary = null;
+  function clearSummary() {
+    shownSummary = null;
+    modal.classList.remove("hs-patient");
+    document.body.classList.remove("hs-printing");
+    document.getElementById("hs-print-output")?.remove();
+  }
+  function summaryPanel(s) {
+    if (!s) return "";
+    return `<section class="patient-sheet"><div class="mini">Health summary</div><h2>${html(s.title)}</h2>
+            <p>Signed by ${html(s.author)} · ${html(when(s.signed_at))}</p>${s.received_at ? `<p>Receipt confirmed · ${html(when(s.received_at))}</p>` : ""}
+            ${actions(button("Open health summary", "summary-open", true), button("Ask about my summary", "summary-ask"))}</section>`;
+  }
+  async function readSummary() {
+    const s = view.summary;
+    if (!s) return;
+    const copy = await send({ action: "open_summary" });
+    if (!copy || s !== view?.summary) return;
+    shownSummary = copy;
+    modal.classList.add("hs-patient");
+    ask(
+      "Your health summary",
+      window.enamelSummaryDocument.render(copy) +
+        (s.allow_print
+          ? `<div class="hs-print-option"><p>Print only on a private device. Check the selected printer and collect every page.</p>${button("Print summary", "summary-print")}</div>`
+          : "") +
+        (s.received_at
+          ? ""
+          : '<label class="check"><input name="received" required type="checkbox">I received this summary. I can still ask the practice questions.</label>'),
+      s.received_at ? "Done" : "Confirm receipt",
+      async (d) => {
+        if (s.received_at) return closeModal();
+        try {
+          await save(
+            { action: "acknowledge_summary", received: !!d.received },
+            "Receipt confirmed.",
+          );
+        } catch (err) {
+          closeModal();
+          throw err;
+        }
+      },
+    );
+  }
+  async function printSummary() {
+    const initial = shownSummary;
+    if (!initial || !modal.open || !view.summary?.allow_print) return;
+    try {
+      const copy = await send({ action: "print_summary" });
+      if (!copy || shownSummary !== initial || !modal.open) return;
+      if (JSON.stringify(copy) !== JSON.stringify(initial))
+        throw Error("This summary changed. Ask for a current copy.");
+      const output = document.createElement("div");
+      output.id = "hs-print-output";
+      output.innerHTML = window.enamelSummaryDocument.render(copy);
+      document.body.append(output);
+      document.body.classList.add("hs-printing");
+      try {
+        window.print();
+      } finally {
+        document.body.classList.remove("hs-printing");
+        output.remove();
+      }
+    } catch (err) {
+      closeModal();
+      throw err;
+    }
+  }
   function instructions() {
     return (view.instructions || [])
       .map(
@@ -873,7 +942,7 @@
     const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map((v) => visitCard(v)).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
- <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${sharedFiles()}${intakeFiles()}${summaryPanel(view.summary)}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -1001,6 +1070,9 @@
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
     if (key.startsWith("survey-"))
       return window.enamelPortalSurveys.action(key, id, view.surveys, ask, save);
+    if (key === "summary-open") return run(readSummary);
+    if (key === "summary-print") return run(printSummary);
+    if (key === "summary-ask" && view.summary) return compose("Question about my health summary");
     if (key === "add-file") return uploadFile();
     if (key === "ask-upload") return compose("Files I submitted");
     if (key === "share-open") return run(() => getFile(+id, false));
