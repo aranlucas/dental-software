@@ -14,6 +14,30 @@ test("validate a ready claim, inspect a test file, download and record an outsid
     subscriber_id: "TRAINING-1",
     effective_date: "2020-01-01",
   });
+  const today = await page.evaluate(() => localDate());
+  await api("prostheses/record", {
+    patient_id: 1,
+    revision: 0,
+    action: "register",
+    provider: "Dr. Example",
+    service_date: today,
+    details: {
+      kind: "bridge",
+      arch: "upper",
+      sites: ["9"],
+      supports: ["8", "10"],
+      label: "Fictional bridge",
+      source: "office",
+      placement: "replacement",
+      placed_on: today,
+      replacement_reason: "Fictional replacement",
+      implant_ids: [],
+    },
+    notes: "Fictional placement",
+    procedure_ids: [3],
+    request_id: "exchange-service-link-1",
+    confirm: true,
+  });
   await api("procedures/3/complete", {});
   const c = await api("claims/create", { patient_id: 1, enrollment_id: e.id, procedure_ids: [3] });
   await api(`claims/${c.id}/status`, { status: "ready" }, "PUT");
@@ -34,6 +58,13 @@ test("validate a ready claim, inspect a test file, download and record an outsid
   await modal.getByLabel("Benefits assigned").selectOption("Y");
   await modal.getByLabel("Release of information").selectOption("I");
   await fill("File code 1", "D0000");
+  await expect(modal.locator(".ex-registration")).toContainText("upper bridge");
+  await modal.getByLabel("Oral area 1").selectOption("01");
+  await fill("Tooth IDs 1", "8 9, 10");
+  await modal.getByRole("combobox", { name: "Placement 1", exact: true }).selectOption("R");
+  await modal.getByLabel("Prior date type 1").selectOption("estimated");
+  await fill("Prior placement date 1", "2019-09-24");
+  await shot("exchange-sites");
   await modal.getByLabel(/I reviewed/).check();
   await save("Save claim details");
   await root.getByLabel(`#${c.id}`, { exact: true }).check();
@@ -49,7 +80,9 @@ test("validate a ready claim, inspect a test file, download and record an outsid
   const contents = await readFile(await dl.path(), "utf8");
   expect(contents.slice(102, 106)).toBe("T*:~");
   expect(contents).toContain(`CLM*ENAMEL-${c.id}*85.00`);
-  expect(contents).toContain("REF*6R*ENAMEL-3~");
+  expect(contents.replaceAll("\r\n", "")).toContain(
+    "SV3*AD:D0000*85.00**01*R~TOO*JP*8~TOO*JP*9~TOO*JP*10~DTP*139*D8*20190924~REF*6R*ENAMEL-3~",
+  );
   expect((await api("state")).claims[0].status).toBe("ready");
   await click("Inspect");
   await expect(page.locator("#work-paper")).toContainText("SV3*AD:D0000*85.00");
@@ -84,6 +117,8 @@ test("validate a ready claim, inspect a test file, download and record an outsid
   await click("Review corrections");
   await expect(root).toContainText("Correction");
   await click("Claim details");
+  await expect(modal.getByLabel("Tooth IDs 1")).toHaveValue("8, 9, 10");
+  await expect(modal.getByLabel("Prior placement date 1")).toHaveValue("2019-09-24");
   await fill("Group number (optional)", "UPDATED");
   await modal.getByLabel(/I reviewed/).check();
   await save("Save claim details");

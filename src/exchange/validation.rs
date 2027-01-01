@@ -247,7 +247,7 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
         .filter(|a| a.len() == services.len())
         .ok_or_else(|| bad("Review each service code"))?;
     for (line, code) in services.iter().zip(codes) {
-        object(code, &["procedure_id", "code"])?;
+        line::validate(p, line, code)?;
         if line["procedure_id"] != integer(code, "procedure_id")?
             || !dental_code(text(code, "code")?)
             || code["code"] != text(code, "code")?

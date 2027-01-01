@@ -186,25 +186,13 @@ fn transaction(
         previous(s, i, source, &details["prior"][i])?
     }
     for (i, line) in p["lines"].as_array().unwrap().iter().enumerate() {
-        let code = text(&details["codes"][i], "code")?;
         s.push(format!("LX*{}", i + 1));
-        s.push(format!(
-            "SV3*AD:{code}*{}****1",
-            money(integer(line, "fee_cents")?)
-        ));
-        let tooth = field(line, "tooth");
-        if !tooth.is_empty() {
-            let surfaces = field(line, "surfaces")
-                .chars()
-                .map(|c| c.to_string())
-                .collect::<Vec<_>>()
-                .join(":");
-            s.push(if surfaces.is_empty() {
-                format!("TOO*JP*{tooth}")
-            } else {
-                format!("TOO*JP*{tooth}*{surfaces}")
-            });
-        }
+        line::encode(
+            s,
+            line,
+            &details["codes"][i],
+            &money(integer(line, "fee_cents")?),
+        )?;
         s.push(format!("REF*6R*ENAMEL-{}", integer(line, "procedure_id")?));
     }
     s.push(format!("SE*{}*{set:04}", s.len() + 1));
