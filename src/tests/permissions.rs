@@ -26,7 +26,7 @@ fn draft(role: &str, blocked: Value) -> Value {
 fn bind(g: &Value, id: i64) -> Value {
     json!({"role":g["role"],"group_id":g["id"],"revision":g["revision"],"staff":[{"id":id,"assignment_id":0,"active":true}],"reason":"Onboarding","confirm":true})
 }
-async fn setup(a: &Router, t: &str, role: &str, blocked: Value) -> String {
+pub(super) async fn setup(a: &Router, t: &str, role: &str, blocked: Value) -> String {
     let first = demo_staff(a, t, role).await;
     let g = call(a, t, GROUPS, draft(role, blocked), 200).await;
     call(a, t, ASSIGN, bind(&g["group"], 2), 200).await;

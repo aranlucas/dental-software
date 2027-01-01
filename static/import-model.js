@@ -1,6 +1,8 @@
 "use strict";
 const migrationModel = (() => {
-  function parse(content) {
+  function parse(content, limit = 500) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 2000)
+      throw Error("Choose a row limit from 1 to 2,000.");
     if (typeof content !== "string" || content.length > 1500000 || content.includes("\0"))
       throw Error("Use a text file of at most 1.5 MB.");
     const text = content.replace(/^\uFEFF/, "");
@@ -23,7 +25,7 @@ const migrationModel = (() => {
       if (row.some((x) => x.trim())) lines.push(row);
       row = [];
       line++;
-      if (lines.length > 501) throw Error("Use up to 500 data rows per file.");
+      if (lines.length > limit + 1) throw Error("Use up to " + limit + " data rows per file.");
     }
     for (let i = 0; i < text.length; i++) {
       const c = text[i];

@@ -1308,6 +1308,18 @@ fn app(db: Db) -> Router {
             asset("text/javascript", include_str!("../static/finder-model.js")),
         )
         .route(
+            "/fee-model.js",
+            asset("text/javascript", include_str!("../static/fee-model.js")),
+        )
+        .route(
+            "/fee-tools.js",
+            asset("text/javascript", include_str!("../static/fee-tools.js")),
+        )
+        .route(
+            "/fee-tools.css",
+            asset("text/css", include_str!("../static/fee-tools.css")),
+        )
+        .route(
             "/finder.js",
             asset("text/javascript", include_str!("../static/finder.js")),
         )
@@ -1446,6 +1458,14 @@ fn app(db: Db) -> Router {
         .route(
             "/api/insurance/fee-schedules/assign",
             post(fee_schedules::assign),
+        )
+        .route(
+            "/api/insurance/fee-schedules/preview",
+            post(fee_schedules::tools::preview),
+        )
+        .route(
+            "/api/insurance/fee-schedules/publish",
+            post(fee_schedules::tools::commit),
         )
         .route("/api/recalls/{id}", put(recalls::update_recall))
         .route("/api/recalls/{id}/schedule", post(recalls::schedule))
