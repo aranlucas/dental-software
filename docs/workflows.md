@@ -18,6 +18,14 @@ Enamel is a local development app for a fictional practice. This comparison uses
 
 A case uses unassigned planned procedures. Procedures already booked, queued or attached to an unresolved recall stay under those workflows. Presented care is held for review. A deferred case retains the hold and a follow-up date. Withdrawal releases the procedures. Acceptance releases only the chosen care for scheduling and marks the remaining procedures declined. Reconsideration needs a reason. Charges are posted on completion. Prior treatment and ledger entries are preserved.
 
+## Prior care and historical notes
+
+[Open Dental’s procedure guide](https://opendental.com/manual/procedureedit.html) distinguishes existing work by other providers. In **Chart → Prior care**, record a previous procedure, visit or transcribed note with its actual date, original provider, reference and source. Link a document or referral from the same chart. Use fictional records only. No appointment, charge or active treatment is created.
+
+- **Manage → History import** accepts earlier clinical records from a linked source using the sample headers. Include a source name on each row and a unique record ID per chart. A preview shows the linked identities, source dates and narrative. Notes can span multiple lines in a quoted field. The file cannot add fees or mark care reviewed.
+- The review queue spans patients. Open the correct chart and review the source. A clinician or administrator may mark a procedure on its tooth as existing work. A procedure without this explicit review stays off the chart. Visits and notes remain history only.
+- Review decisions retain the author and reason. A correction links a new record back to the source and retires the previous display. Entered-in-error items remain visible with that status. Review changes and source entries are searchable in clinical history and printable by patient.
+
 ## Medical lists and chart alerts
 
 - In **Chart → Medical lists**, record a reported allergy, condition or medication. Use a practice term or a custom name. Record the source, optional prior health review, reported start, provider and details. Allergies also record the reaction and reported severity. Medication entries document reported use. There is no prescribing or automated interaction checking. Compare [Open Dental medical information](https://www.opendental.com/manual/medical.html) and [Dentrix Ascend patient medications](https://hsps.pro/DentrixAscend/Help/Editing_a_patient_s_medications.htm).

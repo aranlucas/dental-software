@@ -20,6 +20,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         .chain(intake::RECORDS)
         .chain(medical::RECORDS)
         .chain(calendar::RECORDS)
+        .chain(prior::RECORDS)
         .chain(migration::RECORDS)
         .chain(eligibility::RECORDS)
         .chain(acknowledge::RECORDS)
