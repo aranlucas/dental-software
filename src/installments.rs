@@ -4,10 +4,12 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, on_patient, signed_attempt};
+mod batch;
 mod outcome;
 pub(super) const ENROLL: &str = "installment_mandates";
 pub(super) const ENTRY: &str = "installment_results";
-pub(super) const RECORDS: &[&str] = &[ENROLL, ENTRY];
+pub(super) const BATCH: &str = "installment_batches";
+pub(super) const RECORDS: &[&str] = &[ENROLL, ENTRY, BATCH];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(
@@ -18,6 +20,16 @@ pub(super) fn routes() -> Router<Db> {
             "/installments.css",
             asset("text/css", include_str!("../static/installments.css")),
         )
+        .route(
+            "/payment-files.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/payment-files.js"),
+            ),
+        )
+        .route("/api/installments/sheet", post(batch::sheet))
+        .route("/api/installments/check-sheet", post(batch::preview))
+        .route("/api/installments/apply-sheet", post(batch::apply))
         .route("/api/installments/list", get(index))
         .route("/api/installments/mandate", post(edit))
         .route("/api/installments/preview", post(outcome::preview))

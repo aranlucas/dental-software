@@ -409,6 +409,14 @@ Compare [Dentrix Ascend’s plan status report](https://hsps.pro/DentrixAscend/H
 - **Ready to reconcile** shows the first unpaid installment for each eligible plan. Resolve holds, household changes, unapplied credit, outside-plan amounts and pending interest first. Confirm a separate payment or decline reference, the exact installment amount and a date from the later of the due date and current authorization through today. Review allocations and confirm. A successful result records one payment and one checkout receipt. Posted interest on this installment precedes its remaining principal. Earlier down payments take priority over later interest.
 - A decline adds no money. **Resolve decline** records the follow-up and never initiates another attempt. A switch to another method pauses local authorization. Cancellation revokes it. The history stays available for closed plans. To correct a receipt, use the account’s allocation reversal and adjustment workflows. The original ledger entry stays unchanged.
 
+### Payment worksheets
+
+Use **Finance → Payment worksheets** to reconcile 1–50 outside results as a single transaction. This CSV is a local comparison worksheet for fictional data. It is unencrypted and contains amounts, plan numbers and matching identifiers. Keep it protected. It is not an instruction to a payment processor.
+
+1. Select ready installments and download the worksheet. Keep the original headers, order and first six fields intact. The identifiers belong to today’s schedule, its authorization and current account. Remove entire rows that have no confirmed result. Use a fresh worksheet if the day, plan or authorization changes.
+2. Complete only the last four columns. Enter the date as YYYY-MM-DD, use `paid` or `declined`, leave the reason empty for a payment or select a listed decline reason, then enter a unique fictional transaction reference. Do not include names, credentials, extra fields or formulas.
+3. Upload the completed UTF-8 file. Review the patient, due period, dollars, allocations and outcome for every line. Any invalid row blocks the entire batch. Save once after reconciling the totals. An updated account or authorization requires another review. Receipt balances account for earlier rows in the same batch. Declined rows appear in the outside payment queue. Saved batches reference their receipts and declines without saving the original file.
+
 ### Walkout statements
 
 **Finance → Checkout → Visit statement** and **Account → Walkouts** prepare a receipt for a selected activity date. Compare [Open Dental’s single-day walkout](https://www.opendental.com/manual/statementwindow.html) and [Dentrix’s family walkout](https://hsps.pro/Dentrix/Help/mergedProjects/Dentrix%20Reports%20Reference/Dentrix_Reports_Reference/U_through_Z/Walkout_-_Family_Walkout.htm).

@@ -56,6 +56,7 @@ pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)
         || cashier::GLOBAL.contains(&kind)
         || calendar::RECORDS.contains(&kind)
+        || kind == installments::BATCH
         || kind == "plan_task_runs"
         || kind == aftercare::TEMPLATE
         || diagnosis::GLOBAL.contains(&kind)

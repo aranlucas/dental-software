@@ -84,6 +84,8 @@ window.enamelSearchModel = (() => {
     Remittances: "insurance payment posting explanation benefits EOB adjustments",
     "Visit checkout":
       "patient exit handoff front desk chair routing missing contact recall dismissal",
+    "Payment worksheets":
+      "outside recurring card EFT payment CSV batch authorization matching decline reconciliation import receipt",
     "Outside payments":
       "recurring authorization external receipt failed declined installments processing",
     "Plan manager": "installments payments overdue aging interest collections guarantor",

@@ -154,7 +154,7 @@
   function draw(x) {
     data = x;
     const ready = x.rows.filter((r) => r.state === "ready");
-    return `<div id="op-page">${toolbar(tabName, `Outside authorizations and recorded results · ${esc(x.today)}`, actions(b("Refresh", "refresh"), b("Plan manager", "jump:Finance:0:Plan manager")))}
+    return `<div id="op-page">${toolbar(tabName, `Outside authorizations and recorded results · ${esc(x.today)}`, actions(b("Refresh", "refresh"), b("Plan manager", "jump:Finance:0:Plan manager"), edit() ? b("Open worksheets", "jump:Finance:0:Payment worksheets") : ""))}
    ${summary([
      ["Ready", ready.length, "First outstanding installment"],
      [

@@ -593,7 +593,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         departures::EVENT if v["action"] == "complete" => "complete",
         departures::EVENT => "attendance",
         installments::ENROLL => "accounts",
-        installments::ENTRY => "payments",
+        installments::ENTRY | installments::BATCH => "payments",
         _ if financing::RECORDS.contains(&k) => "accounts",
         departures::BILLING => "accounts",
         "tasks" => "tasks",
