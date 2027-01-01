@@ -3,8 +3,10 @@
 use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, transition};
+mod coding;
 mod encode;
 mod line;
+mod supplement;
 pub(super) mod validation;
 pub(super) const PROFILE: &str = "exchange_profiles";
 const DETAIL: &str = "claim_file_details";
@@ -86,6 +88,8 @@ struct Context {
     activities: Vec<Value>,
     files: Vec<Value>,
     devices: Vec<Value>,
+    coding: Vec<Value>,
+    statuses: supplement::Statuses,
 }
 impl Context {
     fn new(c: &Connection) -> ApiResult<Self> {
@@ -95,6 +99,8 @@ impl Context {
             activities: list(c, "claim_activities")?,
             files: list(c, FILE)?,
             devices: list(c, "prostheses")?,
+            coding: list(c, diagnosis::REVIEW)?,
+            statuses: supplement::Statuses::load(c)?,
         })
     }
     // A rejected, unpaid transaction can be corrected in another test file.
@@ -125,6 +131,8 @@ impl Context {
         }
         let mut packet = revenue::claim_packet(c, claim, &self.activities)?;
         line::attach(&self.devices, &mut packet)?;
+        self.statuses.attach(&mut packet)?;
+        coding::attach(&self.coding, &mut packet)?;
         let assessment = &packet["coordination"]["assessment"];
         let count = assessment["ordinal"].as_u64().unwrap_or(1) as usize;
         let mut prior = vec![];
@@ -252,7 +260,15 @@ impl Context {
             validation::details(source, values)?;
             lines += source["packet"]["lines"].as_array().unwrap().len();
             total += integer(&claim, "total_cents")?;
-            snapshots.push(json!({"source":source,"detail_id":choice["last_id"],"values":values}));
+            let mut snapshot = source.clone();
+            coding::limit(&mut snapshot["packet"], values);
+            if source["packet"].get("tooth_statuses").is_some() {
+                // Never carry unchecked candidate observations into a prepared batch or file manifest.
+                snapshot["packet"]["tooth_statuses"] =
+                    json!(supplement::selected(&source["packet"], values)?);
+            }
+            snapshots
+                .push(json!({"source":snapshot,"detail_id":choice["last_id"],"values":values}));
         }
         if lines > 500 {
             return Err(bad("Choose no more than 500 service lines"));

@@ -149,10 +149,7 @@ fn transaction(
         text(details, "assignment")?,
         text(details, "release")?
     ));
-    s.push(format!(
-        "DTP*472*D8*{}",
-        field(p, "service_date").replace('-', "")
-    ));
+    let mut months_of_treatment = None;
     if let Some(ortho) = p.get("orthodontics") {
         let placement = canonical_day(text(ortho, "placement_date")?)?;
         let months = integer(ortho, "months")?;
@@ -164,17 +161,41 @@ fn transaction(
             return Err(bad("Review orthodontic dates and months on the draft"));
         }
         s.push(format!("DTP*452*D8*{}", placement.format("%Y%m%d")));
-        s.push(format!("DN1*{months}*{left}**Y"));
+        months_of_treatment = Some(format!("DN1*{months}*{left}**Y"));
+    }
+    s.push(format!(
+        "DTP*472*D8*{}",
+        field(p, "service_date").replace('-', "")
+    ));
+    if let Some(segment) = months_of_treatment {
+        s.push(segment);
+    }
+    for status in supplement::selected(p, details)? {
+        s.push(format!(
+            "DN2*{}*{}****JP",
+            text(status, "tooth")?,
+            text(status, "code")?
+        ));
     }
     let receipt = field(details, "attachment_ref");
     if !receipt.is_empty() {
         s.push(format!("PWK*OZ*EL***AC*{receipt}"))
     }
-    let auth = field(details, "authorization");
-    if !auth.is_empty() {
-        s.push(format!("REF*G1*{auth}"))
+    for (key, qualifier) in [
+        ("predetermination", "G3"),
+        ("referral", "9F"),
+        ("authorization", "G1"),
+    ] {
+        let value = field(details, key);
+        if !value.is_empty() {
+            s.push(format!("REF*{qualifier}*{value}"));
+        }
     }
     s.push(format!("REF*D9*{control}{set:04}"));
+    if !field(details, "claim_note").is_empty() {
+        s.push(format!("NTE*ADD*{}", text(details, "claim_note")?));
+    }
+    coding::header(s, details)?;
     s.push(format!(
         "NM1*82*1*{}*{}****XX*{}",
         text(profile, "dentist_family")?,
@@ -191,6 +212,7 @@ fn transaction(
             s,
             line,
             &details["codes"][i],
+            &coding::pointers(line, details)?,
             &money(integer(line, "fee_cents")?),
         )?;
         s.push(format!("REF*6R*ENAMEL-{}", integer(line, "procedure_id")?));

@@ -316,6 +316,69 @@
           })
       : [];
   }
+  const statusLabel = (f) =>
+    `Tooth ${f.tooth} · ${f.code === "M" ? "Missing" : "Planned extraction"} · ${f.observed_date}`;
+
+  function codingFields(p, v) {
+    if (!p.lines.some((line) => line.coding)) return "";
+    const signed = [...new Set(p.lines.flatMap((l) => l.coding?.codes || []))];
+    const byLine = p.lines
+      .map(
+        (l) =>
+          `<li>Service #${l.procedure_id} · ${esc(l.coding?.stale ? "Treatment changed, request a clinical review" : l.coding?.codes?.join(", ") || "Uncoded")}</li>`,
+      )
+      .join("");
+    const slots = ["A · Principal", "B", "C", "D"];
+    return `<fieldset class="wide ex-statuses"><legend>Signed diagnosis codes</legend>
+       <p>Leave blank to omit diagnosis coding. To include it, select each service’s first code below and arrange up to four codes in claim order. The service links keep the clinician’s order.</p>
+       <ul class="ex-code-order">${byLine}</ul>
+       <div class="ex-code-slots">${slots.map((slot, i) => select("report_code_" + i, `Claim diagnosis ${slot}`, [["", "Omit"], ...signed], v.diagnoses?.[i])).join("")}</div></fieldset>`;
+  }
+  function codeSelection(p, d) {
+    if (!p.lines.some((line) => line.coding)) return {};
+    const slots = Array.from({ length: 4 }, (_, i) => d["report_code_" + i] || "");
+    const diagnoses = slots.filter(Boolean);
+    if (new Set(diagnoses).size !== diagnoses.length || diagnoses.some((v, i) => slots[i] !== v))
+      throw Error("Use distinct codes in order, starting with diagnosis A.");
+    return { diagnoses };
+  }
+  function supplementalFields(p, v) {
+    const options = p.tooth_statuses || [];
+    const selected = new Set(v.tooth_status_ids);
+    return (
+      entry("predetermination", "Predetermination reference", v.predetermination, 50, "") +
+      entry("referral", "Referral reference", v.referral, 50, "") +
+      `<div class="wide">${entry("claim_note", "Claim note (up to 80 characters)", v.claim_note, 80, "")}</div>` +
+      (options.length
+        ? `<fieldset class="wide ex-statuses"><legend>Tooth status at claim review</legend><p>Select up to 35 applicable observations. Only selected teeth will be reported. The list excludes entries dated after this service.</p>
+       <div>${options.map((f) => check(`report_${f.finding_id}`, statusLabel(f), selected.has(f.finding_id) ? "checked" : "")).join("")}</div>
+       ${selected.size && [...selected].some((id) => !options.some((f) => f.finding_id === id)) ? notice("A prior selection changed. Review the current observations.") : ""}</fieldset>`
+        : "")
+    );
+  }
+  function supplementalValues(p, d) {
+    const values = {};
+    for (const key of ["predetermination", "referral", "claim_note"]) {
+      if (d[key]?.trim()) values[key] = d[key].trim();
+    }
+    if (p.tooth_statuses?.length)
+      values.tooth_status_ids = p.tooth_statuses
+        .filter((o) => d["report_" + o.finding_id])
+        .map((f) => f.finding_id);
+    return values;
+  }
+  function supplementalSummary(p, v) {
+    const text = [
+      v.predetermination && `Predetermination ${v.predetermination}`,
+      v.referral && `Referral ${v.referral}`,
+      v.claim_note,
+      ...(v.diagnoses || []).map((code, i) => "Diagnosis " + "ABCD"[i] + " · " + code),
+      ...(p.tooth_statuses || [])
+        .filter((f) => v.tooth_status_ids?.includes(f.finding_id))
+        .map(statusLabel),
+    ].filter(Boolean);
+    return text.map((line) => `<small class="ex-reported">${esc(line)}</small>`).join("");
+  }
   const detailFields = [
     "given",
     "family",
@@ -426,6 +489,7 @@
       s.code,
       s.area ? areas.find(([k]) => k === s.area)?.[1] : "",
       chosen ? `Teeth ${chosen}` : "",
+      line.coding?.codes?.length ? `Linked ${line.coding.codes.join(", ")}` : "",
       s.placement === "I"
         ? "Initial"
         : s.placement === "R"
@@ -531,6 +595,8 @@
         30,
         related.length ? "required" : "",
       ) +
+      supplementalFields(p, v) +
+      codingFields(p, v) +
       note(
         "Review the area, Universal tooth IDs and placement for each service. A charted tooth and surfaces are kept as entered. Each service represents one occurrence.",
       ) +
@@ -542,6 +608,7 @@
       body,
       async (d) => {
         const values = Object.fromEntries(detailFields.map((k) => [k, d[k].trim()]));
+        Object.assign(values, supplementalValues(p, d), codeSelection(p, d));
         values.codes = p.lines.map((l, i) => fileLine(d, l, i));
         values.prior = prior.map((q, i) => ({
           enrollment_id: q.enrollment_id,
@@ -585,7 +652,8 @@
             `#${q.claim_id}`,
             esc(q.name),
             esc(q.service_date),
-            item.values.codes.map((o, i) => lineText(o, q.lines[i])).join(""),
+            item.values.codes.map((o, i) => lineText(o, q.lines[i])).join("") +
+              supplementalSummary(q, item.values),
             money(q.total_cents),
           ]);
         }),

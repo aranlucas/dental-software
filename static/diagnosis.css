@@ -1,0 +1,110 @@
+.dx-area .panel,
+.dx-area .rcm-summary {
+  margin-block: 14px;
+}
+.dx-area th,
+.dx-area td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dx-area td > small,
+.dx-selected small {
+  display: block;
+  color: #53665d;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.dx-area .actions,
+.dx-search,
+.dx-code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dx-search,
+.dx-code {
+  align-items: end;
+}
+.dx-search {
+  padding-bottom: 14px;
+}
+.dx-search label {
+  flex: 0 1 300px;
+}
+.dx-review h3 {
+  font-size: 16px;
+}
+.dx-review .table-wrap {
+  margin-bottom: 16px;
+}
+.dx-area input[data-dx-service] {
+  width: 16px;
+  height: 16px;
+  accent-color: #08644e;
+}
+.dx-selected {
+  margin: 0;
+  list-style: none;
+  background: #eff7f3;
+  border-radius: 10px;
+  max-height: 145px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 12px;
+}
+.dx-selected li + li {
+  margin-top: 10px;
+}
+.dx-selected li {
+  overflow-wrap: anywhere;
+}
+.dx-codes {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dx-code label {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.dx-code button {
+  padding-inline: 10px;
+}
+#dialog:has(.dx-selected) #form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 56px);
+}
+#dialog:has(.dx-selected) #fields {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+}
+#dialog:has(.dx-selected) .dialog-actions {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+@media (max-width: 650px) {
+  .dx-codes {
+    grid-template-columns: 1fr;
+  }
+  .dx-area .actions button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
+.dx-search label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dx-search label input,
+.dx-search label select {
+  flex: 1 1 140px;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+}

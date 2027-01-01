@@ -211,6 +211,11 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
             "release",
             "authorization",
             "attachment_ref",
+            "tooth_status_ids",
+            "predetermination",
+            "referral",
+            "claim_note",
+            "diagnoses",
         ],
     )?;
     name(v, "given", "family")?;
@@ -225,6 +230,8 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
         }
     }
     let p = &s["packet"];
+    supplement::validate(p, v)?;
+    coding::validate(p, v)?;
     if p["relationship"] == "self"
         && (v["given"] != v["subscriber_given"] || v["family"] != v["subscriber_family"])
     {

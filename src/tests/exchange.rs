@@ -528,3 +528,324 @@ async fn exchange_allows_a_reviewed_nonplacement_service_on_a_linked_registratio
             .contains("SV3*AD:D0000*85.00~REF*6R*ENAMEL-3~")
     );
 }
+#[tokio::test]
+async fn exchange_tooth_statuses_are_opt_in_patient_scoped_and_revocable_until_recorded() {
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    create(&a, &t, &p, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&p), 200).await;
+    let billing = demo_staff(&a, &t, "billing").await;
+    let future=post(&a,&t,"/api/procedures",json!({"patient_id":1,"tooth":"13","status":"planned","code":"EX-DEMO","description":"Fictional procedure","fee_cents":7810}),201).await;
+    let v = json!({"patient_id":1,"provider":"Dr. Example","note":"Fictional protected note","observed_date":super::ortho::date_at(0),"request_id":"test-claim-status-0001","confirm":true,
+         "entries":[{"tooth":"G","status":"missing","prior_ids":[],"exclude_claim":true},
+         {"tooth":"13","status":"extraction_planned","procedure_id":future["id"],"prior_ids":[]},
+         {"tooth":"19","status":"missing","prior_ids":[]},{"tooth":"8","status":"missing","prior_ids":[]},
+         {"tooth":"2","status":"unerupted","prior_ids":[]},{"tooth":"A","status":"missing","prior_ids":[]} ]});
+    let signed = post(&a, &t, "/api/dentition/sign", v, 200).await;
+    let f = |i: usize| signed["entries"][i]["finding_id"].clone();
+    let foreign = post(
+        &a,
+        &t,
+        "/api/tooth_findings",
+        json!({"patient_id":4,"tooth":"4","finding":"missing","observed_date":"2020-07-20"}),
+        201,
+    )
+    .await;
+    post(&a,&t,"/api/tooth_findings",json!({"patient_id":1,"tooth":"8","finding":"present","observed_date":super::ortho::date_at(0)}),201).await;
+    let queue = get(&a, &billing, QUEUE).await;
+    let statuses = &queue[0]["source"]["packet"]["tooth_statuses"];
+    assert_eq!(statuses.as_array().unwrap().len(), 3);
+    assert_eq!(statuses[0]["tooth"], "13");
+    assert_eq!(statuses[0]["code"], "E");
+    assert_eq!(statuses[1]["code"], "M");
+    assert_eq!(statuses[2]["tooth"], "A");
+    assert!(!queue.to_string().contains("protected note"));
+    assert!(!queue.to_string().contains("Fictional procedure"));
+    post(&a, &billing, DETAILS, reviewed(&queue[0]), 422).await;
+    let mut reviewed = reviewed(&queue[0]);
+    for ids in [
+        json!([f(0)]),
+        json!([f(3)]),
+        json!([f(4)]),
+        json!([f(1), f(1)]),
+        json!([foreign["id"]]),
+        json!(["13"]),
+        json!(null),
+    ] {
+        reviewed["values"]["tooth_status_ids"] = ids;
+        post(&a, &billing, DETAILS, reviewed.clone(), 422).await;
+    }
+    reviewed["values"]["tooth_status_ids"] = json!([f(5), f(1)]);
+    reviewed["values"]["claim_note"] = json!("Local test only");
+    reviewed["values"]["referral"] = json!("REF-042");
+    reviewed["values"]["authorization"] = json!("PA-10");
+    reviewed["values"]["predetermination"] = json!("PRE-11");
+    for (k, bad) in [
+        ("claim_note", json!("* bad data")),
+        ("claim_note", json!("N".repeat(81))),
+        ("referral", json!("A~B")),
+        ("predetermination", json!("  PRE")),
+    ] {
+        let mut invalid = reviewed.clone();
+        invalid["values"][k] = bad;
+        post(&a, &billing, DETAILS, invalid, 422).await;
+    }
+    post(&a, &billing, DETAILS, reviewed, 200).await;
+    let (selection, p) = preview_service(&a, &billing).await;
+    let text = p["data"].as_str().unwrap().replace("\r\n", "");
+    assert!(text.contains(
+        "DN2*13*E****JP~DN2*A*M****JP~REF*G3*PRE-11~REF*9F*REF-042~REF*G1*PA-10~REF*D9*"
+    ));
+    assert!(text.contains("~NTE*ADD*Local test only~NM1*82*"));
+    assert_eq!(text.matches("DN2*").count(), 2);
+    let selected = &p["batch"]["items"][0]["source"]["packet"]["tooth_statuses"];
+    assert_eq!(selected.as_array().unwrap().len(), 2);
+    assert!(
+        selected
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|x| x["finding_id"] != f(2))
+    );
+    let file = post(&a, &billing, PREPARE, prepare(&selection, &p), 200).await;
+    post(
+        &a,
+        &t,
+        &format!("/api/procedures/{}/complete", future["id"]),
+        json!({}),
+        200,
+    )
+    .await;
+    let queue = get(&a, &billing, QUEUE).await;
+    assert_eq!(
+        queue[0]["source"]["packet"]["tooth_statuses"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    post(
+        &a,
+        &billing,
+        &(path(&file) + "/status"),
+        action("recorded"),
+        409,
+    )
+    .await;
+    post(
+        &a,
+        &billing,
+        &(path(&file) + "/status"),
+        action("retired"),
+        200,
+    )
+    .await;
+    assert_eq!(get(&a, &t, &path(&file)).await["data"], p["data"]);
+}
+#[tokio::test]
+async fn exchange_explicitly_omitted_teeth_stay_out_of_file_and_manual_record() {
+    let (a, t, _) = demo_with_admin().await;
+    let plan = plan(&a, &t).await;
+    create(&a, &t, &plan, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&plan), 200).await;
+    post(
+        &a,
+        &t,
+        "/api/tooth_findings",
+        json!({"patient_id":1,"tooth":"7","finding":"missing","observed_date":"2020-07-20"}),
+        201,
+    )
+    .await;
+    let q = get(&a, &t, QUEUE).await;
+    let mut item = reviewed(&q[0]);
+    item["values"]["tooth_status_ids"] = json!([]);
+    post(&a, &t, DETAILS, item, 200).await;
+    let (input, p) = preview_service(&a, &t).await;
+    assert!(!p["data"].as_str().unwrap().contains("DN2*"));
+    let f = post(&a, &t, PREPARE, prepare(&input, &p), 200).await;
+    post(&a, &t, &(path(&f) + "/status"), action("recorded"), 200).await;
+    let s = get(&a, &t, "/api/state").await;
+    assert_eq!(
+        s["claim_batches"][0]["claims"][0]["tooth_statuses"],
+        json!([])
+    );
+    assert_eq!(s["ledger"].as_array().unwrap().len(), 1);
+}
+#[tokio::test]
+async fn exchange_limits_reported_statuses_and_filters_by_service_date() {
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    let e=post(&a,&t,"/api/enrollments",json!({"patient_id":1,"plan_id":p["id"],"subscriber_name":"Alex Rivera","subscriber_id":"EX-1","relationship":"self","effective_date":"2020-01-01"}),201).await;
+    post(&a, &t, "/api/procedures/3/complete", json!({}), 200).await;
+    post(&a,&t,"/api/claims/create",json!({"patient_id":1,"enrollment_id":e["id"],"procedure_ids":[3],"service_date":"2022-04-19"}),201).await;
+    let entries = (1..=32)
+        .map(|t| t.to_string())
+        .chain(["A", "B", "C", "D"].into_iter().map(String::from))
+        .map(|tooth| json!({"tooth":tooth,"status":"missing","prior_ids":[]}))
+        .collect::<Vec<_>>();
+    post(&a,&t,"/api/dentition/sign",json!({"patient_id":1,"observed_date":"2022-04-19","provider":"Dr. Example","entries":entries,"request_id":"exchange-long-statuses","confirm":true}),200).await;
+    post(
+        &a,
+        &t,
+        "/api/tooth_findings",
+        json!({"patient_id":1,"tooth":"S","finding":"missing","observed_date":"2022-04-20"}),
+        201,
+    )
+    .await;
+    let q = get(&a, &t, QUEUE).await;
+    let statuses = q[0]["source"]["packet"]["tooth_statuses"]
+        .as_array()
+        .unwrap();
+    assert_eq!(statuses.len(), 36);
+    assert!(statuses.iter().all(|x| x["tooth"] != "S"));
+    let mut details = reviewed(&q[0]);
+    details["values"]["tooth_status_ids"] = json!(
+        statuses
+            .iter()
+            .map(|s| &s["finding_id"])
+            .collect::<Vec<_>>()
+    );
+    post(&a, &t, DETAILS, details.clone(), 422).await;
+    details["values"]["tooth_status_ids"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    post(&a, &t, DETAILS, details, 200).await;
+}
+#[tokio::test]
+async fn exchange_only_links_signed_codes_and_refreshes_after_coding_change() {
+    use super::diagnosis::{REVIEW, input};
+    let (a, t, _) = demo_with_admin().await;
+    let plan = plan(&a, &t).await;
+    let claim = create(&a, &t, &plan, 1, "self").await;
+    post(&a, &t, PROFILE, profile(&plan), 200).await;
+    let billing = demo_staff(&a, &t, "billing").await;
+    let s = get(&a, &t, "/api/state").await;
+    let p = &s["procedures"][0];
+    let mut dx = input(p);
+    let entry = post(&a, &t, REVIEW, dx.clone(), 200).await;
+    let q = get(&a, &billing, QUEUE).await;
+    assert!(!q.to_string().contains("Private fictional review"));
+    let record = &q[0]["source"]["packet"]["lines"][0]["coding"];
+    assert_eq!(record["codes"], json!(["X99.001", "Z77.777"]));
+    assert_eq!(record["review_id"], entry["id"]);
+    assert!(record.get("provider").is_none());
+    let mut item = reviewed(&q[0]);
+    post(&a, &billing, DETAILS, item.clone(), 422).await;
+    for bad in [
+        json!([1]),
+        json!(false),
+        json!(["Z77.777"]),
+        json!(["X99.001", "Z77.777", "Z77.777"]),
+        json!(["X99001"]),
+        json!(["X99.001", "X11.W"]),
+        json!(["X99.001", "X11.x"]),
+        json!(["X99.001", "ABF:123"]),
+    ] {
+        item["values"]["diagnoses"] = bad;
+        post(&a, &billing, DETAILS, item.clone(), 422).await;
+    }
+    item["values"]["diagnoses"] = json!(["X99.001"]);
+    post(&a, &billing, DETAILS, item, 200).await;
+    let (batch, preview) = preview_service(&a, &billing).await;
+    assert!(!preview.to_string().contains("Z77.777"));
+    let text = preview["data"].as_str().unwrap();
+    assert!(text.contains("HI*ABK:X99001~"));
+    let service = text.lines().find(|s| s.starts_with("SV3*")).unwrap();
+    let elements = service.trim_end_matches('~').split('*').collect::<Vec<_>>();
+    assert_eq!(elements.len(), 12);
+    assert_eq!(elements[6], "");
+    assert_eq!(elements[11], "1");
+    let file = post(&a, &billing, PREPARE, prepare(&batch, &preview), 200).await;
+    dx["services"][0]["previous_id"] = entry["id"].clone();
+    dx["request_id"] = json!("withdraw-for-test-claim");
+    dx["action"] = json!("withdraw");
+    dx["codes"] = json!([]);
+    dx["reason"] = json!("Correction on the chart");
+    post(&a, &t, REVIEW, dx, 200).await;
+    post(
+        &a,
+        &billing,
+        &(path(&file) + "/status"),
+        action("recorded"),
+        409,
+    )
+    .await;
+    post(
+        &a,
+        &billing,
+        &(path(&file) + "/status"),
+        action("retired"),
+        200,
+    )
+    .await;
+    let q = get(&a, &billing, QUEUE).await;
+    assert!(q[0]["source"]["packet"]["lines"][0].get("coding").is_none());
+    let mut update = reviewed(&q[0]);
+    update["values"]["diagnoses"] = json!(["X99.001"]);
+    post(&a, &billing, DETAILS, update, 422).await;
+    let after = get(&a, &t, "/api/state").await;
+    assert_eq!(after["claims"][0], claim);
+    assert_eq!(after["ledger"], s["ledger"]);
+}
+#[tokio::test]
+async fn exchange_claim_order_resolves_each_procedures_independent_primary_diagnosis() {
+    use super::diagnosis::{REVIEW, input};
+    let (a, t, _) = demo_with_admin().await;
+    let p = plan(&a, &t).await;
+    post(&a, &t, PROFILE, profile(&p), 200).await;
+    let e=post(&a,&t,"/api/enrollments",json!({"patient_id":1,"plan_id":p["id"],"subscriber_name":"Alex Rivera","subscriber_id":"EX-1","relationship":"self","effective_date":"2020-01-01"}),201).await;
+    let second=post(&a,&t,"/api/procedures",json!({"patient_id":1,"code":"TEST2","description":"Test treatment","tooth":"1","fee_cents":1500}),201).await;
+    let first = &get(&a, &t, "/api/state").await["procedures"][0];
+    post(&a, &t, REVIEW, input(first), 200).await;
+    let mut other = input(&second);
+    other["codes"] = json!([{"code":"Z77.777"},{"code":"B9A"}]);
+    other["request_id"] = json!("test-second-procedure");
+    post(&a, &t, REVIEW, other, 200).await;
+    for id in [&first["id"], &second["id"]] {
+        post(
+            &a,
+            &t,
+            &format!("/api/procedures/{id}/complete"),
+            json!({}),
+            200,
+        )
+        .await;
+    }
+    let claim = post(
+        &a,
+        &t,
+        "/api/claims/create",
+        json!({"patient_id":1,"enrollment_id":e["id"],"procedure_ids":[first["id"],second["id"]]}),
+        201,
+    )
+    .await;
+    let (status, content) = authenticated_request(
+        &a,
+        &t,
+        "PUT",
+        &format!("/api/claims/{}/status", claim["id"]),
+        json!({"status":"ready"}),
+    )
+    .await;
+    assert_eq!(status, 200, "{content}");
+    let q = get(&a, &t, QUEUE).await;
+    let mut item = reviewed(&q[0]);
+    item["values"]["codes"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"procedure_id":second["id"],"code":"D0001"}));
+    item["values"]["diagnoses"] = json!(["X99.001", "B9A"]);
+    post(&a, &t, DETAILS, item.clone(), 422).await;
+    item["values"]["diagnoses"] = json!(["Z77.777", "B9A", "X99.001"]);
+    post(&a, &t, DETAILS, item, 200).await;
+    let (_, preview) = preview_service(&a, &t).await;
+    let edi = preview["data"].as_str().unwrap();
+    assert!(edi.contains("HI*ABK:Z77777*ABF:B9A*ABF:X99001~"));
+    let order = edi
+        .lines()
+        .filter(|line| line.starts_with("SV3*"))
+        .map(|line| line.trim_end_matches('~').split('*').nth(11).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(order, vec!["3:1", "1:2"]);
+}
