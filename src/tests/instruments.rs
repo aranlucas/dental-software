@@ -129,6 +129,7 @@ async fn instruments_restrict_directory_writes_holds_releases_and_voids_with_sig
     let second = outcome(id, &held["id"], "released");
     call(&a, &doc, REVIEW, second.clone(), 403).await;
     call(&a, &t, REVIEW, outcome(id, &held["id"], "voided"), 409).await;
+    super::instrument_trace::account_unused(&a, &t).await;
     let retry = call(&a, &t, REVIEW, second, 200).await;
     let fail = call(&a, &doc, REVIEW, outcome(id, &retry["id"], "failed"), 200).await;
     call(&a, &t, REVIEW, outcome(id, &fail["id"], "released"), 409).await;

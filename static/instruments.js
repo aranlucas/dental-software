@@ -118,7 +118,7 @@
     const active = all.filter((l) => stage(l) === "released");
     const problem = all.filter((l) => ["held", "failed"].includes(stage(l)));
     const known = entries("device").length && entries("program").length;
-    return `${toolbar(title, "Review machine loads, pack labels and recorded decisions.", actions(b("Equipment", "il-equipment"), write() && known ? b("Record load", "il-new", "") : ""))}
+    return `${toolbar(title, "Review machine loads, pack labels and recorded decisions.", actions(b("Find a pack", "it-reset"), b("Equipment", "il-equipment"), write() && known ? b("Record load", "il-new", "") : ""))}
        ${!known ? notice("Add a machine and cycle type in Instrument setup to start. Only an administrator can change equipment.") : ""}${grid()}
        ${summary([
          ["Loads", all.length, "Matching filters"],
@@ -200,6 +200,11 @@
         );
     return (
       panel("Load record", `<div class="body">${info}</div>`, change) +
+      (!printing && !l.test && ["held", "failed"].includes(status)
+        ? notice(
+            "Review every pack and visit link in Pack trace. An administrator must sign off before lifting a hold.",
+          )
+        : "") +
       contents +
       panel("Decision history", history) +
       window.enamelPackLabels.log(l)
@@ -208,7 +213,7 @@
   function draw() {
     if (!focus) return `<div class="inst">${register()}</div>`;
     const l = get(loadKind, focus);
-    return `<div class="inst">${toolbar(esc(name(l)), esc(time(l.ran_at) + " · " + stages[stage(l)]), actions(b("Load register", "il-back"), window.enamelPackLabels.button(l), b("Print record", "il-sheet:" + l.id)))}${details(l)}${notice(help)}</div>`;
+    return `<div class="inst">${toolbar(esc(name(l)), esc(time(l.ran_at) + " · " + stages[stage(l)]), actions(b("Load register", "il-back"), l.test ? "" : b("Trace packs", "it-focus:" + l.id), window.enamelPackLabels.button(l), b("Print record", "il-sheet:" + l.id)))}${details(l)}${notice(help)}</div>`;
   }
   function open(id) {
     focus = +id;

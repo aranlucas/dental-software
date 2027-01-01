@@ -178,6 +178,7 @@ window.enamelSearchModel = (() => {
     "Lab cases": "case status tracking work order shade delivery history laboratory",
     "Lab services": "turnaround shade dental lab work orders price holidays delivery",
     "Instrument packs": "scan sterilization sterilisation trace autoclave patient pack barcode visit label",
+    "Pack trace": "equipment autoclave hold failure exposure trace affected visits locate pack review removed recall",
     "Instrument loads": "sterilization sterilisation instrument scan record autoclave pack load review test hold barcode",
     "Instrument setup": "machine directory equipment instrument kit pack type serial cycle type",
     "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",

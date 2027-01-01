@@ -520,6 +520,7 @@
       if (window.enamelPeople?.flags(id, "Schedule", day).length) flags.push("Office alert");
       if (rows("patient_forms").some((f) => f.patient_id === id && f.status === "draft"))
         flags.push("Forms pending");
+      if (window.enamelInstrumentTrace?.flag(id)) flags.push("Pack review due");
       const labStatus = window.enamelLabTracking?.flag(a);
       if (labStatus) flags.push(labStatus);
       else if (lab.some((l) => l.patient_id === id)) flags.push("Lab due");

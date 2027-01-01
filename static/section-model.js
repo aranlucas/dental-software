@@ -4,7 +4,7 @@ const sectionDirectory = (() => {
     Supplies: [
       ["Inventory", ["Inventory", "Movement log", "Product notices"]],
       ["Purchasing", ["Suppliers", "Orders", "Invoices"]],
-      ["Instruments", ["Instrument loads", "Instrument setup"]],
+      ["Instruments", ["Instrument loads", "Pack trace", "Instrument setup"]],
       ["Laboratory", ["Lab work", "Lab tracking", "Lab services"]],
     ],
     Manage: [

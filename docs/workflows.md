@@ -1015,6 +1015,13 @@ Approving a sheet creates a history entry even if the print dialog is cancelled.
 3. **Correct** requires the code and a private reason. A retraction keeps the earlier link visible as superseded. A previously used code stays off future label sheets. An administrator can explicitly reassign a corrected code to an attended appointment and document why. A correction does not undo clinical work, change fees or authorize physical reuse.
 4. Review the chart history, print the trace or open the original load. Clinical copies show chart-specific events without the private correction reason or information from another chart.
 
+### Follow up on holds and failed loads
+
+1. Open **Supplies → Pack trace**. Search by code, patient, visit number, load or office. Filter by machine, date the load ran, current link, owner or review status. **Open reviews** includes loads awaiting sign-off. **My follow-ups** includes all pending items assigned to you. A clinician can also open the trace from the chart. **Daily huddle** flags patients whose recorded pack still needs review.
+2. Each hold or failure on a load with packs starts a review. Use **Review unused packs** to locate or assign unused codes together. A missing code requires an owner and follow-up date. Permanent withdrawal blocks the code from future labels and scans even if a hold ends. Review retracted links separately. Record any contact attempts, planned callbacks or final conclusions for linked visits one pack at a time. No messages are sent. The review is private to the staff who can view the load.
+3. An administrator can sign off after accounting for every pack. Lifting a hold requires a separate decision on the load. Failed loads remain unavailable. Sign-off can be reopened on the current hold or failure. If someone retracts a visit link, the changed pack returns to review. Earlier outcomes and signatures stay in history. Later holds require a new review.
+4. Print the selected trace to review the current linked patient names with staff. Export the filtered register to CSV for a list using chart and visit numbers. Both options omit private notes and recheck the trace for changes. Store printed and exported copies securely.
+
 ## Product notices
 
 [Sowingo’s implant inventory](https://sowingo.com/implants/) links patients to device lots for recall searches. Enamel’s **Supplies → Product notices** adds a manual hold and review queue. There is no automatic manufacturer feed, clinical decision, message delivery or regulatory reporting.

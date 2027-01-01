@@ -215,3 +215,37 @@
 #iv-review code {
   overflow-wrap: anywhere;
 }
+.it-choose {
+  display: grid;
+  gap: 8px;
+  max-height: 38vh;
+  overflow-y: auto;
+  border: 1px solid #d9e3dd;
+  border-radius: 10px;
+  min-width: 0;
+}
+.it-choose code {
+  overflow-wrap: anywhere;
+}
+.it-follow:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+.it-trace td small.inst-flag {
+  color: #963c22;
+  font-weight: 600;
+}
+.it-trace .work-facts {
+  margin-bottom: 15px;
+}
+@media (min-width: 920px) {
+  #it-query {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #it-query > .actions {
+    grid-column: span 2;
+    justify-content: flex-start;
+  }
+}
