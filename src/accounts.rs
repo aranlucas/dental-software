@@ -56,6 +56,12 @@ pub(super) fn validate(c: &Connection, v: &Value) -> ApiResult<()> {
     }
     let mut credit_used = 0i64;
     let mut charge_used = 0i64;
+    let payer = if credit["kind"] == "payment" && charge["kind"] != "refund" {
+        credit["claim_id"].as_i64()
+    } else {
+        None
+    };
+    let mut applied = std::collections::BTreeMap::new();
     for allocation in list(c, "allocations")? {
         if allocation["status"] == "reversed" {
             continue;
@@ -64,13 +70,22 @@ pub(super) fn validate(c: &Connection, v: &Value) -> ApiResult<()> {
             credit_used += integer(&allocation, "amount_cents")?;
         }
         if allocation["charge_id"] == v["charge_id"] {
-            charge_used += integer(&allocation, "amount_cents")?;
+            let n = integer(&allocation, "amount_cents")?;
+            charge_used += n;
+            if payer.is_some() {
+                *applied
+                    .entry(integer(&allocation, "credit_id")?)
+                    .or_default() += n;
+            }
         }
     }
     if credit_used + amount > -credit_amount || charge_used + amount > charge_amount {
         return Err(conflict(
             "Allocation exceeds available credit or outstanding charge",
         ));
+    }
+    if let Some(id) = payer {
+        income::credits::guard_payer(c, id, &charge, amount, &applied)?;
     }
     if v["status"] != "active" || date(v, "effective_date")? != today {
         return Err(bad("New allocations must be active and effective today"));

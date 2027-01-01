@@ -1,0 +1,204 @@
+.cm-filter,
+.cm-top,
+.cm-who,
+.cm-part {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cm-filter {
+  align-items: flex-end;
+  margin: 18px 0;
+}
+.cm-filter label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.cm-filter label:first-child {
+  flex-grow: 2;
+}
+.cm-top,
+.cm-part {
+  justify-content: space-between;
+}
+#cm-list {
+  margin-top: 14px;
+}
+#cm-bulk {
+  margin: 10px 0;
+}
+#cm-bulk .actions {
+  justify-content: flex-start;
+}
+.cm-chart {
+  background: #fff;
+  border: 1px solid #d8e3e5;
+  border-radius: 12px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.cm-chart .cm-top {
+  padding: 16px 18px;
+  background: #f4f9f9;
+}
+.cm-chart strong,
+.cm-part strong {
+  color: #153e44;
+  overflow-wrap: anywhere;
+}
+.cm-chart .cm-top > div:last-child {
+  text-align: right;
+}
+.cm-chart small,
+.cm-proof small,
+.cm-part small {
+  display: block;
+  color: #53666e;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.cm-chart details {
+  margin: 12px 18px;
+}
+.cm-chart summary {
+  color: #155c5c;
+  cursor: pointer;
+  font-weight: 600;
+}
+.cm-chart > .actions {
+  padding: 12px 18px;
+  border-top: 1px solid #e3eaea;
+  justify-content: flex-start;
+}
+input.cm-selected {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  accent-color: #13776b;
+}
+.cm-who {
+  min-width: 0;
+}
+.cm-who > div {
+  min-width: 0;
+  flex: 1;
+}
+.cm-part {
+  padding: 14px 0;
+  border-bottom: 1px solid #dfe8e9;
+}
+.cm-part > div {
+  flex: 2 1 210px;
+  min-width: 0;
+}
+.cm-part > label {
+  flex: 1 1 145px;
+}
+.cm-proof {
+  min-width: 0;
+}
+.cm-proof > section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dae5e6;
+}
+.cm-proof table,
+.cm-table {
+  margin-top: 4px;
+}
+#cm-entry,
+#cm-preview {
+  min-width: 0;
+}
+@media (max-width: 620px) {
+  .cm-chart .cm-top > div:last-child {
+    text-align: left;
+  }
+  .cm-filter label {
+    flex: 1 1 100%;
+  }
+  .cm-chart .cm-top {
+    padding: 14px;
+  }
+  .cm-chart > .actions {
+    padding: 12px;
+  }
+  .cm-chart > .actions button {
+    flex: 1 1 auto;
+  }
+  .cm-chart .cm-who {
+    width: 100%;
+  }
+  #cm-bulk button {
+    flex: 1 1 auto;
+  }
+}
+@media print {
+  .cm-proof tr {
+    break-inside: avoid;
+  }
+  .cm-proof > section > strong {
+    break-after: avoid;
+  }
+}
+.cm-filter input,
+.cm-filter select {
+  width: 100%;
+  min-width: 0;
+}
+@media screen and (max-width: 620px) {
+  #dialog .cm-proof .table-wrap {
+    overflow: visible;
+  }
+  #dialog .cm-proof table,
+  #dialog .cm-proof tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  #dialog .cm-proof thead {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #dialog .cm-proof tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 9px 0;
+    gap: 10px;
+    border-bottom: 1px solid #dfe8e9;
+  }
+  #dialog .cm-proof td {
+    padding: 0;
+    border: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  #dialog .cm-proof td::before {
+    display: block;
+    color: #657974;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  #dialog .cm-proof td:nth-child(1)::before {
+    content: "Receipt";
+  }
+  #dialog .cm-proof td:nth-child(2)::before {
+    content: "To charge";
+  }
+  #dialog .cm-proof td:nth-child(3)::before {
+    content: "Provider";
+  }
+  #dialog .cm-proof td:nth-child(4)::before {
+    content: "Amount";
+  }
+}
