@@ -196,6 +196,7 @@ async fn issue(
         return Err(bad("Choose one type of booking offer"));
     }
     let booking = booking::release(&tx, pid, &v["booking"])?;
+    auth::permissions::portal(&tx, !v["offer"].is_null(), &booking, !ids.is_empty())?;
     let count = booking["slots"].as_array().map_or(0, Vec::len);
     let slots = offers(&tx, pid, &v["offer"])?;
     let locations = slots

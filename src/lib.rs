@@ -368,7 +368,8 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         }
     }
     match k {
-        k if workforce::PRIVATE.contains(&k)
+        k if auth::permissions::PRIVATE.contains(&k)
+            || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
             || matches!(k, "report_views" | "analysis_views")
             || workflow::kinds().any(|kind| *kind == k) =>
@@ -704,17 +705,22 @@ fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
         v["amount_cents"] = json!(-integer(&v, "amount_cents")?.abs());
     }
     v["created_at"] = json!(Utc::now().to_rfc3339());
+    auth::permissions::guard(c, k, None, &v)?;
     c.execute(
         "INSERT INTO records(kind,data) VALUES(?,?)",
         params![k, v.to_string()],
     )?;
     let id = c.last_insert_rowid();
     v["id"] = json!(id);
-    save(c, k, id, &v)?;
+    persist_record(c, k, id, &v)?;
     audit(c, "create", k, id)?;
     Ok(v)
 }
 fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
+    auth::permissions::guard(c, k, Some(id), v)?;
+    persist_record(c, k, id, v)
+}
+fn persist_record(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
     if k == "appointments" {
         appointment_history::record_change(c, id, &record(c, k, id)?, v)?;
     }
@@ -731,6 +737,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
     if let Some(a) = actor.as_ref() {
+        v["my_permissions"] = auth::permissions::personal(&c, a)?;
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
         pivot::project(&c, a, &mut v)?;
     }
