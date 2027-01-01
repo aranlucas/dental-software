@@ -1,0 +1,119 @@
+.prior-record {
+  background: #fff;
+  border: 1px solid #dae6df;
+  border-radius: 14px;
+  padding: 19px 22px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.prior-record p,
+.prior-source p {
+  margin: 5px 0;
+  color: #415e58;
+  line-height: 1.6;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prior-heading,
+.prior-tools {
+  display: flex;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.prior-heading small,
+.prior-decision small {
+  display: inline-block;
+  color: #53706a;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.prior-tools {
+  margin-bottom: 14px;
+  justify-content: start;
+}
+.prior-tools label {
+  font-size: 12px;
+  color: #42645c;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.prior-tools p {
+  color: #536d66;
+  font-size: 13px;
+  flex: 1 1 260px;
+  line-height: 1.5;
+  margin: 0;
+}
+.prior-details {
+  padding-block: 10px;
+}
+.prior-history {
+  padding-block: 12px;
+}
+.prior-history summary,
+.prior-source summary {
+  color: #145c51;
+  cursor: pointer;
+  font-weight: 600;
+}
+.prior-heading .badge + .badge {
+  margin-left: 6px;
+}
+.prior-decision {
+  border-left: 3px solid #b3d4c8;
+  padding: 6px 12px;
+  margin: 13px 0 0;
+  background: #f4f8f6;
+}
+.prior-source .work-facts {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .prior-record {
+    padding: 15px;
+  }
+  .prior-tools label {
+    display: grid;
+    width: 100%;
+  }
+  .prior-source .work-facts {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .prior-record {
+    break-inside: avoid;
+  }
+}
+#dialog:has(.prior-source, #prior-type, .prior-confirm) #form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 56px);
+}
+#dialog:has(.prior-source, #prior-type, .prior-confirm) #fields {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 3px;
+}
+#dialog:has(.prior-source, #prior-type, .prior-confirm) .dialog-actions {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+#dialog:has(.prior-source, #prior-type, .prior-confirm) #form-error:empty {
+  margin: 0;
+}
+#fields .prior-source,
+#fields .prior-confirm {
+  min-width: 0;
+}
+#fields .prior-source .work-facts {
+  margin: 8px 0;
+  gap: 10px 14px;
+}
+#fields .prior-source .prior-details {
+  padding: 0;
+}

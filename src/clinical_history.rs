@@ -48,6 +48,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     }
     let kinds = [
         "procedures",
+        prior::ENTRY,
+        prior::REVIEW,
         "notes",
         "signed_notes",
         "note_endorsements",
@@ -78,15 +80,30 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     }
     record(c, "patients", id)?;
     let mut events = Vec::new();
+    let reviewed = prior::latest(c, id)?;
     for kind in kinds {
         if q.kind.as_ref().is_some_and(|k| k != kind) {
             continue;
         }
-        for item in list(c, kind)? {
+        for mut item in list(c, kind)? {
             if item["patient_id"] != id || kind == "image_series" && item["status"] != "final" {
                 continue;
             }
+            if kind == prior::ENTRY {
+                let last = reviewed.get(&integer(&item, "id")?);
+                item["status"] = last
+                    .map(|r| r["status"].clone())
+                    .unwrap_or(json!("needs_review"));
+                item["display_on_chart"] =
+                    json!(last.is_some_and(|r| r["display_on_chart"] == true));
+                for key in ["import_key", "import_source", "request"] {
+                    item.as_object_mut().unwrap().remove(key);
+                }
+            } else if kind == prior::REVIEW {
+                item.as_object_mut().unwrap().remove("request");
+            }
             let value = match kind {
+                prior::ENTRY => &item["service_date"],
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
@@ -118,6 +135,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "specialty",
                 "reason",
                 "record_type",
+                "source",
                 "reference",
                 "description",
                 "body",
@@ -168,6 +186,35 @@ pub(super) async fn print_snapshot(
     for event in &mut events {
         let item = &event["record"];
         let fields: &[&str] = match event["kind"].as_str().unwrap_or_default() {
+            prior::ENTRY => &[
+                "service_date",
+                "record_type",
+                "code",
+                "tooth",
+                "surfaces",
+                "description",
+                "body",
+                "provider",
+                "source",
+                "reference",
+                "status",
+                "display_on_chart",
+                "document_id",
+                "document_name",
+                "referral_id",
+                "referral_contact",
+                "replaces_id",
+                "correction_reason",
+                "recorded_by",
+            ],
+            prior::REVIEW => &[
+                "prior_id",
+                "status",
+                "display_on_chart",
+                "reason",
+                "replacement_id",
+                "recorded_by",
+            ],
             "procedures" => &[
                 "code",
                 "description",

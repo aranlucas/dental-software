@@ -13,6 +13,7 @@ pub(super) const RECORDS: &[&str] = &[
     balances::OPENINGS,
     balances::CHANGES,
     care::RUNS,
+    prior::BATCH,
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()

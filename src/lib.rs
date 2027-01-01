@@ -51,6 +51,7 @@ mod patients;
 mod payment_plans;
 mod portal;
 mod pricing_preferences;
+mod prior;
 mod procedure_catalog;
 mod procedure_timing;
 mod provider_timing;
@@ -1323,6 +1324,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(prior::routes())
         .merge(migration::routes())
         .merge(eligibility::routes())
         .merge(acknowledge::routes())
