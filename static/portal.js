@@ -157,12 +157,27 @@
     if (!c) return "";
     return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l, i) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}${o.membership ? `<br><small>After savings ${money(o.membership.lines[i].net_cents)}</small>` : ""}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>${costReview(o)}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
   }
+
+  function decisionReceipt(d) {
+    const o = d.selected;
+    return `<section class="decision-copy"><div class="mini">Treatment decision · Case #${d.case_id}</div>
+       <h2>${html(d.title)}</h2><p><strong>${o ? "Accepted" : "Declined all options"}</strong> · ${html(d.signer)} · ${html(when(d.signed_at))}</p>
+       ${
+         o
+           ? `<h3>${html(o.name)}</h3>
+       ${o.lines.map((l) => `<div class="line"><div><small>Phase ${l.phase}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}</div><strong>${money(l.fee_cents)}</strong></div>`).join("")}
+       <p>${costReview(o)}</p>`
+           : "<p>Contact the practice to reconsider treatment.</p>"
+       }
+       <small>This records your choice. Consent, scheduling and payment are separate. Costs are estimates as of your decision.</small></section>`;
+  }
   function decide(index) {
     const c = view.treatment,
       chosen = c.options[index];
+    let signature;
     ask(
       chosen ? "Record your choice?" : "Decline all options?",
-      `<p>${html(c.name)}</p>${chosen ? `<h3>${html(chosen.name)}</h3><p>${costReview(chosen)}</p>` : "<h3>All options will be declined.</h3>"}<p>${chosen ? "This selects your preferred option. Other alternatives will close." : "Contact the practice to reconsider."} No payment will be taken. Treatment consent and scheduling are separate.</p><label>Your full name<input name="signer" required maxlength="200"></label><label class="check"><input name="attest" type="checkbox" required>I have reviewed these options and costs. Record my decision with my typed name.</label>`,
+      `<p>${html(c.name)}</p>${chosen ? `<h3>${html(chosen.name)}</h3><p>${costReview(chosen)}</p>` : "<h3>All options will be declined.</h3>"}<p>${chosen ? "This selects your preferred option. Other alternatives will close." : "Contact the practice to reconsider."} No payment will be taken. Treatment consent and scheduling are separate.</p><label>Your full name<input name="signer" required maxlength="200"></label>${window.enamelCaseInk.fields()}<label class="check"><input name="attest" type="checkbox" required>I have reviewed these options and costs. Record my decision with my name and selected signature method.</label>`,
       chosen ? "Accept option" : "Confirm decline",
       (d) =>
         save(
@@ -172,12 +187,14 @@
             revision: c.revision,
             option_index: chosen ? index : null,
             signer: d.signer,
+            signature: signature(),
             attest: !!d.attest,
             status: chosen ? "accepted" : "declined",
           },
           "Your decision has been recorded. The team will review the next steps.",
         ),
     );
+    signature = window.enamelCaseInk.bind(modal);
   }
 
   function instructions() {
@@ -564,7 +581,7 @@
       )
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
- <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}</div>
+ <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
  <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {

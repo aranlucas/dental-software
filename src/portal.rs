@@ -149,6 +149,7 @@ async fn issue(
             "booking",
             "case_id",
             "case_revision",
+            "decision_id",
             "contact_review",
             "collect_health",
         ],
@@ -187,7 +188,10 @@ async fn issue(
         || !v["walkout_id"].is_null()
         || !v["financing_id"].is_null())
         && staff.role != "admin")
-        || ((!ids.is_empty() || !instructions.is_empty() || !v["case_id"].is_null())
+        || ((!ids.is_empty()
+            || !instructions.is_empty()
+            || !v["case_id"].is_null()
+            || !v["decision_id"].is_null())
             && !matches!(staff.role.as_str(), "admin" | "clinician"))
     {
         return Err(ApiError(
@@ -225,6 +229,7 @@ async fn issue(
         &booking,
         !ids.is_empty(),
         !instructions.is_empty(),
+        !v["case_id"].is_null() || !v["decision_id"].is_null(),
     )?;
     let count = booking["slots"].as_array().map_or(0, Vec::len);
     let slots = offers(&tx, pid, &v["offer"])?;
@@ -239,7 +244,8 @@ async fn issue(
     let walkout = cashier::walkouts::release(&tx, pid, &v)?;
     let financing = financing::agreements::release(&tx, pid, &v)?;
     let handouts = aftercare::release(&tx, pid, instructions)?;
-    let scope = json!({"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let decision = cases::decisions::release(&tx, &patient, &v)?;
+    let scope = json!({"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let code = secret()?;
     let expiry = Utc::now() + Duration::minutes(10);
     tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
@@ -248,7 +254,7 @@ async fn issue(
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -305,21 +311,14 @@ impl Session {
             return Ok(Value::Null);
         };
         let case = workflow::on_patient(c, self.id(), "treatment_cases", id)?;
-        if case["revision"] != self.scope["case_revision"]
+        if self.scope["case_identity"] != cases::decisions::identity(&self.patient)
+            || case["revision"] != self.scope["case_revision"]
             || !case_estimates::current(c, &case)?
             || !matches!(case["status"].as_str(), Some("presented" | "deferred"))
         {
             return Ok(Value::Null);
         }
-        let options=case["options"].as_array().ok_or_else(invalid)?.iter().map(|o|{
-            let lines=o["lines"].as_array().ok_or_else(invalid)?.iter().map(|l|json!({"phase":l["phase"],"tooth":l["tooth"],"description":l["description"],"fee_cents":l["fee_cents"]})).collect::<Vec<_>>();
-            let mut option=json!({"name":o["name"],"total_cents":o["total_cents"],"insurance_cents":o["insurance_cents"],"lines":lines});
-            if let Some(q)=o.get("membership"){option["membership"]=memberships::estimates::portal(q);}
-            if let Some(q)=o.get("estimate"){
-                option["estimate"]=json!({"received_on":q["received_on"],"expires":q["expires"],"patient_cents":q["patient_cents"],"reduction_cents":q["reduction_cents"],"deductible_cents":q["deductible_cents"]});
-            }
-            Ok(option)
-        }).collect::<ApiResult<Vec<_>>>()?;
+        let options = cases::handout::options(&case)?;
         Ok(json!({"id":id,"revision":case["revision"],"name":case["name"],"options":options}))
     }
     fn record_decision(&self, c: &Connection, v: &Value) -> ApiResult<()> {
@@ -332,6 +331,7 @@ impl Session {
                 "status",
                 "option_index",
                 "signer",
+                "signature",
                 "attest",
             ],
         )?;
@@ -343,7 +343,7 @@ impl Session {
             ));
         }
         choice(v, "status", &["accepted", "declined"])?;
-        let mut decision = json!({"patient_id":self.id(),"revision":case["revision"],"status":v["status"],"signer":v["signer"],"attest":v["attest"],"option_index":v["option_index"]});
+        let mut decision = json!({"patient_id":self.id(),"revision":case["revision"],"status":v["status"],"signer":v["signer"],"signature":v["signature"],"attest":v["attest"],"option_index":v["option_index"]});
         cases::apply_decision(c, id, &mut decision)?;
         team::create_task(
             c,
@@ -400,7 +400,7 @@ impl Session {
         let finances = billing::view(c, &self.patient, &self.scope["finances"], now.date())?;
         Ok(
             json!({"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
-          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"treatment":self.released_case(c)?}),
+          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
         )
     }
 }

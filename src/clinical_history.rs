@@ -53,6 +53,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         prior::REVIEW,
         "notes",
         "signed_notes",
+        cases::decisions::RECEIPT,
+        cases::decisions::REVIEW,
         aftercare::LETTER,
         diagnosis::REVIEW,
         "note_endorsements",
@@ -119,6 +121,9 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         for mut item in items {
             if item["patient_id"] != id || kind == "image_series" && item["status"] != "final" {
                 continue;
+            }
+            if kind == cases::decisions::RECEIPT {
+                cases::decisions::project(&mut item);
             }
             if kind == prior::ENTRY {
                 let last = reviewed.get(&integer(&item, "id")?);
@@ -218,6 +223,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             }
             let search = [
                 "title",
+                "selected",
                 "reaction",
                 "severity",
                 "component",
@@ -333,6 +339,17 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
     for event in &mut events {
         let item = &event["record"];
         let fields: &[&str] = match event["kind"].as_str().unwrap_or_default() {
+            cases::decisions::RECEIPT | cases::decisions::REVIEW => &[
+                "case_id",
+                "title",
+                "status",
+                "decision_status",
+                "source",
+                "selected",
+                "method",
+                "signed_at",
+                "recorded_by",
+            ],
             prior::ENTRY => &[
                 "service_date",
                 "record_type",

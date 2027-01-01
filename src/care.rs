@@ -8,6 +8,8 @@ pub(super) const RECORDS: &[&str] = &[
     "exam_addenda",
     "referrals",
     "treatment_cases",
+    cases::decisions::RECEIPT,
+    cases::decisions::REVIEW,
     "specialty_records",
 ];
 
@@ -19,6 +21,34 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/care/referrals", post(referral))
         .route("/api/care/referrals/{id}/progress", post(progress))
         .route("/api/care/specialty", post(specialty))
+        .route(
+            "/case-handout.js",
+            asset("text/javascript", include_str!("../static/case-handout.js")),
+        )
+        .route(
+            "/case-handout.css",
+            asset("text/css", include_str!("../static/case-handout.css")),
+        )
+        .route(
+            "/api/care/cases/{id}/handout",
+            post(cases::handout::handout),
+        )
+        .route(
+            "/api/care/decisions/{id}/evidence",
+            post(cases::decisions::evidence),
+        )
+        .route(
+            "/api/care/decisions/{id}/review",
+            post(cases::decisions::countersign),
+        )
+        .route(
+            "/case-ink.js",
+            asset("text/javascript", include_str!("../static/case-ink.js")),
+        )
+        .route(
+            "/case-ink.css",
+            asset("text/css", include_str!("../static/case-ink.css")),
+        )
         .route("/api/care/cases", post(cases::propose))
         .route(
             "/api/care/cases/{id}/estimate",

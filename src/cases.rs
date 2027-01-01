@@ -1,6 +1,8 @@
 //! A case holds competing options until a recorded decision releases one for care.
 //! The whole case, including every shared procedure, changes in one transaction.
 use super::*;
+pub(crate) mod decisions;
+pub(crate) mod handout;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{check_revision, linked, object, on_patient, optional};
 
@@ -167,6 +169,7 @@ pub(super) async fn decide(
             "status",
             "option_index",
             "signer",
+            "signature",
             "note",
             "follow_up",
             "attest",
@@ -207,6 +210,9 @@ pub(super) fn apply_decision(tx: &Connection, id: i64, v: &mut Value) -> ApiResu
         event["signer"] = json!(text(v, "signer")?);
         event["attested"] = json!(true);
     } else {
+        if !v["signature"].is_null() || !v["signer"].is_null() || v["attest"] == true {
+            return Err(bad("Only a final patient choice can be signed."));
+        }
         text(v, "note")?;
     }
     let selected = if status == "accepted" {
@@ -257,6 +263,9 @@ pub(super) fn apply_decision(tx: &Connection, id: i64, v: &mut Value) -> ApiResu
         item["selected_option"] = json!(selected);
     }
     workflow::transition(tx, "treatment_cases", &mut item, event)?;
+    if matches!(status, "accepted" | "declined") {
+        decisions::capture(tx, &item, v)?;
+    }
     Ok(item)
 }
 

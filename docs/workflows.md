@@ -100,6 +100,21 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 
 A case uses unassigned planned procedures. Procedures already booked, queued or attached to an unresolved recall stay under those workflows. Presented care is held for review. A deferred case retains the hold and a follow-up date. Withdrawal releases the procedures. Acceptance releases only the chosen care for scheduling and marks the remaining procedures declined. Reconsideration needs a reason. Charges are posted on completion. Prior treatment and ledger entries are preserved.
 
+## Treatment estimates for patients
+
+- **Treatment → Cases → Print case** prepares a handout after checking the current chart, case revision and pending estimates. Compare all options, show a single alternative, hide fees or include procedure codes. Each option starts on its own printed page. The handout uses the released option and service names. Keep office-only details in staff notes.
+- A current payer response or membership estimate can show line and phase savings and estimated shares. A manually entered benefit remains an option total. No amount is assigned to a visit without line-level pricing. A missing estimate is shown as unavailable. Proposed treatment does not create a bill.
+- The handout excludes internal option notes, decision comments, administrative follow-up, insurer identifiers, quote references and reconsideration history. Accepted cases default to the selected option and identify the reported signer. The in-app Print button rechecks the displayed copy against the current chart and case before opening the system print dialog. Staff may review alternatives. A withdrawn case is unavailable. A previously recorded decision keeps the amounts at the time of the choice.
+- Workflow references include [Dentrix Ascend case presentation](https://hsps.pro/DentrixAscend/Help/Presenting_treatment_plans.htm) and [Open Dental treatment plan printing](https://opendental.com/manual/treatmentplanprint.html).
+
+## Treatment decision receipts
+
+[Open Dental’s signature workflow](https://www.opendental.com/manual/treatmentplansign.html) supports signature capture on a saved plan and an additional practice signature.
+
+- Every new acceptance or decline saves the patient-facing presentation and choice in the same transaction as the procedure updates. Existing decisions stay in the case history. In **Treatment → Cases**, distinguish a reported choice from a typed or drawn declaration by the named patient or a guardian. Name and relationship changes clear the drawing. A guardian relationship is declared, with no independent check of the person or their authority.
+- **Review decision** shows the archived terms and the signature. Staff with treatment permissions can countersign once as the logged-in person. The original record stays unchanged. Printing uses the saved patient identity, with an optional drawing for the chosen option or a decline. Retrieving the drawing writes an audit event. The clinical timeline and record copying tools use a summary without drawings or prices.
+- A local portal decision returns a personal receipt with the recorded choice. Staff may explicitly share a matching personal receipt on a later pass. This excludes guardian or reported records, unselected prices, practice review, images of signatures and staff notes. Identity changes hide the receipt. No signature here verifies identity, grants procedure consent, authorizes payments or certifies an electronic signature. Use fictional names and marks.
+
 ## Orthodontic cases and visits
 
 **Chart → Orthodontics** follows the longitudinal case and card workflows in [Open Dental cases](https://www.opendental.com/manual/orthocase.html), [Open Dental charting](https://opendental.com/Manual/orthochart.html) and [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Managing_a_patient_s_orthodontic_treatment.htm).

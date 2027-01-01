@@ -116,7 +116,7 @@
   });
   function present(result, p) {
     passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">Pass for ${esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
-    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}</p>
+    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
     passWindow.querySelector("input").select();
@@ -238,6 +238,15 @@
     const offerInstructions = sheets.length
       ? `<div class="wide"><b>Patient instructions</b><p class="muted">Share up to ten signed handouts. Internal notes stay in the chart.</p><div class="procedure-checks">${sheets.map((x) => workspace.check(`sheet_${x.id}`, `${x.title} · ${x.language} · ${x.service_date} · #${x.id}`, Number(instruction) === x.id ? "checked" : "")).join("")}</div></div>`
       : "";
+
+    const receipts = role("admin", "clinician")
+      ? related("treatment_decisions")
+          .filter((d) => d.signer_role === "patient")
+          .reverse()
+      : [];
+    const receipt = receipts.length
+      ? `<div class="wide">${workspace.select("decision_id", "Personal decision receipt (optional)", [["", "No receipt"], ...receipts.map((d) => [d.id, `${d.title} · ${d.status} · #${d.id}`])])}<small>Shows the patient’s recorded choice and the selected option’s costs. The signature drawing and practice review stay in the chart.</small></div>`
+      : "";
     const offerCase =
       cases.length && role("admin", "clinician")
         ? `<div class="wide">${workspace.select("case_id", "Treatment decision (optional)", [["", "No case shared"], ...cases.map((c) => [c.id, `${c.name} · #${c.id}`])])}<small>Releases the selected options, procedure descriptions and cost estimates for the patient’s decision. Staff notes stay private.</small></div>`
@@ -252,6 +261,7 @@
       `Patient pass · ${p.name}`,
       `<div class="wide">${notice("This replaces any prior pass or active session for this patient. Visits and the portal conversation are always included.")}</div>` +
         offerCase +
+        receipt +
         offerWalkout +
         offerFinancing +
         offerPlan +
@@ -275,6 +285,7 @@
           financing_id: Number(d.financing_id) || null,
           contact_review: !!d.contact_review,
           collect_health: !!d.collect_health,
+          decision_id: Number(d.decision_id) || null,
           case_id: Number(d.case_id) || null,
           case_revision: cases.find((c) => c.id === Number(d.case_id))?.revision ?? null,
           offer: d.booking

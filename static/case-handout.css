@@ -1,0 +1,145 @@
+.tp-picks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tp-picks label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.tp-picks input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+.tp-picks select {
+  max-width: min(30vw, 210px);
+  font-size: 13px;
+}
+.tp-ident,
+.tp-phase-title,
+.tp-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tp-ident {
+  border-top: 1px solid #aacbc0;
+  padding-top: 12px;
+}
+.tp-hint,
+.tp-ident span,
+.tp-foot,
+.tp-handout small,
+.tp-phase-title span,
+.tp-comparison p {
+  font-size: 0.9em;
+  color: #43635b;
+}
+.tp-name {
+  border-top: 2px solid #237861;
+  padding-top: 12px;
+}
+.tp-name span {
+  font-size: 13px;
+  color: #18604e;
+}
+.tp-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  border: 1px solid #bdd5ce;
+  border-radius: 10px;
+  padding: 12px;
+  gap: 14px;
+}
+.tp-summary b {
+  display: block;
+  font-size: 1.05em;
+  color: #173e35;
+}
+.tp-handout table {
+  table-layout: fixed;
+  min-width: 0;
+  width: 100%;
+  margin: 8px auto;
+  border-collapse: collapse;
+}
+.paper-pages .tp-handout tr > *:nth-child(n) {
+  width: auto;
+  padding: 9px 5px;
+  border-bottom: 1px solid #d6e5e0;
+  font-size: 0.9rem;
+  text-align: right;
+  word-break: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.paper-pages .tp-handout tr > *:first-child {
+  text-align: left;
+  width: 35%;
+}
+.paper-pages .tp-handout tr > *:only-child {
+  width: 100%;
+}
+.tp-handout table small {
+  display: block;
+}
+.tp-handout th {
+  text-transform: none;
+  letter-spacing: 0;
+  color: #325d52;
+}
+.tp-sub {
+  font-weight: 600;
+}
+.tp-phase {
+  margin-top: 1.1rem;
+}
+.tp-foot {
+  margin-top: 20px;
+}
+@media screen and (max-width: 640px) {
+  .tp-phase,
+  .tp-comparison {
+    overflow: auto;
+  }
+  .tp-handout table {
+    min-width: 500px;
+  }
+  .tp-picks select {
+    max-width: 46vw;
+  }
+}
+@media print {
+  .tp-handout {
+    color: black;
+    font-size: 10pt;
+  }
+  .tp-handout h3,
+  .tp-phase-title {
+    break-after: avoid;
+  }
+  .tp-summary,
+  .tp-foot,
+  .tp-hint,
+  .tp-ident,
+  .tp-comparison {
+    break-inside: avoid;
+  }
+  .tp-sub {
+    break-before: avoid;
+  }
+  .tp-handout thead {
+    display: table-header-group;
+  }
+  .paper-pages .tp-handout tr > *:nth-child(n) {
+    font-size: 9pt;
+    padding: 6px 4px;
+  }
+}
