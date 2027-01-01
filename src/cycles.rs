@@ -10,7 +10,9 @@ pub(super) const COPY: &str = "family_statements";
 pub(super) const EVENT: &str = "family_statement_events";
 pub(super) const LOG: &str = "family_statement_updates";
 pub(super) const ASSIGN: &str = "receivable_task_runs";
-pub(super) const RECORDS: &[&str] = &[PREF, BATCH, COPY, EVENT, LOG, ASSIGN];
+pub(super) const MESSAGE: &str = "statement_messages";
+mod messages;
+pub(super) const RECORDS: &[&str] = &[PREF, BATCH, COPY, EVENT, LOG, ASSIGN, MESSAGE];
 mod documents;
 mod followup;
 mod handling;
@@ -18,6 +20,7 @@ mod portions;
 pub(super) use handling::individual;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(messages::routes())
         .merge(documents::routes())
         .merge(receivables::routes())
         .merge(followup::routes())
@@ -83,6 +86,7 @@ fn settings(v: &Value) -> ApiResult<Value> {
             "message",
             "estimate_pending",
             "defer_future",
+            "include_notice",
         ],
     )?;
     choice(v, "method", &["mail", "hand", "pause"])?;
@@ -94,6 +98,7 @@ fn settings(v: &Value) -> ApiResult<Value> {
     };
     let pending = flag("estimate_pending")?;
     let future = flag("defer_future")?;
+    let include_notice = flag("include_notice")?;
     let name = text(v, "billing_type")?;
     let message = workflow::optional(v, "message")?;
     if name.chars().count() > 50
@@ -111,7 +116,7 @@ fn settings(v: &Value) -> ApiResult<Value> {
     Ok(
         json!({"starts_on":first,"billing_type":name,"method":v["method"],
  "minimum_cents":bounded(v,"minimum_cents",1,100_000_000)?,"interval_days":bounded(v,"interval_days",0,90)?,
- "due_days":bounded(v,"due_days",1,180)?,"activity_days":bounded(v,"activity_days",1,365)?,"message":message,"estimate_pending":pending,"defer_future":future}),
+ "due_days":bounded(v,"due_days",1,180)?,"activity_days":bounded(v,"activity_days",1,365)?,"message":message,"include_notice":include_notice,"estimate_pending":pending,"defer_future":future}),
     )
 }
 mod receivables;

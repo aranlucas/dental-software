@@ -26,7 +26,7 @@ fn recorded(e: &Value) -> ApiResult<NaiveDate> {
     clinical_history::clinical_day(text(e, "created_at")?)
         .ok_or_else(|| bad("Missing collection date."))
 }
-fn receipts(account: &Value) -> ApiResult<Vec<(NaiveDate, i64, i64)>> {
+pub(super) fn receipts(account: &Value) -> ApiResult<Vec<(NaiveDate, i64, i64)>> {
     let lines = account["ledger"]
         .as_array()
         .ok_or_else(|| bad("Review account history."))?;

@@ -102,6 +102,7 @@
  <details><summary>Review ${r.members.length === 1 ? "account" : `family of ${r.members.length}`} and aging</summary>
  <div class="bcy-aging">${age}</div>${people(r)}
  ${t ? `<p>First cycle ${esc(t.starts_on)} · Next ${r.next} · Minimum ${money(t.minimum_cents)} · ${t.interval_days} days between statements</p><p>Show ${t.activity_days} days of activity · Due in ${t.due_days} days</p>${t.message ? `<p>${esc(t.message)}</p>` : ""}` : ""}
+ ${t?.include_notice ? (r.notice ? `<div class="stm-selected"><b>${esc(r.notice.name)} · Priority ${r.notice.priority}</b><p>${esc(r.notice.body)}</p></div>` : "<p>Statement reminders enabled · No current match</p>") : ""}
  ${history.length ? `<details><summary>Billing history</summary>${history.map((p) => `<p>${esc(date(p.created_at))} · ${esc(p.recorded_by.name)} · ${esc(p.settings.billing_type)} · ${methods[p.settings.method]} · ${money(p.settings.minimum_cents)} minimum · ${esc(p.settings.starts_on)}</p>`).join("")}</details>` : ""}
  </details></article>`;
   }
@@ -132,7 +133,7 @@
   function loaded(response) {
     data = response;
     page = 0;
-    return `<div id="bcy-work">${toolbar(heading, `Family accounts as of ${esc(data.as_of)}. Review each guarantor before combining balances.`, actions(b("Family statements", "jump:Finance:0:Family statements"), b("Individual statements", "jump:Finance:0:Statements"), b("Refresh", "refresh")))}
+    return `<div id="bcy-work">${toolbar(heading, `Family accounts as of ${esc(data.as_of)}. Review each guarantor before combining balances.`, actions(b("Family statements", "jump:Finance:0:Family statements"), b("Review reminders", "jump:Finance:0:Statement messages"), b("Individual statements", "jump:Finance:0:Statements"), b("Refresh", "refresh")))}
  ${controls()}<div id="bcy-results">${results()}</div></div>`;
   }
   section(
@@ -234,6 +235,11 @@
           t.defer_future ? "checked" : "",
         ) +
         "</div>" +
+        workspace.check(
+          "include_notice",
+          "Add one matching practice reminder to this household’s statements",
+          t.include_notice ? "checked" : "",
+        ) +
         field("message", "Message on statement", "textarea", t.message || "", "maxlength=500") +
         note(
           "By default, claims and plans stay in review. Opt in only after checking estimates and allocations. Short months use the last day. Later months return to the original date. Billing cycles only identify families for staff review. No statements are sent automatically.",
@@ -257,6 +263,7 @@
             message: f.message,
             estimate_pending: !!f.estimate_pending,
             defer_future: !!f.defer_future,
+            include_notice: !!f.include_notice,
           },
           confirm: !!f.confirm,
           request_id: req,

@@ -13,6 +13,8 @@ pub(super) struct Book {
     personal: BTreeMap<i64, i64>,
     pub(super) latest_family: BTreeMap<i64, i64>,
     pub(super) portions: BTreeMap<i64, Value>,
+    pub(super) messages: Vec<Value>,
+    pub(super) missed: BTreeMap<i64, i64>,
 }
 
 fn latest(c: &Connection, k: &str) -> ApiResult<BTreeMap<i64, Value>> {
@@ -78,8 +80,16 @@ impl Book {
         }
         let sources = portions::Sources::load(c)?;
         let mut portions = BTreeMap::new();
+        let mut missed = BTreeMap::new();
         for (id, person) in &patients {
-            if let Some(v) = sources.reconcile(c, person, &accounts[id])? {
+            if let Some(mut v) = sources.reconcile(c, person, &accounts[id])? {
+                // Keep statement evidence comparable with saved copies. The
+                // selected message is checked independently before printing.
+                if let Some(p) = v["amounts"].as_object_mut()
+                    && let Some(n) = p.remove("missed").and_then(|x| x.as_i64())
+                {
+                    missed.insert(*id, n);
+                }
                 portions.insert(*id, v);
             }
         }
@@ -92,6 +102,8 @@ impl Book {
             personal,
             latest_family,
             portions,
+            missed,
+            messages: messages::active(c)?,
             prefs: latest(c, PREF)?,
             homes: latest(c, "patient_sites")?,
             reminders: latest(c, "reminder_settings")?,
@@ -266,12 +278,12 @@ impl Book {
         } else {
             "ready"
         };
-        Ok(
-            json!({"patient_id":head,"name":p["name"],"address":address,"identity":identity,
+        let mut r = json!({"patient_id":head,"name":p["name"],"address":address,"identity":identity,
         "site_id":self.homes.get(&head).map(|v|&v["site_id"]),"members":members,
         "preference_id":pref["id"],"settings":terms,"last":latest_issue,"cycle":scheduled,"next":next,"eligible":eligible,
-        "request_cents":(!review).then_some(request),"pending_cents":pending,"future_cents":future,"installments_due_cents":plan_due,"due_date":due_date,"status":status,"issues":issues,"net_due_cents":charges,"excess_credit_cents":excess,"aging":aging}),
-        )
+        "request_cents":(!review).then_some(request),"pending_cents":pending,"future_cents":future,"installments_due_cents":plan_due,"due_date":due_date,"status":status,"issues":issues,"net_due_cents":charges,"excess_credit_cents":excess,"aging":aging});
+        r["notice"] = messages::choose(self, head, &r)?;
+        Ok(r)
     }
 }
 impl Book {

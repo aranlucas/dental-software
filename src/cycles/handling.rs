@@ -71,6 +71,7 @@ fn validate(c: &Connection, book: &Book, v: &Value, action: &str) -> ApiResult<V
             let r = book.row(head)?;
             if !matches!(r["status"].as_str(), Some("ready" | "later"))
                 || book.evidence(&r)? != copy["evidence"]
+                || copy["notice_rule_id"] != r["notice"]["rule_id"]
                 || covered(&copy)?
                     .iter()
                     .any(|pid| book.latest_family.get(pid) != Some(&id))
@@ -78,7 +79,7 @@ fn validate(c: &Connection, book: &Book, v: &Value, action: &str) -> ApiResult<V
                 || copy["digest"] != sha256_hex(&copy["snapshot"].to_string())
             {
                 return Err(conflict(
-                    "The household, account, contact permissions or statement changed. Withdraw this copy and review a fresh cycle.",
+                    "The household, account, contact permissions, reminder or statement changed. Withdraw this copy and review a fresh cycle.",
                 ));
             }
         }

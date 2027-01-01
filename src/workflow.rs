@@ -70,7 +70,10 @@ pub(super) fn global(kind: &str) -> bool {
         || cashier::GLOBAL.contains(&kind)
         || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
-        || matches!(kind, cycles::BATCH | cycles::LOG | cycles::ASSIGN)
+        || matches!(
+            kind,
+            cycles::BATCH | cycles::LOG | cycles::ASSIGN | cycles::MESSAGE
+        )
         || letters::GLOBAL.contains(&kind)
         || kind == unbooked::BATCH
         || kind == benefits::categories::VERSION

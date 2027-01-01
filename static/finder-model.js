@@ -119,6 +119,8 @@ window.enamelSearchModel = (() => {
     "Payment requests": "deposit text to pay patient portal pay link payment inbox reconcile",
     "Outside payments":
       "recurring authorization external receipt failed declined installments processing",
+    "Statement messages":
+      "dunning aged billing payment reminders rules balance guarantor statements",
     "Billing cycles":
       "household grouped family statement billing type mail aging monthly guarantor balances due",
     "Family statements":

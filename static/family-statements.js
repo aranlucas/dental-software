@@ -64,6 +64,7 @@
    <div class="fbs-ages">${labels.map((label, i) => `<div><small>${label}</small><b>${money(s.aging[i])}</b></div>`).join("")}</div>
    ${s.pending_cents ? "<p>Insurance amounts are estimates. Your portion may change after the plan responds.</p>" : ""}<p>Only accounts with an open balance are shown. Credits remain on the individual account.</p>
    ${s.message ? `<p class="fbs-message">${esc(s.message)}</p>` : ""}
+   ${s.notice ? `<p class="fbs-message stm-reminder ${s.emphasis === "strong" ? "stm-bold" : ""}">${esc(s.notice)}</p>` : ""}
    <div class="fbs-slip"><b>Payment slip · ${esc(office.name)}</b><p>${esc(s.name)} · ${esc(s.as_of)}${id ? ` · Statement #${id}` : ""}</p>
    <p>${s.pending_cents ? "Estimated due" : "Due"} ${esc(s.due_date)} · ${cash(s.net_due_cents)} &nbsp; Amount enclosed __________________</p></div>
    ${office.footer ? `<p>${esc(office.footer)}</p>` : ""}<small>Fictional statement · For demonstration only</small></article>`;
