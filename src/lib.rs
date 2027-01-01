@@ -1440,6 +1440,29 @@ fn app(db: Db) -> Router {
             post(pricing_preferences::publish),
         )
         .route("/api/procedure-catalog", post(procedure_catalog::publish))
+        .route(
+            "/api/procedure-catalog/preview",
+            post(procedure_catalog::tools::preview),
+        )
+        .route(
+            "/api/procedure-catalog/publish",
+            post(procedure_catalog::tools::commit),
+        )
+        .route(
+            "/catalog-model.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/catalog-model.js"),
+            ),
+        )
+        .route(
+            "/catalog.js",
+            asset("text/javascript", include_str!("../static/catalog.js")),
+        )
+        .route(
+            "/catalog.css",
+            asset("text/css", include_str!("../static/catalog.css")),
+        )
         .route("/api/provider-timing", post(provider_timing::publish))
         .route(
             "/api/procedures/time-preview",

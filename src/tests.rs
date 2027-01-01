@@ -2247,6 +2247,7 @@ mod books;
 mod calendar;
 mod care_import;
 mod cashier;
+mod catalog;
 mod chairside;
 mod cob;
 mod copies;

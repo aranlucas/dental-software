@@ -1,6 +1,7 @@
 //! Practice-owned code descriptions and mappings, with immutable revisions.
 use super::*;
 use serde::Deserialize;
+pub(super) mod tools;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Publish {
@@ -45,6 +46,18 @@ pub(super) async fn publish(
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
     let code = canonical(&q.code, false)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let versions = list(&tx, "procedure_catalog_versions")?;
+    let prior = latest(&versions, &code);
+    let entry = candidate(&q, prior)?.ok_or_else(|| conflict("No catalog change"))?;
+    let value = store_entry(&tx, entry)?;
+    tx.commit()?;
+    Ok(Json(value))
+}
+
+fn candidate(q: &Publish, prior: Option<&Value>) -> ApiResult<Option<Value>> {
+    let code = canonical(&q.code, false)?;
     let medical_code = canonical(&q.medical_code, true)?;
     procedure_timing::validate_pattern(&json!(q.time_pattern))?;
     if q.description.trim().is_empty()
@@ -57,10 +70,6 @@ pub(super) async fn publish(
             "Description (1–500), category (0–100), and reason (1–2000) required",
         ));
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    let versions = list(&tx, "procedure_catalog_versions")?;
-    let prior = latest(&versions, &code);
     if prior.and_then(|v| v["id"].as_i64()) != q.expected_version_id {
         return Err(conflict("Catalog entry changed; reopen editor"));
     }
@@ -72,21 +81,22 @@ pub(super) async fn publish(
             && v["is_hygiene"].as_bool().unwrap_or(false) == q.is_hygiene
             && v["active"] == q.active
     }) {
-        return Err(conflict("No catalog change"));
+        return Ok(None);
     }
-    let value = insert(
-        &tx,
-        "procedure_catalog_versions",
+    Ok(Some(
         json!({"code":code,"description":q.description.trim(),"category":q.category.trim(),"medical_code":medical_code,"time_pattern":q.time_pattern,"is_hygiene":q.is_hygiene,"active":q.active,"revision":prior.and_then(|v|v["revision"].as_i64()).unwrap_or(0)+1,"previous_id":q.expected_version_id,"reason":q.reason.trim(),"actor":auth::actor_snapshot()}),
-    )?;
+    ))
+}
+
+fn store_entry(tx: &Connection, item: Value) -> ApiResult<Value> {
+    let value = insert(tx, "procedure_catalog_versions", item)?;
     audit(
-        &tx,
+        tx,
         "procedure_catalog_published",
         "procedure_catalog_versions",
         integer(&value, "id")?,
     )?;
-    tx.commit()?;
-    Ok(Json(value))
+    Ok(value)
 }
 pub(super) fn prepare(c: &Connection, v: &mut Value) -> ApiResult<()> {
     let Some(selected) = v.get("catalog_version_id").cloned() else {

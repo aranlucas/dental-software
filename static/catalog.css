@@ -1,0 +1,154 @@
+.pc-grid,
+.pc-reason {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 17px;
+  align-items: end;
+  padding: 20px;
+}
+#pc-filter {
+  grid-template-columns: minmax(195px, 1.6fr) repeat(4, minmax(112px, 1fr)) auto;
+  gap: 12px;
+}
+.pc-grid > *,
+.pc-reason > * {
+  min-width: 0;
+}
+.pc label:not(.work-check) {
+  display: grid;
+  gap: 6px;
+}
+.pc input:not([type="checkbox"]),
+.pc select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.pc td small,
+.pc-grid small {
+  display: block;
+  color: #58716a;
+  margin-top: 5px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.pc td,
+.pc .panel-head,
+.pc .toolbar p {
+  overflow-wrap: anywhere;
+}
+.pc td input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #076954;
+  cursor: pointer;
+}
+.pc td button {
+  padding: 7px 10px;
+}
+.pc-reason {
+  grid-template-columns: 1fr auto;
+  padding: 0 0 16px;
+}
+.pc .pc-hint,
+.pc-selection {
+  color: #526c66;
+  padding: 0 20px 20px;
+  margin: 0;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.pc-selection {
+  background: #f4f8f7;
+  font-size: 14px;
+  padding: 15px 20px;
+}
+.pc-selected,
+.pc-paging,
+.pc-price-summary {
+  background: #f6f9f7;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  color: #42645a;
+  font-size: 13px;
+  border-top: 1px solid #edf1ef;
+}
+.pc-selected > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pc-price-summary {
+  line-height: 1.7;
+  background: #edf7f5;
+  overflow-wrap: anywhere;
+}
+.pc .actions {
+  flex-wrap: wrap;
+}
+.pc-start {
+  padding: 28px;
+  border: 1px solid #d9e4de;
+  border-radius: 14px;
+  background: white;
+}
+.pc-start p {
+  font-size: 14px;
+  color: #51655f;
+  max-width: 580px;
+  margin: 9px 0 17px;
+}
+.pc #pc-changes td {
+  vertical-align: top;
+}
+.pc .work-note {
+  margin: 12px 0 18px;
+}
+.pc .pc-grid div:has(label.work-check) {
+  display: grid;
+  gap: 8px;
+  align-content: end;
+}
+.pc .work-check {
+  line-height: 1.5;
+}
+@media screen and (max-width: 1270px) {
+  #pc-filter {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 650px) {
+  #pc-filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pc-grid {
+    padding: 14px;
+  }
+  .pc-reason {
+    grid-template-columns: 1fr;
+  }
+  .pc .pc-selected,
+  .pc .pc-paging {
+    padding: 12px 14px;
+  }
+  .pc input,
+  .pc select {
+    min-height: 36px;
+  }
+  .pc input[type="checkbox"] {
+    min-height: 0;
+  }
+  .pc .toolbar > .actions,
+  .pc .panel-head .actions {
+    justify-content: flex-start;
+  }
+  .pc .panel-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}
