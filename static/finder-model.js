@@ -51,7 +51,10 @@ window.enamelSearchModel = (() => {
     "Medical lists": "allergies allergy medications reconciliation problem list alerts conditions",
     "Progress notes": "clinical notes sign off templates addendum",
     "Exams & health": "physical history health review signed examination SOAP",
-    "Vital signs": "vitals blood pressure bp weight height glucose heart rate pulse temperature oxygen bmi trends",
+    Prescriptions: "rx medication prescription history pharmacy renewal templates",
+    "Rx review": "prescriptions medication renewal pharmacy refill review",
+    "Vital signs":
+      "vitals blood pressure bp weight height glucose heart rate pulse temperature oxygen bmi trends",
     "Specialty records": "implant orthodontic prescription vitals prosthesis",
     "Daily huddle": "morning meetings schedule summary",
     Outreach: "recalls reminders confirmations followup short notice",

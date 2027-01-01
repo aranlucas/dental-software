@@ -66,6 +66,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "specialty_records",
         "implant_events",
         "vital_signs",
+        "rx_history",
         "ortho_plans",
         "ortho_visits",
     ];
@@ -91,6 +92,11 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         .filter(|v| v["patient_id"] == id)
         .filter_map(|r| Some((r["supersedes_id"].as_i64()?, r["id"].clone())))
         .collect::<std::collections::BTreeMap<_, _>>();
+    let rx_changes = list(c, "rx_history")?
+        .into_iter()
+        .filter(|r| r["patient_id"] == id)
+        .filter_map(|r| Some((r["previous_id"].as_i64()?, r["id"].clone())))
+        .collect::<std::collections::BTreeMap<_, _>>();
     for kind in kinds {
         if q.kind.as_ref().is_some_and(|k| k != kind) {
             continue;
@@ -114,10 +120,21 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             }
             if matches!(
                 kind,
-                "ortho_plans" | "ortho_visits" | "implant_events" | "vital_signs"
+                "ortho_plans" | "ortho_visits" | "implant_events" | "vital_signs" | "rx_history"
             ) {
                 for key in ["request_id", "fingerprint"] {
                     item.as_object_mut().unwrap().remove(key);
+                }
+            }
+            if kind == "rx_history" {
+                if let Some(next) = rx_changes.get(&integer(&item, "id")?) {
+                    item["status"] = json!("superseded");
+                    item["replacement_id"] = next.clone();
+                }
+                item["record_type"] = json!("Fictional history only · Invalid for dispensing");
+                item["pharmacy_name"] = item["pharmacy"]["name"].clone();
+                for k in ["directions", "days", "quantity", "refills", "substitution"] {
+                    item[k] = item["medication"][k].clone();
                 }
             }
             if kind == "vital_signs"
@@ -136,9 +153,9 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "tooth_findings" => &item["observed_date"],
                 "perio_exams" | "examinations" => &item["exam_date"],
                 "health_reviews" => &item["reviewed_on"],
-                "vital_signs" | "implant_events" | "ortho_plans" | "ortho_visits"
-                | "specialty_records" | "signed_notes" | "image_series" | "medical_entries"
-                | "list_reviews" => &item["service_date"],
+                "rx_history" | "vital_signs" | "implant_events" | "ortho_plans"
+                | "ortho_visits" | "specialty_records" | "signed_notes" | "image_series"
+                | "medical_entries" | "list_reviews" => &item["service_date"],
                 "procedures" if item["status"] == "completed" => &item["completed_at"],
                 _ => &item["created_at"],
             };
@@ -171,6 +188,10 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "hygiene",
                 "cooperation",
                 "aligners",
+                "pharmacy_name",
+                "directions",
+                "review_note",
+                "purpose",
                 "measurements",
                 "vital_reading",
                 "context",
@@ -315,6 +336,7 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
             ],
             "note_endorsements" => &["body", "signed_note_id", "recorded_by", "action"],
             "medical_entries" => &[
+                "rx_history_id",
                 "title",
                 "description",
                 "code",
@@ -454,6 +476,32 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "series_id",
                 "signed_note_id",
                 "supersedes_id",
+                "reason",
+                "recorded_by",
+            ],
+            "rx_history" => &[
+                "record_type",
+                "service_date",
+                "previous_id",
+                "replacement_id",
+                "status",
+                "purpose",
+                "source",
+                "provider",
+                "description",
+                "directions",
+                "days",
+                "quantity",
+                "refills",
+                "substitution",
+                "pharmacy_name",
+                "legacy_id",
+                "appointment_id",
+                "procedure_id",
+                "health_review_id",
+                "medical_snapshot",
+                "notes",
+                "review_note",
                 "reason",
                 "recorded_by",
             ],

@@ -76,6 +76,7 @@ mod remit;
 mod reports;
 mod retention;
 mod revenue;
+mod rx;
 mod scheduling;
 mod series;
 mod statements;
@@ -1385,6 +1386,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(rx::routes())
         .merge(vitals::routes())
         .merge(notices::routes())
         .merge(implants::routes())

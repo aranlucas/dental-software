@@ -2282,6 +2282,7 @@ mod relatives;
 mod reminders;
 mod retention;
 mod revenue;
+mod rx;
 mod series;
 mod setup;
 mod supplies;
