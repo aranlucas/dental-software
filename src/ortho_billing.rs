@@ -312,7 +312,7 @@ async fn record_change(
     normalize(&mut v);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let (fingerprint, replay) = ortho::previous(&tx, EVENT, &v)?;
+    let (fingerprint, replay) = workflow::signed_attempt(&tx, EVENT, &v)?;
     if let Some(e) = replay {
         return Ok(Json(e));
     }

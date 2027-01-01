@@ -7,6 +7,7 @@ use workflow::{check_revision, object, optional, past_day};
 mod orders;
 mod payables;
 mod stock;
+pub(super) use stock::issue_device;
 pub(super) const RECORDS: &[&str] = &[
     "suppliers",
     "supply_items",

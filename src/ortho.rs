@@ -30,12 +30,6 @@ fn short<'a>(v: &'a Value, key: &str) -> ApiResult<&'a str> {
 fn provider(v: &Value) -> ApiResult<&str> {
     short(v, "provider")
 }
-fn consent(v: &Value) -> ApiResult<()> {
-    if v["confirm"] != true {
-        return Err(bad("Confirm the case or visit record before signing"));
-    }
-    Ok(())
-}
 fn open(status: &str) -> bool {
     matches!(status, "consultation" | "active" | "paused" | "retention")
 }
@@ -60,26 +54,6 @@ fn permitted(before: &str, status: &str) -> bool {
         ),
         _ => false,
     }
-}
-pub(super) fn previous(
-    c: &Connection,
-    kind: &str,
-    v: &Value,
-) -> ApiResult<(String, Option<Value>)> {
-    consent(v)?;
-    let id = text(v, "request_id")?;
-    if !(16..=128).contains(&id.len()) {
-        return Err(bad("Missing request identifier"));
-    }
-    let fingerprint = sha256_hex(&json!([v, auth::actor_snapshot()]).to_string());
-    let prior = list(c, kind)?.into_iter().find(|x| x["request_id"] == id);
-    if prior
-        .as_ref()
-        .is_some_and(|x| x["fingerprint"] != fingerprint)
-    {
-        return Err(conflict("This request already signed a different record"));
-    }
-    Ok((fingerprint, prior))
 }
 pub(super) fn current_visits(c: &Connection, id: i64) -> ApiResult<Vec<Value>> {
     let mut visits = list(c, VISIT)?;
@@ -130,7 +104,7 @@ async fn case(
     normalize(&mut v);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let (fingerprint, replayed) = previous(&tx, PLAN, &v)?;
+    let (fingerprint, replayed) = workflow::signed_attempt(&tx, PLAN, &v)?;
     if let Some(prior) = replayed {
         return Ok(Json(prior));
     }
@@ -429,7 +403,7 @@ async fn visit(
     normalize(&mut v);
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let (fingerprint, prior) = previous(&tx, VISIT, &v)?;
+    let (fingerprint, prior) = workflow::signed_attempt(&tx, VISIT, &v)?;
     if let Some(item) = prior {
         return Ok(Json(item));
     }
