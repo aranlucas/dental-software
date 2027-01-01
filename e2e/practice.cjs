@@ -6,7 +6,7 @@ const { join, resolve } = require("node:path");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
 const { createInterface } = require("node:readline");
-// The Playwright webServer has already built the current binary. Start an
+// The global setup has already built the current binary. Start an
 // isolated database per workflow so order and retries cannot share patient data.
 async function startPractice(args, use) {
   const dir = mkdtempSync(join(tmpdir(), "enamel-visit-"));
@@ -58,6 +58,7 @@ const test = base.extend({
       await expect(page.locator("#notice")).toBeEmpty();
     };
     await page.goto(practiceURL);
+    expect(errors, "The practice did not finish loading its scripts").toEqual([]);
     await fill("Username", "admin");
     await fill("Display name", "Practice Admin");
     await fill("Password", "Fictional-only-passphrase");
