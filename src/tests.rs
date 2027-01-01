@@ -2230,6 +2230,7 @@ mod cashier;
 mod chairside;
 mod cob;
 mod era;
+mod exchange;
 mod groups;
 mod insights;
 mod intake;

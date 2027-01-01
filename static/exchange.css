@@ -1,0 +1,115 @@
+.ex-page p,
+.ex-heading p,
+.ex-service p {
+  margin: 5px 0;
+  color: #4c635c;
+}
+.ex-page td,
+.ex-page th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ex-page .actions,
+.ex-tabs,
+.ex-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ex-tabs {
+  margin: 15px 0;
+}
+.ex-tabs [aria-pressed="true"] {
+  background: #e0f3ed;
+  color: #045e4b;
+  border-color: #9acdbd;
+}
+.ex-page .panel {
+  margin-block: 14px;
+}
+.ex-filters {
+  padding: 12px 16px;
+}
+.ex-filters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.ex-filters select {
+  max-width: min(100%, 400px);
+  width: auto;
+}
+.ex-filters span {
+  margin-left: auto;
+}
+.ex-heading {
+  padding-top: 14px;
+  border-top: 1px solid #d3e5dc;
+}
+.ex-heading h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.ex-service {
+  background: #f2f7f5;
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.ex-snapshot pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f3f7f6;
+  padding: 15px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.ex-snapshot details {
+  margin: 16px 0 0;
+}
+.ex-snapshot summary {
+  cursor: pointer;
+  color: #045e4b;
+}
+#dialog:has(.ex-heading, .ex-snapshot) #form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 56px);
+}
+#dialog:has(.ex-heading, .ex-snapshot) #fields {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 3px;
+}
+#dialog:has(.ex-heading, .ex-snapshot) .dialog-actions {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+#dialog:has(.ex-heading, .ex-snapshot) #form-error:empty {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .ex-service {
+    grid-template-columns: 1fr;
+  }
+  .ex-filters select {
+    max-width: 100%;
+  }
+  .ex-tabs {
+    gap: 4px;
+  }
+  .ex-tabs button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .ex-filters span {
+    margin: 0 auto 0 0;
+  }
+}

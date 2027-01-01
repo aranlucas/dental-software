@@ -1,0 +1,67 @@
+"use strict";
+const { test, expect } = require("./practice.cjs");
+const { readFile } = require("node:fs/promises");
+test("validate a ready claim, inspect a test file, download and record an outside submission", async ({
+  practice,
+  page,
+}) => {
+  const { api, fill, click, modal, save, shot } = practice;
+  const p = await api("insurance_plans", { carrier: "Example Dental", plan_name: "Local Demo" });
+  const e = await api("enrollments", {
+    patient_id: 1,
+    plan_id: p.id,
+    subscriber_name: "Alex Rivera",
+    subscriber_id: "TRAINING-1",
+    effective_date: "2020-01-01",
+  });
+  await api("procedures/3/complete", {});
+  const c = await api("claims/create", { patient_id: 1, enrollment_id: e.id, procedure_ids: [3] });
+  await api(`claims/${c.id}/status`, { status: "ready" }, "PUT");
+  await page.evaluate(() => load());
+  await click("Claims");
+  await click("Claim files");
+  const root = page.locator(".ex-page");
+  await expect(root).toContainText("An administrator must add a payer profile");
+  await click("Add profile");
+  await click("Use fictional example");
+  await modal.getByLabel(/fictional routing/).check();
+  await save("Save test profile");
+  await click("Claim details");
+  await fill("Patient street", "77 Fictional Road");
+  await fill("Patient city", "Example");
+  await fill("Patient state", "WA");
+  await fill("Patient ZIP", "98000");
+  await modal.getByLabel("Benefits assigned").selectOption("Y");
+  await modal.getByLabel("Release of information").selectOption("I");
+  await fill("File code 1", "D0000");
+  await modal.getByLabel(/I reviewed/).check();
+  await save("Save claim details");
+  await root.getByLabel(`#${c.id}`, { exact: true }).check();
+  await shot("exchange-checks");
+  await click("Preview 837D");
+  await modal.locator("summary").click();
+  await expect(modal.locator("pre")).toContainText("005010X224A2");
+  await modal.getByLabel(/verified the test file/).check();
+  await save("Prepare file");
+  await expect(root).toContainText("000000001");
+  const [dl] = await Promise.all([page.waitForEvent("download"), click("Download 837D")]);
+  expect(dl.suggestedFilename()).toBe("enamel-test-837d-1.edi");
+  const contents = await readFile(await dl.path(), "utf8");
+  expect(contents.slice(102, 106)).toBe("T*:~");
+  expect(contents).toContain(`CLM*ENAMEL-${c.id}*85.00`);
+  expect(contents).toContain("REF*6R*ENAMEL-3~");
+  expect((await api("state")).claims[0].status).toBe("ready");
+  await click("Inspect");
+  await expect(page.locator("#work-paper")).toContainText("SV3*AD:D0000*85.00");
+  await click("Close preview");
+  await click("Record submission");
+  await fill("Submission reference", "SIMULATED-202");
+  await modal.getByLabel(/I verified the outside/).check();
+  await save("Record submission");
+  const state = await api("state");
+  expect(state.claims[0].status).toBe("submitted");
+  expect(state.ledger).toHaveLength(1);
+  await page.setViewportSize({ width: 390, height: 860 });
+  await shot("exchange-mobile");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

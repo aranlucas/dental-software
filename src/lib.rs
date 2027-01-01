@@ -23,6 +23,7 @@ mod confirmations;
 mod coordination;
 mod enrollments;
 mod era;
+mod exchange;
 mod fee_schedules;
 mod finance;
 mod forms;
@@ -1304,6 +1305,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(exchange::routes())
         .merge(era::routes())
         .merge(cob::routes())
         .merge(recare::routes())

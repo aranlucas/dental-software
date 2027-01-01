@@ -127,7 +127,7 @@ fn export_file_name(name: &str, format: &str) -> Result<String, String> {
         || !name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-        || !matches!(format, "json" | "csv")
+        || !matches!(format, "json" | "csv" | "edi")
     {
         return Err("Invalid export name".into());
     }
@@ -445,6 +445,10 @@ mod tests {
         assert_eq!(
             super::export_file_name("claims-2", "json").unwrap(),
             "enamel-claims-2.json"
+        );
+        assert_eq!(
+            super::export_file_name("test-837d-2", "edi").unwrap(),
+            "enamel-test-837d-2.edi"
         );
         for (name, kind) in [
             ("folder/claims", "csv"),
