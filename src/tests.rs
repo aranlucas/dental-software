@@ -2247,6 +2247,7 @@ mod care_import;
 mod cashier;
 mod chairside;
 mod cob;
+mod copies;
 mod eligibility;
 mod era;
 mod exchange;

@@ -128,7 +128,7 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
-    if migration::RECORDS.contains(&k) {
+    if migration::RECORDS.contains(&k) || copies::RECORDS.contains(&k) {
         return role == "admin";
     }
     if role == "admin" || role == "read_only" {
@@ -290,7 +290,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
                         | "/api/workforce/submit"
                 ));
     }
-    if path == "/api/backup" || path.starts_with("/api/recovery/") || path.starts_with("/api/staff")
+    if path == "/api/backup"
+        || path.starts_with("/api/recovery/")
+        || path.starts_with("/api/copies/")
+        || path.starts_with("/api/staff")
     {
         return false;
     }
