@@ -143,7 +143,7 @@ async fn sessions(State(db): State<Db>, h: HeaderMap) -> ApiResult<Json<Value>> 
  "issued_at":when(r.get(5)?)?,"last_active":when(last)?,"expires_at":when(expiry)?,"idle_at":when((last+minutes*60).min(expiry))?}));
     }
     Ok(Json(
-        json!({"sessions":rows,"minutes":minutes,"revision":revision}),
+        json!({"sessions":rows,"minutes":minutes,"revision":revision,"factor":factor::status(&c,&a)?}),
     ))
 }
 async fn policy(
@@ -244,7 +244,7 @@ async fn password(
     Json(v): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     origin(&h)?;
-    object(&v, &["current_password", "password"])?;
+    object(&v, &["current_password", "password", "factor_code"])?;
     let old = v["current_password"]
         .as_str()
         .filter(|s| !s.is_empty())
@@ -263,7 +263,23 @@ async fn password(
     if v["password"] == old {
         return Err(bad("Choose a different password"));
     }
+    let proof = factor::check(&tx, a.id, old, &v)?;
+    if matches!(proof, factor::Proof::Required | factor::Proof::Rejected) {
+        tx.commit()?;
+        return Err(bad(
+            "Enter a fresh authenticator code or an unused recovery code. Repeated failures temporarily block verification.",
+        ));
+    }
+    factor::reserve_last(&tx, a.id, &proof)?;
     let hash = hash_password(&v)?;
+    factor::rewrap(
+        &tx,
+        a.id,
+        old,
+        v["password"]
+            .as_str()
+            .ok_or_else(|| bad("Password required"))?,
+    )?;
     tx.execute(
         "UPDATE staff SET password_hash=? WHERE id=?",
         params![hash, a.id],

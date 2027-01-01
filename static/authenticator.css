@@ -1,0 +1,134 @@
+#auth-back[hidden],
+#factor-dialog label[hidden] {
+  display: none;
+}
+#auth-code-label input,
+#factor-dialog input[name="factor_code"] {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+.factor-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.65;
+  padding: 15px 18px;
+  font-size: 13px;
+}
+.factor-status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 18px;
+  background: #edf1ef;
+  font-weight: 650;
+  color: #455f58;
+  margin-right: 6px;
+}
+.factor-status.on {
+  color: #11634f;
+  background: #dbf5ea;
+}
+#factor-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 30px);
+  overflow: auto;
+  color: #153f35;
+  border-radius: 16px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid #d3e4df;
+  box-shadow: 0 26px 85px #0a2c282b;
+}
+#factor-dialog::backdrop {
+  background: #10393388;
+  backdrop-filter: blur(5px);
+}
+#factor-dialog h2 {
+  margin: 0 0 15px;
+  font-size: 21px;
+  line-height: 1.2;
+}
+#factor-dialog form {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#factor-dialog p {
+  font-size: 14px;
+  color: #426155;
+  line-height: 1.55;
+}
+#factor-dialog form p {
+  margin: 0;
+}
+#factor-dialog label:not(.work-check, [hidden]) {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 13px;
+}
+#factor-dialog [role="alert"] {
+  font-size: 13px;
+  color: #993f27;
+}
+#factor-dialog [role="alert"]:empty {
+  display: none;
+}
+#factor-dialog .actions {
+  justify-content: flex-end;
+}
+#factor-dialog code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#factor-codes {
+  display: grid;
+  gap: 10px;
+  max-width: 100%;
+  padding: 15px;
+  background: #eff8f4;
+  border-radius: 10px;
+  border: 1px solid #d2e9df;
+}
+.factor-setup {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  font-size: 14px;
+}
+.factor-setup img {
+  justify-self: center;
+  border: 1px solid #d2e9df;
+  border-radius: 8px;
+}
+.factor-setup code {
+  font-weight: 600;
+  line-height: 1.4;
+  background: #edf6f1;
+  padding: 7px;
+  margin: 7px 0;
+  border-radius: 6px;
+}
+@media (max-width: 510px) {
+  .factor-setup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #factor-dialog code {
+    font-size: 12px;
+  }
+  #factor-codes {
+    padding: 8px 5px;
+  }
+}
+@media print {
+  #factor-dialog,
+  #auth-screen {
+    display: none !important;
+  }
+}

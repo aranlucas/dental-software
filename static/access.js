@@ -167,6 +167,7 @@
  ${s.current ? b("Name station", "access-label") : b("End session", `access-end:${s.session_id}`)}</li>`;
     return `<div id="access-page">${toolbar("Sign-in & sessions", `Signed in as ${esc(window.enamelStaff.username)}. Session names help identify shared workstations.`, actions(b("Refresh sessions", "refresh"), b("Change password", "access-password", "")))}
  ${summary(details)}
+ ${window.enamelFactor.panel(data.factor)}
  ${panel(admin ? "Staff sessions" : "My sessions", `<ul class="access-list">${[here, ...list.filter((s) => !s.current)].map(rowHTML).join("")}</ul>`, actions(mine.length ? b("Sign out my other sessions", "access-end:mine") : "", admin ? b("Idle sign-out", "access-limit") : ""))}
  ${notice("Closing a tab leaves its session listed until it expires. Use Sign out before handing a workstation to someone else. Ending a session can discard unsaved work.")}</div>`;
   }
@@ -253,12 +254,14 @@
           "",
           "autocomplete=new-password minlength=12 required",
         ) +
+        window.enamelFactor.proofField(records.factor) +
         confirm("Sign out on all workstations and require the new password."),
       async (d) => {
         if (d.repeat !== d.password) throw Error("The new passwords do not match.");
         await api("access/password", {
           current_password: d.current_password,
           password: d.password,
+          factor_code: d.factor_code,
         });
         if (epoch === window.enamelSessionEpoch)
           window.dispatchEvent(new Event("enamel-password-changed"));
