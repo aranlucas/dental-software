@@ -94,6 +94,7 @@ const sectionDirectory = (() => {
           "Rx review",
           "Imaging review",
           "Intake review",
+          "File intake",
         ],
       ],
       [

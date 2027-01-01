@@ -47,7 +47,14 @@
     busy = false,
     epoch = 0,
     lastActivity = 0;
+  let fileUrl = "",
+    fileTimer;
   function closeModal() {
+    if (fileUrl) {
+      URL.revokeObjectURL(fileUrl);
+      fileUrl = "";
+    }
+    clearTimeout(fileTimer);
     finish = null;
     modal.close();
     $("#fields").replaceChildren();
@@ -86,6 +93,11 @@
       keepalive: leaving,
     });
     if (leaving || seq !== epoch) return;
+    if (res.ok && data?.action === "open_file") {
+      const blob = await res.blob();
+      if (seq === epoch) return blob;
+      return;
+    }
     const out = await res.json();
     if (seq !== epoch) return;
     if (res.status === 401) {
@@ -542,6 +554,187 @@
  }
  ${b.cancel ? `<p>${b.mode === "cancel" ? "Use this option if you no longer need this appointment." : "You can also cancel this visit without booking a replacement."}</p>${button("Cancel this appointment", "cancel-slot")}` : ""}</section>`;
   }
+
+  function intakeFiles() {
+    const u = view.uploads;
+    if (!u) return "";
+    const states = {
+      pending: "Awaiting review",
+      filed: "Added to chart",
+      declined: "Not filed · Ask the office",
+    };
+    return `<section id="send-files"><div class="mini">Files for the practice</div><h2>My uploads</h2>
+   <p>Use fictional files only. The practice reviews each upload before adding it to your chart. This list covers the current pass.</p>
+   ${u.items.map((f) => `<div class="shared-line"><div><h3>${html(f.title)}</h3><p>${html(f.media_type.split("/")[1].toUpperCase())} · ${Math.ceil(f.byte_count / 1024)} KB</p></div><strong>${html(states[f.status])}</strong></div>`).join("")}
+   <p>${u.available ? `${u.available} uploads remaining · PNG, JPEG or PDF up to 5 MiB` : "You’ve used all five uploads for this pass."}</p>
+   ${actions(u.available ? button("Choose a file", "add-file", true) : "", button("Ask about my uploads", "ask-upload"))}</section>`;
+  }
+  function uploadFile() {
+    if (!view.uploads?.available) return;
+    const seq = epoch;
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+      v.toString(16).padStart(2, "0"),
+    ).join("");
+    ask(
+      "Share a file with the practice",
+      `<p>Only upload a fictional file for ${html(view.name)}. Check every page and any embedded details. Never include bank or payment card information.</p>
+   <label>File type<select name="kind" required><option value="">Select a type</option><option value="insurance">Insurance card</option><option value="referral">Referral letter</option><option value="clinical">Clinical document or photo</option><option value="other">Other</option></select></label>
+   <label>Title for the practice<input name="title" required maxlength="100" placeholder="For example, referral letter"></label>
+   <label>File to upload<input type="file" name="attachment" accept="image/png,image/jpeg,application/pdf" required></label>
+   <p role="status" id="patient-file-info">Choose one PNG, JPEG or PDF up to 5 MiB.</p>
+   <label>Comment for staff (optional)<textarea name="comment" rows="2" maxlength="500"></textarea></label>
+   <label class="check"><input type="checkbox" required name="confirm"> I reviewed the file and want the practice to receive it.</label>`,
+      "Upload for review",
+      async (d) => {
+        const file = d.attachment;
+        if (
+          !file?.size ||
+          file.size > 5242880 ||
+          !["image/png", "image/jpeg", "application/pdf"].includes(file.type)
+        )
+          throw Error("Choose a PNG, JPEG or PDF file up to 5 MiB.");
+        if (!d.confirm) throw Error("Check the file before sharing.");
+        const encoded = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = reader.onabort = () => reject(Error("This file could not be read."));
+          reader.readAsDataURL(file);
+        });
+        if (epoch !== seq || !modal.open || !$("#patient-file-info")) return;
+        return save(
+          {
+            action: "upload_file",
+            request_id: id,
+            kind: d.kind,
+            title: d.title,
+            comment: d.comment,
+            media_type: file.type,
+            content_base64: encoded,
+            confirm: true,
+          },
+          "File submitted for practice review.",
+        );
+      },
+    );
+    const field = $("#fields [name=attachment]"),
+      info = $("#patient-file-info");
+    field.onchange = () => {
+      const file = field.files[0];
+      $("#fields [name=confirm]").checked = false;
+      info.textContent =
+        file &&
+        file.size <= 5242880 &&
+        file.size > 0 &&
+        ["image/png", "image/jpeg", "application/pdf"].includes(file.type)
+          ? `${file.name} · ${Math.ceil(file.size / 1024)} KB`
+          : "Choose a PNG, JPEG or PDF file up to 5 MiB.";
+    };
+  }
+  function sharedFiles() {
+    const r = view.shared;
+    if (!r) return "";
+    const items = r.files
+      .map(
+        (f) => `<div class="shared-line">
+      <div><h3>${html(f.title)}</h3><p>${html(f.media_type.split("/")[1].toUpperCase())} · ${Math.ceil(f.byte_count / 1024)} KB${f.opened ? " · Opened" : ""}</p></div>
+      ${actions(f.media_type !== "application/pdf" ? button("View image", "share-open:" + f.index) : "", button(f.media_type === "application/pdf" ? "Save PDF" : "Save image", "share-save:" + f.index))}</div>`,
+      )
+      .join("");
+    return `<section id="my-files"><div class="mini">Files from the practice</div><h2>${html(r.title)}</h2>
+     <p>Available through ${html(r.through)} with a current pass. Only save copies on a device you control.</p>
+     ${items}
+     ${r.received ? "<p>You confirmed receipt.</p>" : r.files.every((f) => f.opened) ? button("Confirm receipt", "share-receive", true) : "<p>Open or save each file to confirm receipt.</p>"}
+     ${button("Ask about these files", "share-question")}</section>`;
+  }
+  function confirmSave(index) {
+    const f = view.shared?.files[index];
+    if (!f) return;
+    ask(
+      "Save a personal copy",
+      `<h3>${html(f.title)}</h3><p>Do not save files on a shared kiosk. This file stays on the device after sign-out. Check that you can open the saved copy before confirming receipt.</p><label class="check"><input name="personal" type="checkbox" required> I am using a device I control.</label>`,
+      "Save file",
+      async (d) => {
+        if (!d.personal) return;
+        closeModal();
+        await getFile(index, true);
+      },
+    );
+  }
+  function acknowledgeFiles() {
+    if (!view.shared) return;
+    ask(
+      "Confirm receipt",
+      `<p>${html(view.shared.title)} · ${view.shared.files.length} files. This tells the practice you received the files. Ask the office about anything you can’t open.</p><label class="check"><input type="checkbox" required name="received"> I received all of these files.</label>`,
+      "Send receipt",
+      (d) =>
+        save({ action: "received_files", confirm: !!d.received }, "Receipt sent to the practice."),
+    );
+  }
+  async function getFile(index, download) {
+    const seq = epoch,
+      f = view.shared?.files[index];
+    if (!f || (!download && f.media_type === "application/pdf")) return;
+    const invoke = window.__TAURI__?.core?.invoke;
+    if (invoke && download) {
+      let path;
+      try {
+        path = await invoke("save_portal_file", { index, sessionToken: token });
+      } catch {
+        if (seq === epoch)
+          await save(
+            { action: "refresh" },
+            "File unavailable. Check your patient pass and try again.",
+          );
+        return;
+      }
+      if (!path || seq !== epoch) return;
+    } else {
+      let blob;
+      try {
+        blob = await send({ action: "open_file", index });
+      } catch (err) {
+        if (seq === epoch)
+          await save(
+            { action: "refresh" },
+            err.message || "File unavailable. Refresh your patient pass.",
+          );
+        return;
+      }
+      if (!blob || seq !== epoch) return;
+      if (blob.type !== f.media_type || blob.size !== f.byte_count)
+        throw Error("This file could not be verified. Ask the office for help.");
+      if (download) {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download =
+          "enamel-file." +
+          { "image/png": "png", "image/jpeg": "jpg", "application/pdf": "pdf" }[blob.type];
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      } else {
+        fileUrl = URL.createObjectURL(blob);
+        f.opened = true;
+        $("#my-files").outerHTML = sharedFiles();
+        ask(
+          f.title,
+          `<img class="shared-preview" alt="${html(f.title)}" src="${html(fileUrl)}"><p>This preview closes after two minutes. You can reopen it with your current pass.</p>`,
+          "Done viewing",
+          () => closeModal(),
+        );
+        const img = modal.querySelector("img");
+        img.onerror = () => {
+          problem.textContent = "Unable to display this image. Ask the practice for another copy.";
+        };
+        fileTimer = setTimeout(closeModal, 120000);
+        return;
+      }
+    }
+    f.opened = true;
+    $("#my-files").outerHTML = sharedFiles();
+    status.textContent = "Check your saved copy on this device.";
+  }
   function render(message = "") {
     closeModal();
     status.classList.remove("error");
@@ -588,7 +781,7 @@
       .join("");
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map(visitCard).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
- <div>${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${sharedFiles()}${intakeFiles()}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -705,6 +898,12 @@
       return leave("You’ve signed out. You may return this device to the front desk.");
     if (key === "refresh")
       return run(() => save({ action: "refresh" }, "Visits and messages are up to date."));
+    if (key === "add-file") return uploadFile();
+    if (key === "ask-upload") return compose("Files I submitted");
+    if (key === "share-open") return run(() => getFile(+id, false));
+    if (key === "share-save") return confirmSave(+id);
+    if (key === "share-receive") return acknowledgeFiles();
+    if (key === "share-question") return compose("Files from the practice");
     if (key === "form") return sign(item(view.forms));
     if (key === "membership") return membershipDecision(id);
     if (key === "ask-membership" && view.membership)

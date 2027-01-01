@@ -51,7 +51,9 @@
       ? panel(
           "Ready to share",
           `<div class="body">${drafts.length ? drafts.map((d) => `<div class="work-line"><b>${esc(d.template_snapshot.title)}</b>${badge(d.template_snapshot.kind)}</div>`).join("") : notice("Create a blank intake or consent draft in Forms to offer it here.")}<p class="muted">Only blank intake and consent forms can be released. Exam forms, corrections and saved answers stay in the chart.</p></div>`,
-          b("Open forms", "portal-forms"),
+          b("Open forms", "portal-forms") +
+            b("File sharing", "share-page") +
+            b("Check uploads", "upload-patient"),
         )
       : "";
     const thread = messages.length
@@ -116,7 +118,7 @@
   });
   function present(result, p) {
     passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">Pass for ${esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
-    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}</p>
+    <label>Patient pass<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${result.allow_uploads ? "File upload enabled · " : ""}${result.share_id ? `File release #${result.share_id} · ` : ""}${result.form_count} forms · ${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
     passWindow.querySelector("input").select();
@@ -140,7 +142,10 @@
     }
   });
   action("close-pass", conceal);
-  action("make-pass", (preselect = "", target, instruction = "") => {
+  action("make-pass", makePass);
+  action("upload-pass", () => makePass("", null, "", "", true));
+  action("share-pass", (id) => makePass("", null, "", id));
+  function makePass(preselect = "", target, instruction = "", share = "", upload = false) {
     if (target && Number(target) !== patientId) {
       if (!patient(Number(target))) throw Error("Refresh the patient roster.");
       go("Forms", "Forms due", Number(target));
@@ -154,6 +159,8 @@
       throw Error(
         "One of the requested forms changed. Refresh and review the patient’s outstanding forms.",
       );
+    if (share && !window.enamelSharing?.active(share))
+      throw Error("Review the current file release before issuing a pass.");
     const prev = related("appointments").at(-1);
     const providers = (state.providers || []).filter((i) => i.active),
       rooms = (state.operatories || []).filter((i) => i.active);
@@ -268,6 +275,10 @@
         paymentRequest +
         membership +
         offerInstructions +
+        (window.enamelSharing?.options(share) || "") +
+        (role("admin", "clinician")
+          ? `<div class="wide">${workspace.check("allow_uploads", "Allow this patient to submit up to five files for staff review", upload ? "checked" : "")}</div>`
+          : "") +
         `<div class="procedure-checks"><label><input type="checkbox" name="contact_review">Share current contact details for a patient update</label>${role("admin", "clinician") ? '<label><input type="checkbox" name="collect_health">Collect health history for clinical review</label>' : ""}</div>` +
         `<div class="procedure-checks">${choices}${offerHistory}${role("admin") ? '<label><input type="checkbox" name="balance">Include current balance, recent activity and three latest statements</label>' : ""}<label><input type="checkbox" name="booking">Offer appointment times</label></div>` +
         `<div class="patient-field-grid wide" id="offer-details" hidden>${field("start", "First opening", "datetime-local", dayOffset(localDate(), 1) + "T09:00", "required")}${field("reason", "Visit label", "text", "Dental visit", "required maxlength=140")}${place("provider", "Provider", providers, prev?.provider, "Dr. Morgan")}${place("operatory", "Operatory", rooms, prev?.operatory, "Room 1")}${field("duration", "Minutes per visit", "number", 30, "required min=15 max=180 step=5")}${field("count", "Consecutive openings", "number", 2, "required min=1 max=12")}<p class="wide muted">Offer up to 12 consecutive times on one day. All times must be available. The patient may book one of them. Offering a time does not reserve it.</p></div>`,
@@ -280,6 +291,8 @@
           payment_plan_id: Number(d.payment_plan_id) || null,
           membership_id: Number(d.membership_id) || null,
           payment_request_id: Number(d.payment_request_id) || null,
+          share_id: Number(d.share_id) || null,
+          allow_uploads: !!d.allow_uploads,
           instruction_ids: sheets.filter((x) => d[`sheet_${x.id}`]).map((x) => x.id),
           walkout_id: Number(d.walkout_id) || null,
           financing_id: Number(d.financing_id) || null,
@@ -317,5 +330,5 @@
     }
     booking.addEventListener("change", toggle);
     toggle();
-  });
+  }
 })();

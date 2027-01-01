@@ -31,7 +31,8 @@ window.enamelSearchModel = (() => {
     "Record copies": "patient export archive release records documents",
     "Treatment results": "follow up return scheduled conversion booked fees attempts contacts",
     "Treatment outreach": "callbacks phone due follow up attempts unscheduled patient tasks",
-    "Treatment finder": "unscheduled planned accepted procedures benefits remaining year end follow up",
+    "Treatment finder":
+      "unscheduled planned accepted procedures benefits remaining year end follow up",
     "Letter templates": "mail merge fields insert correspondence template",
     Letters: "patient letter document correspondence mail",
     Correspondence: "batch printing delivery letters envelopes labels",
@@ -76,6 +77,10 @@ window.enamelSearchModel = (() => {
     "Form packets": "paperwork bundle forms",
     Packets: "paperwork bundle forms",
     Gallery: "photos x-rays radiographs xray comparison image editor",
+    "File intake": "patient uploads pending documents insurance card photo referral review",
+    "Incoming files": "patient upload pending documents insurance card photo accept review",
+    "File sharing":
+      "share patient portal releases documents files download PDF attachment access image",
     Documents: "attachments upload pdf imaging images",
     Periodontal: "perio probing depths bleeding",
     "Practice setup":

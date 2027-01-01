@@ -95,6 +95,7 @@ mod revenue;
 mod rx;
 mod scheduling;
 mod series;
+mod sharing;
 mod statements;
 mod storage;
 mod supplies;
@@ -104,6 +105,7 @@ mod tooth_positions;
 mod tooth_visibility;
 mod transfer;
 mod unbooked;
+mod uploads;
 mod vitals;
 mod workflow;
 mod workforce;
@@ -1510,6 +1512,8 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(uploads::routes())
+        .merge(sharing::routes())
         .merge(letters::routes())
         .merge(unbooked::routes())
         .merge(benefits::routes())

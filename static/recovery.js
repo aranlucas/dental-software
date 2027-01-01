@@ -42,6 +42,7 @@
           "Audit events": r.audit,
           "Staff accounts": r.staff,
           "Active sessions": r.sessions,
+          "Pending patient uploads": r.pending_uploads ?? 0,
         }) +
         `<details><summary>SHA-256 file fingerprint</summary><code class="recovery-fingerprint">${esc(r.sha256)}</code></details></div>`,
       b("Save check report", "recovery-report:" + r.sha256),
