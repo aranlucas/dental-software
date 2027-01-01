@@ -39,7 +39,23 @@ const workspace = (() => {
     render();
     window.scrollTo(0, 0);
   }
+
+  function destinations() {
+    return [...document.querySelectorAll("nav [data-tab]")]
+      .filter((node) => !node.hidden && canSee(node.dataset.tab))
+      .flatMap((node) => {
+        const name = node.dataset.tab,
+          items = sections.get(name)?.filter((s) => s.allowed());
+        return (items?.length ? items : [{ label: name }]).map((s, i) => ({
+          tab: name,
+          label: s.label,
+          key: `${name}/${s.label}`,
+          primary: i === 0,
+        }));
+      });
+  }
   function draw(name) {
+    window.enamelFinder?.remember(patientId);
     window.enamelImages?.selectPatient(patientId);
     window.enamelOffice?.updateHeader();
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
@@ -53,7 +69,7 @@ const workspace = (() => {
       .join("");
     return (
       (items.length > 1
-        ? `<div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div>`
+        ? `<div class="find-strip"><button type="button" class="find-shift" data-shift="-1" aria-label="Previous sections" hidden>‹</button><div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div><button type="button" class="find-shift" data-shift="1" aria-label="More sections" hidden>›</button></div>`
         : "") +
       (name === "Schedule" ? window.enamelOffice?.scheduleBar() || "" : "") +
       banners +
@@ -268,6 +284,7 @@ const workspace = (() => {
     section,
     addTab,
     canSee,
+    destinations,
     button,
     action,
     go,
