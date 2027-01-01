@@ -148,8 +148,7 @@ pub(super) async fn create(
     }
     snapshots.sort_by_key(|charge| {
         (
-            charge["service_date"]
-                .as_str()
+            accounts::aging_key(charge)
                 .unwrap_or(charge["created_at"].as_str().unwrap_or(""))
                 .to_string(),
             charge["id"].as_i64().unwrap_or(0),

@@ -86,6 +86,11 @@ const enamelMetrics = (() => {
         (state.billable_services || state.procedures || []).map((p) => [p.id, p]),
       );
     for (const l of state.ledger || []) {
+      if (
+        l.kind === "opening" ||
+        (l.kind === "adjustment" && Number.isInteger(l.opening_adjustment_id))
+      )
+        continue;
       const n = l.amount_cents,
         paid = l.kind === "payment" ? -n : 0,
         refunds = l.kind === "refund" ? n : 0,

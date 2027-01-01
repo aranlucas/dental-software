@@ -252,6 +252,14 @@ The [Dentrix data entry guide](https://hsps.pro/Dentrix/Help/Initial_Dentrix_set
 3. Check possible matches by name, phone and email, including other rows of the file. For each flagged row record a decision and reason or skip. Only matching full names and birth dates are eligible to link to a previously unmapped chart. Review the displayed identity before linking. A link or repeat import preserves the existing chart. Invalid rows can be skipped and exported for correction. A skipped head cannot receive dependents from this batch.
 4. Preview the changes, review the counts and confirm. The server rechecks the rows, matches and family links inside the transaction. The batch either saves together or leaves no new records. New charts start with unknown text consent. This step omits medical notes, balances and treatments. The original file is never stored. The administrator can print the completed import and export a source-to-chart ID map.
 
+### Opening patient accounts
+
+**Manage → Opening balances** follows the separate carry-forward workflow described by [Dentally](https://help.dentally.com/en/articles/6714993-how-to-create-link-and-delete-opening-balance-after-conversion). The [Open Dental family conversion guide](https://www.opendental.com/manual/convincometransfer.html) informed the checks for credit placement.
+
+- For each mapped chart, load all unpaid amounts and credits together before ledger activity begins. Enter one line manually or use the four-column template. Use a distinct source line ID per patient and a signed amount in dollars. Positive amounts are owed and negative amounts represent credits. Reconcile the net total from the previous system independently. The batch requires an administrator and a date after any reviewed closeout.
+- Confirm each source ID, chart, responsible family member, original aging date and opening date. Balances become visible on the opening date. The aging buckets, oldest-first checkout and payment-plan order use the older date on each line. Receivables offset opening equity. Production, receipts, bank deposits and new treatment stay unchanged.
+- Review and print the original batch from **Opening history**. An export includes the current corrected amount. Use **Correct** to enter the revised total in the same direction or zero and explain the difference. A signed ledger adjustment posts on the current day. Reductions allocate to still-open amounts and cannot release settled payments. Posted opening entries and corrections remain in the ledger. A credit can be applied to a charge or transferred within a family. It is ineligible for a payment refund.
+
 ## Practice workflows
 
 | Comparison area | Local coverage and limits |

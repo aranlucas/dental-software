@@ -218,6 +218,7 @@ pub(super) fn entries(c: &Connection) -> ApiResult<Vec<Posting>> {
     for line in list(c, "ledger")? {
         let id = integer(&line, "id")?;
         let offset = match text(&line, "kind")? {
+            _ if accounts::opening(&line) => "3000",
             "charge" => "4000",
             "adjustment" => "4090",
             "payment" | "refund" => "1100",

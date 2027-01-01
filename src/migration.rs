@@ -3,11 +3,13 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{create, object, optional};
+mod balances;
 const BATCH: &str = "patient_imports";
 pub(super) const LINK: &str = "patient_source_ids";
-pub(super) const RECORDS: &[&str] = &[BATCH, LINK];
+pub(super) const RECORDS: &[&str] = &[BATCH, LINK, balances::OPENINGS, balances::CHANGES];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(balances::routes())
         .route(
             "/import-model.js",
             asset("text/javascript", include_str!("../static/import-model.js")),

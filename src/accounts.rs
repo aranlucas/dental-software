@@ -4,6 +4,17 @@ use axum::extract::Query;
 use serde::Deserialize;
 use std::collections::HashMap;
 
+pub(super) fn opening(line: &Value) -> bool {
+    line["kind"] == "opening"
+        || line["kind"] == "adjustment" && line["opening_adjustment_id"].is_i64()
+}
+pub(super) fn aging_key(line: &Value) -> Option<&str> {
+    if opening(line) {
+        line["aging_date"].as_str()
+    } else {
+        line["service_date"].as_str()
+    }
+}
 fn ledger_day(v: &Value) -> ApiResult<NaiveDate> {
     if v.get("service_date").is_some() {
         return date(v, "service_date");
@@ -94,6 +105,11 @@ pub(super) async fn reverse(
     let tx = c.transaction()?;
     let mut allocation = record(&tx, "allocations", id)?;
     let target = record(&tx, "ledger", integer(&allocation, "charge_id")?)?;
+    if allocation["system_kind"] == "opening" {
+        return Err(conflict(
+            "Corrections remain allocated to the original opening. Post another adjustment to correct the total.",
+        ));
+    }
     if allocation["system_kind"] == "transfer" || !target["transfer_id"].is_null() {
         return Err(conflict(
             "Family transfer allocations cannot be reversed. Use a new transfer to move unapplied credit back.",
@@ -188,7 +204,13 @@ pub(super) fn summary(c: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiR
         item["allocated_cents"] = json!(allocated);
         if amount > 0 {
             item["outstanding_cents"] = json!(remaining);
-            let age = (as_of - ledger_day(line)?).num_days();
+            let age = (as_of
+                - if opening(line) {
+                    date(line, "aging_date")?
+                } else {
+                    ledger_day(line)?
+                })
+            .num_days();
             let bucket = match age {
                 0..=30 => 0,
                 31..=60 => 1,

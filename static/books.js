@@ -261,6 +261,7 @@
     const summary = [
       ["Service charges", s.charges_cents],
       ["Signed adjustments", s.adjustments_cents],
+      ...(s.opening_balance_cents == null ? [] : [["Opening balances", s.opening_balance_cents]]),
       ["Patient payments", s.patient_cents],
       ["Insurance receipts", s.insurance_cents],
       ["Refunds and payer returns", s.refunds_cents],
