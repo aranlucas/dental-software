@@ -155,3 +155,98 @@ async fn buttons_use_catalog_provenance_and_never_share_notes_or_cross_roles() {
     )
     .await;
 }
+#[tokio::test]
+async fn mixed_button_defaults_are_versioned_patient_free_and_guarded_on_load() {
+    let (a, t, db) = demo_with_admin().await;
+    let clinician = demo_staff(&a, &t, "clinician").await;
+    let input = json!({"name":"Office set","favorite":true,"category":"Courses","lines":[
+    {"kind":"finding","finding":"fracture"},
+    {"kind":"procedure","status":"planned","priority":2,"placement":"tooth","fee_cents":5500,"code":"DEMO","description":"Demo"},
+    {"kind":"procedure","status":"planned","priority":1,"placement":"mouth","fee_cents":200,"code":"EXAM","description":"Visit"}
+    ]});
+    let first = post(&a, &clinician, BUTTON, input.clone(), 201).await;
+    let id = integer(&first, "id").unwrap_or(0);
+    let open = format!("{BUTTON}/{id}/use");
+    let edit = format!("{BUTTON}/{id}/revise");
+    for role in ["billing", "read_only", "receptionist"] {
+        let staff = demo_staff(&a, &t, role).await;
+        for url in [&open, &edit] {
+            post(&a, &staff, url, input.clone(), 403).await;
+        }
+    }
+    assert_eq!(
+        post(&a, &clinician, &open, json!({"revision":1}), 200).await,
+        input
+    );
+    let mut v = input.clone();
+    v["revision"] = json!(1);
+    v["name"] = json!("Revised");
+    v["reason"] = json!("Review");
+    for (key, val) in [
+        ("placement", json!("patient")),
+        ("patient_id", json!(1)),
+        ("note", json!("Example")),
+        ("tooth", json!("5")),
+        ("surfaces", json!("D")),
+    ] {
+        let mut bad = v.clone();
+        bad["lines"][1][key] = val;
+        post(&a, &t, &edit, bad, 422).await;
+    }
+    let updated = post(&a, &clinician, &edit, v.clone(), 200).await;
+    assert_eq!(updated["events"][0]["before"], input);
+    assert_eq!(updated["revision"], 2);
+    post(&a, &clinician, &edit, v.clone(), 409).await;
+    post(&a, &t, &open, json!({"revision":1}), 409).await;
+    post(
+        &a,
+        &t,
+        &format!("{BUTTON}/{id}/archive"),
+        json!({"revision":2,"reason":"Retired"}),
+        200,
+    )
+    .await;
+    post(&a, &t, &open, json!({"revision":3}), 409).await;
+    v["revision"] = json!(3);
+    v["name"] = json!("Another name");
+    post(&a, &t, &edit, v.clone(), 409).await;
+    v["restore"] = json!(true);
+    let restored = post(&a, &t, &edit, v, 200).await;
+    assert_eq!(restored["status"], "active");
+    assert_eq!(restored["revision"], 4);
+    let c = db.lock().unwrap();
+    assert_eq!(list(&c, "procedures").unwrap_or_default().len(), 4);
+    assert_eq!(list(&c, "chart_buttons").unwrap_or_default().len(), 1);
+}
+#[tokio::test]
+async fn opening_and_revising_a_button_checks_its_catalog_source_and_audits_every_save() {
+    let (a, t, db) = demo_with_admin().await;
+    let mut product =
+        json!({"code":"FIX","description":"Version one","active":true,"reason":"Catalog"});
+    let first = post(&a, &t, "/api/procedure-catalog", product.clone(), 200).await;
+    let mut v = json!({"name":"Repair","lines":[{"kind":"procedure","catalog_version_id":first["id"],"code":"FIX","description":"Version one","priority":2,"fee_cents":1410,"status":"planned"}]});
+    let b = post(&a, &t, BUTTON, v.clone(), 201).await;
+    let id = b["id"].as_i64().unwrap();
+    let apply = format!("{BUTTON}/{id}/use");
+    let edit = format!("{BUTTON}/{id}/revise");
+    product["description"] = json!("Version two");
+    product["expected_version_id"] = first["id"].clone();
+    let next = post(&a, &t, "/api/procedure-catalog", product, 200).await;
+    post(&a, &t, &apply, json!({"revision":1}), 409).await;
+    v["revision"] = json!(1);
+    v["reason"] = json!("Adopt revised code");
+    post(&a, &t, &edit, v.clone(), 409).await;
+    v["lines"][0]["catalog_version_id"] = next["id"].clone();
+    v["lines"][0]["description"] = next["description"].clone();
+    db.lock().unwrap().execute_batch("CREATE TEMP TRIGGER fail_audit BEFORE INSERT ON audit WHEN NEW.action='active' BEGIN SELECT RAISE(ABORT,'no audit'); END;").unwrap();
+    post(&a, &t, &edit, v.clone(), 500).await;
+    assert_eq!(state(&a, &t).await["chart_buttons"][0], b);
+    db.lock()
+        .unwrap()
+        .execute_batch("DROP TRIGGER fail_audit")
+        .unwrap();
+    post(&a, &t, &edit, v, 200).await;
+    let latest = post(&a, &t, &apply, json!({"revision":2}), 200).await;
+    assert_eq!(latest["lines"][0]["catalog_version_id"], next["id"]);
+    assert_eq!(latest["lines"][0]["fee_cents"], 1410);
+}

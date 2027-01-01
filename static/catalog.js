@@ -107,7 +107,7 @@
     ));
     const items = list.slice(page * rowsPerPage, (page + 1) * rowsPerPage);
     const controls = admin()
-      ? `<div class="pc-selected"><div>${b("Select matches", "pc-all", "secondary", list.length && list.length <= 2000 ? "" : "disabled")}<span id="pc-count">${selected.size} selected</span></div>${actions(b(filters.selected ? "Show all" : "Show selected", "pc-show", "secondary", hasSelection || filters.selected ? "" : "disabled"), b("Clear selection", "pc-none", "secondary", hasSelection ? "" : "disabled"), b("Edit selection", "pc-bulk", "", hasSelection ? "" : "disabled"))}</div>`
+      ? `<div class="pc-selected"><div>${b("Select matches", "pc-all", "secondary", list.length && list.length <= 2000 ? "" : "disabled")}<span id="pc-count">${selected.size} selected</span></div>${actions(b(filters.selected ? "Show all" : "Show selected", "pc-show", "secondary", hasSelection || filters.selected ? "" : "disabled"), b("Clear selection", "pc-none", "secondary", hasSelection ? "" : "disabled"), b("Make chart button", "pc-button", "secondary", hasSelection && selected.size <= 12 ? "" : "disabled"), b("Edit selection", "pc-bulk", "", hasSelection ? "" : "disabled"))}</div>`
       : "";
     const sr = (code) =>
       `<input type="checkbox" data-pc-code="${esc(code)}" aria-label="Select ${esc(code)}"${selected.has(code) ? " checked" : ""}>`;
@@ -423,6 +423,17 @@
     showCodes();
   }
   action("pc-import", () => newDraft("file"));
+
+  action("pc-button", () => {
+    if (!admin()) return;
+    const catalog = all();
+    const items = [...selected].map(([code, id]) =>
+      catalog.find((v) => v.code === code && v.id === id && v.active),
+    );
+    if (!items.length || items.length > 12 || items.some((v) => !v))
+      throw Error("Select one to twelve current, active codes.");
+    window.enamelChartButtons.fromCatalog(items);
+  });
   action("pc-bulk", () => {
     if (!selected.size || selected.size > 2000) throw Error("Choose 1–2,000 codes.");
     newDraft("selection");

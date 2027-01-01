@@ -1,0 +1,103 @@
+.cb-controls,
+.cb-fees {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 20px;
+}
+.cb-controls label:not(.work-check) {
+  flex: 1 1 190px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.cb-controls label.work-check {
+  padding: 10px 0;
+}
+.cb-controls input:not([type="checkbox"]),
+.cb-controls select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.cb .work-note {
+  margin: 12px 0 18px;
+}
+.cb .panel .work-note {
+  margin: 16px 20px;
+}
+.cb .panel-head,
+.cb .actions {
+  flex-wrap: wrap;
+}
+.cb .actions {
+  gap: 6px;
+}
+.cb td .actions button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.cb td {
+  overflow-wrap: anywhere;
+}
+.cb td small {
+  display: block;
+  margin-top: 5px;
+  color: #546c62;
+}
+.cb .cb-flag,
+.cb-issue {
+  display: block;
+  color: #764015;
+  background: #fff2df;
+  margin-top: 8px;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.cb-issue button {
+  display: block;
+  margin-top: 8px;
+}
+.cb-fees {
+  background: #e0f2ec;
+  border: 1px solid #cae8de;
+  border-radius: 12px;
+  color: #214e40;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.qc-shelf .cb-warning {
+  color: #81400f;
+  border-color: #dfb386;
+  background: #fff6ed;
+}
+.qc-shelf button[aria-pressed="true"] {
+  background: #d0ede5;
+  border-color: #3a8173;
+  color: #0d5748;
+}
+.cb table th {
+  white-space: normal;
+}
+@media screen and (max-width: 650px) {
+  .cb .actions,
+  .cb .panel-head .actions {
+    justify-content: flex-start;
+  }
+  .cb .panel-head {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .cb-controls {
+    padding: 14px;
+    gap: 11px;
+  }
+  .cb-controls label.work-check {
+    padding: 4px 0;
+  }
+  .cb-fees {
+    display: grid;
+    gap: 8px;
+  }
+}
