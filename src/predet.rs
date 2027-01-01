@@ -53,7 +53,7 @@ pub(super) fn current_coverage(c: &Connection, request: &Value) -> ApiResult<Val
     }
     Ok(enrollment)
 }
-fn before_send(c: &Connection, r: &Value) -> ApiResult<()> {
+pub(super) fn before_send(c: &Connection, r: &Value) -> ApiResult<()> {
     current_coverage(c, r)?;
     if date(r, "service_date")? < Local::now().date_naive() {
         return Err(conflict(
@@ -236,6 +236,11 @@ async fn update(
     let pid = integer(&v, "patient_id")?;
     let mut r = on_patient(&tx, pid, REQUEST, id)?;
     check_revision(&r, &v)?;
+    if exchange::reserved_estimate(&tx, id)? {
+        return Err(conflict(
+            "This estimate has a prepared file. Record the file handoff or retire it before another change.",
+        ));
+    }
     let status = text(&v, "status")?;
     let mut keys = vec![
         "patient_id",

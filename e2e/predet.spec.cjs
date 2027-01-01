@@ -220,3 +220,76 @@ test("present estimated patient costs, recheck a changed quote, and release the 
   await click("Accept option");
   await expect(page.locator("#status")).toContainText("decision has been recorded");
 });
+test("review and download a primary benefit file, retire and replace it without a payment claim", async ({
+  page,
+  practice,
+}) => {
+  const { click, modal, fill, button, save, api, shot } = practice;
+  const { readFile } = require("node:fs/promises");
+  await draft(page, practice, false);
+  const details = page.locator(".pde-entry");
+  const open = async () => {
+    if (!(await details.evaluate((el) => el.open)))
+      await details.locator(":scope > summary").click();
+  };
+  await open();
+  await click("Set up test profile");
+  await click("Use fictional example");
+  await modal.getByLabel(/fictional routing/).check();
+  await save("Save test profile");
+  await open();
+  await click("Estimate file details");
+  await expect(modal.getByLabel("Prior authorization")).toHaveCount(0);
+  await expect(modal.getByLabel("Predetermination reference")).toHaveCount(0);
+  await fill("Patient street", "1 Test Road");
+  await fill("Patient city", "Example");
+  await fill("Patient state", "OR");
+  await fill("Patient ZIP", "97000");
+  await modal.getByLabel("Benefits assigned").selectOption("Y");
+  await modal.getByLabel("Release of information").selectOption("I");
+  await fill("File code 1", "D0000");
+  await fill("File note (up to 80 characters)", "Fictional test review");
+  await modal.getByLabel(/reviewed the test request/).check();
+  await save("Save estimate details");
+  const prepare = async () => {
+    await click("Preview estimate file");
+    await modal.locator("summary").click();
+    await expect(modal.locator("pre")).toContainText("**********PB~");
+    await expect(modal.locator("pre")).not.toContainText("DTP*472");
+    await expect(modal.locator("pre")).not.toContainText("Fictional request for planned services");
+    await modal.getByLabel(/verified this test estimate/).check();
+    await save("Prepare estimate file");
+    await expect(button("Record handoff")).toHaveCount(0);
+    await expect(button("Withdraw request")).toHaveCount(0);
+    await expect(button("Record file handoff")).toBeVisible();
+  };
+  await prepare();
+  await click("Inspect estimate file");
+  await expect(page.locator("#work-paper")).toContainText("No payment request");
+  await click("Close preview");
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    click("Download estimate 837D"),
+  ]);
+  expect(file.suggestedFilename()).toBe("enamel-test-estimate-837d-1.edi");
+  const text = await readFile(await file.path(), "utf8");
+  expect(text).toContain("CLM*ENAMEL-EST-");
+  expect(text).toContain("NTE*ADD*Fictional test review~");
+  expect(text).not.toContain("DTP*472");
+  await click("Retire estimate file");
+  await fill("Retirement reason", "Check details again");
+  await modal.getByRole("checkbox").check();
+  await save("Retire file");
+  await prepare();
+  await shot("estimate-files");
+  await click("Record file handoff");
+  await fill("Handoff reference", "Example test transfer");
+  await modal.getByRole("checkbox").check();
+  await save("Save file handoff");
+  await expect(button("Enter estimate")).toBeVisible();
+  const s = await api("state");
+  expect(s.estimate_files.map((f) => f.status)).toEqual(["retired", "recorded"]);
+  expect(s.predeterminations[0].status).toBe("sent");
+  for (const kind of ["ledger", "claims", "claim_files", "claim_batches"])
+    expect(s[kind]).toHaveLength(0);
+});

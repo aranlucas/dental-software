@@ -142,13 +142,22 @@ fn transaction(
         ));
         person(s, details, p);
     }
-    s.push(format!(
-        "CLM*ENAMEL-{}*{}***11:B:1*Y*A*{}*{}",
-        integer(p, "claim_id")?,
+    let estimate = p.get("estimate_id").is_some();
+    let reference = if estimate {
+        format!("ENAMEL-EST-{}", integer(p, "estimate_id")?)
+    } else {
+        format!("ENAMEL-{}", integer(p, "claim_id")?)
+    };
+    let mut header = format!(
+        "CLM*{reference}*{}***11:B:1*Y*A*{}*{}",
         money(integer(p, "total_cents")?),
         text(details, "assignment")?,
         text(details, "release")?
-    ));
+    );
+    if estimate {
+        header.push_str("**********PB");
+    }
+    s.push(header);
     let mut months_of_treatment = None;
     if let Some(ortho) = p.get("orthodontics") {
         let placement = canonical_day(text(ortho, "placement_date")?)?;
@@ -163,10 +172,12 @@ fn transaction(
         s.push(format!("DTP*452*D8*{}", placement.format("%Y%m%d")));
         months_of_treatment = Some(format!("DN1*{months}*{left}**Y"));
     }
-    s.push(format!(
-        "DTP*472*D8*{}",
-        field(p, "service_date").replace('-', "")
-    ));
+    if !estimate {
+        s.push(format!(
+            "DTP*472*D8*{}",
+            field(p, "service_date").replace('-', "")
+        ));
+    }
     if let Some(segment) = months_of_treatment {
         s.push(segment);
     }
@@ -215,7 +226,8 @@ fn transaction(
             &coding::pointers(line, details)?,
             &money(integer(line, "fee_cents")?),
         )?;
-        s.push(format!("REF*6R*ENAMEL-{}", integer(line, "procedure_id")?));
+        let prefix = if estimate { "ENAMEL-EST-" } else { "ENAMEL-" };
+        s.push(format!("REF*6R*{prefix}{}", integer(line, "procedure_id")?));
     }
     s.push(format!("SE*{}*{set:04}", s.len() + 1));
     Ok(segments)

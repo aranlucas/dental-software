@@ -235,6 +235,14 @@ In **Claims → Predeterminations**, request an estimate from one plan for propo
 3. Print the patient copy, amend a response with a reason or withdraw the request. The history preserves earlier figures. No ledger changes are posted. Benefits can change and the figures cover one plan only.
 4. A later claim for matching services at the same fees captures applicable estimate references separately from approval numbers. Confirm the reference in **Claim files** before including it. Existing claim snapshots do not change after a new estimate.
 
+### Testing a predetermination file
+
+Use **Predeterminations → Benefit files** for a draft request against primary dental coverage. Create a test payer profile, review the patient, subscriber, separate attachment reference and planned codes, then choose **Preview estimate file**. A test 837D uses the PB indicator at CLM19 and omits the service date. The proposed date remains on the internal review. See [X12’s predetermination example](https://x12.org/examples/005010x224/example-03-predetermination-benefits) and [CareFirst dental billing guidance](https://www.provider.carefirst.com/carefirst-resources/provider/pdf/5010-carefirst-837-companion-guide-cut0284.pdf#page=25).
+
+- The internal request narrative stays out of the file. Enter a short file note separately if needed. Use only fictional data. Clinical observations and diagnoses require explicit selection.
+- **Prepare estimate file** reserves this draft. Inspect the interchange, save a manifest or download the file. The file uses its own estimate identifiers and shares a sequence of control numbers with payment claims. A retired file remains available for reference.
+- **Record file handoff** rechecks the request, payer profile and planned treatment before logging a local simulation. The estimate moves to Sent with a follow-up date. No claim, receipt, ledger entry or payment is created. Retire a stale file to release the draft. Use the manual path for other coverage and any subsequent request for information.
+
 ### Reviewing estimates with treatment options
 
 **Treatment → Cases** can use a current payer response for one or more of its procedures. Select services first. Each option can use one matching response or a manual amount. A procedure, fee, tooth or surface mismatch prevents linking. Only selected lines contribute to the estimate. A response can serve different options, including a shared procedure. See [Open Dental’s treatment plan estimates](https://www.opendental.com/Manual/preauth.html).

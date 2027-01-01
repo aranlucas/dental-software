@@ -155,3 +155,27 @@ details.pde-entry[open] > summary > span:first-child::before {
     overflow: visible;
   }
 }
+.pde-files {
+  background: #f7faf9;
+  border: 1px solid #d1dfda;
+  border-radius: 9px;
+  margin: 16px 0;
+  padding: 14px;
+}
+.pde-files h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 640;
+}
+.pde-file + .pde-file {
+  border-top: 1px solid #d6e3df;
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.pde-files .actions {
+  margin: 9px 0;
+}
+.pde-files .work-note {
+  padding: 6px 0 12px;
+  background: none;
+}
