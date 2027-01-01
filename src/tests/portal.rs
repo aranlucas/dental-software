@@ -12,12 +12,12 @@ async fn issue(app: &Router, admin: &str, pid: i64, ids: Value, offer: Value) ->
     assert_eq!(status, 200, "{out}");
     json!({"pass":out["pass"]})
 }
-async fn enter(app: &Router, pass: Value) -> (String, Value) {
+pub(super) async fn enter(app: &Router, pass: Value) -> (String, Value) {
     let (status, v) = request(app, "POST", "/api/portal/enter", pass).await;
     assert_eq!(status, 200, "{v}");
     (v["token"].as_str().unwrap().to_owned(), v["view"].clone())
 }
-async fn act(app: &Router, token: &str, body: Value, status: u16) -> Value {
+pub(super) async fn act(app: &Router, token: &str, body: Value, status: u16) -> Value {
     let (s, v) =
         authenticated_request(app, token, "POST", "/api/portal/action", body.clone()).await;
     assert_eq!(s, status, "{body} => {v}");

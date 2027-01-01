@@ -203,7 +203,10 @@
       toolbar(
         "Family checkout",
         `Guarantor · ${esc(head.name)} · ${group.length} ${group.length === 1 ? "account" : "accounts"}`,
-        b("Refresh", "refresh") + (writer() && !ready ? b("Record payment", "cash-entry", "") : ""),
+        b("Refresh", "refresh") +
+          (writer() && !ready
+            ? b("Visit statement", "wo-open") + b("Record payment", "cash-entry", "")
+            : ""),
       ) +
       (ready
         ? panel(

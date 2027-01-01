@@ -137,6 +137,7 @@ async fn issue(
             "patient_id",
             "form_ids",
             "show_balance",
+            "walkout_id",
             "offer",
             "booking",
             "case_id",
@@ -164,7 +165,7 @@ async fn issue(
     let balance = v["show_balance"]
         .as_bool()
         .ok_or_else(|| bad("Select whether to show the balance"))?;
-    if (balance && staff.role != "admin")
+    if ((balance || !v["walkout_id"].is_null()) && staff.role != "admin")
         || ((!ids.is_empty() || !v["case_id"].is_null())
             && !matches!(staff.role.as_str(), "admin" | "clinician"))
     {
@@ -205,7 +206,8 @@ async fn issue(
         .map(|s| office::public_site(&tx, s))
         .collect::<ApiResult<Vec<_>>>()?;
     let intake = intake::release(&tx, &patient, &v, &staff.role)?;
-    let scope = json!({"booking":booking,"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let walkout = cashier::walkouts::release(&tx, pid, &v)?;
+    let scope = json!({"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let code = secret()?;
     let expiry = Utc::now() + Duration::minutes(10);
     tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
@@ -214,7 +216,7 @@ async fn issue(
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -376,7 +378,7 @@ impl Session {
             Value::Null
         };
         Ok(
-            json!({"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
+            json!({"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
           "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
         )
     }

@@ -299,6 +299,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if (path.starts_with("/api/era/") || path.starts_with("/api/exchange/")) && method == "GET" {
         return matches!(role, "billing" | "read_only");
     }
+    if path.starts_with("/api/cashier/walkouts/") && method == "GET" {
+        return matches!(role, "billing" | "read_only");
+    }
     if path == "/api/cob/queue" && method == "GET" {
         return matches!(role, "billing" | "read_only");
     }

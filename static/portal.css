@@ -534,3 +534,7 @@ dialog h3 {
   color: #8e382b;
   border-color: #edcab9;
 }
+.portal-visit-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
