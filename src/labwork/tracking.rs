@@ -259,6 +259,9 @@ fn apply(
             if day < date(&target, "day")? {
                 return Err(bad("The correction date must follow the original entry"));
             }
+            if target["operation"] == "deliver" {
+                prostheses::verify_delivery(c, integer(case, "patient_id")?, integer(case, "id")?)?;
+            }
             if target["operation"] == "receive" {
                 supplies::require_unmatched(c, integer(&target, "id")?)?;
             }

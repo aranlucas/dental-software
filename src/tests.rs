@@ -2279,6 +2279,7 @@ mod permissions;
 mod pivot;
 mod portal;
 mod prior;
+mod prostheses;
 mod recare;
 mod recovery;
 mod relatives;
