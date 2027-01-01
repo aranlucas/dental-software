@@ -37,7 +37,10 @@ fn build_option(
     input: &Value,
     all: &mut BTreeSet<i64>,
 ) -> ApiResult<Value> {
-    object(input, &["name", "notes", "lines", "insurance_cents"])?;
+    object(
+        input,
+        &["name", "notes", "lines", "insurance_cents", "estimate"],
+    )?;
     let requested = input["lines"]
         .as_array()
         .filter(|lines| !lines.is_empty() && lines.len() <= 100)
@@ -74,17 +77,12 @@ fn build_option(
         return Err(bad("Number phases consecutively from 1"));
     }
     lines.sort_by_key(|line| line["phase"].as_i64());
-    if !input["insurance_cents"].is_null()
-        && !(0..=total).contains(&integer(input, "insurance_cents")?)
-    {
-        return Err(bad(
-            "Estimated insurance must be between zero and the option total",
-        ));
-    }
-    Ok(json!({
+    let mut option = json!({
         "name":text(input,"name")?,"notes":optional(input,"notes")?,"lines":lines,
-        "total_cents":total,"insurance_cents":input["insurance_cents"]
-    }))
+        "total_cents":total
+    });
+    case_estimates::apply(c, patient_id, input, &mut option)?;
+    Ok(option)
 }
 
 fn change_procedure(c: &Connection, case_id: i64, id: i64, from: &str, to: &str) -> ApiResult<()> {
@@ -205,6 +203,7 @@ pub(super) fn apply_decision(tx: &Connection, id: i64, v: &mut Value) -> ApiResu
         text(v, "note")?;
     }
     let selected = if status == "accepted" {
+        case_estimates::ensure_current(tx, &item)?;
         let index = integer(v, "option_index")?;
         if index < 0 || index as usize >= options.len() {
             return Err(bad("Select an option from this case"));

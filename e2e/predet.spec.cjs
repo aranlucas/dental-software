@@ -113,3 +113,110 @@ test("request benefits, review two services, amend the patient estimate and matc
   await shot("predet-mobile");
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(390);
 });
+test("present estimated patient costs, recheck a changed quote, and release the amended option", async ({
+  practice,
+  page,
+  practiceURL,
+}) => {
+  const { click, modal, fill, button, shot, api, save } = practice;
+  await draft(page, practice, false);
+  const today = await page.evaluate(() => localDate()),
+    expires = await page.evaluate(() => dayOffset(localDate(), 100));
+  const id = (await api("state")).predeterminations[0].id;
+  const status = (values) =>
+    api(`predet/${id}/status`, {
+      patient_id: 1,
+      confirm: true,
+      note: "Confidential staff-only note",
+      ...values,
+    });
+  const r = await status({
+    status: "sent",
+    revision: 1,
+    sent_on: today,
+    follow_up: today,
+    reference: "Fictional example",
+  });
+  const reply = (revision, benefit_cents) =>
+    status({
+      status: "quoted",
+      revision,
+      received_on: today,
+      effective: today,
+      expires,
+      reference: "Q-2345",
+      lines: [
+        {
+          procedure_id: 3,
+          decision: "covered",
+          benefit_cents,
+          reduction_cents: 800,
+          deductible_cents: 1200,
+          message: "Private plan message",
+        },
+      ],
+    });
+  const q = await reply(r.revision, 5200);
+  await page.evaluate(() => load());
+  await click("Treatment");
+  await click("Cases");
+  await click("New case");
+  await fill("Case name", "A planned visit");
+  await fill("Option name", "Fictional care");
+  await modal.getByLabel(/Demonstration examination/).check();
+  await modal.getByRole("combobox", { name: "Payer response" }).selectOption(`${id}-${q.revision}`);
+  await expect(modal.getByLabel("Est. insurance ($), optional")).toBeDisabled();
+  await expect(modal).toContainText("Est. patient $25.00");
+  await shot("case-source");
+  await save("Present case");
+  await expect(page.locator(".work-option")).toContainText("Est. patient $25.00");
+  await expect(button("Accept option")).toBeVisible();
+  const amended = await reply(q.revision, 3800);
+  await page.evaluate(() => load());
+  await expect(page.locator(".work-option")).toContainText("estimate needs review");
+  await expect(button("Accept option")).toHaveCount(0);
+  await click("Review estimate");
+  await modal
+    .getByRole("combobox", { name: "Payer response" })
+    .selectOption(`${id}-${amended.revision}`);
+  await expect(modal).toContainText("Est. patient $39.00");
+  await fill("Reason for change", "Reconciled revised estimate");
+  await modal.getByLabel(/reviewed the revised figures/).check();
+  await save("Update estimate");
+  await expect(button("Accept option")).toBeVisible();
+  await page.getByText("Estimate changes (1)").click();
+  await expect(page.locator("#content")).toContainText("Est. patient $25.00");
+  await shot("case-revised");
+  const tx = (await api("state")).treatment_cases[0];
+  expect(tx.revision).toBe(2);
+  await click("Inbox");
+  await click("Patient portal");
+  await click("Create patient pass");
+  await modal
+    .getByRole("combobox", { name: "Treatment decision (optional)" })
+    .selectOption(String(tx.id));
+  await click("Issue one-time pass");
+  const pass = await page.getByLabel("Patient pass", { exact: true }).inputValue();
+  await click("Sign out & open kiosk");
+  await expect(page).toHaveURL(practiceURL + "/portal.html");
+  await fill("Patient pass", pass);
+  await click("Open my portal");
+  await expect(page.locator("body")).toContainText("Estimated patient share $39.00");
+  await expect(page.locator("body")).toContainText("Estimated reduction $8.00");
+  await expect(page.locator("body")).toContainText("deductible of $12.00");
+  for (const text of [
+    "Private plan message",
+    "Confidential staff-only note",
+    "TEST-PD-1",
+    "Q-2345",
+    "Reconciled revised estimate",
+  ])
+    await expect(page.locator("body")).not.toContainText(text);
+  await click("Select this option");
+  await expect(page.getByRole("dialog")).toContainText("Estimated patient share $39.00");
+  await shot("case-portal");
+  await fill("Your full name", "Alex Rivera");
+  await page.getByRole("checkbox", { name: /reviewed these options/ }).check();
+  await click("Accept option");
+  await expect(page.locator("#status")).toContainText("decision has been recorded");
+});

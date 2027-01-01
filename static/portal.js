@@ -135,16 +135,26 @@
    </article>`;
   }
 
+  function costReview(o) {
+    const q = o.estimate;
+    const total = `Total ${html(money(o.total_cents))}`;
+    if (o.insurance_cents == null) return `${total} · No insurance estimate`;
+    const patient = q ? q.patient_cents : o.total_cents - o.insurance_cents;
+    return `${total} · Estimated insurance ${html(money(o.insurance_cents))}
+     ${q ? `<br>Estimated reduction ${html(money(q.reduction_cents))}` : ""}
+     <br><strong>Estimated patient share ${html(money(patient))}</strong>
+     ${q ? `<br><small>Includes an estimated deductible of ${html(money(q.deductible_cents))}. Estimate dated ${html(q.received_on)}, valid through ${html(q.expires)}. Actual benefits can change.</small>` : ""}`;
+  }
   function treatment(c) {
     if (!c) return "";
-    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>Total ${html(money(o.total_cents))}${o.insurance_cents !== null ? ` · Estimated insurance ${html(money(o.insurance_cents))}<br><strong>Estimated patient share ${html(money(o.total_cents - o.insurance_cents))}</strong>` : " · No insurance estimate"}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
+    return `<section><div class="mini">Treatment options</div><h2>${html(c.name)}</h2><p>Compare proposed visits and fees. Insurance amounts are estimates. Discuss questions with the practice before recording a decision.</p>${c.options.map((o, index) => `<article class="option"><h3>${html(o.name)}</h3>${o.lines.map((l) => `<div class="line"><div><small>Phase ${html(l.phase)}${l.tooth ? ` · Tooth ${html(l.tooth)}` : ""}</small><br>${html(l.description)}</div><strong>${html(money(l.fee_cents))}</strong></div>`).join("")}<p>${costReview(o)}</p>${button("Select this option", `accept:${index}`, true)}</article>`).join("")}${actions(button("Ask a question", "discuss"), button("Decline all options", "decline"))}</section>`;
   }
   function decide(index) {
     const c = view.treatment,
       chosen = c.options[index];
     ask(
       chosen ? "Record your choice?" : "Decline all options?",
-      `<p>${html(c.name)}</p><h3>${chosen ? `${html(chosen.name)} · ${html(money(chosen.total_cents))}` : "All options will be declined."}</h3><p>${chosen ? "This selects your preferred option. Other alternatives will close." : "Contact the practice to reconsider."} No payment will be taken. Treatment consent and scheduling are separate.</p><label>Your full name<input name="signer" required maxlength="200"></label><label class="check"><input name="attest" type="checkbox" required>I have reviewed these options and costs. Record my decision with my typed name.</label>`,
+      `<p>${html(c.name)}</p>${chosen ? `<h3>${html(chosen.name)}</h3><p>${costReview(chosen)}</p>` : "<h3>All options will be declined.</h3>"}<p>${chosen ? "This selects your preferred option. Other alternatives will close." : "Contact the practice to reconsider."} No payment will be taken. Treatment consent and scheduling are separate.</p><label>Your full name<input name="signer" required maxlength="200"></label><label class="check"><input name="attest" type="checkbox" required>I have reviewed these options and costs. Record my decision with my typed name.</label>`,
       chosen ? "Accept option" : "Confirm decline",
       (d) =>
         save(

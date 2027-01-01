@@ -235,6 +235,14 @@ In **Claims → Predeterminations**, request an estimate from one plan for propo
 3. Print the patient copy, amend a response with a reason or withdraw the request. The history preserves earlier figures. No ledger changes are posted. Benefits can change and the figures cover one plan only.
 4. A later claim for matching services at the same fees captures applicable estimate references separately from approval numbers. Confirm the reference in **Claim files** before including it. Existing claim snapshots do not change after a new estimate.
 
+### Reviewing estimates with treatment options
+
+**Treatment → Cases** can use a current payer response for one or more of its procedures. Select services first. Each option can use one matching response or a manual amount. A procedure, fee, tooth or surface mismatch prevents linking. Only selected lines contribute to the estimate. A response can serve different options, including a shared procedure. See [Open Dental’s treatment plan estimates](https://www.opendental.com/Manual/preauth.html).
+
+- Before a decision, **Review estimate** updates an option, returns it to a manual amount or clears the estimate. A reason and confirmation are required. **Estimate changes** keeps the previous and revised amounts without replacing proposed services or charges.
+- A changed or expired estimate blocks acceptance and portal release until the case is reviewed. An existing pass drops these options during refresh. After revision, issue a new pass to release the updated case. Recording a final decision preserves the accepted figures.
+- The local portal shows total fees, estimated plan benefit, reductions, the estimated patient share, any included deductible and the estimate dates. Staff explanations, plan correspondence and member identifiers stay private.
+
 ### Printing and reprinting insurance worksheets
 
 From **Claim worklist**, expand a claim or use **Print selected** for up to 100 visible, open claims. **Preauthorizations** has a request worksheet showing planned care, narrative, requested fees and any recorded decision. Both use current patient demographics. Follow-up notes stay off the worksheets.
