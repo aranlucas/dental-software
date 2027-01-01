@@ -1,0 +1,119 @@
+.member-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 405px), 1fr));
+  align-items: start;
+  gap: 18px;
+  margin: 18px 0;
+}
+.member-offer {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.member-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+}
+.member-heading h3 {
+  margin: 6px 0 14px;
+  line-height: 1.25;
+  font-size: 19px;
+}
+.member-heading small {
+  color: #456f65;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+.member-offer details {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+.member-offer summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #116655;
+  padding: 12px 0 0;
+}
+.member-offer .actions {
+  justify-content: flex-start;
+  margin: 14px 0;
+}
+.member-offer .work-facts div {
+  min-width: 0;
+  display: block;
+}
+.member-offer .work-facts dd {
+  margin: 3px 0 0;
+}
+.member-contract {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.member-locations,
+.member-group {
+  display: grid;
+  gap: 10px;
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 14px;
+}
+.member-locations,
+.member-group,
+.member-line,
+.member-line label,
+.member-group label {
+  min-width: 0;
+}
+.member-group legend,
+.member-locations legend {
+  font-weight: 600;
+  font-size: 13px;
+}
+.member-group button {
+  justify-self: start;
+}
+.member-line {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.paper-pages .member-print :is(th, td) {
+  white-space: normal;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.paper-pages .member-print table {
+  table-layout: fixed;
+  width: 100%;
+}
+.paper-pages .member-print tr > :is(th, td) {
+  width: auto;
+}
+.member-print td small {
+  display: block;
+  line-height: 1.45;
+}
+@media (max-width: 620px) {
+  .member-locations,
+  .member-group,
+  .member-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .member-offer {
+    padding: 14px;
+  }
+  .member-offer .work-facts dd {
+    text-align: left;
+  }
+}

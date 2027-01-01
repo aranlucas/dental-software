@@ -23,6 +23,7 @@ const sectionDirectory = (() => {
           "Note templates",
           "Instruction templates",
           "Fee tools",
+          "Membership plans",
         ],
       ],
       [

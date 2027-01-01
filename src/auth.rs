@@ -215,6 +215,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || memberships::RECORDS.contains(&k) && role == "billing"
         || payment_requests::RECORDS.contains(&k) && role == "billing"
         || installments::RECORDS.contains(&k) && role == "billing"
         || financing::RECORDS.contains(&k) && role == "billing"
@@ -403,6 +404,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             || path == "/api/scheduling/slots"
             || path == "/api/scheduling/calendar"
             || (path.starts_with("/api/appointment-queue/") && path.ends_with("/slots"));
+    }
+    if path == "/api/memberships/simulate" {
+        return method == "POST" && matches!(role, "billing" | "read_only");
     }
     if role == "read_only" {
         return false;
