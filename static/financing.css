@@ -1,0 +1,226 @@
+.fn-page .panel,
+.fn-page .work-note {
+  margin-top: 16px;
+}
+.fn-history {
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.fn-history + .fn-history {
+  border-top: 1px solid var(--line);
+}
+.fn-line,
+.fn-history .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.fn-line small,
+.fn-title small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.fn-history .actions {
+  justify-content: start;
+  margin: 12px 0 0;
+}
+.fn-history details,
+.fn-terms details {
+  margin-top: 12px;
+  min-width: 0;
+}
+.fn-history summary,
+.fn-terms summary {
+  cursor: pointer;
+  color: var(--teal, #12675d);
+  font-weight: 650;
+}
+.fn-review {
+  margin-top: 15px;
+  min-width: 0;
+}
+.fn-page details .table-wrap,
+.fn-terms .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.fn-review p,
+.fn-disclaimer {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.fn-options,
+.fn-editors,
+.fn-head,
+.fn-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.fn-options,
+.fn-editors {
+  margin: 14px 0;
+}
+.fn-terms,
+.fn-editor,
+.fn-charges {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+  margin: 0;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.fn-title {
+  min-height: 45px;
+}
+.fn-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #eef7f6;
+  padding: 10px;
+  color: #11594e;
+  border-radius: 9px;
+}
+.fn-amount b {
+  font-size: 22px;
+}
+.fn-amount span {
+  font-size: 12px;
+}
+.fn-terms dl {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.fn-terms dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fn-terms dl div:last-child {
+  font-weight: 700;
+}
+.fn-terms dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.fn-terms th,
+.fn-terms td {
+  padding: 8px;
+  white-space: nowrap;
+}
+.fn-page .fn-terms:has(details[open]),
+#fn-result .fn-terms:has(details[open]) {
+  grid-column: 1/-1;
+}
+dialog.work-wide:has(#fn-input) {
+  width: min(980px, 96vw);
+}
+#fn-input {
+  min-width: 0;
+}
+#fn-input .fn-head {
+  margin: 18px 0 10px;
+}
+#fn-input legend {
+  font-weight: 650;
+  padding: 0 6px;
+}
+#fn-input .fn-charges .work-check {
+  margin: 6px 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#fn-sum {
+  display: block;
+  margin-top: 12px;
+  font-weight: 650;
+  color: #105749;
+}
+#fn-input label,
+#fn-input input,
+#fn-input select {
+  min-width: 0;
+  max-width: 100%;
+}
+#fn-input [hidden] {
+  display: none;
+}
+#fn-input .fn-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f7fafa;
+}
+#fn-input .fn-editor[hidden] {
+  display: none;
+}
+#fn-result {
+  min-width: 0;
+}
+#work-paper .fn-paper tr > * {
+  width: auto;
+  white-space: nowrap;
+  padding: 8px;
+  text-align: right;
+}
+#work-paper .fn-paper tr > *:nth-child(-n + 2) {
+  text-align: left;
+}
+#work-paper .fn-paper table {
+  font-variant-numeric: tabular-nums;
+}
+@media print {
+  #work-paper .fn-paper {
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  #work-paper .fn-paper .fn-options {
+    grid-template-columns: repeat(auto-fit, minmax(29%, 1fr));
+    align-items: start;
+    gap: 8px;
+  }
+  #work-paper .fn-paper .fn-terms {
+    padding: 8px;
+  }
+  #work-paper .fn-paper .fn-title {
+    min-height: 42pt;
+  }
+  #work-paper .fn-paper .fn-amount {
+    display: block;
+    padding: 5pt 0;
+    color: inherit;
+  }
+  #work-paper .fn-paper .fn-amount b {
+    font-size: 14pt;
+    display: block;
+  }
+  #work-paper .fn-terms dl,
+  #work-paper .fn-paper tr > * {
+    font-size: 8.5pt;
+  }
+  #work-paper .fn-paper tr > * {
+    padding: 5pt 2pt;
+  }
+  #work-paper .fn-paper .table-wrap {
+    overflow: visible;
+    max-width: 100%;
+  }
+  #work-paper .fn-paper table {
+    min-width: 0;
+  }
+  #work-paper .fn-paper .fn-disclaimer {
+    font-size: 9pt;
+  }
+}

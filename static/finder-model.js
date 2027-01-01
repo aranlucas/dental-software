@@ -84,6 +84,7 @@ window.enamelSearchModel = (() => {
     Remittances: "insurance payment posting explanation benefits EOB adjustments",
     "Visit checkout":
       "patient exit handoff front desk chair routing missing contact recall dismissal",
+    Financing: "installments payment plans interest comparison schedule offers",
     Walkouts: "checkout visit statement receipt family daily charges",
     Checkout: "household payment transfer credit allocate balance",
     Procedures: "plans tooth fees chart codes",
