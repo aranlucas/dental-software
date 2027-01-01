@@ -669,7 +669,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             Some("refund") => "refund",
             _ => "adjust",
         },
-        "allocations" | "family_receipts" => "payments",
+        "allocations" | "family_receipts" | income::credits::RUN => "payments",
         "refunds" => "refund",
         "credit_transfers" => "adjust",
         "claims" | "claim_outcomes" | "claim_supplemental_receipts" => "claims",

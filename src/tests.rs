@@ -2266,6 +2266,7 @@ mod cob;
 mod conversations;
 mod copies;
 mod coverage_visits;
+mod credits;
 mod cycles;
 mod dentition;
 mod departures;

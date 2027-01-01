@@ -960,6 +960,14 @@ Use **Reports → Income allocation** as an administrator, billing user or read-
 - **Practice cash reconciliation** follows all payment dollars from the beginning of the range through the cutoff regardless of row filters. Opening unapplied cash plus receipts, less refunds and payer returns, less net applications equals closing cash credit. Any difference stays visible. Opening ledger credits, write-offs and discounts are noncash. Transfers are traced back through every move to the originating payment. An advance that was later transferred appears in both subsets and counts once in the net.
 - **Unapplied cash** shows the current credit holder and original receipt. **Open charges** shows remaining amounts after active allocations, including noncash offsets. It keeps unapplied credits separate. Print the filtered selection or export its source rows in cents. Choose a patient to review the account.
 
+### Applying existing credit
+
+From **Reports → Income allocation**, use **Apply credits** to reach **Finance → Credit manager**. **Account → Payment credits** opens one chart. The worklist draws on [Open Dental’s Income Transfer Manager](https://opendental.com/Manual/incometransfermanager.html). It uses today’s balances regardless of the report’s cutoff. Read-only staff can inspect balances and prior runs.
+
+- Search by patient, receipt number, provider, site or code. Select up to 50 accounts and preview at most 200 allocations. Suggestions use patient cash in receipt order on the same chart. Choose the oldest eligible charges, or match the original receipt provider first. Suggestions skip opening balances, adjustments, active payment plan charges and services with pending, unreconciled or unapplied insurance.
+- Use **Choose charges** for a partial application or manual split. Patient receipts cannot be applied to active installment charges here. Check pending insurance first. Insurer money requires manual selection and stays on the received claim’s services. A reviewed payment breakdown limits the amount on each service, including previously applied funds. Use **Family checkout** for a separate transfer between family members.
+- Confirm the exact amounts after preview. Any change to the selected accounts’ credit or charge details invalidates the batch. Posting creates allocations and a permanent review record. It leaves the payment and ledger balance unchanged. Use **Allocation history** to print the original split and review any later reversals. Release mistakes on the patient account before applying credit again.
+
 ### Report builder
 
 [Dentrix Ascend analysis reports](https://hsps.pro/DentrixAscend/Help/Using_the_analysis_report_builder.htm) and [Open Dental graphic reports](https://www.opendental.com/manual/reportsgraphic.html) informed the grouping, totals, source and chart controls.

@@ -123,7 +123,10 @@ const sectionDirectory = (() => {
       ],
     ],
     Reports: [
-      ["Reports", ["Practice reports", "Report builder", "Performance", "Income allocation", "Goals"]],
+      [
+        "Reports",
+        ["Practice reports", "Report builder", "Performance", "Income allocation", "Goals"],
+      ],
       [
         "Patient care",
         [
@@ -143,6 +146,7 @@ const sectionDirectory = (() => {
           "Visit checkout",
           "Walkouts",
           "Statements",
+          "Credit manager",
           "Billing cycles",
           "Statement messages",
           "Family statements",

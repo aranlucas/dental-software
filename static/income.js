@@ -53,7 +53,7 @@
     page = 0;
     const today = localDate();
     dates ||= { from: today.slice(0, 8) + "01", through: today, basis: "allocation", as_of: today };
-    return `<div id="income">${toolbar("Income allocation", "Follow money from its original receipt to the provider and office on each charge.", b("Refresh", "refresh"))}
+    return `<div id="income">${toolbar("Income allocation", "Follow money from its original receipt to the provider and office on each charge.", actions(b("Apply credits", "jump:Finance:0:Credit manager"), b("Refresh", "refresh")))}
     <div class="inc-period">${select("inc-basis", "Measure by", Object.entries(basis), dates.basis, 'id="inc-basis"')}${field("inc-from", "From", "date", dates.from, `id="inc-from" max="${today}" required`)}${field("inc-to", "Through", "date", dates.through, `id="inc-to" max="${today}" required`)}
     ${field("inc-cutoff", "Apply through", "date", dates.as_of, `id="inc-cutoff" max="${today}" required ${dates.basis === "allocation" ? "disabled" : ""}`)}
     ${b("Run report", "inc-run", "")}</div>

@@ -11,7 +11,7 @@ pub(super) struct History {
     pub(super) used: BTreeMap<i64, i64>,
     pub(super) deposited: BTreeMap<i64, NaiveDate>,
 }
-fn indexed(c: &Connection, k: &str) -> ApiResult<BTreeMap<i64, Value>> {
+pub(super) fn indexed(c: &Connection, k: &str) -> ApiResult<BTreeMap<i64, Value>> {
     list(c, k)?
         .into_iter()
         .map(|row| Ok((integer(&row, "id")?, row)))
