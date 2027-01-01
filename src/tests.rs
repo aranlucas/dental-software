@@ -2226,6 +2226,7 @@ mod answers;
 mod books;
 mod cashier;
 mod chairside;
+mod groups;
 mod insights;
 mod intake;
 mod medical;

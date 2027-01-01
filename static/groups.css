@@ -1,0 +1,103 @@
+.group-options,
+.grp-member fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 22px;
+}
+.grp-member,
+.grp-pick {
+  padding: 14px 16px;
+  border: 1px solid #d7e4df;
+  border-radius: 12px;
+  background: #f6f9f7;
+}
+.grp-member fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 12px 0 0;
+  border: 0;
+}
+.grp-member fieldset[disabled] {
+  display: none;
+}
+.grp-controls {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.grp-controls span,
+.group-meta,
+.group-options p {
+  color: #526a63;
+  font-size: 14px;
+}
+.grp-pick {
+  display: grid;
+  gap: 10px;
+  max-height: 275px;
+  overflow: auto;
+}
+.grp-issue {
+  color: #a03726;
+}
+.grp-review .work-note {
+  margin-bottom: 10px;
+}
+.grp-review .table-wrap {
+  max-height: 340px;
+  overflow: auto;
+}
+.grp-review .work-check {
+  white-space: nowrap;
+}
+.grp-review input:disabled,
+.grp-member input:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 650px) {
+  .group-options,
+  .grp-member fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grp-member,
+  .grp-pick {
+    padding: 12px;
+  }
+}
+dialog.work-wide:has(.grp-review) {
+  width: min(910px, 94vw);
+}
+.grp-review td,
+.grp-review th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 11px;
+}
+@media (max-width: 750px) {
+  .grp-review thead {
+    display: none;
+  }
+  .grp-review table,
+  .grp-review tbody,
+  .grp-review tr,
+  .grp-review td {
+    display: block;
+    min-width: 0;
+    width: auto;
+    white-space: normal;
+  }
+  .grp-review tr {
+    padding: 10px;
+    border: 1px solid #d7e4df;
+    margin-bottom: 7px;
+    border-radius: 8px;
+  }
+  .grp-review td {
+    border: none;
+    padding: 3px 4px;
+  }
+  .grp-review td:first-child {
+    font-weight: 650;
+  }
+}

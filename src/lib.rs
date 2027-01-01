@@ -22,6 +22,7 @@ mod enrollments;
 mod fee_schedules;
 mod finance;
 mod forms;
+mod groups;
 mod imaging;
 mod insights;
 mod insurance;
@@ -957,7 +958,20 @@ async fn update(
     Json(patch): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
-    authorize_fields(&k, &patch)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let mut v = apply_change(&tx, &k, id, patch)?;
+    tx.commit()?;
+    if k == "patients" {
+        redact_patient(&mut v);
+    }
+    Ok(Json(v))
+}
+
+/// Shared by the normal editor and transactional multi-visit scheduling.
+/// Keep authorization, stale-record checks and linked histories on one path.
+fn apply_change(tx: &Connection, k: &str, id: i64, patch: Value) -> ApiResult<Value> {
+    authorize_fields(k, &patch)?;
     if k == "procedures"
         && (patch.get("catalog_version_id").is_some()
             || patch.get("pricing").is_some()
@@ -978,7 +992,7 @@ async fn update(
         "schedules",
         "laboratories",
     ]
-    .contains(&k.as_str())
+    .contains(&k)
     {
         return Err(bad("This collection is append-only"));
     }
@@ -989,17 +1003,14 @@ async fn update(
     {
         return Err(bad("Expected appointment snapshot is required"));
     }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
     if k == "tasks" {
-        let item = team::edit_task(&tx, id, patch)?;
-        tx.commit()?;
-        return Ok(Json(item));
+        let item = team::edit_task(tx, id, patch)?;
+        return Ok(item);
     }
-    let mut v = record(&tx, &k, id)?;
+    let mut v = record(tx, k, id)?;
     if k == "appointments" {
         // Match the snapshot returned by /state, including defaults for older rows.
-        defaults(&k, &mut v);
+        defaults(k, &mut v);
     }
     if k == "appointments" && patch["expected_appointment"] != auth::visible_snapshot(&v) {
         return Err(conflict(
@@ -1069,15 +1080,15 @@ async fn update(
         }
     }
     normalize(&mut v);
-    defaults(&k, &mut v);
+    defaults(k, &mut v);
     if k == "appointments" {
-        office::apply_visit_type(&tx, &mut v, prior_appointment.as_ref())?;
-        procedure_timing::validate_save(&tx, &mut v, prior_appointment.as_ref())?;
+        office::apply_visit_type(tx, &mut v, prior_appointment.as_ref())?;
+        procedure_timing::validate_save(tx, &mut v, prior_appointment.as_ref())?;
     }
     if k == "procedures" && v["status"] == "completed" {
         return Err(bad("Use the complete action to post a charge atomically"));
     }
-    validate(&tx, &k, &v, id)?;
+    validate(tx, k, &v, id)?;
     if k == "appointments" {
         let moved = v["start"] != prior_start;
         if moved {
@@ -1085,7 +1096,7 @@ async fn update(
         }
         if moved || v["confirmation"] != prior_confirmation {
             confirmations::record_change(
-                &tx,
+                tx,
                 &mut v,
                 &prior_confirmation,
                 "status_only",
@@ -1098,7 +1109,7 @@ async fn update(
         }
         if v["status"] == "completed" {
             for proc_id in v["procedure_ids"].as_array().unwrap() {
-                complete_procedure(&tx, proc_id.as_i64().unwrap(), Some(&v))?;
+                complete_procedure(tx, proc_id.as_i64().unwrap(), Some(&v))?;
             }
         }
         if v["arrived_at"].is_string()
@@ -1108,22 +1119,18 @@ async fn update(
                 "Clear attendance with a correction before moving this visit to another date",
             ));
         }
-        attendance::status_changed(&tx, &mut v, &prior_status)?;
+        attendance::status_changed(tx, &mut v, &prior_status)?;
         if v["status"] == "completed" && v.get("completed_at").is_none() {
             v["completed_at"] = json!(Utc::now().to_rfc3339());
         }
     }
-    save(&tx, &k, id, &v)?;
+    save(tx, k, id, &v)?;
     if k == "appointments" {
-        recalls::appointment_updated(&tx, &v)?;
-        appointment_queue::appointment_updated(&tx, &v)?;
+        recalls::appointment_updated(tx, &v)?;
+        appointment_queue::appointment_updated(tx, &v)?;
     }
-    audit(&tx, "update", &k, id)?;
-    tx.commit()?;
-    if k == "patients" {
-        redact_patient(&mut v);
-    }
-    Ok(Json(v))
+    audit(tx, "update", k, id)?;
+    Ok(v)
 }
 async fn complete(
     State(db): State<Db>,
@@ -1291,6 +1298,7 @@ fn app(db: Db) -> Router {
         .merge(portal::routes())
         .merge(intake::routes())
         .merge(medical::routes())
+        .merge(groups::routes())
         .merge(relatives::routes())
         .merge(answers::routes())
         .merge(packets::routes())
