@@ -281,3 +281,41 @@ async fn treatment_decision_requires_an_explicit_current_release_and_never_posts
     );
     assert_eq!(s["ledger"], json!([]));
 }
+#[tokio::test]
+async fn changed_location_details_retire_an_open_booking_offer() {
+    let (app, admin, _) = demo_with_admin().await;
+    let site = json!({"name":"East Office","code":"EAST","address":"Example Way","directions":"Side entrance","active":true});
+    let (s, location) =
+        authenticated_request(&app, &admin, "POST", "/api/office/sites", site.clone()).await;
+    assert_eq!(s, 201);
+    let day = Local::now().date_naive().succ_opt().unwrap();
+    let placement = json!({"room":"Room 1","site_id":location["id"],"effective":Local::now().date_naive(),"reason":"Internal comments"});
+    assert_eq!(
+        authenticated_request(&app, &admin, "POST", "/api/office/rooms", placement)
+            .await
+            .0,
+        201
+    );
+    let offer = json!({"start":format!("{day}T09:00"),"provider":"Dr. Morgan","operatory":"Room 1","reason":"Review","duration":30,"count":1});
+    let (token, view) = enter(&app, issue(&app, &admin, 1, json!([]), offer).await).await;
+    assert_eq!(view["offers"][0]["location"]["name"], "East Office");
+    assert_eq!(view["visits"][0]["location"]["directions"], "Side entrance");
+    assert!(!view.to_string().contains("Internal comments"));
+    let mut edit = site;
+    edit["id"] = location["id"].clone();
+    edit["revision"] = json!(1);
+    edit["address"] = json!("New address");
+    assert_eq!(
+        authenticated_request(&app, &admin, "POST", "/api/office/sites", edit)
+            .await
+            .0,
+        200
+    );
+    act(
+        &app,
+        &token,
+        json!({"action":"book","index":0,"start":view["offers"][0]["start"]}),
+        409,
+    )
+    .await;
+}

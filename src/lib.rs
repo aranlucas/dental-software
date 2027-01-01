@@ -26,6 +26,7 @@ mod insurance_benefits;
 mod insurance_exclusions;
 mod insurance_verification;
 mod labs;
+mod office;
 mod patient_matches;
 mod patients;
 mod payment_plans;
@@ -634,6 +635,9 @@ fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
     ] {
         v.as_object_mut().unwrap().remove(key);
     }
+    if k == "appointments" {
+        office::apply_visit_type(c, &mut v, None)?;
+    }
     validate(c, k, &v, 0)?;
     if k == "appointments"
         && ["completed", "arrived", "seated"].contains(&v["status"].as_str().unwrap_or(""))
@@ -646,6 +650,9 @@ fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
         return Err(bad(
             "Create planned treatment, then complete it to post the charge",
         ));
+    }
+    if k == "ledger" {
+        office::tag_ledger(c, &mut v)?;
     }
     if k == "ledger" && v["kind"] == "payment" {
         v["amount_cents"] = json!(-integer(&v, "amount_cents")?.abs());
@@ -732,6 +739,11 @@ fn origin(headers: &HeaderMap) -> ApiResult<()> {
     Ok(())
 }
 fn authorize_fields(kind: &str, value: &Value) -> ApiResult<()> {
+    if matches!(kind, "ledger" | "procedures" | "appointments")
+        && value.get("service_location").is_some()
+    {
+        return Err(bad("Service location is assigned by the practice"));
+    }
     if kind == "procedures"
         && [
             "declined_case_id",
@@ -1074,6 +1086,7 @@ async fn update(
     normalize(&mut v);
     defaults(&k, &mut v);
     if k == "appointments" {
+        office::apply_visit_type(&tx, &mut v, prior_appointment.as_ref())?;
         procedure_timing::validate_save(&tx, &mut v, prior_appointment.as_ref())?;
     }
     if k == "procedures" && v["status"] == "completed" {
@@ -1100,7 +1113,7 @@ async fn update(
         }
         if v["status"] == "completed" {
             for proc_id in v["procedure_ids"].as_array().unwrap() {
-                complete_procedure(&tx, proc_id.as_i64().unwrap(), v["provider"].as_str())?;
+                complete_procedure(&tx, proc_id.as_i64().unwrap(), Some(&v))?;
             }
         }
         if v["arrived_at"].is_string()
@@ -1139,11 +1152,7 @@ async fn complete(
     tx.commit()?;
     Ok(Json(v))
 }
-fn complete_procedure(
-    c: &Connection,
-    id: i64,
-    appointment_provider: Option<&str>,
-) -> ApiResult<Value> {
+fn complete_procedure(c: &Connection, id: i64, appointment: Option<&Value>) -> ApiResult<Value> {
     let mut v = record(c, "procedures", id)?;
     if v["status"] == "completed" {
         appointment_queue::treatment_completed(c, id)?;
@@ -1155,17 +1164,28 @@ fn complete_procedure(
         ));
     }
     if v["provider"].as_str().is_none_or(str::is_empty) {
-        v["provider"] = json!(appointment_provider.unwrap_or(""));
+        v["provider"] = json!(
+            appointment
+                .and_then(|a| a["provider"].as_str())
+                .unwrap_or("")
+        );
+    }
+    if let Some(visit) = appointment
+        && let Some(site) = office::visit_site(c, visit)?
+    {
+        v["service_location"] = office::tag(&site, "visit");
+    } else if let Some(tag) = office::home_tag(c, &v["patient_id"], Local::now().date_naive())? {
+        v["service_location"] = tag;
     }
     v["status"] = json!("completed");
     v["completed_at"] = json!(Utc::now().to_rfc3339());
     save(c, "procedures", id, &v)?;
     if integer(&v, "fee_cents")? > 0 {
-        insert(
-            c,
-            "ledger",
-            json!({"patient_id":v["patient_id"],"kind":"charge","amount_cents":v["fee_cents"],"description":v["description"],"procedure_id":id,"provider":v["provider"]}),
-        )?;
+        let mut charge = json!({"patient_id":v["patient_id"],"kind":"charge","amount_cents":v["fee_cents"],"description":v["description"],"procedure_id":id,"provider":v["provider"]});
+        if let Some(site) = v.get("service_location") {
+            charge["service_location"] = site.clone();
+        }
+        insert(c, "ledger", charge)?;
     }
     audit(c, "complete", "procedures", id)?;
     appointment_queue::treatment_completed(c, id)?;
@@ -1259,6 +1279,7 @@ fn app(db: Db) -> Router {
         .merge(books::routes())
         .merge(supplies::routes())
         .merge(workforce::routes())
+        .merge(office::routes())
         .merge(cashier::routes())
         .merge(revenue::routes())
         .merge(portal::routes())

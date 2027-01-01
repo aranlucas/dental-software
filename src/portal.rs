@@ -190,7 +190,11 @@ async fn issue(
         }
     }
     let slots = offers(&tx, pid, &v["offer"])?;
-    let scope = json!({"forms":forms,"show_balance":balance,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let locations = slots
+        .iter()
+        .map(|s| office::public_site(&tx, s))
+        .collect::<ApiResult<Vec<_>>>()?;
+    let scope = json!({"forms":forms,"show_balance":balance,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let code = secret()?;
     let expiry = Utc::now() + Duration::minutes(10);
     tx.execute("DELETE FROM temp.patient_access WHERE patient_id=?", [pid])?;
@@ -308,7 +312,7 @@ impl Session {
             {
                 visits.push(
                     json!({"id":v["id"],"start":v["start"],"end":v["end"],"provider":v["provider"],
-                    "confirmed":v["confirmation"]=="confirmed","arrived":!v["arrived_at"].is_null(),
+                    "location":office::public_site(c,&v)?,"confirmed":v["confirmation"]=="confirmed","arrived":!v["arrived_at"].is_null(),
                     "confirmation_revision":v["confirmation_revision"].as_i64().unwrap_or(0),
                     "attendance_revision":v["attendance_revision"].as_i64().unwrap_or(0)}),
                 );
@@ -332,8 +336,12 @@ impl Session {
             .iter()
             .enumerate()
         {
-            if timestamp(offer, "start")? > now && validate(c, "appointments", offer, 0).is_ok() {
-                available.push(json!({"index":index,"start":offer["start"],"end":offer["end"],"provider":offer["provider"],"reason":offer["reason"]}));
+            let site = office::public_site(c, offer)?;
+            if timestamp(offer, "start")? > now
+                && self.scope["locations"][index] == site
+                && validate(c, "appointments", offer, 0).is_ok()
+            {
+                available.push(json!({"index":index,"start":offer["start"],"end":offer["end"],"provider":offer["provider"],"reason":offer["reason"],"location":site}));
             }
         }
         let messages=list(c,"communications")?.into_iter().filter(|m|m["patient_id"]==pid&&m["channel"]=="portal")
@@ -352,7 +360,7 @@ impl Session {
             Value::Null
         };
         Ok(
-            json!({"name":self.patient["name"],"today":now.date(),"expires":self.expires,
+            json!({"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
           "visits":visits,"offers":available,"forms":forms,"messages":messages,"billing":billing,"treatment":self.released_case(c)?}),
         )
     }
@@ -485,6 +493,11 @@ async fn action(
                     .filter(|a| a["start"] == v["start"])
                     .ok_or_else(|| conflict("This opening is no longer available"))?
                     .clone();
+                if session.scope["locations"][slot] != office::public_site(&tx, &appointment)? {
+                    return Err(conflict(
+                        "The location details for this offer changed. Request a fresh invitation.",
+                    ));
+                }
                 if timestamp(&appointment, "start")? <= Local::now().naive_local() {
                     return Err(conflict("Choose a future time"));
                 }
