@@ -216,8 +216,10 @@
     signature = window.enamelCaseInk.bind(modal);
   }
 
-  let shownSummary = null;
+  let shownSummary = null,
+    shownForm = null;
   function clearSummary() {
+    shownForm = null;
     shownSummary = null;
     modal.classList.remove("hs-patient");
     document.body.classList.remove("hs-printing");
@@ -268,17 +270,7 @@
       if (!copy || shownSummary !== initial || !modal.open) return;
       if (JSON.stringify(copy) !== JSON.stringify(initial))
         throw Error("This summary changed. Ask for a current copy.");
-      const output = document.createElement("div");
-      output.id = "hs-print-output";
-      output.innerHTML = window.enamelSummaryDocument.render(copy);
-      document.body.append(output);
-      document.body.classList.add("hs-printing");
-      try {
-        window.print();
-      } finally {
-        document.body.classList.remove("hs-printing");
-        output.remove();
-      }
+      printCopy(window.enamelSummaryDocument.render(copy));
     } catch (err) {
       closeModal();
       throw err;
@@ -942,7 +934,7 @@
     const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map((v) => visitCard(v)).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
- <div>${sharedFiles()}${intakeFiles()}${summaryPanel(view.summary)}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${sharedFiles()}${intakeFiles()}${summaryPanel(view.summary)}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}${signedForms()}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -994,6 +986,74 @@
         ),
     );
   }
+
+  function signedForms() {
+    if (!view.signed_forms?.length) return "";
+    return `<div class="portal-receipts"><h3>Signed this session</h3><p>These copies close when you sign out. Contact the practice for a later copy or a correction.</p>${view.signed_forms.map((f) => `<div class="line"><div><strong>${html(f.title)}</strong><br><small>${html(when(f.signed_at))}</small></div>${button("View signed form", `receipt:${f.id}`)}</div>`).join("")}</div>`;
+  }
+  function formCopy(f) {
+    const s = f.signature;
+    const answer = (value) =>
+      value === false
+        ? "No"
+        : value === true
+          ? "Yes"
+          : value == null || value === ""
+            ? "No answer"
+            : value;
+    return `<article class="signed-form-copy">
+    <div class="mini">Signed form · #${f.id} · Version ${f.version}</div>
+    <h2>${html(f.title)}</h2><p><strong>${html(f.patient)}</strong> · ${html(new Date(f.signed_at).toLocaleString())}</p>
+    <div class="copy">${html(f.body)}</div>
+    ${!f.answers.length ? "" : `<h3>Answers</h3><dl>${f.answers.map((a) => `<div><dt>${html(a.label)}</dt><dd>${html(answer(a.value))}</dd></div>`).join("")}</dl>`}
+    <div class="signed-form-mark"><h3>${s.method === "typed" ? "Typed" : "Drawn"} signature</h3>
+    ${window.enamelCaseInk.drawing(s)}<p><strong>${html(s.signer_name)}</strong> · ${s.signer_role === "guardian" ? `Guardian (${html(s.guardian_relationship)})` : "Patient"}</p>
+    <small>The signer reviewed this form and confirmed the answers.</small></div>
+    <p class="mini">Fictional record · Patient copy</p></article>`;
+  }
+  async function openFormReceipt(id) {
+    const session = view;
+    if (!session.signed_forms?.some((f) => f.id === id)) return;
+    const copy = await send({ action: "open_form", id });
+    if (!copy || view !== session) return;
+    shownForm = copy;
+    ask(
+      "Your signed form",
+      formCopy(copy) +
+        (copy.allow_print
+          ? `<div class="hs-print-option"><p>Use a private device and printer. Collect every page.</p>${button("Print signed form", "receipt-print")}</div>`
+          : ""),
+      "Done",
+      closeModal,
+    );
+  }
+  async function printFormReceipt() {
+    const initial = shownForm;
+    if (!initial?.allow_print || !modal.open) return;
+    try {
+      const copy = await send({ action: "print_form", id: initial.id });
+      if (!copy || shownForm !== initial || !modal.open) return;
+      if (JSON.stringify(copy) !== JSON.stringify(initial))
+        throw Error("This form changed. Ask the practice for a current copy.");
+      printCopy(formCopy(copy));
+    } catch (err) {
+      if (shownForm === initial) closeModal();
+      throw err;
+    }
+  }
+  function printCopy(contents) {
+    const output = document.createElement("div");
+    output.id = "hs-print-output";
+    output.innerHTML = contents;
+    document.body.append(output);
+    document.body.classList.add("hs-printing");
+    try {
+      window.print();
+    } finally {
+      document.body.classList.remove("hs-printing");
+      output.remove();
+    }
+  }
   function answerField(f) {
     const key = `answer-${html(f.key)}`,
       caption = html(f.label) + (f.required ? "" : " (optional)"),
@@ -1008,39 +1068,28 @@
     return `<label>${caption}${input}</label>`;
   }
   function sign(f) {
+    let signature, readAnswers;
     ask(
       f.title,
-      `<div class="copy">${html(f.body)}</div>${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Signing as<select name="signer_role"><option value="patient">Patient</option><option value="guardian">Guardian</option></select></label><label hidden id="relationship">Relationship to patient<input name="guardian_relationship" maxlength="200"></label><label>Your full name<input name="signer_name" maxlength="200" required></label><label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form and confirm my answers. Use my typed name as my signature.</label>`,
+      `<div class="copy">${html(f.body)}</div>${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Your full name<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true)}<label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form, confirm my answers and agree to sign.</label>`,
       "Sign & submit",
       (d) => {
-        const answers = {};
-        for (const field of f.fields) {
-          const answer = d[`answer-${field.key}`];
-          if (field.type === "checkbox") answers[field.key] = !!answer;
-          else if (answer) answers[field.key] = answer;
-        }
+        const answers = readAnswers();
         return save(
           {
             action: "sign",
             id: f.id,
             answers,
-            signer_role: d.signer_role,
+            ...signature(),
             signer_name: d.signer_name,
-            guardian_relationship: d.guardian_relationship,
             acknowledged: !!d.acknowledged,
-            signature_method: "typed",
-            strokes: [],
           },
           `${f.title} signed and filed.`,
         );
       },
     );
-    const role = $("#fields select[name=signer_role]");
-    role.onchange = () => {
-      const guardian = role.value === "guardian";
-      $("#relationship").hidden = !guardian;
-      $("#relationship input").required = guardian;
-    };
+    signature = window.enamelCaseInk.bind(modal);
+    readAnswers = window.enamelFormConditions.bind($("#fields"), f.fields, "answer-");
   }
   document.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1079,6 +1128,8 @@
     if (key === "share-save") return confirmSave(+id);
     if (key === "share-receive") return acknowledgeFiles();
     if (key === "share-question") return compose("Files from the practice");
+    if (key === "receipt") return run(() => openFormReceipt(+id));
+    if (key === "receipt-print") return run(printFormReceipt);
     if (key === "form") return sign(item(view.forms));
     if (key === "membership") return membershipDecision(id);
     if (key === "ask-membership" && view.membership)

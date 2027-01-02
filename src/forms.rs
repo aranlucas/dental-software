@@ -1,5 +1,6 @@
 //! Versioned clinical forms and captured attestations, not verified signer identity.
 use super::*;
+pub(crate) mod conditions;
 use std::collections::{BTreeMap, HashSet};
 fn bounded<'a>(v: &'a Value, key: &str, max: usize, required: bool) -> ApiResult<&'a str> {
     let value = v[key]
@@ -18,6 +19,9 @@ fn schema_fields(v: &Value) -> ApiResult<()> {
         .as_array()
         .filter(|a| a.len() <= 50)
         .ok_or_else(|| bad("Fields must be an array of at most 50"))?;
+    if v["conditions_version"] == 1 {
+        conditions::check(v)?;
+    }
     let mut keys = HashSet::new();
     for field in fields {
         let key = bounded(field, "key", 64, true)?;
@@ -78,12 +82,24 @@ fn answers(snapshot: &Value, values: &Value, finalizing: bool) -> ApiResult<()> 
             return Err(bad("Unknown answer field"));
         }
     }
+    let visible = conditions::visible(snapshot, values)?;
     for field in fields {
         let key = text(field, "key")?;
         let value = object.get(key);
+        if !visible.contains(key) {
+            if value.is_some() {
+                return Err(bad(
+                    "Remove answers to questions hidden by an earlier response.",
+                ));
+            }
+            continue;
+        }
         let required = field["required"] == true && finalizing;
         let Some(value) = value else {
-            if required {
+            let controls_branch = snapshot["conditions_version"] == 1
+                && field["type"] == "checkbox"
+                && fields.iter().any(|q| q["show_if"]["field"] == key);
+            if required || (finalizing && controls_branch) {
                 return Err(bad(&format!("Required answer missing: {key}")));
             }
             continue;
@@ -169,7 +185,11 @@ fn next(v: &Value, key: &str) -> ApiResult<i64> {
         .ok_or_else(|| bad("Revision limit reached"))
 }
 fn version_payload(v: &Value, template_id: i64, version: i64, parent: Value) -> Value {
-    json!({"template_id":template_id,"version":version,"parent_version_id":parent,"title":v["title"],"kind":v["kind"],"body":v["body"],"fields":v["fields"]})
+    let mut payload = json!({"template_id":template_id,"version":version,"parent_version_id":parent,"title":v["title"],"kind":v["kind"],"body":v["body"],"fields":v["fields"]});
+    if conditions::has_rules(v) {
+        payload["conditions_version"] = json!(1);
+    }
+    payload
 }
 pub(super) async fn create_template(
     State(db): State<Db>,

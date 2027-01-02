@@ -7,6 +7,7 @@ use chrono::Duration;
 use rand::{TryRng, rngs::SysRng};
 use workflow::object;
 pub(super) mod billing;
+mod form_receipts;
 pub(crate) mod representatives;
 
 pub(super) const PATIENT_ROUTES: &[&str] = &["/api/portal/enter", "/api/portal/action"];
@@ -77,6 +78,11 @@ fn released_form(c: &Connection, pid: i64, id: i64) -> ApiResult<Value> {
     {
         return Err(conflict(
             "Select only blank, unsigned intake or consent forms",
+        ));
+    }
+    if !form_receipts::matches_patient(&record(c, "patients", pid)?, &form) {
+        return Err(conflict(
+            "The form’s patient details changed. Review the chart and prepare a new draft.",
         ));
     }
     Ok(form)
@@ -168,6 +174,7 @@ async fn issue(
             "decision_id",
             "share_id",
             "allow_uploads",
+            "allow_form_print",
             "contact_review",
             "collect_health",
         ],
@@ -194,6 +201,15 @@ async fn issue(
             .as_array()
             .filter(|a| a.len() <= 10)
             .ok_or_else(|| bad("Choose up to ten instruction sheets."))?,
+    };
+    let allow_form_print = match v.get("allow_form_print") {
+        None | Some(Value::Bool(false)) => false,
+        Some(Value::Bool(true)) if !ids.is_empty() => true,
+        _ => {
+            return Err(bad(
+                "Select at least one form before offering printing of newly signed copies.",
+            ));
+        }
     };
     let allow_uploads = match v.get("allow_uploads") {
         None => false,
@@ -274,7 +290,7 @@ async fn issue(
     let handouts = aftercare::release(&tx, pid, instructions)?;
     let decision = cases::decisions::release(&tx, &patient, &v)?;
     let share = sharing::release(&tx, &patient, &v)?;
-    let scope = json!({"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let scope = json!({"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let (code, expiry) = store_pass(&tx, pid, &scope)?;
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
@@ -413,7 +429,7 @@ impl Session {
                 && &form["revision"] == revision
             {
                 let template = &form["template_snapshot"];
-                forms.push(json!({"id":id,"title":template["title"],"body":template["body"],"fields":template["fields"]}));
+                forms.push(json!({"id":id,"title":template["title"],"body":template["body"],"fields":forms::conditions::public_fields(template)?}));
             }
         }
         let mut available = Vec::new();
@@ -435,7 +451,7 @@ impl Session {
         let finances = billing::view(c, &self.patient, &self.scope["finances"], now.date())?;
         Ok(
             json!({"summary":summaries::passes::info(c,pid,&self.scope["summary"])?,"campaigns":campaigns::portal_view(c,pid)?,"surveys":feedback::invitations::view(c,pid,&self.scope)?,"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
-          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
+          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"signed_forms":form_receipts::available(c,self)?,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
         )
     }
 }
@@ -649,6 +665,9 @@ async fn action(
                     params![session.scope.to_string(), pid],
                 )?;
             }
+            "open_form" | "print_form" => {
+                return Ok(Json(form_receipts::open(&tx, &session, &v)?).into_response());
+            }
             "sign" => {
                 object(
                     &v,
@@ -676,6 +695,7 @@ async fn action(
                 }
                 normalize(&mut v);
                 forms::portal_sign(&tx, id, form, &v)?;
+                form_receipts::remember(&tx, &mut session, id)?;
             }
             _ => return Err(bad("Unknown portal action")),
         }
