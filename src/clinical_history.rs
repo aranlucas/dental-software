@@ -71,6 +71,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         consults::REVIEW,
         "specialty_records",
         instruments::visits::EVENT,
+        tissue::EXAM,
+        tissue::TRACK,
         pathology::EVENT,
         surgery::EVENT,
         surgery::FOLLOW,
@@ -132,6 +134,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | surgery::EVENT
                 | surgery::FOLLOW
                 | pathology::EVENT
+                | tissue::EXAM
         );
         let changes = items
             .iter()
@@ -189,6 +192,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     | "ortho_visits"
                     | surgery::EVENT
                     | pathology::EVENT
+                    | tissue::EXAM
+                    | tissue::TRACK
                     | surgery::FOLLOW
                     | endo::EVENT
                     | "implant_events"
@@ -271,6 +276,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | surgery::EVENT
                 | surgery::FOLLOW
                 | callbacks::ENTRY
+                | tissue::TRACK
+                | tissue::EXAM
                 | pathology::EVENT
                 | endo::EVENT
                 | "implant_events"
@@ -685,6 +692,38 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "document_id",
                 "document_name",
                 "recorded_by",
+            ],
+            tissue::TRACK => &[
+                "thread_id",
+                "previous_id",
+                "source",
+                "title",
+                "description",
+                "status",
+                "owner",
+                "priority",
+                "next_date",
+                "action",
+                "links",
+                "recorded_by",
+            ],
+            tissue::EXAM => &[
+                "appointment_id",
+                "original_id",
+                "health_review_id",
+                "title",
+                "provider",
+                "description",
+                "action",
+                "status",
+                "reason",
+                "supersedes_id",
+                "replacement_id",
+                "next_date",
+                "recorded_by",
+                "reviewed",
+                "findings",
+                "photos",
             ],
             pathology::EVENT => &[
                 "contact_id",

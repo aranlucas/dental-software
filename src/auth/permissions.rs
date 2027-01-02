@@ -807,6 +807,10 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             restrict(&group, "clinical")?;
             "documents"
         }
+        tissue::EXAM if v["photos"].as_array().is_some_and(|rows| !rows.is_empty()) => {
+            restrict(&group, "clinical")?;
+            "documents"
+        }
         pathology::EVENT if !v["data"]["document"].is_null() || !v["document"].is_null() => {
             restrict(&group, "clinical")?;
             "documents"
@@ -832,6 +836,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             || endo::RECORDS.contains(&k)
             || surgery::RECORDS.contains(&k)
             || pathology::RECORDS.contains(&k)
+            || tissue::RECORDS.contains(&k)
             || callbacks::RECORDS.contains(&k)
             || chairside::RECORDS.contains(&k) =>
         {

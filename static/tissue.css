@@ -1,0 +1,457 @@
+dialog.work-wide:has(#ts-editor) {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+}
+.tissue-opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, 0.45fr);
+  gap: 1.4rem;
+  align-items: center;
+}
+.tissue-metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 12px;
+}
+.tissue-metadata label {
+  min-width: 0;
+}
+.tissue-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(19rem, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 12px 0 18px;
+}
+.tissue-layout > div {
+  min-width: 0;
+}
+#ts-editor {
+  margin: 0;
+}
+#ts-editor > div:first-child {
+  position: sticky;
+  top: 0;
+}
+#ts-graphic,
+.tissue-diagram {
+  background: #fcfcfa;
+  border-radius: 12px;
+  border: 1px solid #e0e5df;
+  padding: 8px;
+  max-width: 850px;
+  margin: 0 auto;
+}
+.tissue-map {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  overflow: hidden;
+  font-family: inherit;
+  aspect-ratio: 820/610;
+}
+.tissue-caption {
+  font-size: 14px;
+  font-weight: 630;
+  fill: #586969;
+  text-anchor: middle;
+}
+.tissue-zone-text {
+  font-weight: 600;
+  fill: #5e392f;
+  text-anchor: middle;
+}
+.tissue-area[data-region] {
+  cursor: crosshair;
+  outline: none;
+}
+.tissue-area[data-region]:hover path,
+.tissue-area[data-region]:focus-visible path {
+  stroke: #157161;
+  stroke-width: 4px;
+}
+.tissue-legend {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: 10px 0 4px;
+  justify-content: center;
+  font-size: 12px;
+  color: #51635c;
+}
+.tissue-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tissue-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #f5c3b6;
+  border: 1px solid #b87768;
+}
+.tissue-legend span:nth-child(2):before {
+  background: #c2eadd;
+  border-color: #23816d;
+}
+.tissue-legend span:nth-child(3):before {
+  background: #fbd797;
+  border-color: #ae541c;
+}
+#ts-mode {
+  margin-bottom: 10px;
+  min-height: 35px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#ts-mode button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--green, #0c6b59);
+  border-color: #0c6b59;
+}
+#ts-count,
+#ts-point {
+  font-size: 12px;
+  color: #5a6863;
+  margin: 8px 0;
+}
+#ts-clear-list button {
+  padding: 5px 8px;
+  font-size: 12px;
+  min-height: 32px;
+}
+.tissue-side {
+  background: #f8faf7;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.tissue-side h3,
+.tissue-side h4,
+.tissue-finding h4 {
+  margin: 0 0 10px;
+}
+.tissue-finding {
+  padding: 15px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.tissue-finding strong {
+  display: block;
+  color: #955124;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.tissue-finding h4 {
+  font-size: 15px;
+}
+.tissue-finding p,
+.tissue-summary p,
+.tissue-finding small {
+  display: block;
+  white-space: pre-wrap;
+  line-height: 1.52;
+  overflow-wrap: anywhere;
+}
+.tissue-finding small {
+  color: var(--muted);
+  margin: 5px 0;
+}
+.tissue-finding .actions {
+  margin-top: 8px;
+}
+.tissue-finding-editor {
+  display: grid;
+  gap: 10px;
+}
+.tissue-pair,
+.tissue-sizes {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+#ts-editor label,
+#ts-editor select,
+#ts-editor input {
+  min-width: 0;
+  max-width: 100%;
+}
+.tissue-sizes input {
+  width: 100%;
+}
+#ts-list:not(:empty) {
+  margin-top: 14px;
+}
+#ts-files > div,
+#ts-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+#ts-files,
+#ts-regions {
+  border-block-start: 1px solid var(--line);
+  padding: 12px 0 6px;
+}
+#ts-files summary,
+#ts-regions summary {
+  cursor: pointer;
+  font-weight: 620;
+}
+#ts-sample img {
+  display: block;
+  max-height: 145px;
+  max-width: 100%;
+  border-radius: 8px;
+  object-fit: contain;
+}
+#ts-error {
+  color: #ad2e2e;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+#ts-error:empty {
+  display: none;
+}
+.tissue-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr));
+  gap: 12px;
+}
+.tissue-images figure {
+  margin: 0;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.tissue-images img {
+  width: 100%;
+  height: 170px;
+  background: #15342e;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.tissue-images figcaption {
+  margin-top: 4px;
+  color: #52615e;
+  font-size: 12px;
+}
+.tissue-summary {
+  margin: 12px 0;
+}
+@media (max-width: 920px) {
+  .tissue-layout,
+  .tissue-opening {
+    grid-template-columns: 1fr;
+  }
+  .tissue-metadata {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tissue-metadata label:last-child {
+    grid-column: 1/-1;
+  }
+  #ts-editor > div:first-child {
+    position: static;
+  }
+}
+@media (max-width: 510px) {
+  dialog.work-wide:has(#ts-editor) {
+    max-width: 96vw;
+    width: 96vw;
+  }
+  .tissue-metadata {
+    grid-template-columns: 1fr;
+  }
+  .tissue-side {
+    padding: 12px;
+  }
+  #ts-graphic,
+  .tissue-diagram {
+    padding: 1px;
+  }
+  .tissue-legend {
+    gap: 5px 9px;
+    font-size: 11px;
+  }
+  #ts-point {
+    font-size: 11px;
+  }
+}
+@media print {
+  .tissue-map,
+  .tissue-legend,
+  .tissue-finding {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .tissue-print .tissue-layout {
+    display: block;
+  }
+  .tissue-diagram {
+    width: 130mm;
+    break-inside: avoid;
+  }
+  .tissue-finding h4,
+  .tissue-finding strong,
+  .tissue-finding p {
+    margin: 2px 0;
+  }
+  .tissue-images {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media print {
+  .tissue-print {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  .tissue-print > header {
+    display: table-header-group;
+    break-inside: avoid;
+  }
+  .tissue-print > header h1,
+  .tissue-print > header p {
+    margin: 6px 0;
+  }
+  .tissue-print > header h1 {
+    font-size: 14pt;
+  }
+  .tissue-print > .tissue-print-body {
+    display: table-row-group;
+  }
+  .tissue-print > .tissue-print-body > div,
+  .tissue-print > header > div {
+    display: table-cell;
+  }
+  .tissue-print > header > div {
+    border-bottom: 1px solid #254d42;
+    padding-bottom: 6px;
+  }
+  .tissue-print .tissue-summary p,
+  .tissue-print .work-facts {
+    margin: 5px 0;
+  }
+  .tissue-print .tissue-layout {
+    margin: 6px 0;
+  }
+  .tissue-print .tissue-images {
+    display: block;
+  }
+  .tissue-print .tissue-images figure {
+    display: inline-block;
+    vertical-align: top;
+    width: 48%;
+    padding: 8px 1%;
+  }
+}
+.tissue-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.tissue-columns > div {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.tissue-columns h3 {
+  margin-top: 0;
+}
+.tissue-columns .tissue-layout {
+  display: block;
+}
+.tissue-dual h2 {
+  margin-top: 4px;
+}
+dialog.work-wide:has(#ts-pair) {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+}
+.tissue-follow {
+  padding: 12px 16px;
+  background: #f7faf8;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+}
+.tissue-follow p {
+  white-space: pre-wrap;
+}
+.tissue-follow h4 {
+  margin: 0 0 8px;
+}
+.tissue-reviews {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.tissue-review {
+  padding: 16px 0;
+}
+.tissue-review summary {
+  padding-block: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tissue-review small {
+  color: var(--muted);
+}
+.tissue-review > details > section {
+  padding-top: 12px;
+}
+@media (max-width: 800px) {
+  .tissue-columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .tissue-dual .tissue-columns {
+    display: block;
+  }
+  .tissue-dual .tissue-columns > div + div {
+    break-before: page;
+  }
+  .tissue-dual .tissue-columns > div {
+    border: 0;
+    padding: 0;
+  }
+}
+#ts-evidence .tissue-images {
+  grid-template-columns: 1fr;
+}
+#ts-evidence .tissue-map {
+  max-height: 290px;
+}
+#ts-evidence .tissue-images img {
+  max-height: 155px;
+}
+#ts-evidence .tissue-finding {
+  border: 0;
+  padding: 0;
+}
+#ts-pair .tissue-columns .tissue-finding {
+  margin-top: 10px;
+}
+.tissue-review .actions {
+  margin: 12px 0;
+}
+@media print {
+  .tissue-dual .tissue-print + .tissue-print {
+    break-before: page;
+  }
+}

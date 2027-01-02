@@ -2429,6 +2429,8 @@ mod surgical_report;
 mod surgical_reviews;
 mod survey_review;
 mod team;
+mod tissue;
+mod tissue_track;
 mod tracking;
 mod transfer;
 mod treatment_outreach;
