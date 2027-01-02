@@ -168,3 +168,39 @@
     padding: 16px;
   }
 }
+#office-labor .wf-filters .work-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 250px;
+  min-height: 40px;
+}
+#office-labor .wf-filters .work-check input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+#office-labor :is(td, small, span, b) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#office-labor :is(label, select) {
+  min-width: 0;
+}
+.pay-switcher label {
+  min-width: 0;
+}
+.pay-switcher label:first-child {
+  max-width: min(330px, 100%);
+}
+.pay-switcher select {
+  min-width: 0;
+  max-width: 100%;
+}
+#pay-board :is(td, small, b) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#pay-review {
+  scroll-margin-top: 6rem;
+}

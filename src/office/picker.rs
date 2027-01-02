@@ -68,7 +68,7 @@ async fn set(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> Create
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(receipt)))
 }
-fn check_site(c: &Connection, v: &Value) -> ApiResult<Value> {
+pub(crate) fn check_site(c: &Connection, v: &Value) -> ApiResult<Value> {
     object(v, &["id", "revision"])?;
     let site = active_site(c, integer(v, "id")?)?;
     check_revision(&site, v)?;

@@ -21,6 +21,7 @@
     remote,
     cents,
   } = workspace;
+  const sites = window.enamelWorkOffices;
   const admin = () => role("admin"),
     writer = () => !role("read_only"),
     self = () => window.enamelStaff.id;
@@ -91,7 +92,7 @@
       controls +
       remote(`workforce/view?from=${a}&to=${z}&staff_id=${staff}`, (m) => {
         model = m;
-        return draw(m);
+        return (roster ? "" : window.enamelPayPeriods.switcher(m)) + draw(m);
       })
     );
   }
@@ -109,11 +110,11 @@
     const who = data.attendance
       .map((item) => {
         const p = name("people", item.id);
-        return `<span class="wf-staff"><i class="${item.status === "working" ? "present" : "away"}"></i>${esc(p?.name || "Former staff")} · ${esc(msg(item.status))}</span>`;
+        return `<span class="wf-staff"><i class="${item.status === "working" ? "present" : "away"}"></i>${esc(p?.name || "Former staff")} · ${esc(msg(item.status))}${item.workplace ? " · " + esc(item.workplace.name) : ""}</span>`;
       })
       .join("");
     return (
-      `<div class="wf-clock"><div><small>${esc(window.enamelStaff.display_name)}</small><strong>${c ? (breakNow ? (paused.paid ? "On paid break" : "On unpaid break") : "Clocked in") : "Clocked out"}</strong><p>${c ? `Started ${esc(dayTime(c.start))}` + (breakNow ? ` · Break since ${esc(at(paused.start))}` : "") : "No shift in progress"}</p></div>${actions(controls)}</div>` +
+      `<div class="wf-clock"><div><small>${esc(window.enamelStaff.display_name)}</small><strong>${c ? (breakNow ? (paused.paid ? "On paid break" : "On unpaid break") : "Clocked in") : "Clocked out"}</strong><p>${c ? `Started ${esc(dayTime(c.start))} · ${esc(sites.name(c))}` + (breakNow ? ` · Break since ${esc(at(paused.start))}` : "") : "No shift in progress"}</p></div>${actions(controls)}</div>` +
       panel(
         "On duty",
         `<div class="wf-presence">${who || "<span>No active shifts.</span>"}</div>`,
@@ -156,7 +157,7 @@
               .reverse()
               .map((r) =>
                 row([
-                  short(dayTime(r.start), msg(r.status)),
+                  short(dayTime(r.start), msg(r.status) + " · " + sites.name(r)),
                   esc(r.status === "void" ? "—" : dayTime(r.end)),
                   breaksHtml(r.breaks),
                   r.status === "closed" ? minute(r.paid_seconds) : "—",
@@ -221,13 +222,14 @@
   const leaveDetails = (r) =>
     facts({
       Reason: r.reason,
+      Office: sites.name(r),
       "Minutes paid per day": r.paid_minutes_per_day,
       "Request by": r.recorded_by?.name,
     });
   function correctionDetails(c) {
     const span = (label, r) =>
       r
-        ? `<div class="work-option"><h4>${label}</h4><p>${esc(dayTime(r.start))} → ${esc(dayTime(r.end))}</p>${breaksHtml(r.breaks)}<p>Paid time · ${Number.isInteger(r.paid_seconds) ? minute(r.paid_seconds) : "Open"}</p></div>`
+        ? `<div class="work-option"><h4>${label}</h4><p>${esc(sites.name(r))}</p><p>${esc(dayTime(r.start))} → ${esc(dayTime(r.end))}</p>${breaksHtml(r.breaks)}<p>Paid time · ${Number.isInteger(r.paid_seconds) ? minute(r.paid_seconds) : "Open"}</p></div>`
         : "";
     return (
       `<div class="work-options">${span("Recorded", c.prior)}${span("Requested", c.proposed)}</div>` +
@@ -262,6 +264,9 @@
     dialog(
       title,
       note(`${window.enamelStaff.display_name} · Clock actions use the time of confirmation.`) +
+        (action === "in"
+          ? sites.input()
+          : note(`Clocked in at ${sites.name(active)}. Clock out before changing offices.`)) +
         (action === "break"
           ? select("type", "Break type", [
               ["unpaid", "Unpaid"],
@@ -276,6 +281,7 @@
           note: d.note,
           entry_id: active?.id ?? null,
           revision: active?.revision ?? null,
+          ...(action === "in" ? sites.choice(d) : {}),
           ...(action === "break" ? { paid: d.type === "paid" } : {}),
         }),
       "Confirm " + title.toLowerCase(),
@@ -285,7 +291,7 @@
     const r = name("entries", id);
     paper(
       "Time record",
-      `<article><h2>${esc(r.name)} · ${esc(r.day)}</h2>${facts({ Start: dayTime(r.start), End: dayTime(r.end), Status: msg(r.status), Note: r.note, "Recorded paid time": r.status === "closed" ? minute(r.paid_seconds) : null })}<h3>Breaks</h3>${breaksHtml(r.breaks)}<h3>History</h3>${events(r) || notice("No further actions.")}${model.changes
+      `<article><h2>${esc(r.name)} · ${esc(r.day)}</h2>${facts({ Office: sites.name(r), Start: dayTime(r.start), End: dayTime(r.end), Status: msg(r.status), Note: r.note, "Recorded paid time": r.status === "closed" ? minute(r.paid_seconds) : null })}<h3>Breaks</h3>${breaksHtml(r.breaks)}<h3>History</h3>${events(r) || notice("No further actions.")}${model.changes
         .filter((c) => c.entry_id === r.id || c.result_entry_id === r.id)
         .map((c) => correctionDetails(c) + events(c))
         .join("")}</article>`,
@@ -337,6 +343,7 @@
       note(
         `${model.name} · Enter local times and all breaks in order. An administrator reviews this before totals change.`,
       ) +
+        sites.input(row, staff_id === self()) +
         interval("start", "Start time", start) +
         interval("end", "End time", end) +
         `<div class="wide" id="wf-breaks"></div><div class="wide">${b("Add break", "wf-add-break")}</div>` +
@@ -347,6 +354,7 @@
           request_id,
           entry_id: row?.id ?? null,
           revision: row?.revision ?? null,
+          ...sites.choice(d, row),
           kind: row ? "correct" : "add",
           reason: d.reason,
           start: d.start,
@@ -369,6 +377,7 @@
         "Enter paid minutes for each selected calendar day, including weekends. Enter zero for unpaid time off. Keep medical details out of the reason.",
       ) +
         (admin() ? choiceStaff(model.staff_id, true) : "") +
+        sites.input(null, !admin() || model.staff_id === self()) +
         select("category", "Type", [
           "vacation",
           "personal",
@@ -388,6 +397,7 @@
           from: d.from,
           to: d.to,
           category: d.category,
+          ...sites.choice(d),
           paid_minutes_per_day: Number(d.paid),
           reason: d.reason,
         }),
@@ -430,7 +440,7 @@
               .filter((s) => s.day === d)
               .map(
                 (s) =>
-                  `<div class="wf-shift ${s.staff_id === self() ? "mine" : ""}"><b>${esc(s.name)}</b><span>${at(s.start)}–${at(s.end)}${s.start.slice(0, 10) !== s.end.slice(0, 10) ? " +1d" : ""}</span><small>${esc(s.job)} · ${esc(s.location)}</small>${admin() ? b("Cancel", `wf-cancel:${s.id}`) : ""}</div>`,
+                  `<div class="wf-shift ${s.staff_id === self() ? "mine" : ""}"><b>${esc(s.name)}</b><span>${at(s.start)}–${at(s.end)}${s.start.slice(0, 10) !== s.end.slice(0, 10) ? " +1d" : ""}</span><small>${esc(s.job)} · ${esc(sites.location(s))}</small>${admin() ? b("Cancel", `wf-cancel:${s.id}`) : ""}</div>`,
               )
               .join("") || '<p class="muted">No shifts</p>'
           }${admin() ? b("Add", `shift-add:${d}`) : ""}</div>`,
@@ -472,7 +482,7 @@
               dayTime(s.end),
               format(s.duration_seconds),
               esc(s.job),
-              esc(s.location),
+              esc(sites.location(s)),
             ]),
           ),
         )
@@ -498,7 +508,8 @@
         field("job", "Assignment", "text", "", "required maxlength=120") +
         interval("start", "Shift start", date + "T08:00") +
         interval("end", "Shift end", date + "T17:00") +
-        field("location", "Location", "text", "Main office", "required maxlength=120") +
+        sites.input() +
+        field("location", "Location", "text", "Main floor", "required maxlength=120") +
         field(
           "repeats",
           "Weeks including this shift",
@@ -517,6 +528,7 @@
           start: d.start,
           end: d.end,
           location: d.location,
+          ...sites.choice(d),
           repeats: Number(d.repeats),
         }),
       "Save shift",
@@ -548,7 +560,7 @@
         ["Day", "Start", "Finish", "Breaks", "Paid time"],
         s.entries.map((r) =>
           row([
-            esc(r.day),
+            short(r.day, sites.name(r)),
             at(r.start),
             dayTime(r.end),
             breaksHtml(r.breaks),
@@ -560,7 +572,12 @@
         ? table(
             ["Time off", "From", "To", "Paid time"],
             s.leave.map((l) =>
-              row([esc(l.category), esc(l.from), esc(l.to), minute(l.paid_seconds)]),
+              row([
+                short(l.category, sites.name(l)),
+                esc(l.from),
+                esc(l.to),
+                minute(l.paid_seconds),
+              ]),
             ),
           )
         : "")
@@ -568,10 +585,12 @@
   }
   const cardFacts = (p) =>
     facts({
+      "Planned pay date": p.pay_period?.pay_date,
       Submitted: p.recorded_by?.name,
       "Staff note": p.note,
       "Base rate": p.estimate ? money(p.estimate.rate_cents) : null,
-      "Premium rate": p.estimate ? money(p.estimate.premium_rate_cents) : null,
+      "Premium rate":
+        p.estimate?.premium_rate_cents != null ? money(p.estimate.premium_rate_cents) : null,
       "Premium minutes": p.estimate?.premium_minutes,
       "Estimated gross": p.estimate ? money(p.estimate.estimated_cents) : null,
     });
@@ -582,7 +601,7 @@
             (
               p,
             ) => `<details class="work-details"><summary>${esc(p.name)} · ${esc(p.from)} – ${esc(p.to)} · ${minute(p.snapshot.paid_seconds)} ${badge(p.status)}</summary>
-       ${cardFacts(p)}${timeSummary(p.snapshot)}${actions(b("Print card", `wf-print:${p.id}`), admin() && p.status === "submitted" ? b("Approve card", `wf-decide:${p.id}:approved`, "") + b("Return card", `wf-decide:${p.id}:returned`) : "", admin() && p.status === "approved" ? b("Reopen card", `wf-decide:${p.id}:reopened`) : "")}${events(p)}</details>`,
+       ${cardFacts(p)}${window.enamelTimeRules.result(p)}${timeSummary(p.snapshot)}${actions(b("Print card", `wf-print:${p.id}`), admin() && p.status === "submitted" ? b("Approve card", `wf-decide:${p.id}:approved`, "") + window.enamelTimeRules.formAction(p) + b("Return card", `wf-decide:${p.id}:returned`) : "", admin() && p.status === "approved" ? b("Reopen card", `wf-decide:${p.id}:reopened`) : "")}${events(p)}</details>`,
           )
           .join("")
       : notice("No time cards overlap these dates.");
@@ -655,6 +674,33 @@
     );
   }
   section("Manage", "Practice setup", "Time cards", () => page("card", cards));
+
+  window.enamelWorkCard = {
+    open(start, end, id) {
+      if (!admin()) return;
+      member = Number(id);
+      from = start;
+      to = end;
+      workspace.go("Manage", "Time cards");
+    },
+  };
+  action("pay-skip", (direction) => {
+    const list = model?.pay_calendar || [];
+    const selected = list.findIndex((v) => v.from === model.from && v.to === model.to);
+    const item = list[selected + Number(direction)];
+    if (selected < 0 || !item) throw Error("Choose another published pay period.");
+    from = item.from;
+    to = item.to;
+    render();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.name !== "published_period") return;
+    const chosen = model?.pay_calendar.find((v) => v.from === e.target.value);
+    if (!chosen) return;
+    from = chosen.from;
+    to = chosen.to;
+    render();
+  });
   action("wf-member", (id) => {
     member = Number(id);
     render();
@@ -665,7 +711,10 @@
       key = requestId();
     dialog(
       `Submit card · ${m.name}`,
-      `<div class="wide">${timeSummary(m.summary)}</div>` +
+      (window.enamelPayPeriods.match(m)
+        ? note(`Planned pay date · ${window.enamelPayPeriods.match(m).pay_date}`)
+        : "") +
+        `<div class="wide">${timeSummary(m.summary)}</div>` +
         field("note", "Submission note", "textarea") +
         confirm(
           `I reviewed ${m.from} through ${m.to}. I understand that submission locks the entire period.`,
@@ -677,6 +726,7 @@
           from: m.from,
           to: m.to,
           snapshot: m.summary,
+          pay_period: window.enamelPayPeriods.match(m),
           note: d.note,
           confirm: !!d.confirm,
         }),
@@ -684,6 +734,7 @@
       true,
     );
   });
+  action("wf-rates", (id) => window.enamelTimeRules.estimate(name("periods", id)));
   action("wf-decide", (id, status) => {
     const r = name("periods", id),
       ok = status === "approved",
@@ -760,6 +811,14 @@
           "Premium USD",
           "Estimated gross USD",
           "Approver",
+          "Rule ID",
+          "Overtime seconds",
+          "Weekend seconds",
+          "Differential seconds",
+          "Overtime hourly USD",
+          "Weekend hourly USD",
+          "Differential hourly USD",
+          "Planned pay date",
         ],
         ...approved().map((p) => [
           p.id,
@@ -771,11 +830,19 @@
           p.snapshot.unpaid_seconds,
           p.snapshot.paid_leave_seconds,
           p.snapshot.paid_seconds,
-          p.estimate.premium_minutes,
+          p.estimate.premium_minutes ?? "",
           p.estimate.rate_cents / 100,
-          p.estimate.premium_rate_cents / 100,
+          p.estimate.rule_id ? "" : p.estimate.premium_rate_cents / 100,
           p.estimate.estimated_cents / 100,
           p.events.at(-1)?.recorded_by?.name,
+          p.estimate.rule_id ?? "",
+          p.estimate.amounts?.overtime_seconds ?? "",
+          p.estimate.amounts?.weekend_seconds ?? "",
+          p.estimate.amounts?.differential_seconds ?? "",
+          p.estimate.rates ? p.estimate.rates.overtime_cents / 100 : "",
+          p.estimate.rates ? p.estimate.rates.weekend_cents / 100 : "",
+          p.estimate.rates ? p.estimate.rates.differential_cents / 100 : "",
+          p.pay_period?.pay_date ?? "",
         ]),
       ],
       "csv",
@@ -786,7 +853,7 @@
       s = item?.snapshot || model.summary;
     paper(
       "Time card",
-      `<article><small>Fictional practice · Time card · ${esc(item?.status || "Review")}</small><h2>${esc(item?.name || model.name)}</h2><p>${esc(s.from)} – ${esc(s.to)}</p>${timeSummary(s)}${item ? cardFacts(item) + events(item) : ""}</article>`,
+      `<article><small>Fictional practice · Time card · ${esc(item?.status || "Review")}</small><h2>${esc(item?.name || model.name)}</h2><p>${esc(s.from)} – ${esc(s.to)}</p>${timeSummary(s)}${item ? cardFacts(item) + window.enamelTimeRules.printed(item) + events(item) : ""}</article>`,
     );
   });
   action("wf-week", (n) => {
