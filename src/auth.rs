@@ -321,7 +321,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         || groups::RECORDS.contains(&k)
         || openings::RECORDS.contains(&k)
         || relatives::RECORDS.contains(&k)
-        || office::RECORDS.contains(&k)
+        || office::RECORDS.contains(&k) && (k != office::MOVE || role == "receptionist")
         || common.contains(&k)
         || (role == "clinician" && clinical.contains(&k))
         || (role == "billing" && financial.contains(&k))
@@ -645,9 +645,17 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/books/") {
         return role == "billing" && matches!(path, "/api/books/deposits" | "/api/books/close");
     }
+    if path == "/api/office/preference" {
+        return method == "POST" && matches!(role, "receptionist" | "clinician" | "billing");
+    }
     if path.starts_with("/api/office/") {
-        return path == "/api/office/home"
-            && matches!(role, "receptionist" | "clinician" | "billing");
+        return (matches!(
+            path,
+            "/api/office/homes/preview" | "/api/office/homes/apply"
+        ) && method == "POST"
+            && role == "receptionist")
+            || path == "/api/office/home"
+                && matches!(role, "receptionist" | "clinician" | "billing");
     }
     if path.starts_with("/api/supplies/") {
         return role == "clinician"

@@ -3,18 +3,23 @@
 //! to be managed in the fee schedule workflow and are never silently changed.
 use super::*;
 use workflow::{check_revision, object, optional};
+mod homes;
 mod links;
+pub(crate) mod picker;
+pub(crate) use homes::MOVE;
 mod setup;
 pub(super) const SETUP: &str = "practice_setups";
 pub(super) use links::{home_tag, placement, public_site, tag, tag_ledger, visit_site};
 
 pub(super) const GLOBAL: &[&str] = &[
+    MOVE,
     "office_profiles",
     "office_sites",
     "room_placements",
     "visit_types",
 ];
 pub(super) const RECORDS: &[&str] = &[
+    MOVE,
     "office_profiles",
     "office_sites",
     "room_placements",
@@ -25,6 +30,8 @@ type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(setup::routes())
+        .merge(homes::routes())
+        .merge(picker::routes())
         .route(
             "/office.js",
             asset("text/javascript", include_str!("../static/office.js")),

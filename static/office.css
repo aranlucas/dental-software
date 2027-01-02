@@ -130,3 +130,132 @@ aside .practice {
 .office-filter span {
   flex: 1;
 }
+.ho-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 14px;
+}
+.ho-toolbar label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.ho-toolbar :is(label, input, select) {
+  min-width: 0;
+  width: 100%;
+}
+.ho-row,
+.ho-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.ho-picked {
+  justify-content: start;
+  margin-top: 10px;
+}
+.ho-selection {
+  background: #f1f7f4;
+  border-radius: 0 0 9px 9px;
+}
+.ho-selection summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-top: 8px;
+}
+.ho-selection .ho-row button {
+  flex: none;
+}
+#home-offices :is(.ho-row, .work-check, .ho-picked button, td, summary) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#home-offices .panel-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (min-width: 1280px) {
+  .ho-toolbar {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  }
+}
+@media (max-width: 600px) {
+  .ho-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #home-offices .panel-head .actions {
+    justify-content: start;
+  }
+}
+.ho-other {
+  display: inline-block;
+  border-radius: 5px;
+  background: #fff0d7;
+  color: #783d09;
+  font-size: 0.89em;
+  padding: 3px 7px;
+  font-weight: 600;
+}
+#home-offices label.work-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+#home-offices label.work-check input {
+  margin: 0;
+  flex: none;
+}
+aside .practice .op-toggle,
+#op-mobile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  min-height: 24px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 520;
+  text-align: left;
+  color: #d6f2e8;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.op-toggle::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: 0 4px 3px;
+  flex: none;
+}
+#op-mobile {
+  display: none;
+  width: auto;
+  color: #116353;
+}
+aside .practice .op-toggle:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+#op-directory {
+  max-width: min(100%, 240px);
+  margin-inline-start: 6px;
+}
+@media screen and (max-width: 980px) {
+  #op-mobile {
+    display: flex;
+    max-width: 132px;
+  }
+  .page-title:has(#op-mobile) .eyebrow {
+    display: none;
+  }
+}

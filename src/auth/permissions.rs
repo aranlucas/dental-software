@@ -709,7 +709,11 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         households::REGISTRATION => "new_patient",
         households::MOVE | households::CONTACTS | photos::CHANGE => "patient",
         "patients" if id.is_none() => "new_patient",
-        "patients" | "patient_contacts" | "practice_flags" | "patient_sites"
+        "patients"
+        | "patient_contacts"
+        | "practice_flags"
+        | "patient_sites"
+        | office::MOVE
         | "contact_intakes" => "patient",
         "appointments" => return visit(c, &group, id, v),
         benefits::visits::REVIEW if a.role == "billing" => "insurance",

@@ -1466,6 +1466,22 @@ Approving a sheet creates a history entry even if the print dialog is cancelled.
 - **Patients → Home office** records the preferred location and change history. Procedure charges inherit the location of the visit completed through the schedule. Other new entries use the home office in effect for their service date. A claim receipt uses the shared location of its procedures. Refunds inherit their original receipt. Mixed or unknown claim locations remain unassigned. Changes preserve existing entries, including unassigned historical activity.
 - **Manage → Visit types** creates appointment presets. Selecting one during booking fills duration, provider and room preferences, priority and reason. Review the draft before saving. The booking stores the original type label and color. Procedures still require explicit selection and validation. Compare [Open Dental appointment types](https://www.opendental.com/manual/appointmenttypes.html).
 
+### Switch offices and register a preferred location
+
+After setting up locations, select the office name under the practice name, use the location code above the title on a phone, or open **Manage → Offices → Switch office**. Changing the working location sets the schedule and directory filters together. You can then change either filter independently. **Use this location at my next sign-in** stores your own starting location. A closed location falls back to All locations. Read-only users can switch for the session. A location selection is a working preference within a shared practice. It confers no access rights and leaves the practice clock, billing clinics and existing bookings unchanged.
+
+**Patients** filters by current home office, including unassigned charts. With patient edit access, registration can save a home office with the new patient or every new chart in a household. The working location is suggested when available. Choosing an existing guarantor for a new patient can suggest the guarantor’s preference. A manual choice takes precedence. Check the household summary before saving. The selected location must still be active and unchanged when registration finishes. Existing household members retain their preferences.
+
+The workflows reflect [Dentally’s location selector](https://help.dentally.com/en/articles/4774883-how-to-use-the-location-switcher-multi-site-practices-only), [Dentrix Ascend’s location menu](https://hsps.pro/DentrixAscend/Help/Switching_between_locations.htm) and [Open Dental’s new-patient clinic defaults](https://www.opendental.com/manual/clinics.html).
+
+### Move home offices
+
+**Manage → Offices → Move patients** lets administrators and reception staff with permission to edit patient details move up to 100 charts from one home office to another. Use Unassigned to find patients who have no preference. Selecting another source clears the batch. Filtering and paging within one source keeps the selected charts. The review identifies every chart and lists appointments from today onward. Check bookings at other locations and rooms without an office before proceeding. Removing an assignment requires an extra confirmation.
+
+Review applies to all the selected charts at once. A competing edit to a preferred office, identity, site or upcoming appointment requires a new review. A saved move records the reason in each chart and leaves a printable receipt with chart and assignment numbers. Earlier visits, procedure locations, ledger entries, guarantors and file permissions stay intact. **Patients → Home office** shows changes made individually or in a batch.
+
+[Open Dental’s clinic list](https://www.opendental.com/manual/clinicsetup.html) documents moving assigned patients between offices. Enamel also previews the visits that will keep their booked locations.
+
 ## Visual calendar
 
 - In **Schedule → Chair view**, use **View settings** to filter by providers and rooms, set hours and density, choose 5-, 10-, 15- or 30-minute steps, and color visits by status, appointment type or provider. Administrators can save and archive named layouts for the office. Choose **Focus view** to hide the header and navigation. Escape returns to the full workspace. Initials mode omits patient names and visit reasons on cards and the **Print view** itinerary. Patient details are still accessible through authorized actions. See [Open Dental appointment views](https://www.opendental.com/manual/appointmentviews.html).

@@ -400,6 +400,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
     }
     match k {
         k if k == office::SETUP
+            || k == office::picker::PREFERENCE
             || auth::permissions::PRIVATE.contains(&k)
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
@@ -833,6 +834,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     v["operative_measures"] = vitals::operative_catalog();
     if let Some(a) = actor.as_ref() {
         v["my_permissions"] = auth::permissions::personal(&c, a)?;
+        v["my_office"] = office::picker::mine(&c, a)?;
         v["workspace_token"] = json!(changes::marker(&c, a)?);
         v["task_inbox"] = tasklists::mine(&c, a)?;
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
@@ -1170,7 +1172,19 @@ async fn create(
         defaults(&k, &mut v);
         procedure_timing::validate_save(&tx, &mut v, None)?;
     }
+    let home = if k == "patients" {
+        let location = v
+            .as_object_mut()
+            .and_then(|m| m.remove("registration_office"))
+            .unwrap_or(Value::Null);
+        office::picker::registration(&tx, &location)?
+    } else {
+        Value::Null
+    };
     let mut item = insert(&tx, &k, v)?;
+    if !home.is_null() {
+        office::picker::place(&tx, integer(&item, "id")?, &home)?;
+    }
     if let Some(preview) = initial_price {
         billed_fees::record_initial(&tx, &item, preview)?;
     }
@@ -1215,6 +1229,11 @@ async fn update(
 /// Keep authorization, stale-record checks and linked histories on one path.
 fn apply_change(tx: &Connection, k: &str, id: i64, patch: Value) -> ApiResult<Value> {
     authorize_fields(k, &patch)?;
+    if k == "patients" && patch.get("registration_office").is_some() {
+        return Err(bad(
+            "Use Home office for a patient who is already registered.",
+        ));
+    }
     if k == "procedures"
         && (patch.get("catalog_version_id").is_some()
             || patch.get("pricing").is_some()

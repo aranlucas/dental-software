@@ -200,25 +200,29 @@ pub(super) async fn home(
     object(&v, &["patient_id", "site_id", "last_id", "note"])?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
-    let pid = integer(&v, "patient_id")?;
-    record(&tx, "patients", pid)?;
-    let history = list(&tx, "patient_sites")?;
+    let next = save_home(&tx, &v)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(next)))
+}
+pub(super) fn save_home(tx: &Connection, v: &Value) -> ApiResult<Value> {
+    let pid = integer(v, "patient_id")?;
+    record(tx, "patients", pid)?;
+    let history = patient_records(tx, "patient_sites", pid)?;
     let prior = history.iter().rfind(|h| h["patient_id"] == pid);
-    latest(prior, &v)?;
+    latest(prior, v)?;
     if prior.map(|p| &p["site_id"]).unwrap_or(&Value::Null) == &v["site_id"] {
         return Err(bad("Choose a different home office"));
     }
     let site = if !v["site_id"].is_null() {
-        active_site(&tx, integer(&v, "site_id")?)?["name"].clone()
+        active_site(tx, integer(v, "site_id")?)?["name"].clone()
     } else {
         Value::Null
     };
     let next = workflow::create(
-        &tx,
+        tx,
         "patient_sites",
         json!({"patient_id":pid,"site_id":v["site_id"],"site_name":site,
-        "effective":Local::now().date_naive(),"previous_id":v["last_id"],"note":optional(&v,"note")?}),
+        "effective":Local::now().date_naive(),"previous_id":v["last_id"],"note":optional(v,"note")?}),
     )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(next)))
+    Ok(next)
 }

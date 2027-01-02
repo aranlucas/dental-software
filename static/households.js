@@ -68,6 +68,7 @@
       guarantor_id: head ? +id : null,
       head_index: head ? null : 0,
       shared: {},
+      registration_location: window.enamelOfficePicker?.defaultID(head?.id) || "",
       use_current: !!head,
       people: head ? [member()] : [member(), member()],
     };
@@ -148,6 +149,7 @@
   function common() {
     return `<div class="body">
     ${select("head", "Guarantor", choices(), currentValue(), "required")}
+    ${window.enamelOfficePicker?.registration(input.registration_location) || ""}
     <div class="hh-share">${input.guarantor_id ? check("use_current", "Use this guarantor’s saved address, phone and email", input.use_current ? "checked" : "") : ""}</div>
     ${input.use_current ? notice("Each person below can use the saved contact details. Review the values on the next step.") : `<div class="hh-grid">${letters.map(([k, label]) => field(k, label, k === "email" ? "email" : k === "phone" ? "tel" : "text", input.shared[k] || "", "")).join("")}</div>`}
    </div>`;
@@ -185,6 +187,7 @@
         ]),
       ),
     );
+    input.registration_location = value(head, "registration_location");
     const selected = value(head, "head");
     input.head_index = selected.startsWith("new-") ? +selected.slice(4) : null;
     input.guarantor_id = selected.startsWith("id-") ? +selected.slice(3) : null;
@@ -192,7 +195,7 @@
   }
   function body() {
     return {
-      ...input,
+      ...(window.enamelOfficePicker?.register(input) || input),
       shared: input.use_current ? null : input.shared,
       people: input.people.map((p) => ({
         ...p,
@@ -281,6 +284,7 @@
         `${preview.people.length} new charts · Guarantor ${esc(preview.head.id ? name(preview.head) : preview.head.name + " (new)")}`,
         b("Change details", "hh-edit"),
       ) +
+      (preview.office ? notice("Home office for all new charts · " + preview.office.name) : "") +
       panel(
         "New household members",
         table(
