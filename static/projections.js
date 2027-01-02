@@ -52,7 +52,7 @@
           i,
         ) => `<tr><td><b>${i + 1}. ${esc(l.code)}</b> ${esc(l.description)}<small>${esc([l.tooth ? "Tooth " + l.tooth : "", l.surfaces, l.exclusion.excluded ? "Excluded" : l.coinsurance.rule?.label || "Plan rate"].filter(Boolean).join(" · "))}</small>${window.enamelBenefitLimits.explanation(l)}${window.enamelCategories.explanation(l)}</td>
  <td data-key="${labels[1]}">${money(l.fee_cents)}</td><td data-key="${labels[2]}">${money(l.allowed_fee.allowed_cents)}</td>
- <td data-key="${labels[3]}">${l.exclusion.excluded || l.limits?.blocked || l.limits?.review_needed ? 0 : l.coinsurance.percent}%</td>
+ <td data-key="${labels[3]}">${l.exclusion.excluded || l.limits?.blocked || l.limits?.review_needed ? "0%" : benefitPaymentLabel(l.coinsurance.rule || l.coinsurance)}</td>
  <td data-key="${labels[4]}">${money(l.deductible_cents)}</td><td data-key="${labels[5]}">${money(l.insurance_cents)}</td><td data-key="${labels[6]}">${money(l.patient_cents)}</td></tr>`,
       )
       .join(

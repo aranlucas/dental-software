@@ -971,6 +971,24 @@ Compare [Dentrix Ascend’s dependent enrollment](https://hsps.pro/DentrixAscend
 - **Change plan** ends each selected period the day before replacement coverage begins, then creates new individual enrollments together. Use a new subscriber ID when the plan requires it. **End coverage** affects only the selected people through the last covered day, inclusive. Use the individual correction workflow for earlier mistakes. Personal overrides remain with the original enrollment. Review benefits and estimates again.
 - **Review change** checks the entire set without leaving records behind. Resolve pending claims that would fall outside the revised period. Acknowledge each submitted or received claim outside the new dates. Saving rechecks the selection, dates, prior coverage and reviewed claim details together. The change history links the old and new enrollments, retains all prior charges and leaves submitted claims as originally recorded.
 
+### Compare and publish shared terms
+
+In **Manage → Payer directory**, choose **Compare plans** for up to three plans. Select an optional procedure code, billed fee, date and tooth to see the matching fee, rate, exclusion, limits and category. The printable comparison uses only shared plan settings. It omits the roster, personal overrides, usage, eligibility findings and claim details. To calculate remaining benefits for a particular member, use Account → Benefit balances.
+
+Open a plan and choose **Edit default benefits** for its default percentage, annual maximum or deductible. **Copy plan terms** replaces only the sections you check. Both plans must be dental or both medical. The allowed fee section assigns an existing, published version. Review current and proposed values, the affected patient count, enrollment count and existing claims. Copying an empty table onto a populated one or unpinning an allowed fee schedule requires an additional confirmation. Review again if the source, target, enrollments or claims have changed.
+
+Publishing records a change receipt and saves each changed table as a new target revision. The two plans remain independent. **Term history** lists default edits and copies, including the source versions, reviewer and reason. The existing detailed editors retain the table revisions. Recheck affected estimates, calendar usage and benefits. Historical claims, patient overrides, directory links, payment entries, test file routing and earlier signed decisions stay in place. Administrator and permitted billing staff may publish. The read-only role can compare and print.
+
+For the comparison baseline, see [Dentrix Ascend on copying a coverage table between plans](https://hsps.pro/DentrixAscend/Help/Replacing_coverage_tables.htm) and [Open Dental on shared insurance settings](https://opendental.com/Manual/insplanedit.html).
+
+## Copayments and deductible overrides
+
+In Account → Plan coverage rules or Patient overrides, a dated rule can specify the insurance percentage or a fixed patient copayment. Both amounts blank means unknown, which stops a normal estimate. An explicit zero copayment means no fixed patient amount. A separate checkbox can waive the deductible for the selected rate. Published versions retain the earlier terms, their scope and source.
+
+On a covered service the estimate first applies the remaining deductible to the allowed fee unless waived. The copayment then uses up to the remaining allowed amount. A blocked service consumes neither. The estimate retains both scheduled and applicable copayment amounts and passes the remaining calculated coverage through the existing coordination and benefit limits. Patient share can exceed the copayment, for example after a maximum is exhausted. Estimating alone changes no charges, payments or claims. These are fictional modeling choices for comparing plans. The practice must interpret the actual plan terms independently.
+
+[The Dentrix Ascend coverage table guide](https://hsps.pro/DentrixAscend/Help/Replacing_coverage_tables.htm) describes dollar copayments, percentage coverage and deductible exceptions. The estimate and policy tests use fictional amounts and procedure codes.
+
 ## Insurance benefit years and balances
 
 [Open Dental benefit terms](https://opendental.com/manual/benefitinfo.html) and [remaining benefit calculations](https://opendental.com/manual/insremainingcalc.html) describe service years, shared limits and pending payments. [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Updating_a_patient_s_met_deductibles_and_used_benefits.htm) supports recording used benefits and met deductibles.

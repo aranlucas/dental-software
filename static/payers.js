@@ -274,7 +274,7 @@
       offset + limit < subset.length ? b("Next 25", "pyd-page:1") : "",
       subset.length ? b("Export list", "pyd-export") : "",
     );
-    return `<div class="pyd-directory">${toolbar("Payer directory", "Insurance contacts, employer groups and covered members.", add)}${summary(
+    return `<div class="pyd-directory">${toolbar("Payer directory", "Insurance contacts, employer groups and covered members.", add + (window.enamelPlanTerms?.compareButton() || ""))}${summary(
       [
         ["Payers", payerCount, "Active"],
         ["Employers", employerCount, "Active"],
@@ -511,6 +511,7 @@
       `<div class="body">${facts({ "Annual maximum": amount(p.annual_max_cents), Deductible: amount(p.deductible_cents), "Default coverage": p.coverage_percent + "%", "Benefit year starts": new Date(2024, (cal?.terms.renewal_month || 1) - 1, 1).toLocaleString("en", { month: "long" }), "Fee version": fees ? `#${fees.id}` : "Unassigned", "Test file payer ID": profile?.values.payer_id || "None" })}${profileID(x)}</div>`,
       actions(
         b("Benefit years", "pyd-benefits"),
+        window.enamelPlanTerms?.controls(p) || "",
         !p.is_medical ? b("Claim files", "pyd-claims") : "",
       ),
     );
