@@ -61,7 +61,9 @@
   ];
   const toList = () => [...draft().selected].map(([tooth, surfaces]) => ({ tooth, surfaces }));
   const part = ({ tooth, surfaces }) =>
-    tooth ? `#${tooth}${surfaces ? " · " + surfaces : ""}` : "Whole mouth";
+    tooth
+      ? `${window.enamelNotation?.report(tooth) || "#" + tooth}${surfaces ? " · " + surfaces : ""}`
+      : "Whole mouth";
   const kind = (x) => (x.kind === "finding" ? x.finding : `${x.code} · ${x.description}`);
   const shorthand = (x) =>
     esc(kind(x)) + (x.status ? `<small>${esc(x.status)} · ${money(x.fee_cents)}</small>` : "");
@@ -121,7 +123,7 @@
         ...r.findings.map((f) => f.finding + " " + f.surfaces),
         ...r.procedures.map((p) => p.code + " " + p.status),
       ].join(" · ");
-      return `<button type="button" class="qc-tooth${r.state === "missing" ? " qc-missing" : ""}" data-work="qc-tooth:${esc(n)}" aria-label="Tooth ${esc(n)}" aria-description="${esc([tooltip, s].filter(Boolean).join(" · "))}" aria-pressed="${chosen}" title="${esc(tooltip)}"><span>${esc(n)}</span><svg viewBox="0 0 44 44" aria-hidden="true">${shape}${r.state === "missing" ? '<path class="qc-cross" d="M4 4L40 40 M40 4L4 40"/>' : ""}</svg><small>${esc(s || "")}</small><i>${r.findings.length ? '<em class="observed"></em>' : ""}${r.planned ? '<em class="planned"></em>' : ""}${r.completed ? '<em class="done"></em>' : ""}</i></button>`;
+      return `<button type="button" class="qc-tooth${window.enamelNotation?.code(n).length > 2 ? " nt-wide" : ""}${r.state === "missing" ? " qc-missing" : ""}" data-work="qc-tooth:${esc(n)}" aria-label="${esc(window.enamelNotation?.full(n) || "Tooth " + n)}" aria-description="${esc([tooltip, s].filter(Boolean).join(" · "))}" aria-pressed="${chosen}" title="${esc(tooltip + (window.enamelNotation?.summary(n) || ""))}"><span>${esc(window.enamelNotation?.code(n) || n)}</span><svg viewBox="0 0 44 44" aria-hidden="true">${shape}${r.state === "missing" ? '<path class="qc-cross" d="M4 4L40 40 M40 4L4 40"/>' : ""}</svg><small>${esc(s || "")}</small><i>${r.findings.length ? '<em class="observed"></em>' : ""}${r.planned ? '<em class="planned"></em>' : ""}${r.completed ? '<em class="done"></em>' : ""}</i></button>`;
     };
     return `<div class="qc-arches"><div class="qc-arch ${cls}" role="group" aria-label="Upper arch">${teeth(true).map(tooth).join("")}</div><div class="qc-mid"><span>Patient’s right</span><span>Patient’s left</span></div><div class="qc-arch ${cls}" role="group" aria-label="Lower arch">${teeth(false).map(tooth).join("")}</div></div>`;
   }
@@ -154,7 +156,7 @@
       .join("");
     return panel(
       "Select teeth",
-      `<div class="qc-pad"><div class="qc-pick">${quick}<span class="muted">Arrow keys move between teeth. Space selects. Type a surface to mark one tooth.</span></div>${selection(q)}<div class="qc-legend"><span><em class="observed"></em> Finding</span><span><em class="planned"></em> Open care</span><span><em class="done"></em> Completed or existing</span></div><div class="qc-line"><span>Surfaces</span>${surfaces}${b("Reset surfaces", "qc-surface:clear")}</div><div class="qc-picks"><b>${picks.length ? "Selected" : "No teeth selected"}</b>${picks.map((p) => b(part(p) + " ×", `qc-tooth:${p.tooth}`, "secondary", `aria-label="Remove tooth ${esc(p.tooth)}"`)).join("")}</div></div>`,
+      `<div class="qc-pad">${window.enamelNotation?.controls(false) || ""}<div class="qc-pick">${quick}<span class="muted">Arrow keys move between teeth. Space selects. Type a surface to mark one tooth.</span></div>${selection(q)}<div class="qc-legend"><span><em class="observed"></em> Finding</span><span><em class="planned"></em> Open care</span><span><em class="done"></em> Completed or existing</span></div><div class="qc-line"><span>Surfaces</span>${surfaces}${b("Reset surfaces", "qc-surface:clear")}</div><div class="qc-picks"><b>${picks.length ? "Selected" : "No teeth selected"}</b>${picks.map((p) => b(part(p) + " ×", `qc-tooth:${p.tooth}`, "secondary", `aria-label="Remove tooth ${esc(p.tooth)}"`)).join("")}</div></div>`,
       resets,
     );
   }
@@ -405,14 +407,19 @@
   section("Chart", "Chart & history", "Quick chart", sheet, visible);
   action("qc-full", () => go("Chart"));
   action("qc-health", () => go("Chart", "Exams & health"));
-  action("qc-from", (n) => {
+  action("qc-from", (n, site) => {
     if (!edit()) return;
     const q = draft();
-    q.selected.set(n, q.selected.get(n) || "");
+    const prior = q.selected.get(n) || "";
+    q.selected.set(n, codes.includes(site) && !prior.includes(site) ? prior + site : prior);
     q.type = toothInfo(n).primary ? "primary" : "permanent";
     go("Chart", "Quick chart");
   });
   window.enamelChairside = {
+    surface: (n, site) =>
+      edit() && codes.includes(site)
+        ? b("Chart " + labels[site].toLowerCase() + " surface", "qc-from:" + n + ":" + site)
+        : "",
     tooth: (n) => (edit() ? b("Add to quick chart", `qc-from:${n}`) : ""),
   };
   document.addEventListener("input", ({ target }) => {

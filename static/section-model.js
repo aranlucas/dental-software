@@ -55,6 +55,7 @@ const sectionDirectory = (() => {
         "Records",
         [
           "Chart & history",
+          "3D chart",
           "Dentition",
           "Diagnosis coding",
           "Quick chart",

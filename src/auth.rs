@@ -218,6 +218,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     if care::RECORDS.contains(&k)
         || chairside::RECORDS.contains(&k)
         || notes::RECORDS.contains(&k)
+        || k == arch_model::presentation::RECORD
         || series::RECORDS.contains(&k)
         || overlays::RECORDS.contains(&k)
         || medical::RECORDS.contains(&k)
@@ -965,6 +966,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/coverage-intake/") {
         return method == "POST" && role == "billing";
+    }
+    if path.starts_with("/api/arch-model/") {
+        return method == "POST" && role == "clinician";
+    }
+    if path == "/api/tooth-numbering" {
+        return method == "POST" && role == "clinician";
     }
     if path.starts_with("/api/insurance-cards/") {
         return method == "POST"

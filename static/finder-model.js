@@ -86,6 +86,8 @@ window.enamelSearchModel = (() => {
     "Incoming summaries":"FHIR CCD C-CDA transfer receive reconcile documents",
     "Summary reviews":"FHIR CCD reconcile outside medical lists",
     Orthodontics: "braces ortho banding wires aligners visits retainer appliances",
+    "Chart & history":"tooth numbering system labels FDI Palmer Universal Haderup lookup notation odontogram",
+    "3D chart": "interactive tooth model odontogram arches rotation roots surfaces position three dimensional",
     "Quick chart": "teeth tooth odontogram surfaces batch progress treatment",
     "Medical lists": "allergies allergy medications reconciliation problem list alerts conditions",
     "Health summary": "after visit clinical summary encounter patient health handout care history print",

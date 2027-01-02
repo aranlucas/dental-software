@@ -1,0 +1,358 @@
+#mc-model {
+  --mc-dark: #153c37;
+  min-width: 0;
+}
+.mc-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 14px;
+  align-items: start;
+}
+.mc-panel,
+#mc-detail {
+  background: white;
+  border: 1px solid #dee7e2;
+  border-radius: 16px;
+  min-width: 0;
+  overflow: hidden;
+}
+.mc-panel {
+  padding: 14px;
+}
+.mc-presets,
+.mc-tuning,
+.mc-layers,
+.mc-steps,
+.mc-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mc-panel button.secondary {
+  padding: 8px 10px;
+  min-height: 33px;
+  font-size: 12px;
+}
+.mc-panel button.secondary[aria-pressed="true"] {
+  background: #e6f4ef;
+  color: #065344;
+  border-color: #80bcaa;
+}
+.mc-presets {
+  margin-bottom: 12px;
+}
+.mc-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 11px;
+  background: radial-gradient(ellipse at center, #255454 0%, #163d40 60%, #122e31 100%);
+  color: #f3fffe;
+}
+.mc-scene canvas {
+  width: 100%;
+  height: clamp(310px, 43vh, 540px);
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  outline-offset: -4px;
+}
+.mc-scene canvas:focus-visible {
+  outline: 3px solid #8ee8d2;
+  border-radius: 9px;
+}
+.mc-scene canvas.mc-dragging {
+  cursor: grabbing;
+}
+.mc-coordinates {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 5px black;
+}
+.mc-scale,
+.mc-orientation {
+  background: #13333187;
+  border-radius: 8px;
+  padding: 4px 7px;
+}
+.mc-steps {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  gap: 4px;
+}
+.mc-steps button.secondary {
+  color: #eafff5;
+  background: #0f302fd9;
+  border: 1px solid #ffffff51;
+  font-size: 14px;
+  min-width: 35px;
+  padding: 6px 11px;
+}
+.mc-steps button.secondary:hover {
+  background: #245f56;
+}
+.mc-hover {
+  position: absolute;
+  pointer-events: none;
+  background: #fcfffe;
+  color: #133732;
+  font-size: 12px;
+  padding: 8px 11px;
+  box-shadow: 0 1px 16px #15373b33;
+  border-radius: 9px;
+  font-weight: 650;
+  max-width: calc(100% - 12px);
+}
+#mc-help,
+.mc-foot p {
+  font-size: 12px;
+  color: #516861;
+  line-height: 1.55;
+  margin: 10px 0;
+}
+.mc-tuning label {
+  display: flex;
+  flex: 1 1 170px;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 0 7px;
+  font-size: 12px;
+}
+.mc-tuning input {
+  accent-color: #096a58;
+  flex: 1 1 95px;
+  min-width: 85px;
+  max-width: 220px;
+  width: 115px;
+  padding: 0;
+  cursor: pointer;
+}
+.mc-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #62766e;
+}
+.mc-label b {
+  color: var(--mc-dark);
+}
+#mc-rail {
+  display: grid;
+  gap: 5px;
+  margin: 5px 0 0;
+}
+.mc-teeth {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 3px;
+}
+.mc-teeth.mc-milk {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+#mc-rail button.mc-id {
+  font-size: 12px;
+  padding: 2px 0;
+  min-width: 0;
+  line-height: 1;
+  min-height: 34px;
+  position: relative;
+  color: #234740;
+  background: #f4f8f6;
+  border-radius: 7px;
+  border: 1px solid #d7e3dc;
+  font-weight: 600;
+}
+#mc-rail button.mc-id.missing {
+  text-decoration: line-through;
+}
+#mc-rail button.mc-id.mc-hidden,
+#mc-rail button.mc-id.unerupted {
+  border-style: dashed;
+}
+#mc-rail button.mc-id.implant {
+  background: #deeaef;
+}
+#mc-rail button.mc-id:hover {
+  border-color: #2e8870;
+}
+#mc-rail button.mc-id[aria-pressed="true"] {
+  color: white;
+  background: #0a6656;
+  border-color: #075e53;
+}
+#mc-rail button.mc-marked::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 18%;
+  right: 18%;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--status);
+}
+#mc-detail {
+  padding: 17px;
+  overflow-wrap: anywhere;
+}
+#mc-detail h3 {
+  margin: 8px 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+#mc-detail p,
+#mc-detail li,
+#mc-detail small {
+  font-size: 13px;
+  line-height: 1.52;
+  color: #4b665e;
+  display: block;
+  margin: 0;
+}
+#mc-detail li {
+  padding: 8px 0;
+  border-top: 1px solid #e7eeea;
+}
+#mc-detail small {
+  font-size: 12px;
+}
+#mc-detail ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+#mc-detail h4,
+.mc-kicker {
+  font-size: 11px;
+  color: #33675d;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  font-weight: 700;
+  margin: 20px 0 8px;
+}
+#mc-detail .mc-region {
+  margin: 10px 0;
+  color: #144438;
+}
+.mc-state,
+.mc-region b {
+  display: inline-block;
+  font-size: 12px;
+  color: #356754;
+  background: #e5f2e9;
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.mc-state {
+  font-weight: 600;
+}
+.mc-links {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mc-links button {
+  width: 100%;
+}
+.mc-foot {
+  margin-top: 14px;
+}
+.mc-layers strong {
+  font-size: 13px;
+  color: #23463c;
+  margin-right: 8px;
+}
+.mc-legend {
+  gap: 8px 16px;
+  font-size: 12px;
+  color: #31594b;
+  margin-top: 13px;
+}
+.mc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mc-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--swatch);
+  border: 1px solid #0001;
+}
+.mc-foot p {
+  margin-bottom: 0;
+}
+@media (max-width: 1140px) {
+  .mc-main {
+    grid-template-columns: 1fr;
+  }
+  .mc-links {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .mc-links button {
+    width: auto;
+  }
+  .mc-scene canvas {
+    height: clamp(305px, 49vh, 525px);
+  }
+}
+@media (max-width: 680px) {
+  .mc-panel {
+    padding: 10px;
+  }
+  .mc-scene canvas {
+    height: clamp(265px, 83vw, 420px);
+  }
+  .mc-tuning label {
+    margin-left: 0;
+  }
+  .mc-tuning input {
+    max-width: none;
+  }
+  .mc-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .mc-presets button.secondary {
+    font-size: 11px;
+    padding-inline: 3px;
+    min-height: 38px;
+  }
+  .mc-teeth {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .mc-teeth.mc-milk {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  #mc-rail button.mc-id {
+    min-height: 37px;
+    font-size: 11px;
+  }
+  .mc-label {
+    font-size: 10px;
+  }
+  .mc-steps button.secondary {
+    min-height: 38px;
+  }
+  .mc-steps {
+    bottom: 7px;
+    right: 7px;
+  }
+}

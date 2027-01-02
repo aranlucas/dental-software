@@ -19,6 +19,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         chairside::RECORDS,
         notes::RECORDS,
         series::RECORDS,
+        &[arch_model::presentation::RECORD],
         overlays::RECORDS,
         intake::RECORDS,
         medical::RECORDS,
@@ -162,6 +163,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == office::SETUP
         || kind == office::picker::PREFERENCE
         || kind == perio_paths::KIND
+        || kind == notation::KIND
         || auth::permissions::PRIVATE.contains(&kind)
         || workforce::PRIVATE.contains(&kind)
         || office::GLOBAL.contains(&kind)
