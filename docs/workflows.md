@@ -272,6 +272,23 @@ These controls follow [Sensei Cloud's team review and surgery log](https://help.
 3. Review recorded elapsed times and the separate total for breaks. Close open intervals before recording transfer to recovery. **Correct** or **Retract** requires a reason. Inconsistent time changes or overlapping breaks are rejected. The current view and totals change together. Signed history and the staff printout keep each version.
 4. A recorded team review protects the appointment against reassignment, rescheduling and removal of attendance. If a review was entered against the wrong visit, retract later entries first and the review last. The evaluation remains for revision or cancellation. Time entries never post services or fees.
 
+### Operative measurements
+
+[Sensei Cloud manual readings](https://help.gosensei.com/hc/en-us/articles/34325527806231-How-to-Manually-Enter-Vital-Signs-in-the-Anesthesia-Record) informed the time-based log. This demo has no monitoring hardware connection, live alarms or clinical interpretation. Use fictional records only.
+
+1. After recording the team time out, choose **Record measurements**. Supply the local time, source and at least one measurement. Record both blood pressure values together. Blank is distinct from a recorded zero. Include observations on breathing, responsiveness, rhythm and support as appropriate.
+2. Select **Graph measurement** to review the plotted series and original values. The display converts °F to °C and kPa to mmHg using the [NIST conventional pressure factor](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9). Lines connect the recorded points across any gaps. No missing readings are generated.
+3. Use **Correct measurements** to replace a recorded set or add a metric at that minute. **Retract** preserves the original under signed history. A change recalculates the display. **Readings CSV** exports only current times, identifiers, values and units. The clinical printout includes previous versions. Baseline vital signs on the patient chart stay separate.
+
+### Importing a device report
+
+[Carestream describes manual and connected device entry](https://help.gosensei.com/hc/en-us/articles/34325527806231-How-to-Manually-Enter-Vital-Signs-in-the-Anesthesia-Record). Enamel reads a local export of previously recorded measurements. It has no live monitor connection.
+
+1. After team review, choose **Import readings**. Use a fictional UTF-8 CSV or TSV with unique headers and 1–240 data rows for one patient and visit, up to 1.5 MB. Enter the source and unique report reference. Use 24-hour times on one date or a local date and time on each row, to the minute. Use dot decimals and leave missing readings empty.
+2. Choose **Read columns**. Select the time, each measurement and its source unit. Map patient name and birth date when available. Each mapped identity must match every row. If an identity column is absent, independently compare the patient and original report. Only selected fields reach the review API. Neither the filename nor discarded columns are saved.
+3. **Preview readings** displays the source, dates, row numbers and all mapped measurements. Check each row and confirm that it belongs to the chart and visit. A repeated minute, invalid measurement, conflicting chart entry or changed preview blocks the entire import.
+4. **Sign imported readings** records a receipt and one signed set per data row in one transaction. Timeline entries reference the report and source row. Correct or retract individual readings through the normal log. The source and report reference remain reserved, including after corrections.
+
 ## Endodontic cases
 
 **Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.

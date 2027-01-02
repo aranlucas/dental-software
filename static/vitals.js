@@ -80,12 +80,12 @@
     const amount = p.values.map(compact).join("/") + " " + g.unit;
     return `<div class="vs-readout" aria-live="polite"><div><small>${esc(p.stamp)} · #${p.id}</small><b>${esc(amount)}</b></div>${amount !== p.original ? `<div><small>As entered</small><b>${esc(p.original)}</b></div>` : ""}<div class="actions">${b("Previous reading", `vs-point:${i - 1}`, "secondary", i === 0 ? "disabled" : "")}${b("Next reading", `vs-point:${i + 1}`, "secondary", i === g.points.length - 1 ? "disabled" : "")}</div></div>`;
   };
-  function graph(g, printing = false) {
+  function graph(g, printing = false, caption = title(measure), width = 720) {
     const idx = g.points.findIndex((p) => p.id === focus),
       selected = idx === -1 ? g.points.length - 1 : idx;
     const colors = ["#09685d", "#995025"];
     const start = 56,
-      end = 690,
+      end = width - 30,
       top = 22,
       bottom = 176;
     const x = (p) => start + (end - start) * p.x;
@@ -114,8 +114,8 @@
       g.points.length === 1
         ? label(g.points[0], x(g.points[0]), "middle")
         : label(g.points[0], start, "start") + label(g.points.at(-1), end, "end");
-    return `<div class="vs-chart"><div class="vs-legend"><b>${esc(title(measure))} · ${esc(g.unit)}</b><span>${g.points.length} ${g.points.length === 1 ? "reading" : "readings"}</span>${g.keys.length === 2 ? "<strong>Systolic</strong><strong>Diastolic</strong>" : ""}</div>
-      ${g.points.some((p) => p.stamp.includes("unknown")) ? "<p class=muted>Readings with unknown times appear at the start of their date.</p>" : ""}<div class="vs-canvas"><svg viewBox="0 0 720 216" role="img" aria-label="${esc(title(measure))} over time in ${esc(g.unit)}">${grid}${printing ? "" : `<line id="vs-guide" stroke="#667c75" stroke-dasharray="4 4" x1="${x(g.points[selected])}" x2="${x(g.points[selected])}" y1="10" y2="187"/>`}${lines}${markers}${axis}</svg></div>
+    return `<div class="vs-chart"><div class="vs-legend"><b>${esc(caption)} · ${esc(g.unit)}</b><span>${g.points.length} ${g.points.length === 1 ? "reading" : "readings"}</span>${g.keys.length === 2 ? "<strong>Systolic</strong><strong>Diastolic</strong>" : ""}</div>
+      ${g.points.some((p) => p.stamp.includes("unknown")) ? "<p class=muted>Readings with unknown times appear at the start of their date.</p>" : ""}<div class="vs-canvas"><svg viewBox="0 0 ${width} 216" role="img" aria-label="${esc(caption)} over time in ${esc(g.unit)}">${grid}${printing ? "" : `<line id="vs-guide" stroke="#667c75" stroke-dasharray="4 4" x1="${x(g.points[selected])}" x2="${x(g.points[selected])}" y1="10" y2="187"/>`}${lines}${markers}${axis}</svg></div>
     ${printing ? "" : chartInfo(g, selected)}</div>`;
   }
   function display(r) {
@@ -516,6 +516,8 @@
     );
   });
   window.enamelVitals = {
+    input,
+    plot: (g, caption, width) => graph(g, true, caption, width),
     select() {
       const list = currentSets();
       return list.length

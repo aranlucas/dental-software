@@ -195,3 +195,124 @@
     flex-wrap: wrap;
   }
 }
+.surgery-observations {
+  border: 1px solid #d5e4dd;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 16px;
+  margin: 16px 0;
+}
+.surgery-choices,
+.surgery-exact {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+}
+.surgery-choices label {
+  display: grid;
+  gap: 6px;
+  color: #395a52;
+  font-size: 13px;
+  font-weight: 600;
+}
+.surgery-choices select {
+  min-width: 190px;
+  max-width: 100%;
+}
+.surgery-exact {
+  align-items: center;
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: #eef7f4;
+  font-size: 14px;
+}
+.surgery-observations .vs-chart {
+  padding-inline: 0;
+}
+.surgery-data {
+  max-width: 100%;
+  overflow: auto;
+}
+.surgery-data table {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.surgery-data td,
+.surgery-data th {
+  white-space: nowrap;
+  padding: 7px 12px;
+}
+.surgery-data th:first-child {
+  background: #f2f7f5;
+  position: sticky;
+  left: 0;
+}
+@media (max-width: 650px) {
+  .surgery-observations {
+    padding: 10px;
+  }
+  .surgery-observations .vs-canvas {
+    overflow: auto;
+  }
+  .surgery-observations .vs-canvas svg {
+    min-width: 0;
+    font-size: 14px;
+  }
+  .surgery-data th:first-child {
+    max-width: 94px;
+    white-space: normal;
+  }
+}
+#surgery-data-input,
+.surgery-map {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+.surgery-map {
+  padding: 12px 0;
+  border-bottom: 1px solid #d5e4dd;
+}
+.surgery-map small {
+  display: block;
+  font-size: 12px;
+  color: #49675f;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.surgery-map label {
+  overflow-wrap: anywhere;
+}
+#surgery-grid-preview p,
+#surgery-grid-preview .work-check {
+  margin-top: 12px;
+}
+#surgery-data-input label[hidden] {
+  display: none;
+}
+.surgery-preview {
+  max-height: 310px;
+  overflow: auto;
+  margin-block: 14px;
+  border: 1px solid #d5e4dd;
+  border-radius: 10px;
+}
+.surgery-preview th {
+  position: sticky;
+  top: 0;
+  background: #f3f8f6;
+}
+.surgery-preview td {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  #surgery-data-input,
+  .surgery-map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

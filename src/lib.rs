@@ -828,6 +828,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         v["case_discount_updates"] = discounts::updates(&c)?;
     }
     v["vital_measures"] = vitals::catalog();
+    v["operative_measures"] = vitals::operative_catalog();
     if let Some(a) = actor.as_ref() {
         v["my_permissions"] = auth::permissions::personal(&c, a)?;
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
