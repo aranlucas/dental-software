@@ -145,6 +145,7 @@
   });
   action("close-pass", conceal);
   action("make-pass", makePass);
+  window.enamelPacketPass = (ids, pid) => makePass(ids.join(","), pid);
   action("upload-pass", () => makePass("", null, "", "", true));
   action("share-pass", (id) => makePass("", null, "", id));
 

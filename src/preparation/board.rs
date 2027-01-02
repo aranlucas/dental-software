@@ -434,9 +434,16 @@ pub(super) fn for_day(c: &Connection, day: NaiveDate, role: &str) -> ApiResult<V
     let insurance_index = cover
         .then(|| insurance_verification::ScheduleIndex::load(c))
         .transpose()?;
-    let packet_index = care.then(|| packets::Index::load(c)).transpose()?;
+    let packet_index = care
+        .then(|| packets::Index::load(c, day, None))
+        .transpose()?;
     let mut rows = vec![];
     let rules = templates::current(c)?;
+    let consent_rules = if care {
+        consents::rules::Policy::load(c)?
+    } else {
+        vec![]
+    };
     for a in &visits {
         let pid = integer(a, "patient_id")?;
         let chart = &patients[&pid];
@@ -447,7 +454,8 @@ pub(super) fn for_day(c: &Connection, day: NaiveDate, role: &str) -> ApiResult<V
         if let Some(index) = &packet_index {
             checks.extend(chart.clinical(a, day, index)?);
             if let Some(consent) = &chart.consents
-                && let Some(summary) = consent.visit(a, &chart.patient, chart.rows("procedures"))?
+                && let Some(summary) =
+                    consent.visit(a, &chart.patient, chart.rows("procedures"), &consent_rules)?
             {
                 checks.push(check(
                     "care",

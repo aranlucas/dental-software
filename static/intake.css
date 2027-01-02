@@ -97,3 +97,108 @@
 #fp-filters {
   margin-bottom: 14px;
 }
+/* Eligibility for a packet can depend on several independent visit details. */
+#fields .fp-criteria {
+  min-width: 0;
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+  padding-block: 12px;
+}
+.fp-criteria summary {
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.fp-criteria .muted {
+  font-size: 13px;
+  line-height: 1.55;
+}
+#fields .fp-age {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+#fields .fp-criteria fieldset {
+  min-width: 0;
+  margin: 12px 0;
+}
+.fp-criteria legend {
+  padding-inline: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fp-matched {
+  font-size: 13px;
+  line-height: 1.5;
+  border-left: 3px solid #9bc4b5;
+  padding-left: 10px;
+  overflow-wrap: anywhere;
+}
+.fp-question small {
+  display: block;
+  padding-bottom: 4px;
+}
+.fp-bulk,
+#fp-picker .actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:14px 0;
+  font-size:13px;
+}
+#form:has(#fp-picker:not([hidden])) button[type="submit"] {
+  display:none;
+}
+#fields .fp-picks {
+  max-height: min(390px,46vh);
+  margin-bottom:14px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  overflow:auto;
+}
+#fields .fp-pick,
+#fields .fp-review {
+  padding:14px 16px;
+  font-size:14px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.fp-pick+.fp-pick,
+.fp-review+.fp-review {
+  border-top:1px solid var(--line);
+}
+#fields .fp-pick:has(:checked) {
+  background:#eef8f3;
+}
+#fields .fp-pick label {
+  cursor:pointer;
+  color:var(--ink);
+  font-weight:600;
+}
+#fields .fp-pick small,
+#fields .fp-pick p {
+  margin-left:26px;
+}
+#fields .fp-pick p,
+#fields .fp-review p {
+  margin-block:5px;
+}
+#fields .fp-review h4 {
+  margin:0;
+}
+#fields .fp-review small,
+#fields .fp-pick small {
+  display:block;
+  color:#506861;
+}
+#fields .fp-review {
+  border-left:3px solid #a6cebd;
+  margin:12px 0;
+}
+#fields .fp-over {
+  color:#a64422;
+}
+#fp-check {
+  scroll-margin-top:32px;
+}

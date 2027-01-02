@@ -96,6 +96,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == surgery::PANEL
         || kind == surgery::QUESTIONS
         || kind == preparation::RULE
+        || kind == consents::rules::RULE
         || calendar::RECORDS.contains(&kind)
         || payers::RECORDS.contains(&kind)
         || tasklists::RECORDS.contains(&kind)
@@ -165,7 +166,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == "progress_templates"
         || kind == "image_mounts"
         || kind == "medical_terms"
-        || kind == "form_packets"
+        || matches!(kind, "form_packets" | packets::BATCH)
         || kind == "intake_mappings"
 }
 

@@ -45,10 +45,12 @@
         `${esc(current().name)} · Keep the treatment shown to the signer with each form.`,
         actions(
           b("Patient forms", `jump:Forms:${patientId}:Patient forms`),
+          b("Consent requirements", "cr-settings"),
           editable() && !help ? b("Prepare consent", "consent-new", "") : "",
         ),
       ) +
       (help && editable() ? notice(help) : "") +
+      window.enamelConsentRules.overview(current(), editable()) +
       panel(
         "Consent requests",
         rows.length
@@ -144,7 +146,9 @@
          })
          .join("")}</ol></div>`;
   }
-  action("consent-new", () => {
+  action("consent-new", () => prepare());
+  window.enamelConsentForVisit = prepare;
+  function prepare(requirement = null) {
     const pid = patientId,
       epoch = window.enamelSessionEpoch,
       p = current();
@@ -160,6 +164,19 @@
         a.start.slice(0, 10) >= localDate() &&
         a.procedure_ids?.some((id) => items.some((p) => p.id === id)),
     );
+    if (
+      requirement &&
+      (!editable() ||
+        requirement.patient_id !== pid ||
+        !visits.some((a) => a.id === requirement.appointment_id && a.start === requirement.start) ||
+        !templates().some(
+          (t) =>
+            t.id === requirement.template_id &&
+            t.current_version_id === requirement.template_version_id,
+        ) ||
+        requirement.missing.some((id) => !items.some((item) => item.id === id)))
+    )
+      throw Error("Refresh and review the appointment and procedures first.");
     let generation = 0,
       review = null;
     dialog(
@@ -178,7 +195,7 @@
           "sign_by",
           "Sign by",
           "date",
-          dayOffset(localDate(), 30),
+          requirement ? requirement.start.slice(0, 10) : dayOffset(localDate(), 30),
           `required min="${localDate()}" max="${dayOffset(localDate(), 366)}"`,
         ) +
         select("case_id", "Accepted case", [
@@ -207,7 +224,19 @@
       out = $("[data-consent-result]"),
       trigger = $("[data-preview-consent]");
     const el = (key) => root.querySelector(`[name="${key}"]`);
+    if (requirement) {
+      el("template_id").value = String(requirement.template_id);
+      el("appointment_id").value = String(requirement.appointment_id);
+      for (const key of ["template_id", "appointment_id", "case_id"]) el(key).disabled = true;
+      el("witness_required").checked = requirement.witness_required;
+      el("witness_required").disabled = requirement.witness_required;
+      for (const item of items)
+        el(`service_${item.id}`).checked = requirement.missing.includes(item.id);
+    }
     const input = () => ({
+      ...(requirement
+        ? { requirement: { id: requirement.rule_id, digest: requirement.digest } }
+        : {}),
       patient_id: pid,
       template_id: Number(el("template_id").value),
       case_id: Number(el("case_id").value) || null,
@@ -228,8 +257,9 @@
         const ok =
           (!c || c.options[c.selected_option].lines.some((l) => l.procedure_id === item.id)) &&
           (!a || a.procedure_ids.includes(item.id));
-        box.disabled = !ok;
-        box.closest("label").hidden = !ok;
+        box.disabled = !!requirement || !ok;
+        box.closest("label").hidden =
+          !ok || (requirement && !requirement.missing.includes(item.id));
         if (!ok) box.checked = false;
         else shown++;
       }
@@ -269,5 +299,5 @@
         trigger.disabled = false;
       }
     });
-  });
+  }
 })();

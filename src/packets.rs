@@ -2,12 +2,18 @@
 //! The due list is a read. Preparing one row rechecks eligibility and creates
 //! the entire set of missing drafts in a transaction, without issuing a pass.
 use super::*;
+mod batch;
+mod criteria;
+pub(super) const BATCH: &str = "form_preparations";
+fn invalid_preview() -> ApiError {
+    conflict("The patient, visit or packet changed. Refresh forms due.")
+}
 use axum::extract::Query;
 use chrono::{DateTime, Days, Months};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{check_revision, create, object, transition};
-pub(super) const RECORDS: &[&str] = &["form_packets", "form_dispatches"];
+pub(super) const RECORDS: &[&str] = &["form_packets", "form_dispatches", BATCH];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(
@@ -18,6 +24,12 @@ pub(super) fn routes() -> Router<Db> {
         .route("/api/packets/{id}/archive", post(archive))
         .route("/api/packets/due", get(due))
         .route("/api/packets/prepare", post(prepare))
+        .route(
+            "/packet-batch.js",
+            asset("text/javascript", include_str!("../static/packet-batch.js")),
+        )
+        .route("/api/packets/batch-preview", post(batch::preview))
+        .route("/api/packets/batch", post(batch::prepare))
 }
 fn retire(c: &Connection, id: i64, v: &Value, reason: &str) -> ApiResult<Value> {
     let mut packet = record(c, "form_packets", id)?;
@@ -79,6 +91,7 @@ async fn configure(
             "interval",
             "template_ids",
             "on_update",
+            "criteria",
             "previous_id",
             "revision",
         ],
@@ -112,6 +125,7 @@ async fn configure(
         }
         current_template(&tx, id)?;
     }
+    let criteria = criteria::Rule::validate(&tx, &v)?;
     let version = if !v["previous_id"].is_null() {
         let prior = retire(
             &tx,
@@ -135,7 +149,7 @@ async fn configure(
         &tx,
         "form_packets",
         json!({"name":name,"audience":v["audience"],"frequency":v["frequency"],"interval":interval,
-        "template_ids":ids,"on_update":v["on_update"],"version":version,"previous_id":v["previous_id"],"status":"active","events":[]}),
+        "template_ids":ids,"criteria":criteria,"on_update":v["on_update"],"version":version,"previous_id":v["previous_id"],"status":"active","events":[]}),
     )?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(packet)))
@@ -160,54 +174,63 @@ pub(super) struct Index {
     schedule: Vec<Value>,
     templates: BTreeMap<i64, Value>,
     packets: Vec<Value>,
-    available: BTreeSet<i64>,
+    available: BTreeMap<i64, criteria::Subject>,
+    criteria: criteria::Context,
 }
 impl Index {
-    pub(super) fn load(c: &Connection) -> ApiResult<Self> {
-        let mut histories: BTreeMap<i64, History> = BTreeMap::new();
-        let mut available = BTreeSet::new();
-        for p in list(c, "patients")? {
-            if !matches!(
-                p["status"].as_str(),
-                Some("archived" | "deceased" | "inactive")
-            ) {
-                available.insert(integer(&p, "id")?);
-            }
-        }
-        for form in list(c, "patient_forms")? {
-            if form["correction"].is_null() && form.get("consent").is_none() {
-                histories
-                    .entry(integer(&form, "patient_id")?)
-                    .or_default()
-                    .forms
-                    .push(form);
-            }
-        }
-        for dispatch in list(c, "form_dispatches")? {
-            let h = histories
-                .entry(integer(&dispatch, "patient_id")?)
-                .or_default();
-            for id in dispatch["form_ids"]
-                .as_array()
-                .ok_or_else(|| bad("Invalid form assignment"))?
-            {
-                h.linked.insert(
-                    id.as_i64().ok_or_else(|| bad("Invalid assigned form"))?,
-                    dispatch["appointment_id"].as_i64(),
-                );
-            }
-        }
+    // Loading all signed forms (and drawings) for all patients slows down a
+    // single day. Locate the relevant charts before asking for form history.
+    pub(super) fn load(c: &Connection, day: NaiveDate, selected: Option<i64>) -> ApiResult<Self> {
+        let mut histories = BTreeMap::<i64, History>::new();
+        let mut available = BTreeMap::new();
         let mut schedule = Vec::new();
-        for a in list(c, "appointments")? {
+        let mut people = selected.into_iter().collect::<BTreeSet<_>>();
+        let appointments = if let Some(id) = selected {
+            patient_records(c, "appointments", id)?
+        } else {
+            list(c, "appointments")?
+        };
+        let prefix = day.to_string();
+        for a in appointments {
+            let pid = integer(&a, "patient_id")?;
             if a["status"] == "completed" {
-                let h = histories.entry(integer(&a, "patient_id")?).or_default();
+                let h = histories.entry(pid).or_default();
                 let start = timestamp(&a, "start")?;
                 h.first_visit = Some(h.first_visit.map_or(start, |d| d.min(start)));
             } else if matches!(
                 a["status"].as_str(),
                 Some("scheduled" | "confirmed" | "arrived" | "seated")
-            ) {
+            ) && a["start"].as_str().is_some_and(|s| s.starts_with(&prefix))
+            {
+                people.insert(pid);
                 schedule.push(a);
+            }
+        }
+        histories.retain(|pid, _| people.contains(pid));
+        for pid in people {
+            let p = record(c, "patients", pid)?;
+            if matches!(
+                p["status"].as_str(),
+                Some("archived" | "deceased" | "inactive")
+            ) {
+                continue;
+            }
+            available.insert(pid, criteria::Subject::new(&p));
+            let h = histories.entry(pid).or_default();
+            h.forms = patient_records(c, "patient_forms", pid)?
+                .into_iter()
+                .filter(|f| f["correction"].is_null() && f.get("consent").is_none())
+                .collect();
+            for dispatch in patient_records(c, "form_dispatches", pid)? {
+                for id in dispatch["form_ids"]
+                    .as_array()
+                    .ok_or_else(|| bad("Invalid form assignment"))?
+                {
+                    h.linked.insert(
+                        id.as_i64().ok_or_else(|| bad("Invalid assigned form"))?,
+                        dispatch["appointment_id"].as_i64(),
+                    );
+                }
             }
         }
         schedule.sort_by(|a, b| a["start"].as_str().cmp(&b["start"].as_str()));
@@ -231,7 +254,9 @@ impl Index {
                 }
             }
         }
+        let criteria = criteria::Context::load(c, &packets, &schedule)?;
         Ok(Self {
+            criteria,
             histories,
             schedule,
             templates,
@@ -240,6 +265,34 @@ impl Index {
         })
     }
 
+    fn review(&self, q: &Value, day: NaiveDate) -> ApiResult<&Value> {
+        let pid = integer(q, "patient_id")?;
+        let stale = invalid_preview;
+        let packet = self
+            .packets
+            .iter()
+            .find(|p| p["id"] == q["packet_id"])
+            .ok_or_else(stale)?;
+        let visit = if q["appointment_id"].is_null() {
+            None
+        } else {
+            let visit = self
+                .schedule
+                .iter()
+                .find(|a| a["id"] == q["appointment_id"] && a["patient_id"] == pid)
+                .ok_or_else(stale)?;
+            if timestamp(visit, "start")?.date() != day {
+                return Err(stale());
+            }
+            Some(visit)
+        };
+        let snapshot = self.preview(pid, visit, day, packet)?.ok_or_else(stale)?;
+        if snapshot != *q {
+            return Err(stale());
+        }
+
+        Ok(packet)
+    }
     pub(super) fn for_visit(&self, visit: &Value) -> ApiResult<Vec<Value>> {
         let mut rows = vec![];
         let pid = integer(visit, "patient_id")?;
@@ -258,9 +311,12 @@ impl Index {
         at: NaiveDate,
         packet: &Value,
     ) -> ApiResult<Option<Value>> {
-        if !self.available.contains(&pid) || (visit.is_none() && packet["frequency"] == "visit") {
+        if visit.is_none() && packet["frequency"] == "visit" {
             return Ok(None);
         }
+        let Some(person) = self.available.get(&pid) else {
+            return Ok(None);
+        };
         let empty = History::default();
         let history = self.histories.get(&pid).unwrap_or(&empty);
         let returning = history.first_visit.is_some_and(|d| d.date() <= at);
@@ -269,6 +325,9 @@ impl Index {
         {
             return Ok(None);
         }
+        let Some(qualification) = self.criteria.matching(packet, pid, person, visit, at)? else {
+            return Ok(None);
+        };
         let appointment_id = visit.and_then(|v| v["id"].as_i64());
         let mut lines = vec![];
         for id in packet["template_ids"]
@@ -284,7 +343,7 @@ impl Index {
         }
         Ok(Some(
             json!({"packet_id":packet["id"],"revision":packet["revision"],"patient_id":pid,
-            "appointment_id":appointment_id,"start":visit.map(|a|&a["start"]),"day":at,"lines":lines}),
+            "qualification":qualification,"appointment_id":appointment_id,"start":visit.map(|a|&a["start"]),"day":at,"lines":lines}),
         ))
     }
 }
@@ -363,16 +422,9 @@ impl History {
 async fn due(State(db): State<Db>, Query(q): Query<Filter>) -> ApiResult<Json<Value>> {
     let day = canonical_day(&q.day)?;
     let c = lock(&db)?;
-    let idx = Index::load(&c)?;
+    let idx = Index::load(&c, day, q.patient_id)?;
     let mut rows = vec![];
     for a in &idx.schedule {
-        if timestamp(a, "start")?.date() != day {
-            continue;
-        }
-        let pid = integer(a, "patient_id")?;
-        if q.patient_id.is_some_and(|v| pid != v) {
-            continue;
-        }
         rows.extend(idx.for_visit(a)?);
     }
     if let Some(pid) = q.patient_id.filter(|_| rows.is_empty()) {
@@ -382,7 +434,14 @@ async fn due(State(db): State<Db>, Query(q): Query<Filter>) -> ApiResult<Json<Va
             }
         }
     }
-    Ok(Json(json!({"day":day,"rows":rows})))
+    let people = rows
+        .iter()
+        .filter_map(|row| {
+            let id = row["patient_id"].as_i64()?;
+            Some((id, &idx.available.get(&id)?.preview))
+        })
+        .collect::<BTreeMap<_, _>>();
+    Ok(Json(json!({"day":day,"rows":rows,"people":people})))
 }
 
 async fn prepare(
@@ -401,32 +460,11 @@ async fn prepare(
     let day = canonical_day(text(q, "day")?)?;
     let pid = integer(q, "patient_id")?;
     let patient = record(&tx, "patients", pid)?;
-    let idx = Index::load(&tx)?;
-    let stale = || conflict("The patient, visit or packet changed. Refresh forms due.");
-    let packet = idx
-        .packets
-        .iter()
-        .find(|p| p["id"] == q["packet_id"])
-        .ok_or_else(stale)?;
-    let visit = if q["appointment_id"].is_null() {
-        None
-    } else {
-        let visit = idx
-            .schedule
-            .iter()
-            .find(|a| a["id"] == q["appointment_id"] && a["patient_id"] == pid)
-            .ok_or_else(stale)?;
-        if timestamp(visit, "start")?.date() != day {
-            return Err(stale());
-        }
-        Some(visit)
-    };
-    let snapshot = idx.preview(pid, visit, day, packet)?.ok_or_else(stale)?;
-    if snapshot != *q {
-        return Err(stale());
-    }
+    let idx = Index::load(&tx, day, Some(pid))?;
+    let packet = idx.review(q, day)?;
+    let stale = invalid_preview;
     let mut form_ids = vec![];
-    for line in snapshot["lines"].as_array().ok_or_else(stale)? {
+    for line in q["lines"].as_array().ok_or_else(stale)? {
         match line["status"].as_str() {
             Some("unavailable") => {
                 return Err(conflict(

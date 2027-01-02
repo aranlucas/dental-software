@@ -18,6 +18,7 @@ pub(crate) struct Report {
     pub text: String,
     pub warning: bool,
     pub evidence: Value,
+    pub requests: Vec<Value>,
 }
 impl Index {
     pub(crate) fn load(c: &Connection, pid: i64) -> ApiResult<Self> {
@@ -153,6 +154,7 @@ impl Index {
         a: &Value,
         patient: &Value,
         services: &[Value],
+        policies: &[rules::Policy],
     ) -> ApiResult<Option<Report>> {
         let attached = a["procedure_ids"]
             .as_array()
@@ -244,22 +246,77 @@ impl Index {
                 self.withdrawn.get(&i.root)
             ]));
         }
-        if latest.is_empty() {
+        let mut requests = vec![];
+        let mut gaps = vec![];
+        let by_id = self
+            .entries
+            .iter()
+            .filter_map(|i| Some((i.form["id"].as_i64()?, &i.form)))
+            .collect::<BTreeMap<_, _>>();
+        for policy in policies {
+            let mut lines = vec![];
+            let mut missing = vec![];
+            for item in services.iter().filter(|s| {
+                attached.contains(&s["id"])
+                    && matches!(s["status"].as_str(), Some("planned" | "accepted"))
+                    && policy.applies(a, s)
+            }) {
+                let service_id = integer(item, "id")?;
+                let selected = latest.get(&(policy.template_id, service_id));
+                let current =
+                    selected.and_then(|(id, status)| by_id.get(id).map(|f| (*f, *status)));
+                let status = policy.evaluate(a, current);
+                if status == "request missing" && patient["status"] == "active" {
+                    missing.push(service_id);
+                }
+                if selected.is_none_or(|(_, prior)| *prior != status) {
+                    gaps.push(format!(
+                        "{} · {} #{} · {status}",
+                        policy.title,
+                        text(item, "code")?,
+                        service_id
+                    ));
+                }
+                lines.push(json!({"id":service_id,"code":item["code"],"description":item["description"],
+                   "tooth":item["tooth"],"surfaces":item["surfaces"],"provider":item["provider"],"status":status,"form_id":selected.map(|s|s.0)}));
+            }
+            if !lines.is_empty() {
+                evidence.push(json!([
+                    policy.id,
+                    policy.current_version,
+                    policy.active,
+                    lines
+                ]));
+                missing.sort_unstable();
+                let mut item = json!({"rule_id":policy.id,"template_id":policy.template_id,"title":policy.title,
+                    "template_version_id":policy.current_version,"patient_id":patient["id"],
+                    "appointment_id":a["id"],"start":a["start"],"provider":a["provider"],"lines":lines,"missing":missing,
+                    "witness_required":policy.def["witness_required"],"active":policy.active});
+                item["digest"] = json!(sha256_hex(
+                    &json!([patient["name"], patient["dob"], a["visit_type_id"], item]).to_string()
+                ));
+                requests.push(item);
+            }
+        }
+        if latest.is_empty() && requests.is_empty() {
             return Ok(None);
         }
         let selected = latest.values().copied().collect::<BTreeSet<_>>();
-        let warning = selected
-            .iter()
-            .any(|(_, state)| *state != "signatures recorded");
+        let warning = !gaps.is_empty()
+            || selected
+                .iter()
+                .any(|(_, state)| *state != "signatures recorded");
         let text = selected
             .iter()
             .map(|(id, state)| format!("Form #{id} · {state}"))
+            .chain(gaps)
             .collect::<Vec<_>>()
             .join(" / ");
         Ok(Some(Report {
             text,
             warning,
             evidence: json!(evidence),
+            requests,
         }))
     }
 }

@@ -21,7 +21,8 @@
     events,
     confirm,
   } = workspace;
-  const clinical = () => role("admin", "clinician"),
+  const clinical = () =>
+      role("admin", "clinician") && !state.my_permissions?.blocked?.some((r) => r.key === "forms"),
     admin = () => role("admin");
   const name = (id) => get("form_templates", id)?.title || `Form #${id}`;
   const interval = (p) =>
@@ -44,7 +45,8 @@
     started: "In progress",
     unavailable: "Unavailable",
   };
-  let focus = "",
+  let group = [],
+    focus = "",
     scope = "visits",
     filter = "all",
     queue = [];
@@ -53,7 +55,99 @@
     scope = "visits";
     filter = "all";
     queue = [];
+    group = [];
   });
+
+  const optionName = (kind, id) => get(kind, id)?.name || `#${id}`;
+  function describe(p) {
+    const r = p?.criteria;
+    if (!r) return "";
+    return [
+      r.min_age != null || r.max_age != null ? `Age ${r.min_age ?? 0}–${r.max_age ?? 150}` : "",
+      r.office_ids.length
+        ? `Office · ${r.office_ids.map((id) => optionName("office_sites", id)).join(", ")}`
+        : "",
+      r.visit_type_ids.length
+        ? `Visit type · ${r.visit_type_ids.map((id) => optionName("visit_types", id)).join(", ")}`
+        : "",
+      r.providers.length ? `Provider · ${r.providers.join(", ")}` : "",
+      r.codes.length ? `Procedure · ${r.codes.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" / ");
+  }
+  function explanation(q) {
+    const m = q.qualification?.matched;
+    if (!m) return "";
+    const labels = [
+      m.age != null ? `Age ${m.age}` : "",
+      m.office_id ? optionName("office_sites", m.office_id) : "",
+      m.visit_type_id ? optionName("visit_types", m.visit_type_id) : "",
+      m.providers?.join(", "),
+      m.services?.map((s) => `${s.code} (#${s.id})`).join(", "),
+    ].filter(Boolean);
+    return labels.length
+      ? `<p class="fp-matched"><b>Matches</b> · ${esc(labels.join(" · "))}</p>`
+      : "";
+  }
+  function eligibility(p) {
+    const rules = p?.criteria ?? {};
+    const directory = all("providers");
+    const names = directory.length
+      ? directory.filter((x) => x.active).map((x) => x.name)
+      : [
+          ...new Set(
+            ["schedules", "recurring_schedules", "appointments"]
+              .flatMap((k) => all(k).flatMap((a) => [a.provider, a.secondary_provider]))
+              .filter(Boolean),
+          ),
+        ];
+    const items = (k) =>
+      all(k)
+        .filter((x) => x.active)
+        .map((x) => [x.id, x.name]);
+    const groups = [
+      ["office_ids", "Offices", items("office_sites")],
+      ["visit_type_ids", "Visit types", items("visit_types")],
+      ["providers", "Providers", names.map((n) => [n, n])],
+    ];
+    const html = groups
+      .map(([key, label, list]) => {
+        const checked = rules[key] ?? [];
+        for (const id of checked) {
+          if (!list.some(([o]) => o === id))
+            list.push([id, `${id} · unavailable, remove before saving`]);
+        }
+        if (!list.length) return "";
+        list.sort((a, b) => a[1].localeCompare(b[1]));
+        return `<fieldset class="procedure-checks"><legend>${esc(label)}</legend>${list.map(([id, title], i) => check(`match_${key}_${i}`, title, checked.includes(id) ? "checked" : "")).join("")}</fieldset>`;
+      })
+      .join("");
+    const current = describe(p);
+    return {
+      html: `<details class="wide fp-criteria" ${current ? "open" : ""}><summary>Limit by age or scheduled care</summary>
+       <p class="muted">Leave filters blank to include everyone in the selected group. Each filter must match. Select several choices in one group to match any of them.</p>
+       <div class="fp-age">${field("min_age", "Minimum age", "number", rules.min_age ?? "", "min=0 max=150 step=1")}${field("max_age", "Maximum age", "number", rules.max_age ?? "", "min=0 max=150 step=1")}</div>
+       <p class="muted">Age uses the visit or review date. A birth date is required to match an age limit.</p>
+       ${field("codes", "Procedure codes (commas or spaces)", "textarea", rules.codes?.join(", ") ?? "", "maxlength=2800")}
+       ${html}
+       <p class="muted">Codes match attached planned or accepted care. Either booked provider can match. Filters for codes, offices, providers or visit types require an appointment.</p></details>`,
+      data: (d) => ({
+        min_age: d.min_age ? Number(d.min_age) : null,
+        max_age: d.max_age ? Number(d.max_age) : null,
+        codes: (d.codes ?? "")
+          .trim()
+          .split(/[,\s]+/)
+          .filter(Boolean),
+        ...Object.fromEntries(
+          groups.map(([key, , list]) => [
+            key,
+            list.filter((_, i) => d[`match_${key}_${i}`]).map((x) => x[0]),
+          ]),
+        ),
+      }),
+    };
+  }
   function config() {
     const packets = all("form_packets").slice().reverse();
     const list = (retired) => {
@@ -66,7 +160,7 @@
               rows.map((p) =>
                 row([
                   `<strong>${esc(p.name)}</strong><small>Version ${p.version}</small>`,
-                  esc(audiences[p.audience]),
+                  esc(audiences[p.audience]) + `<small>${esc(describe(p))}</small>`,
                   `${esc(interval(p))}<small>${p.on_update ? "Renew on template change" : "Keep existing renewals"}</small>`,
                   p.template_ids.map((id) => `<div>${esc(name(id))}</div>`).join(""),
                   actions(
@@ -102,6 +196,7 @@
   section("Forms", "Patient forms", "Packets", config);
   action("fp-config", (id) => {
     const p = get("form_packets", id),
+      eligibilityFields = eligibility(p),
       templates = all("form_templates").filter(
         (t) =>
           t.active &&
@@ -117,6 +212,7 @@
         field("interval", "Interval", "number", p?.interval || 6, "required min=1 max=3650") +
         `<div class="wide">${check("on_update", "Require a new signature if a template version changes", p?.on_update === false ? "" : "checked")}</div>` +
         `<div class="wide"><h3>Include forms</h3><div class="procedure-checks">${templates.map((t) => check(`t_${t.id}`, `${t.title} · v${get("form_template_versions", t.current_version_id).version}`, p?.template_ids.includes(t.id) ? "checked" : "")).join("")}</div></div>` +
+        eligibilityFields.html +
         note(
           "Only active consent and intake forms can be offered to patients. Due dates are based on the signature date. A correction keeps the original renewal date.",
         ),
@@ -124,6 +220,7 @@
         api("packets/create", {
           name: d.name,
           audience: d.audience,
+          criteria: eligibilityFields.data(d),
           frequency: d.frequency,
           interval: Number(d.interval) || 0,
           on_update: !!d.on_update,
@@ -149,7 +246,7 @@
     paper(
       "Form packet",
       `<article><h1>${esc(p.name)}</h1><p>Version ${p.version} · ${esc(p.status)} · ${esc(p.recorded_by.name)} · ${esc(date(p.created_at))}</p><p>${esc(audiences[p.audience])} · ${esc(interval(p))}</p>
-   <p>${p.on_update ? "New template versions require a new signature." : "Prior versions remain current through the regular due date."}</p><h2>Linked templates</h2>${p.template_ids.map((id) => `<p>#${id} · ${esc(name(id))}</p>`).join("")}${events(p)}</article>`,
+   <p>${esc(describe(p))}</p><p>${p.on_update ? "New template versions require a new signature." : "Prior versions remain current through the regular due date."}</p><h2>Linked templates</h2>${p.template_ids.map((id) => `<p>#${id} · ${esc(name(id))}</p>`).join("")}${events(p)}</article>`,
     );
   });
   action("fp-retire", (id) => {
@@ -172,6 +269,7 @@
   function due() {
     focus ||= localDate();
     queue = [];
+    group = [];
     const url =
       `packets/due?day=${focus}` +
       (scope === "patient" && patientId ? `&patient_id=${patientId}` : "");
@@ -223,9 +321,7 @@
       clinical() && !blocked && q.lines.some((l) => l.status === "due")
         ? b("Prepare packet", `fp-prepare:${i}`, "")
         : "",
-      clinical() && ready.length
-        ? b("Share ready forms", `make-pass:${ready.join(",")}:${q.patient_id}`, "")
-        : "",
+      clinical() && ready.length ? b("Share ready forms", `fp-share:${i}`, "") : "",
       q.lines.some((l) => ["due", "ready"].includes(l.status))
         ? b("Print packet", `fp-print:${i}`)
         : "",
@@ -235,7 +331,10 @@
   function draw(data) {
     queue = data.rows;
     const flat = queue.flatMap((p) => p.lines),
-      count = (status) => flat.filter((l) => l.status === status).length;
+      count = (status) => {
+        const lines = flat.filter((l) => l.status === status);
+        return status === "due" ? lines.length : new Set(lines.map((l) => l.form_id)).size;
+      };
     const shown = queue
       .map((q, i) => [q, i])
       .filter(
@@ -245,24 +344,47 @@
             ? q.lines.every((l) => l.status === "current")
             : q.lines.some((l) => l.status === filter)),
       );
+    group = clinical()
+      ? shown
+          .map(([q]) => q)
+          .filter(
+            (q) =>
+              q.appointment_id &&
+              samePerson(q, data) &&
+              q.revision === get("form_packets", q.packet_id)?.revision &&
+              q.lines.some((l) => l.status === "due") &&
+              !q.lines.some(
+                (l) => l.status === "unavailable" || !get("form_template_versions", l.version_id),
+              ),
+          )
+      : [];
     return (
       summary([
         ["Packets", queue.length, "For this date"],
-        ["Needs draft", count("due"), "Outstanding forms"],
-        ["Ready to share", count("ready"), "Blank drafts"],
+        ["Needs draft", count("due"), "Outstanding requests"],
+        ["Ready to share", count("ready"), "Distinct blank drafts"],
         ["Signed", count("current"), "Current through this date"],
       ]) +
+      (group.length > 1
+        ? `<div class="fp-bulk">${b("Prepare several packets", "fp-many", "")}<span>${group.length} scheduled packets need drafts in this view.</span></div>`
+        : "") +
       (!shown.length
         ? notice("No matching packets. Try a different date or the selected patient view.")
         : shown
             .map(([q, i]) => {
               const p = get("form_packets", q.packet_id),
                 patientLabel = patient(q.patient_id)?.name;
-              if (!patientLabel || !p)
+              if (
+                !patientLabel ||
+                !p ||
+                !samePerson(q, data) ||
+                q.revision !== p.revision ||
+                q.lines.some((l) => l.version_id && !get("form_template_versions", l.version_id))
+              )
                 return notice("Patient or packet details changed. Refresh to view.");
               return panel(
                 `${esc(patientLabel)} · ${esc(p.name)}`,
-                `<div class="body"><p>${q.appointment_id ? `Visit #${q.appointment_id} · ${esc(q.start.replace("T", " "))}` : "Patient review without a visit"} · ${esc(interval(p))}</p>` +
+                `<div class="body"><p>${q.appointment_id ? `Visit #${q.appointment_id} · ${esc(q.start.replace("T", " "))}` : "Patient review without a visit"} · ${esc(interval(p))}</p>${explanation(q)}` +
                   table(
                     ["Form", "Last signed", "Next due", "Status", ""],
                     q.lines.map((l) =>
@@ -287,6 +409,53 @@
     go("Forms", "Forms due", f.patient_id);
     openPatientForm(f.id);
   });
+
+  function samePerson(q, data) {
+    const saved = data.people?.[q.patient_id],
+      local = patient(q.patient_id);
+    return (
+      saved && local && saved.name === local.name && (saved.dob ?? null) === (local.dob ?? null)
+    );
+  }
+  async function currentPacket(q) {
+    const active = window.enamelSessionEpoch;
+    const current = await api(
+      `packets/due?day=${q.day}&patient_id=${q.patient_id}`,
+      undefined,
+      "GET",
+    );
+    if (
+      active !== window.enamelSessionEpoch ||
+      !samePerson(q, current) ||
+      !current.rows.some((row) => JSON.stringify(row) === JSON.stringify(q))
+    )
+      throw Error("The patient, appointment or forms changed. Refresh forms due.");
+  }
+  action("fp-share", async (i) => {
+    const q = queue[i],
+      active = window.enamelSessionEpoch,
+      chart = patientId;
+    await currentPacket(q);
+    if (
+      q !== queue[i] ||
+      active !== window.enamelSessionEpoch ||
+      chart !== patientId ||
+      tab !== "Forms" ||
+      !$("#fp-filters")
+    )
+      return;
+    const ready = q.lines.filter((l) => l.status === "ready").map((l) => l.form_id);
+    if (ready.length) window.enamelPacketPass(ready, q.patient_id);
+  });
+  function directions(fields, f) {
+    if (!f.show_if) return "";
+    const source = fields.find((p) => p.key === f.show_if.field);
+    const choices = f.show_if.values
+      .map((v) => (typeof v === "boolean" ? (v ? "Yes" : "No") : v))
+      .join(" or ");
+    return `<small>Answer only if you answered “${esc(source.label)}” with ${esc(choices)}.</small>`;
+  }
+  action("fp-many", () => window.enamelPacketBatch(group));
   action("fp-prepare", (i) => {
     const q = queue[i],
       p = get("form_packets", q.packet_id),
@@ -297,7 +466,7 @@
       note(
         `${patient(q.patient_id).name} · ${q.day} · ${p.name}${q.appointment_id ? ` · Visit #${q.appointment_id}` : ""}`,
       ) +
-        `<div class="wide">${items.map((l) => `<div class="work-line"><b>${esc(l.title)}</b>Version ${l.version}</div>`).join("")}</div>` +
+        `<div class="wide">${explanation(q)}${items.map((l) => `<div class="work-line"><b>${esc(l.title)}</b>Version ${l.version}</div>`).join("")}</div>` +
         confirm(
           "I checked the patient and forms. Create the missing drafts without issuing a pass.",
         ),
@@ -314,10 +483,11 @@
       .map((l) => {
         const t = get("form_template_versions", l.version_id);
         if (!t) throw Error("Template changed. Refresh and try again.");
-        const questions = t.fields
+        const fields = window.enamelFormConditions.fields(t);
+        const questions = fields
           .map(
             (f) =>
-              `<section class="fp-question"><b>${esc(f.label)}${f.required ? " *" : ""}</b><p>${f.type === "select" ? f.options.map((o) => `☐ ${esc(o)}`).join(" &nbsp; ") : f.type === "checkbox" ? "☐ Yes &nbsp; ☐ No" : f.type === "date" ? "Date ______________________" : "___________________________________________________"}</p></section>`,
+              `<section class="fp-question">${directions(fields, f)}<b>${esc(f.label)}${f.required ? " *" : ""}</b><p>${f.type === "select" ? f.options.map((o) => `☐ ${esc(o)}`).join(" &nbsp; ") : f.type === "checkbox" ? "☐ Yes &nbsp; ☐ No" : f.type === "date" ? "Date ______________________" : "___________________________________________________"}</p></section>`,
           )
           .join("");
         return `<article><small>${esc(p.name)} · ${esc(q.day)} · Template #${l.template_id} · Version ${l.version}${l.form_id ? ` · Draft #${l.form_id}` : ""}</small><h1>${esc(t.title)}</h1><p>${esc(person.name)} · Patient #${person.id}${q.appointment_id ? ` · Visit #${q.appointment_id}` : ""}</p><p class="ik-value">${esc(t.body)}</p>${questions}
@@ -327,6 +497,8 @@
       "Print form packet",
       pages.join("") ||
         `<article><h2>${esc(person.name)} · ${esc(p.name)}</h2><p>No blank forms due. Open the signed record or the draft to print it individually.</p></article>`,
+      "",
+      () => currentPacket(q),
     );
   });
 })();

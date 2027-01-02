@@ -3,12 +3,13 @@
 //! that were shown. No route in this module changes treatment or money.
 use super::*;
 pub(crate) mod coverage;
+pub(crate) mod rules;
 pub(crate) mod signatures;
 use std::collections::BTreeSet;
 use workflow::{check_revision, linked, object, on_patient};
 
 const ACTION: &str = "consent_actions";
-pub(super) const RECORDS: &[&str] = &[ACTION];
+pub(super) const RECORDS: &[&str] = &[ACTION, rules::RULE];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .route(
@@ -33,6 +34,15 @@ pub(super) fn routes() -> Router<Db> {
                 include_str!("../static/consent-review.js"),
             ),
         )
+        .route("/api/consents/requirements", post(rules::publish))
+        .route("/api/consents/requests", post(rules::requests))
+        .route(
+            "/consent-rules.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/consent-rules.js"),
+            ),
+        )
         .route("/api/consents/document", post(signatures::document))
         .route("/api/consents/sign", post(signatures::sign))
         .route("/api/consents/preview", post(preview))
@@ -51,9 +61,11 @@ fn scope(c: &Connection, v: &Value) -> ApiResult<Value> {
             "procedure_ids",
             "sign_by",
             "witness_required",
+            "requirement",
         ],
     )?;
     let pid = integer(v, "patient_id")?;
+    rules::recheck(c, v)?;
     let sign_by = canonical_day(text(v, "sign_by")?)?;
     let today = Local::now().date_naive();
     if !(0..=366).contains(&(sign_by - today).num_days()) {
@@ -249,7 +261,7 @@ async fn prepare(
         &tx,
         ACTION,
         json!({"request_id":v["request_id"],"fingerprint":fingerprint,
-       "patient_id":pid,"form_id":form["id"],"status":"requested","preview_digest":v["digest"]}),
+       "patient_id":pid,"form_id":form["id"],"status":"requested","preview_digest":v["digest"],"requirement_id":v["selection"]["requirement"]["id"]}),
     )?;
     tx.commit()?;
     Ok(Json(form))
