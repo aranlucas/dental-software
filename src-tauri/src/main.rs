@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod camera;
 mod speech;
 
 use axum::{
@@ -840,11 +841,13 @@ fn main() {
                 )
             {
                 speech::interrupt();
+                camera::interrupt();
             }
         })
         .invoke_handler(tauri::generate_handler![
             api_request,
             speech::local_speech,
+            camera::local_camera,
             save_backup,
             save_protected_backup,
             save_document,

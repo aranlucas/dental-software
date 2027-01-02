@@ -18,6 +18,7 @@ pub(super) fn routes() -> Router<Db> {
             "/photos.css",
             asset("text/css", include_str!("../static/photos.css")),
         )
+        .route("/api/photos/access", post(access))
         .route("/api/photos/change", post(change))
         .route("/api/photos/{pid}/history", get(history))
         .route("/api/photos/{pid}/{version}/{size}", get(picture))
@@ -194,6 +195,43 @@ fn origin_details(c: &Connection, pid: i64, v: &Value) -> ApiResult<()> {
     Ok(())
 }
 
+// Identification pictures and clinical captures have different permissions.
+// Include the current portrait revision so another save closes this stream.
+async fn access(
+    State(db): State<Db>,
+    h: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&h)?;
+    object(&v, &["patient_id", "identity"])?;
+    let c = lock(&db)?;
+    let pid = integer(&v, "patient_id")?;
+    let session = auth::access::current(&c, &h)?.0;
+    auth::permissions::guard(&c, CHANGE, None, &v)?;
+    duplicates::consolidation::working(&c, pid)?;
+    let p = photo_patient(&c, pid, &v)?;
+    check_status(&p)?;
+    let binding = sha256_hex(
+        &json!(["portrait", session, pid, v["identity"], current(&c, pid)?]).to_string(),
+    );
+    Ok(Json(json!({"binding":binding})))
+}
+fn photo_patient(c: &Connection, pid: i64, v: &Value) -> ApiResult<Value> {
+    let mut p = record(c, "patients", pid)?;
+    defaults("patients", &mut p);
+    if v["identity"] != json!({"name":p["name"],"dob":p["dob"],"status":p["status"]}) {
+        return Err(conflict(
+            "The patient's details changed. Recheck the selected chart before saving.",
+        ));
+    }
+    Ok(p)
+}
+fn check_status(p: &Value) -> ApiResult<()> {
+    if matches!(p["status"].as_str(), Some("deceased" | "archived")) {
+        return Err(conflict("Check patient status before adding a picture."));
+    }
+    Ok(())
+}
 async fn change(
     State(db): State<Db>,
     h: HeaderMap,
@@ -253,13 +291,7 @@ async fn change(
     if let Some(previous) = prior {
         return Ok((StatusCode::OK, Json(brief(&previous))));
     }
-    let mut p = record(&tx, "patients", pid)?;
-    defaults("patients", &mut p);
-    if v["identity"] != json!({"name":p["name"],"dob":p["dob"],"status":p["status"]}) {
-        return Err(conflict(
-            "The patient's details changed. Recheck the selected chart before saving.",
-        ));
-    }
+    let p = photo_patient(&tx, pid, &v)?;
     let old = current(&tx, pid)?;
     if v["previous_id"] != json!(old.map(|x| x.0)) || old.is_some_and(|x| x.1) == (action == "add")
     {
@@ -268,9 +300,7 @@ async fn change(
         ));
     }
     if !removing {
-        if matches!(p["status"].as_str(), Some("deceased" | "archived")) {
-            return Err(conflict("Check patient status before adding a picture."));
-        }
+        check_status(&p)?;
         origin_details(&tx, pid, &v)?;
     }
     let digest = data.as_deref().map(sha256_bytes);

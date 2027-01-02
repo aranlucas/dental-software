@@ -1,4 +1,4 @@
-//! Clinical photography. The camera stays in the browser. Only reviewed
+//! Clinical photography. The camera stays on this device. Only reviewed
 //! RGB stills enter this short-lived upload area during filing. The originals,
 //! mount draft and receipt commit together after the final identity check.
 use super::*;
@@ -16,11 +16,34 @@ pub(super) fn routes() -> Router<Db> {
             "/capture.css",
             asset("text/css", include_str!("../../static/capture.css")),
         )
+        .route(
+            "/desktop-camera.js",
+            asset(
+                "text/javascript",
+                include_str!("../../static/desktop-camera.js"),
+            ),
+        )
+        .route("/api/capture/access", post(access))
         .route("/api/capture/frame", post(stage))
         .route("/api/capture/discard", post(discard))
         .route("/api/capture/file", post(file))
 }
 
+// Desktop polls must never extend the idle timeout. Bind camera ownership
+// to this exact staff session, patient identifier and reviewed demographics.
+async fn access(
+    State(db): State<Db>,
+    h: HeaderMap,
+    Json(v): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    origin(&h)?;
+    object(&v, &["patient_id", "identity"])?;
+    let c = lock(&db)?;
+    let (pid, session) = verify(&c, &h, &v)?;
+    Ok(Json(
+        json!({"binding":sha256_hex(&json!([session,pid,v["identity"]]).to_string())}),
+    ))
+}
 fn prepare(c: &Connection) -> ApiResult<()> {
     c.execute_batch("CREATE TEMP TABLE IF NOT EXISTS camera_frames(
       session TEXT NOT NULL,patient_id INTEGER NOT NULL,batch TEXT NOT NULL,slot INTEGER NOT NULL,

@@ -199,3 +199,83 @@ async fn capture_duplicate_confirmation_and_stale_mount_recheck_use_one_transact
     assert_eq!(saved["views"].as_array().unwrap().len(), 2);
     assert_eq!(count(&db), 0);
 }
+#[tokio::test]
+async fn capture_desktop_preview_requires_current_session_chart_and_permissions_without_renewing_idle_time()
+ {
+    let (a, t, db) = demo_with_admin().await;
+    let c = super::permissions::setup(&a, &t, "clinician", json!(["clinical"])).await;
+    let access = "/api/capture/access";
+    let body = json!({"patient_id":1,"identity":{"name":"Alex Rivera","dob":"1990-04-12"}});
+    let now = Utc::now().timestamp() - 150;
+    db.lock()
+        .unwrap()
+        .execute("UPDATE sessions SET last_active=?", [now])
+        .unwrap();
+    let binding = call(&a, &t, access, body.clone(), 200).await;
+    assert_eq!(binding["binding"].as_str().unwrap().len(), 64);
+    assert_eq!(
+        db.lock()
+            .unwrap()
+            .query_row("SELECT MAX(last_active) FROM sessions", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        now
+    );
+    assert_eq!(binding, call(&a, &t, access, body.clone(), 200).await);
+    let other = call(
+        &a,
+        &t,
+        access,
+        json!({"patient_id":4,"identity":{"name":"Jamie Chen","dob":"1900-01-01"}}),
+        409,
+    )
+    .await;
+    assert!(other["binding"].is_null());
+    call(&a, &c, access, body.clone(), 403).await;
+    for member in ["billing", "receptionist", "read_only"] {
+        let staff = demo_staff(&a, &t, member).await;
+        call(&a, &staff, access, body.clone(), 403).await;
+    }
+    db.lock()
+        .unwrap()
+        .execute("DELETE FROM sessions", [])
+        .unwrap();
+    call(&a, &t, access, body, 401).await;
+}
+#[tokio::test]
+async fn capture_desktop_portraits_require_picture_access_and_are_bound_separately() {
+    let (a, t, db) = demo_with_admin().await;
+    let staff = demo_staff(&a, &t, "receptionist").await;
+    let clinical = super::permissions::setup(&a, &t, "clinician", json!(["patient"])).await;
+    let body = json!({"patient_id":1,"identity":{"name":"Alex Rivera","dob":"1990-04-12","status":"active"}});
+    let url = "/api/photos/access";
+    let now = Utc::now().timestamp() - 120;
+    db.lock()
+        .unwrap()
+        .execute("UPDATE sessions SET last_active=?", [now])
+        .unwrap();
+    let first = call(&a, &t, url, body.clone(), 200).await;
+    let second = call(&a, &staff, url, body.clone(), 200).await;
+    assert_ne!(first, second);
+    assert_eq!(
+        db.lock()
+            .unwrap()
+            .query_row("SELECT MAX(last_active) FROM sessions", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        now
+    );
+    let photo = json!({"patient_id":1,"identity":{"name":"Alex Rivera","dob":"1990-04-12"}});
+    assert_ne!(
+        first,
+        call(&a, &t, "/api/capture/access", photo.clone(), 200).await
+    );
+    call(&a, &staff, "/api/capture/access", photo.clone(), 403).await;
+    call(&a, &clinical, url, body.clone(), 403).await;
+    call(&a, &clinical, "/api/capture/access", photo.clone(), 200).await;
+    call(&a, &t, url, photo, 409).await;
+    for role in ["read_only", "billing"] {
+        let token = demo_staff(&a, &t, role).await;
+        call(&a, &token, url, body.clone(), 403).await;
+    }
+}

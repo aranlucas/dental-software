@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Preview fictional clinical photos after you choose Start camera. Only the reviewed pictures you file are saved.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Capture a fictional clinical note or periodontal command when you choose Start listening. Enamel keeps no audio.</string>
     <key>NSSpeechRecognitionUsageDescription</key>

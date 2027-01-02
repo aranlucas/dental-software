@@ -162,7 +162,9 @@
           ...docs.map((d) => [d.id, `#${d.id} · ${d.name}`]),
         ])
       : "";
-    const camera = navigator.mediaDevices?.getUserMedia && !window.__TAURI__;
+    const camera =
+      window.enamelDesktopCamera?.available() ||
+      (navigator.mediaDevices?.getUserMedia && !window.__TAURI__);
     return (
       `<div id="photo-edit" class="wide">
      <b>${esc(title(p))}</b>
@@ -219,13 +221,15 @@
       rotation = 0,
       turn = 0,
       stream = null,
+      nativeCamera = null,
+      timeout = null,
       drag = null;
     const abort = new AbortController();
     dialog(
       replacing ? "Replace patient picture" : "Add patient picture",
       editorFields(p, docs),
       async (d) => {
-        if (!source || !image || stream || !isOpen())
+        if (!source || !image || stream || nativeCamera || !isOpen())
           throw Error("Choose a picture and check the square crop before saving.");
         await api("photos/change", {
           ...fields,
@@ -271,6 +275,9 @@
     function endStream() {
       if (stream) for (const track of stream.getTracks()) track.stop();
       stream = null;
+      clearTimeout(timeout);
+      nativeCamera?.stop();
+      nativeCamera = null;
       video.pause();
       video.srcObject = null;
       video.hidden = true;
@@ -278,6 +285,7 @@
         camera.textContent = "Start camera";
         camera.disabled = false;
         take.hidden = true;
+        take.disabled = false;
       }
     }
     function erase() {
@@ -298,7 +306,7 @@
       if (editor?.box === box) editor = null;
     }
     function stop() {
-      if (!stream && !camera?.disabled) return;
+      if (!stream && !nativeCamera && !camera?.disabled) return;
       ++turn;
       erase();
       message("Camera stopped.");
@@ -449,8 +457,49 @@
     canvas.addEventListener("lostpointercapture", () => {
       drag = null;
     });
+    function desktopPortrait(current) {
+      const valid = () => current === turn && isOpen();
+      nativeCamera = new window.enamelDesktopCamera.Camera({
+        patient: p,
+        portrait: true,
+        device: "",
+        height: 720,
+        valid,
+        preview: () => true,
+        onFrame: (frame) => {
+          if (!valid()) return;
+          const size = Math.min(frame.naturalWidth, frame.naturalHeight);
+          ctx.drawImage(
+            frame,
+            (frame.naturalWidth - size) / 2,
+            (frame.naturalHeight - size) / 2,
+            size,
+            size,
+            0,
+            0,
+            side,
+            side,
+          );
+          if (canvas.hidden) {
+            canvas.hidden = false;
+            find(".photo-canvas span").hidden = true;
+            camera.disabled = false;
+            camera.textContent = "Stop camera";
+            take.hidden = false;
+            message("Check the frame, then take a still picture.");
+            timeout = setTimeout(stop, 120000);
+          }
+        },
+        onError: () => {
+          if (!valid()) return;
+          erase();
+          message("Camera stopped. Check the active window, permission and camera source.");
+        },
+      });
+      nativeCamera.start();
+    }
     camera?.addEventListener("click", async () => {
-      if (stream) {
+      if (stream || nativeCamera) {
         stop();
         return;
       }
@@ -461,6 +510,10 @@
       file.value = "";
       if (saved) saved.value = "";
       try {
+        if (window.enamelDesktopCamera?.available()) {
+          desktopPortrait(current);
+          return;
+        }
         const acquired = await navigator.mediaDevices.getUserMedia({
           audio: false,
           video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: "user" },
@@ -487,7 +540,23 @@
         }
       }
     });
-    take?.addEventListener("click", () => {
+    take?.addEventListener("click", async () => {
+      if (nativeCamera) {
+        const current = turn;
+        take.disabled = true;
+        try {
+          const snapshot = await nativeCamera.freeze();
+          if (!snapshot || current !== turn || !isOpen()) return;
+          ++turn;
+          endStream();
+          use(snapshot.image, { source: "camera" });
+        } catch {
+          if (current !== turn || !isOpen()) return;
+          take.disabled = false;
+          message("This frame changed. Check the new picture and try again.");
+        }
+        return;
+      }
       if (!stream || !video.videoWidth || !video.videoHeight) return;
       const still = document.createElement("canvas");
       still.width = video.videoWidth;

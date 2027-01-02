@@ -370,7 +370,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         return (method == "GET"
             && matches!(role, "billing" | "clinician" | "receptionist" | "read_only"))
             || (method == "POST"
-                && path == "/api/photos/change"
+                && matches!(path, "/api/photos/change" | "/api/photos/access")
                 && matches!(role, "clinician" | "receptionist"));
     }
     if path.starts_with("/api/households/") {
@@ -1094,6 +1094,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
             Err(e) => return e.into_response(),
         };
         let passive = path == virtual_visits::PASSIVE
+            || matches!(path, "/api/capture/access" | "/api/photos/access")
             || matches!(path, "/api/access/activity" | "/api/access/dictation")
             || (request.method() == "GET"
                 && (path.starts_with("/api/staff-chat/")
