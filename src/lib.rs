@@ -30,6 +30,7 @@ mod clinical_links;
 mod cob;
 mod code_rules;
 mod confirmations;
+mod consents;
 mod consults;
 mod coordination;
 mod copies;
@@ -1673,6 +1674,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(consents::routes())
         .merge(screenings::routes())
         .merge(payers::routes())
         .merge(households::routes())

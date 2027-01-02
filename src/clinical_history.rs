@@ -57,6 +57,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "signed_notes",
         cases::decisions::RECEIPT,
         cases::decisions::REVIEW,
+        consents::coverage::HISTORY,
         aftercare::LETTER,
         summaries::COPY,
         diagnosis::REVIEW,
@@ -121,7 +122,11 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         if !requested && !scope.parent(kind, q.kind.as_deref()) {
             continue;
         }
-        let items = patient_records(c, kind, id)?;
+        let items = if kind == consents::coverage::HISTORY {
+            consents::coverage::Index::load(c, id)?.timeline()?
+        } else {
+            patient_records(c, kind, id)?
+        };
         let retracted: std::collections::BTreeMap<_, _> = items
             .iter()
             .filter(|v| {
@@ -442,6 +447,21 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
     for event in &mut events {
         let item = &event["record"];
         let fields: &[&str] = match event["kind"].as_str().unwrap_or_default() {
+            consents::coverage::HISTORY => &[
+                "form_id",
+                "title",
+                "version",
+                "action",
+                "status",
+                "source",
+                "service_summary",
+                "tooth_numbers",
+                "case_id",
+                "appointment_id",
+                "correction_of",
+                "retracts",
+                "created_at",
+            ],
             cases::decisions::RECEIPT | cases::decisions::REVIEW => &[
                 "case_id",
                 "title",

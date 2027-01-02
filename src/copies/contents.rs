@@ -190,6 +190,11 @@ pub(super) fn build(c: &Connection, set: &Value) -> ApiResult<Packet> {
         )? {
             let id = integer(&event, "id")?;
             let kind = text(&event, "kind")?.to_owned();
+            // A procedure consent belongs only to the separately selected Forms
+            // section. Each signature is attached to its form there.
+            if kind == consents::coverage::HISTORY {
+                continue;
+            }
             let group = match kind.as_str() {
                 "health_reviews" | "list_reviews" | "medical_entries" => "medical",
                 "perio_exams" => "periodontal",
@@ -256,10 +261,11 @@ pub(super) fn build(c: &Connection, set: &Value) -> ApiResult<Packet> {
             let line = match kind {
                 "patient_forms" => {
                     forms::verify(&record)?;
-                    fields(
+                    let mut selected = fields(
                         &record,
                         &[
                             "template_snapshot",
+                            "consent",
                             "answers",
                             "signature",
                             "finalized_at",
@@ -268,7 +274,12 @@ pub(super) fn build(c: &Connection, set: &Value) -> ApiResult<Packet> {
                             "correction",
                             "patient_snapshot",
                         ],
-                    )
+                    );
+                    if record.get("consent").is_some() {
+                        selected["consent_history"] =
+                            json!(consents::signatures::history(c, &record)?);
+                    }
+                    selected
                 }
                 "appointments" => fields(
                     &record,

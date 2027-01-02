@@ -67,6 +67,7 @@
       `#${item.id}`,
       ids ? `${r.tooth_numbers?.length > 1 ? "Teeth" : "Tooth"} ${ids}` : "",
       r.provider,
+      item.kind === "procedure_consents" ? r.action : "",
       r.secondary_provider ? `Additional provider ${r.secondary_provider}` : "",
     ]
       .filter(Boolean)

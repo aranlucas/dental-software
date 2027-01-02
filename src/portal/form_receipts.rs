@@ -51,7 +51,11 @@ pub(super) fn available(c: &Connection, s: &Session) -> ApiResult<Vec<Value>> {
     for (key, _) in s.scope["signed_forms"].as_object().ok_or_else(invalid)? {
         let id = key.parse().map_err(|_| invalid())?;
         let f = workflow::on_patient(c, s.id(), "patient_forms", id)?;
-        if permitted(s, &f) && !corrected(c, s.id(), id)? && forms::verify(&f).is_ok() {
+        if permitted(s, &f)
+            && !consents::signatures::withdrawn(c, &f)?
+            && !corrected(c, s.id(), id)?
+            && forms::verify(&f).is_ok()
+        {
             result.push(json!({"id":id,"title":f["template_snapshot"]["title"],"signed_at":f["finalized_at"]}));
         }
     }
@@ -71,7 +75,7 @@ pub(super) fn open(c: &Connection, s: &Session, v: &Value) -> ApiResult<Value> {
         return Err(bad("This pass does not include that request."));
     }
     let f = workflow::on_patient(c, s.id(), "patient_forms", id)?;
-    if !permitted(s, &f) || corrected(c, s.id(), id)? {
+    if !permitted(s, &f) || consents::signatures::withdrawn(c, &f)? || corrected(c, s.id(), id)? {
         return Err(conflict(
             "This form changed. Check with the practice for a current copy.",
         ));
@@ -100,6 +104,6 @@ pub(super) fn open(c: &Connection, s: &Session, v: &Value) -> ApiResult<Value> {
         })
         .collect::<Vec<_>>();
     Ok(
-        json!({"id":id,"patient":f["patient_snapshot"]["name"],"title":t["title"],"body":t["body"],"version":t["version"],"answers":answers,"signature":f["signature"],"signed_at":f["finalized_at"],"allow_print":s.scope["allow_form_print"]==true}),
+        json!({"id":id,"consent":consents::patient_copy(&f),"patient":f["patient_snapshot"]["name"],"title":t["title"],"body":t["body"],"version":t["version"],"answers":answers,"signature":f["signature"],"signed_at":f["finalized_at"],"allow_print":s.scope["allow_form_print"]==true}),
     )
 }

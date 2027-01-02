@@ -103,6 +103,9 @@
         if (role("admin", "clinician", "receptionist"))
           route = b("Contact", `contact:${v.patient_id}:${v.id}`);
         break;
+      case "consents":
+        route = b("View consents", "jump:Forms:" + v.patient_id + ":Consents");
+        break;
       case "forms":
         route = b("Forms due", `vp-forms:${v.id}`);
         break;

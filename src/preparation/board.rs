@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 struct Chart {
     patient: Value,
     records: BTreeMap<&'static str, Vec<Value>>,
+    consents: Option<consents::coverage::Index>,
 }
 struct Check {
     area: &'static str,
@@ -426,6 +427,9 @@ pub(super) fn for_day(c: &Connection, day: NaiveDate, role: &str) -> ApiResult<V
     }
     for (pid, chart) in &mut patients {
         chart.patient = record(c, "patients", *pid)?;
+        if care {
+            chart.consents = Some(consents::coverage::Index::load(c, *pid)?);
+        }
     }
     let insurance_index = cover
         .then(|| insurance_verification::ScheduleIndex::load(c))
@@ -442,6 +446,18 @@ pub(super) fn for_day(c: &Connection, day: NaiveDate, role: &str) -> ApiResult<V
         }
         if let Some(index) = &packet_index {
             checks.extend(chart.clinical(a, day, index)?);
+            if let Some(consent) = &chart.consents
+                && let Some(summary) = consent.visit(a, &chart.patient, chart.rows("procedures"))?
+            {
+                checks.push(check(
+                    "care",
+                    "consents",
+                    "Procedure consents",
+                    summary.text,
+                    summary.warning,
+                    summary.evidence,
+                ));
+            }
         }
         if account {
             checks.push(chart.account()?);

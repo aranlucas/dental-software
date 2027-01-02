@@ -117,6 +117,7 @@ impl Filter {
             | "specialty_records"
             | endo::EVENT
             | "implant_events" => m.add(&v["tooth"]),
+            consents::coverage::HISTORY => m.list(&v["tooth_numbers"]),
             "signed_notes" => {
                 m.list(&v["tooth_numbers"]);
                 m.list(&v["context"]["services"]);
