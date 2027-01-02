@@ -141,6 +141,7 @@ fn assemble(c: &Connection, v: &Value) -> ApiResult<Registration> {
             "shared",
             "people",
             "use_current",
+            "registration_office",
         ],
     )?;
     let shared = if v.get("use_current").is_some_and(|x| !x.is_boolean()) {
@@ -226,7 +227,8 @@ fn assemble(c: &Connection, v: &Value) -> ApiResult<Registration> {
         .filter(|p| existing.is_some_and(|id| p["guarantor_id"] == id))
         .map(summary)
         .collect::<Vec<_>>();
-    let mut view = json!({"head":head,"head_index":payer,"existing_members":family,"people":results,"date":today});
+    let office = office::picker::registration(c, &v["registration_office"])?;
+    let mut view = json!({"office":office,"head":head,"head_index":payer,"existing_members":family,"people":results,"date":today});
     view["digest"] = json!(sha256_hex(&json!([v, view]).to_string()));
     Ok(Registration {
         people,
@@ -305,10 +307,13 @@ async fn register(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> C
         p["guarantor_id"] = json!(guarantor);
         ids[i] = integer(&insert(&tx, "patients", p)?, "id")?;
     }
+    for id in &ids {
+        office::picker::place(&tx, *id, &r.view["office"])?;
+    }
     let event = workflow::create(
         &tx,
         REGISTRATION,
-        json!({"guarantor_id":guarantor,"patient_ids":ids,"verified":verified,
+        json!({"guarantor_id":guarantor,"patient_ids":ids,"site_id":r.view["office"]["id"],"verified":verified,
    "digest":v["digest"],"request_id":v["request_id"],"fingerprint":fingerprint}),
     )?;
     for id in ids {

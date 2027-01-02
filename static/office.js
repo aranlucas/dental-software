@@ -63,6 +63,7 @@
       field("address", "Street address", "textarea", o.address) +
       field("directions", "Directions for patients", "textarea", o.directions);
   function header() {
+    window.enamelOfficePicker?.display();
     const label = document.querySelector("aside .practice");
     if (label)
       label.firstChild.textContent = `${profile()?.name || (rows("patients").length ? "Northstar Dental" : "Your practice")} `;
@@ -276,6 +277,8 @@
     ),
   );
   function directory() {
+    const moving = window.enamelHomes?.page();
+    if (moving) return moving;
     const p = profile();
     return (
       toolbar(
@@ -283,6 +286,8 @@
         "Locations share patient records and local time. Fee schedules use separate pricing clinics.",
         actions(
           admin() ? b("Practice details", "office-profile") : "",
+          window.enamelHomes?.start() || "",
+          window.enamelOfficePicker?.shortcut() || "",
           admin() ? b("New location", "office-site", "") : "",
         ),
       ) +
@@ -604,6 +609,7 @@
     if (label) label.firstChild.textContent = "Northstar Dental ";
   });
   window.enamelOffice = {
+    setScope,
     clearScope: () => setScope(""),
     updateHeader: header,
     letterhead,
