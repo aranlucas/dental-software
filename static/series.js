@@ -137,7 +137,11 @@
   );
   function watch(node, adding) {
     if (node.nodeType !== 1) return;
-    const apply = (el) => (adding ? seen.observe(el) : seen.unobserve(el));
+    const apply = (el) => {
+      if (!adding) seen.unobserve(el);
+      else if (el.closest("#work-paper")) void preview(el);
+      else seen.observe(el);
+    };
     if (node.matches("img[data-enamel-image]")) apply(node);
     node.querySelectorAll("img[data-enamel-image]").forEach(apply);
   }

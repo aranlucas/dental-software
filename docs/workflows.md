@@ -339,6 +339,23 @@ The [Sensei Cloud follow-up list](https://help.gosensei.com/hc/en-us/articles/44
 2. **Book return** opens the scheduler. Link the actual visit in the next signed entry. Check moved, cancelled and completed appointments on the worklist. A changed or withdrawn disposition prevents another entry against the old plan.
 3. Correct the latest activity with a reason, or reopen a closed follow-up. The chart history keeps prior activities under their original disposition. Signed operative reports stay separate. The printed worklist omits contact notes.
 
+## Soft tissue chart
+
+- Choose **Chart → Soft tissue → New exam**. Use the diagram or **Choose area** for a named region. The patient’s right is on the viewer’s left. The separate underside and external views are schematic. A clinician supplies every location, observation and measurement. Coordinates do not imply the size or type of a finding.
+- Click a location or focus a region and press Enter. Move its marker with the arrow keys and hold Shift for finer positioning. **Whole region** records the extent without a specific point. Depth, width, length in millimeters and spot angle in degrees are optional. Add the finding before moving to another area.
+- For areas examined without a finding, switch the map mode or use **Review areas**. Unmarked areas stay unassessed. Marking a finding removes that area from the clear list. Attach up to eight current PNG or JPEG chart images, including photos selected for individual findings.
+- Sign one examination per day, optionally linked to an attended visit that day. Select earlier dates to compare the text, images and diagram. Corrections and retractions require a reason and keep the previous version. The print preview marks superseded copies. The image includes neither an automated interpretation nor an implied measurement scale.
+- **Manage → Finding terms** lets an administrator publish custom labels and descriptions, edit them and archive or restore them. Old signed findings keep their original meaning. No diagnosis or action is generated from a term.
+- Comparison sources include [Carestream’s soft tissue chart](https://help.gosensei.com/hc/en-us/articles/1500011389882-How-to-Document-Soft-Tissue-Exams) and the anatomical labels in the [NIDCR oral examination guide](https://www.nidcr.nih.gov/sites/default/files/2020-10/Detecting-Oral-Cancer-Healthcare-Professionals.pdf). The drawing is a local schematic for fictional records.
+
+### Comparing and tracking observations
+
+- **Compare exams** displays two signed exams, with diagrams, entered measurements and available photos. Change either date before opening the print preview. The printed pages label the exam and the patient, and printing from the app checks both sources and file versions again.
+- **Start tracking** on an exam. Select either the entire examination or a specific numbered finding. Choose a clinical owner, priority and return date. Optional links identify a visit, outgoing referral and individual specimen label on a pathology order. All are checked against the patient.
+- **Review another exam** accepts a later exam or a signed correction. The clinician selects the corresponding observation in the original region. A region explicitly examined without a finding can be selected. An unmarked region cannot. There is no automatic diagnosis or inference of resolution.
+- **Inbox → Tissue reviews** shows assigned work and due dates from signed exams without a track. Filter by owner, priority, due status, patient or specimen reference. Open a record to see the sequence of measurements and links. A changed source calls for a fresh review. Update the plan after checking the linked records.
+- The owner confirms completion when linked care is closed. Reopen to resume follow-up. Only the owner or an administrator can retire an erroneous track with a reason. The history stays visible, and any exam due date without a remaining track returns to the list. Clinical notes stay outside shared team tasks.
+
 ## Oral pathology
 
 - In **Chart → Pathology** choose an attended visit, or use **Register specimen** from its surgical case. This works after a surgical report is locked. Select a laboratory from the existing directory, then record a unique practice reference, collection time, provider, request and one to twenty distinct labels with their sites. The clinical owner, priority and next date are for tracking.

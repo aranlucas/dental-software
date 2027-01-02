@@ -119,6 +119,7 @@ mod supplies;
 mod surgery;
 mod team;
 mod teeth;
+mod tissue;
 mod tooth_positions;
 mod tooth_visibility;
 mod transfer;
@@ -827,6 +828,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         .is_some_and(|a| matches!(a.role.as_str(), "clinician" | "admin" | "read_only"))
     {
         v["specialist_access"] = json!(consults::specialist::issued(&c)?);
+        v["tissue_regions"] = tissue::areas::catalog().clone();
         v["case_estimates"] = case_estimates::offers(&c)?;
         v["case_memberships"] = memberships::estimates::terms(&c)?;
         v["case_discount_updates"] = discounts::updates(&c)?;
@@ -1597,6 +1599,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(tissue::routes())
         .merge(pathology::routes())
         .merge(callbacks::routes())
         .merge(surgery::routes())
