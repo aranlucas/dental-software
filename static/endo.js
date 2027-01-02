@@ -123,7 +123,7 @@
    .map((ext) => ext.summary?.(c) || "")
    .join("")}
  <div class="endo-tools">${actions(b("Print case", `endo-print:${c.id}`), ...Object.values(extensions).map((ext) => ext.tools?.(c) || ""))}
- ${open(c) && write() ? actions(...Object.entries(extensions).map(([key, ext]) => b(ext.button, `endo-add:${c.id}:${key}`, key === "assessment" ? "secondary" : ""))) : ""}</div>
+ ${open(c) && write() ? actions(...Object.entries(extensions).map(([key, ext]) => b(ext.button, `endo-add:${c.id}:${key}`, key === "treatment" ? "" : "secondary"))) : ""}</div>
  <details class="endo-log"><summary>Signed history · ${log(c).length}</summary>${history(c)}</details>
  </article>`;
   }

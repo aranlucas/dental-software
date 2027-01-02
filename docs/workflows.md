@@ -271,6 +271,23 @@ The [TDO treatment page](https://kb.tdo4endo.com/article.php?id=79) organizes me
 - **Use prior measurement** explicitly copies the working length, method, reference and measuring file. Entering new values removes the carry-forward designation. A signed entry points back to the exact earlier visit used. Decimal lengths retain up to two places. No instrument readings are captured automatically.
 - **Latest canal entries** shows the most recent signed observation of each canal. Later changes to a linked source flag a review without altering the signed observation. Correct the later entry after reviewing the revised source. Correct misidentified sites from the latest dependent visit back to the original. Corrections and voids cannot silently break a later canal link.
 
+### Outcome and return visits
+
+[TDO’s recall workflow](https://kb.tdo4endo.com/article.php?id=87) records serial examinations, outcomes and a note intended for the referring clinician. Its [priority follow-up report](https://kb.tdo4endo.com/article.php?id=222) helps staff identify return visits that need attention.
+
+1. On the case, choose **Record review**. Record the interval, symptoms and examination, applicable imaging and restoration findings, your assessment of the outcome and priority. Set the disposition and next review date or close the case. Priority stays on the case until a later signed review changes it. A note for the referring office stays in the staff chart until a separate release.
+2. **Review list** or **Inbox → Endodontic reviews** covers open cases across the practice. Filter by date, status, provider, priority, patient or tooth. Print the filtered list for staff. A clinician can create a single shared scheduling task with a generic title and no exam details. Complete that task separately in Team tasks.
+3. Use **Schedule** for a new booking. Return to **Link visit** to identify the appointment for this signed plan. A clinician can link a future visit or an already completed follow-up. Moving, cancelling or completing the appointment changes its label. Unlinking requires a reason and leaves the calendar intact.
+4. Follow the link from a completed visit to **Open case → Record review**. Check the preselected visit and service date. Each new signed plan has its own appointment link. Review scheduling history preserves the links to prior plans.
+
+### Findings for the referring dentist
+
+[TDO’s final report workflow](https://kb.tdo4endo.com/print.php?id=148) connects clinical findings with the report to a referring office. To include a case in Enamel, link the referral on a signed assessment, treatment or review for the same patient and tooth.
+
+1. Choose the referral on the case or use **Inbox → Referral follow-up → Prepare packet**. Select the assessment, latest treatment narrative, current canal measurements and materials, latest outcome, note for this office or current plan individually. All start unchecked. Pick one case per letter. The office note requires a matching referral on the latest review. Corrected measurement sources require review before release.
+2. Check the recipient preview, including the wording of each selected field. Separate attachments and contact details are opt-in. Check the recipient and record the internal basis for release. The packet excludes unselected findings, private canal notes and internal identifiers.
+3. A changed case stops approval, printing, export and existing specialist access. Prepare a fresh packet after review. A copy already printed or saved outside the app cannot be recalled. Enamel sends no external correspondence.
+
 ## Orthodontic cases and visits
 
 **Chart → Orthodontics** follows the longitudinal case and card workflows in [Open Dental cases](https://www.opendental.com/manual/orthocase.html), [Open Dental charting](https://opendental.com/Manual/orthochart.html) and [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Managing_a_patient_s_orthodontic_treatment.htm).
