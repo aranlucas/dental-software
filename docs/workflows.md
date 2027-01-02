@@ -1863,6 +1863,16 @@ In **Inbox → Reminders**, an administrator can create or revise a rule for con
 - **Prepared** rechecks eligibility before printing, exporting or processing. A changed visit, consent, destination, rule or reminder setting can block a draft. Discard it and check **Due now** again. The same rule and occurrence cannot be prepared twice unless discarded. **Review outcome** publishes to local portals or records outside contact and call outcomes. Portal messages never confirm appointments on the patient's behalf. **History** retains outcomes and internal notes.
 - The demo has no background delivery service. Letters and contact lists can be printed or exported for staff review. Nothing here sends text messages, email or postal mail or places calls.
 
+### Same-day household reminders
+
+[Open Dental’s reminder rules](https://opendental.com/manual/editrule.html) and [Dentrix Ascend’s appointment communications](https://hsps.pro/DentrixAscend/Help/Customizing_appointment_communications.htm) describe combined appointment messages. Enamel requires a separate staff review before grouping any drafts.
+
+1. In **Patients**, verify the direct guarantor for each chart. For every other member add the guarantor as a linked **Family & contacts** entry with current scheduling permission. Use the same email address or mobile number on both charts and the linked contact. Text requires current text consent on each chart.
+2. Use **Inbox → Reminders → Reminder preferences → Combine household reminders** for each person, including the guarantor even when they have no visit. Select each authorized destination and an ending date, confirm permission and record the source. The last day includes the entire day of contact. Clear every channel to stop combining. New choices can invalidate existing drafts.
+3. Prepare individual appointment reminders or confirmation requests. Under **Prepared**, choose 2–20 for at least two household members, then **Combine reminders**. Use one rule, appointment date, contact channel, language and destination. Email subjects must match. Unmatched language fallbacks stay separate. Combined text messages allow up to 480 characters and emails up to 20,000.
+4. Review the ordered messages. Printing, exporting a CSV and recording outside contact recheck each appointment, permission, current destination and the guarantor. An invalid selection leaves the drafts untouched. No message is sent automatically and confirmations remain independent.
+5. **Record outside contact** saves only each person's own reminder in their chart. A separate household receipt keeps the internal note. Open **History** with the patient filter cleared to inspect that receipt. Portal messages always stay individual.
+
 ### Reminder wording by patient language
 
 [Open Dental’s language rules](https://opendental.com/manual/editrule.html) match manually entered translations to the language stored for a patient. Enamel keeps one draft for each patient and occurrence, including patients who share contact information.

@@ -1,4 +1,5 @@
 use super::*;
+mod households;
 use chrono::Duration;
 
 const RULE: &str = "/api/reminders/rules";

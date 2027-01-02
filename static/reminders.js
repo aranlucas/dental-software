@@ -20,6 +20,7 @@
     download,
   } = workspace;
   const languages = window.enamelReminderLanguages;
+  const households = window.enamelReminderHouseholds;
   const channels = {
     portal: "Patient portal",
     phone: "Phone",
@@ -76,6 +77,9 @@
   const preferenceSummary = (r) =>
     r
       ? [
+          r.household
+            ? `Household · ${r.household.channels.map((k) => channels[k]).join(", ")} through ${r.household.through}`
+            : "",
           r.pause_through >= localDate() ? `Paused through ${r.pause_through}` : "",
           r.blocked_channels.length
             ? `Off · ${r.blocked_channels.map((n) => channels[n]).join(", ")}`
@@ -176,7 +180,7 @@
                   `${esc(label(i.draft.rule_id))}<p>Batch #${i.run_id} · ${channels[i.draft.channel]}</p>`,
                   esc(when(i.draft.source_date)),
                   badge(i.status.replaceAll("_", " ")),
-                  `<details><summary>View message</summary>${message(i.draft)}${events(i)}</details>`,
+                  `<details><summary>View message</summary>${message(i.draft)}${events(i)}</details>${households.history(i, onlyPatient)}`,
                 ]),
               ),
             )
@@ -202,6 +206,7 @@
       !preparing && reviewed.some((i) => i.blocked) ? b("Select blocked", "rem-blocked") : "",
       ready.length ? b("Preview print", "rem-print") : "",
       !preparing && ready.length ? b("Export CSV", "rem-export") : "",
+      !preparing ? households.button(ready) : "",
       preparing ? b("Prepare selected", "rem-prepare", "") : b("Review outcome", "rem-process", ""),
     );
     const list = table(
@@ -355,6 +360,22 @@
       "Prepare batch",
       true,
     );
+  });
+
+  action("rem-combine", () => {
+    const epoch = window.enamelSessionEpoch,
+      ticket = generation,
+      items = selection();
+    const live = () =>
+      epoch === window.enamelSessionEpoch &&
+      generation === ticket &&
+      stage === "pending" &&
+      !!$(".reminders") &&
+      Array.from(
+        document.querySelectorAll(".reminders [data-rem-index]:checked"),
+        (x) => reviewed[+x.dataset.remIndex].id,
+      ).join(",") === items.map((i) => i.id).join(",");
+    return households.preview(items, live);
   });
   action("rem-process", () => {
     const items = selection(),
@@ -561,6 +582,7 @@
   action("rem-settings", () => {
     const p = current(),
       r = prefs(patientId);
+    const family = households.form(p, r);
     const options = (values, set) =>
       `<div class="rem-choices">${Object.entries(values)
         .map(([key, name]) => check(`deny_${key}`, name, set?.includes(key) ? "checked" : ""))
@@ -572,6 +594,7 @@
       ) +
         `<div class="wide"><b>Block channels</b>${options(channels, r?.blocked_channels)}</div><div class="wide"><b>Block reminder types</b>${options(types, r?.blocked_events)}</div>` +
         field("pause_through", "Pause through (optional)", "date", r?.pause_through || "") +
+        family.html +
         field("note", "Source of these choices", "textarea", "", "required maxlength=500") +
         confirm(
           "I verified this patient's current reminder choices, including any changes to previous opt-outs.",
@@ -583,6 +606,7 @@
           blocked_channels: Object.keys(channels).filter((k) => d["deny_" + k]),
           blocked_events: Object.keys(types).filter((k) => d["deny_" + k]),
           pause_through: d.pause_through,
+          household: family.read(d),
           note: d.note,
           confirm: !!d.confirm,
         }),
