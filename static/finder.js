@@ -179,7 +179,7 @@
     )
       return;
     epoch = window.enamelSessionEpoch;
-    index = [...(state.patients || []).map(patientIndex), ...destinations().map(routeIndex)];
+    index = [...(state.patients || []).filter(p=>!state.duplicate_charts?.[p.id]).map(patientIndex), ...destinations().map(routeIndex)];
     try {
       const list = JSON.parse(localStorage.getItem(storage()) || "[]");
       favorites = Array.isArray(list)

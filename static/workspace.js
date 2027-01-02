@@ -62,7 +62,7 @@ const workspace = (() => {
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
     const items = (sections.get(name) || []).filter((s) => s.allowed());
     const banners =
-      (window.enamelMedical?.banner(name) || "") + (window.enamelPeople?.banner(name) || "");
+      (window.enamelConsolidation?.banner(name) || "") + (window.enamelMedical?.banner(name) || "") + (window.enamelPeople?.banner(name) || "");
     if (!items.length) return banners + views[name]();
     const active = items.find((s) => s.label === selected) || items[0];
     const links = items

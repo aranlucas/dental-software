@@ -702,7 +702,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             "clinical"
         }
         campaigns::PREF if v["origin"] == "staff" => "outreach",
-        sources::SOURCE | sources::LINK => "patient",
+        sources::SOURCE | sources::LINK | duplicates::REVIEW => "patient",
         prospects::MATCH => "patient",
         prospects::HOLD => "book",
         prospects::INQUIRY | prospects::tracking::EVENT | sources::THANKS => "outreach",

@@ -1,0 +1,183 @@
+.du-cards,
+.du-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.du-context {
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  align-items: center;
+}
+.du-cards section {
+  min-width: 0;
+}
+.du-data {
+  margin: 0;
+  padding: 12px;
+}
+.du-data > div {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 10px;
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #edf1ed;
+}
+.du-data > div.du-diff {
+  background: #fff6e7;
+}
+.du-data dt {
+  color: #54645e;
+  font-size: 13px;
+}
+.du-data dd {
+  margin: 0;
+}
+.du-banner,
+.du-links {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.du-banner {
+  gap: 16px;
+  margin-block: 14px;
+}
+.du-banner button {
+  margin-left: auto;
+}
+.du-tag {
+  font-size: 12px;
+  padding: 4px 9px;
+  color: #185645;
+  background: #e9f3ef;
+  border-radius: 9px;
+}
+.du-tag.du-alert {
+  color: #864219;
+  background: #fff0da;
+}
+.du-wrap td small {
+  display: block;
+  margin-top: 4px;
+  color: #586b65;
+}
+#du-comparison,
+.du-wrap,
+.du-context {
+  overflow-wrap: anywhere;
+}
+#du-filters label:first-child {
+  flex: 1 1 250px;
+}
+#du-dependent select,
+#du-dependent input {
+  width: 100%;
+}
+@media (max-width: 850px) {
+  .du-cards,
+  .du-context {
+    grid-template-columns: 1fr;
+  }
+  .du-context {
+    gap: 4px;
+  }
+  .du-data > div {
+    padding: 8px 5px;
+  }
+}
+.du-file,
+.du-archive {
+  background: #fef4df;
+  color: #603f1a;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #efd9b1;
+  border-radius: 12px;
+}
+.du-archive {
+  font-size: 14px;
+}
+.du-archive button {
+  font-size: 13px;
+}
+.du-plan .du-cards > div,
+#du-history .du-cards > div {
+  border: 1px solid var(--line);
+  padding: 14px;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+}
+.du-plan small,
+#du-history small {
+  display: block;
+  color: #546961;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-block: 4px;
+}
+.du-plan .actions {
+  justify-content: end;
+}
+.du-plan summary,
+#du-history summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.du-counts > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+#du-history {
+  width: min(850px, calc(100vw - 24px));
+  margin: auto;
+  padding: 20px;
+  max-width: none;
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 15px;
+}
+#du-history .du-banner h2 {
+  margin: 0;
+}
+#du-history > .du-banner {
+  margin-top: 0;
+}
+#du-history details {
+  border-top: 1px solid var(--line);
+  overflow: auto;
+}
+#du-history .clinical-print-record {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+#du-history .rcm-filters {
+  display: flex;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  #du-history {
+    padding: 13px;
+  }
+  #du-history h2 {
+    font-size: 17px;
+  }
+}
+@media print {
+  .du-archive,
+  #du-history {
+    display: none !important;
+  }
+}

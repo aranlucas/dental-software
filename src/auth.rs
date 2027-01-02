@@ -329,6 +329,17 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if role == "admin" {
         return true;
     }
+    if path == "/api/duplicates/timeline" {
+        return method == "POST" && matches!(role, "clinician" | "read_only");
+    }
+    if path.starts_with("/api/duplicates/") {
+        return role == "receptionist"
+            && method == "POST"
+            && matches!(
+                path,
+                "/api/duplicates/board" | "/api/duplicates/compare" | "/api/duplicates/review"
+            );
+    }
     if path.starts_with("/api/office-calls/") {
         return matches!(role, "clinician" | "billing" | "receptionist")
             && match method {

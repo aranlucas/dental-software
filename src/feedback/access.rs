@@ -18,7 +18,7 @@ pub(super) fn retire(c: &Connection, last: &Value) -> ApiResult<()> {
     }
     Ok(())
 }
-pub(super) fn stop_patient(c: &Connection, pid: i64) -> ApiResult<()> {
+pub(crate) fn stop_patient(c: &Connection, pid: i64) -> ApiResult<()> {
     storage(c)?;
     c.execute(
         "DELETE FROM temp.survey_access WHERE json_extract(scope,'$.patient_id')=?",

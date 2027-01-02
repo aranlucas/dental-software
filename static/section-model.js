@@ -88,7 +88,7 @@ const sectionDirectory = (() => {
       ["Care team", ["Contacts", "Referrals", "Materials", "Instrument packs"]],
     ],
     Patients: [
-      ["Patients", ["Directory", "Overview", "Patient lists", "Home office", "Letters", "Referral sources","Campaign preferences"]],
+      ["Patients", ["Directory", "Overview", "Patient lists", "Duplicate review", "Home office", "Letters", "Referral sources","Campaign preferences"]],
       ["Access & intake", ["Family & contacts", "Representatives", "Patient portal", "Intake", "Record copies"]],
     ],
     Claims: [
