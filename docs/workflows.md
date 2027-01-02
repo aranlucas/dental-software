@@ -339,6 +339,33 @@ The [Sensei Cloud follow-up list](https://help.gosensei.com/hc/en-us/articles/44
 2. **Book return** opens the scheduler. Link the actual visit in the next signed entry. Check moved, cancelled and completed appointments on the worklist. A changed or withdrawn disposition prevents another entry against the old plan.
 3. Correct the latest activity with a reason, or reopen a closed follow-up. The chart history keeps prior activities under their original disposition. Signed operative reports stay separate. The printed worklist omits contact notes.
 
+## Oral pathology
+
+- In **Chart → Pathology** choose an attended visit, or use **Register specimen** from its surgical case. This works after a surgical report is locked. Select a laboratory from the existing directory, then record a unique practice reference, collection time, provider, request and one to twenty distinct labels with their sites. The clinical owner, priority and next date are for tracking.
+- Check **Requisition** before dispatch. Its patient identity, laboratory and signed request are checked again at print time. The copy includes the request and clinical context for that laboratory. It omits internal tracking notes, the operative narrative and the callback history. Correct the request with a reason while it is still pending.
+- Record an outside dispatch separately from confirmed receipt. Enter the lab accession at receipt. Each lab reference stays reserved for that request even after a correction. Retract the latest handoff with a reason to correct it. Flagging an issue suspends progress until someone records a resolution. Cancellation keeps the history.
+- **Inbox → Pathology tracker** filters by owner, laboratory, stage, attention and search text, including individual labels, tracking numbers and sites. Print a staff worklist or open a chart to see the signed history. Changing the next date keeps the original due date in that history.
+- All records are fictional. There is no transmission, diagnostic interpretation or automatic billing. Comparison points include [Open Dental lab case tracking](https://opendental.com/Manual/labcaseedit.html) and [PatientXpress oral surgery workflows](https://www.patientxpress.us/specialties/oral-surgeons).
+
+### Reviewing a pathology result
+
+- From a confirmed lab receipt select **Enter report**. Compare every label and site, enter the transcribed text, outside author, issue and receipt times and optionally link a file already in the same patient chart. Set the responsible clinical owner, review date and priority. Use fictional records only.
+- The assigned clinical owner opens **Review report** and signs a separate acknowledgment, assessment and follow-up plan. Another clinician can explicitly take responsibility through **Owner & due date**. The chart and tracker distinguish reports waiting for review from those waiting for patient contact.
+- A changed source file blocks acknowledgment until a new version is recorded. Use **Amend report** for a complete replacement. It supersedes the previous text, invalidates the old review and returns the case to the review queue. The owner can withdraw an erroneous report with a reason, which returns the order to awaiting a replacement.
+- These tracking steps draw on the [SAFER guide to test result reporting and follow-up](https://healthit.gov/wp-content/uploads/2025/06/SAFER-Guide-8.-Test-Results-Reporting-Final.pdf). The app does not receive laboratory feeds, interpret findings or alert clinicians outside the local app.
+
+### Patient contact and case closure
+
+- In **Chart → Pathology** use **Log attempt** for unsuccessful contact. **Record contact** records an actual outside conversation or delivery about the current reviewed version. The named guardian or caregiver must have the recorded permission on that date and remain active at signing. The local record sends no messages and creates no shared tasks.
+- Link an optional return visit or outgoing referral. A changed or cancelled link blocks closure. **Update next step** records a revised plan and current links without claiming another conversation. **Retract contact** preserves the entry and returns it to the contact list.
+- The clinical owner can close tracking after current contact and plan review. Reopening or amending a closed report preserves the old sign-off and requires follow-up again. The chart, ledger and appointment status are independent of closure.
+
+### Excerpts for a referring office
+
+- Use **Link report to referral** on a reviewed result. Confirm one open referral from this chart and record an internal reason. Open its specialist packet, choose individual labels from one report and preview the full recipient letter before approval. No specimens are selected by default.
+- The excerpts show the laboratory, outside author, report time, selected sites and their report text. They omit internal tracking references, staff notes, contact attempts and the rest of the report. A source file is never added automatically. Check any separately chosen originals in full.
+- Removing or replacing the link, amending the report, changing the supporting document or revising the tracked request invalidates the earlier approval and access. Existing outside copies cannot be recalled.
+
 ## Endodontic cases
 
 **Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.

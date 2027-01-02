@@ -78,6 +78,7 @@ mod ortho_billing;
 mod ortho_claims;
 mod overlays;
 mod packets;
+mod pathology;
 mod patient_lists;
 mod patient_matches;
 mod patients;
@@ -797,6 +798,7 @@ fn persist_record(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> 
         if before.get("id").is_some() {
             instruments::visits::guard(c, id, &before, v)?;
             surgery::timeline::guard(c, id, &before, v)?;
+            pathology::guard_visit(c, id, &before, v)?;
         }
         appointment_history::record_change(c, id, &before, v)?;
     }
@@ -1595,6 +1597,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(pathology::routes())
         .merge(callbacks::routes())
         .merge(surgery::routes())
         .merge(endo::routes())

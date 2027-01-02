@@ -84,7 +84,7 @@ fn owner(c: &Connection, data: &Value) -> ApiResult<Value> {
         .find(|r| r["id"] == id && matches!(r["role"].as_str(), Some("admin" | "clinician")))
         .ok_or_else(|| bad("Choose an active clinical team member."))
 }
-fn attachment(c: &Connection, pid: i64, data: &Value) -> ApiResult<Value> {
+pub(super) fn attachment(c: &Connection, pid: i64, data: &Value) -> ApiResult<Value> {
     if data.is_null() {
         return Ok(Value::Null);
     }

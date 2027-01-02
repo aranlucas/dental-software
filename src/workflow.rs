@@ -21,6 +21,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         intake::RECORDS,
         medical::RECORDS,
         calendar::RECORDS,
+        pathology::RECORDS,
         callbacks::RECORDS,
         surgery::RECORDS,
         endo::RECORDS,

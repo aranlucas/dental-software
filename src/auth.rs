@@ -267,6 +267,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || pathology::RECORDS.contains(&k) && role == "clinician"
         || callbacks::RECORDS.contains(&k) && role == "clinician"
         || surgery::RECORDS.contains(&k) && role == "clinician"
         || endo::RECORDS.contains(&k) && role == "clinician"
@@ -355,7 +356,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
     }
-    if path.starts_with("/api/surgery/report/") && method == "GET" {
+    if (path.starts_with("/api/surgery/report/") || path.starts_with("/api/pathology/requisition/"))
+        && method == "GET"
+    {
         return matches!(role, "clinician" | "read_only");
     }
     if matches!(path, "/api/notices/view" | "/api/instruments/trace") && method == "GET" {
@@ -799,6 +802,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/callbacks/") {
         return method == "POST" && role == "clinician" && path != "/api/callbacks/policy";
+    }
+    if path.starts_with("/api/pathology/") {
+        return method == "POST" && role == "clinician";
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")

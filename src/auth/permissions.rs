@@ -807,6 +807,10 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             restrict(&group, "clinical")?;
             "documents"
         }
+        pathology::EVENT if !v["data"]["document"].is_null() || !v["document"].is_null() => {
+            restrict(&group, "clinical")?;
+            "documents"
+        }
         summaries::EVENT if v["action"] == "structured" => {
             restrict(&group, "clinical")?;
             "documents"
@@ -827,6 +831,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             || ortho::RECORDS.contains(&k)
             || endo::RECORDS.contains(&k)
             || surgery::RECORDS.contains(&k)
+            || pathology::RECORDS.contains(&k)
             || callbacks::RECORDS.contains(&k)
             || chairside::RECORDS.contains(&k) =>
         {
