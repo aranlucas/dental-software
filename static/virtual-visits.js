@@ -14,10 +14,123 @@
     waiting: "Consent recorded",
     admitted: "Visitor admitted",
     ended: "Visit ended",
-    displayed: "Illustration shared",
-    opened: "Illustration opened",
-    hidden: "Illustration removed",
+    displayed: "Material shared",
+    opened: "Shared item opened",
+    hidden: "Sharing stopped",
+    withdrawn: "Changed estimate withdrawn",
   };
+  function choices(pid) {
+    const all = (k) => (state[k] || []).filter((r) => r.patient_id === pid).toReversed();
+    const permits = (key) => !state.my_permissions?.blocked?.some((x) => x.key === key);
+    const items = [];
+    if (permits("documents")) {
+      for (const r of all("arch_presentations"))
+        items.push({
+          ref: { kind: "chart", id: r.id },
+          label: `Illustration · ${r.created_at?.slice(0, 10)} · Tooth ${r.frame.selected} · ${r.frame.mode === "single" ? "Chart" : "Comparison"} · #${r.id}`,
+        });
+      for (const r of all("camera_acquisitions"))
+        for (const view of r.views)
+          items.push({
+            ref: { kind: "photo", id: r.id, slot: view.slot },
+            label: `Photo · ${r.service_date} · ${view.label} · #${view.document_id}`,
+          });
+      for (const [kind, key] of [
+        ["radiograph", "dicom_instances"],
+        ["window", "dicom_views"],
+      ])
+        for (const r of all(key))
+          items.push({
+            ref: { kind, id: r.id },
+            label: `X-ray display · ${r.service_date} · ${r.label || "Initial view"} · #${r.display_id}`,
+          });
+    }
+    if (permits("treatment"))
+      for (const r of all("treatment_cases").filter((c) =>
+        ["presented", "deferred"].includes(c.status),
+      ))
+        items.push({
+          ref: { kind: "plan", id: r.id },
+          label: `Treatment estimate · ${r.name} · #${r.id}`,
+        });
+    return items;
+  }
+  window.enamelConsultChart = ({ area, send, current, pid }) => {
+    const box = document.createElement("section");
+    box.className = "vc-chart";
+    box.innerHTML = `<div class="vc-tools"><button type="button" class="vc-open" aria-expanded="false">Review chart</button><button type="button" class="vc-refresh" hidden>Refresh chart</button><small>Private to the practice · Only selected items can be shared below</small></div><div class="vc-body" hidden></div>`;
+    area.querySelector(".vv-body").after(box);
+    const toggle = box.querySelector(".vc-open"),
+      refresh = box.querySelector(".vc-refresh"),
+      body = box.querySelector(".vc-body");
+    let mark = 0;
+    function hide() {
+      mark++;
+      toggle.textContent = "Review chart";
+      toggle.setAttribute("aria-expanded", "false");
+      body.hidden = refresh.hidden = true;
+      body.replaceChildren();
+    }
+    function show(data) {
+      const group = (label, list) =>
+        `<section><h4>${esc(label)}</h4>${list.length ? list.join("") : "<p>No entries shown</p>"}</section>`;
+      const block = (value, info) =>
+        `<p><strong>${esc(value)}</strong>${info ? `<span>${esc(info)}</span>` : ""}</p>`;
+      const latest = data.history;
+      const medical = data.entries.map((e) =>
+        block(
+          `${e.flag ? "Alert · " : ""}${e.category} · ${e.title}`,
+          [e.severity, e.reaction, e.body].filter(Boolean).join(" · "),
+        ),
+      );
+      const services = data.procedures.map((r) =>
+        block(
+          [
+            r.assigned ? "This visit" : "",
+            r.date,
+            r.status,
+            r.tooth ? `#${r.tooth} ${r.surfaces || ""}` : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          r.description,
+        ),
+      );
+      body.innerHTML = `<div class="vc-summary"><b>${esc(data.name)} · #${data.patient_id} · ${esc(data.dob)}</b><span>Retrieved ${esc(new Date(data.checked_at * 1000).toLocaleTimeString())}</span></div>
+    ${data.alerts ? `<p class="vc-alert">${esc(data.alerts)}</p>` : ""}
+    <div class="vc-details">
+    ${group("Visit & history", [block("Visit reason", data.reason || "No reason recorded"), ...(latest ? [block(`Health review · ${latest.reviewed_on}`), block("Allergies", latest.allergies), block("Medications", latest.medications), block("Conditions", latest.conditions)] : [block("No health review shown")])])}
+    ${group("Active medical list", medical)}
+    ${group("Treatment history", services)}
+    </div><small>Selected chart entries as of retrieval. Refresh for changes. Use the full chart to review details and document care.</small>`;
+    }
+    async function read() {
+      const dataId = ++mark;
+      body.textContent = "Opening the visit chart…";
+      body.hidden = false;
+      toggle.textContent = "Hide chart";
+      toggle.setAttribute("aria-expanded", "true");
+      refresh.hidden = true;
+      const response = await send({ action: "chart" });
+      if (!current() || dataId !== mark) return;
+      if (!response?.chart || response.chart.patient_id !== pid) {
+        hide();
+        return;
+      }
+      show(response.chart);
+      box.scrollIntoView({ block: "nearest" });
+      refresh.hidden = false;
+    }
+    toggle.onclick = () => (body.hidden ? read() : hide());
+    refresh.onclick = read;
+    return {
+      stop() {
+        hide();
+        box.remove();
+      },
+    };
+  };
+
   function dayList() {
     const rows = visits()
       .filter((a) => a.start.slice(0, 10) === day && ready(a))
@@ -83,7 +196,7 @@
       container: windowBox,
       staff: {
         patient: patient(pid).name,
-        illustrations: (state.arch_presentations || []).filter((r) => r.patient_id === pid),
+        choices: choices(pid),
       },
       room: data.room,
       pass: data.pass,

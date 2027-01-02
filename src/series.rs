@@ -1,12 +1,19 @@
 //! Local file import and image series. The files are originals. Mounts,
 //! membership and signed reports record immutable metadata snapshots.
 use super::*;
+pub(crate) mod capture;
 use std::collections::BTreeSet;
 use workflow::{create, object, on_patient, optional, past_day};
-pub(super) const RECORDS: &[&str] = &["image_mounts", "image_imports", "image_series"];
+pub(super) const RECORDS: &[&str] = &[
+    "image_mounts",
+    "image_imports",
+    "image_series",
+    capture::RECORD,
+];
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(capture::routes())
         .route(
             "/series.js",
             asset("text/javascript", include_str!("../static/series.js")),
@@ -300,6 +307,13 @@ fn snapshot(c: &Connection, pid: i64, slot: &Value) -> ApiResult<Value> {
 
 async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let result = create_series(&tx, v)?;
+    tx.commit()?;
+    Ok(result)
+}
+fn create_series(tx: &Connection, v: Value) -> Created {
     object(
         &v,
         &[
@@ -327,13 +341,11 @@ async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
     let title = short(&v, "title")?;
     let status = text(&v, "status")?;
     let report = optional(&v, "body")?;
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    if let Some(row) = cashier::previous(&tx, "image_series", &v)? {
+    if let Some(row) = cashier::previous(tx, "image_series", &v)? {
         return Ok((StatusCode::OK, Json(row)));
     }
-    reference(&tx, &v, "patient_id", "patients")?;
-    if let Some(a) = workflow::linked(&tx, &v, "appointment_id", "appointments")?
+    reference(tx, &v, "patient_id", "patients")?;
+    if let Some(a) = workflow::linked(tx, &v, "appointment_id", "appointments")?
         && (!active(&a) || timestamp(&a, "start")?.date() != day)
     {
         return Err(bad("Link a visit for this patient and service date"));
@@ -341,7 +353,7 @@ async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
     let previous = if v["previous_id"].is_null() {
         None
     } else {
-        let before = current(&tx, "image_series", integer(&v, "previous_id")?)?;
+        let before = current(tx, "image_series", integer(&v, "previous_id")?)?;
         if before["patient_id"] != pid || before["status"] == "void" {
             return Err(bad("Choose a current series for this patient"));
         }
@@ -359,9 +371,9 @@ async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
         let id = integer(&v, "mount_id")?;
         let same = previous.as_ref().is_some_and(|e| e["mount_id"] == id);
         let layout = if same {
-            record(&tx, "image_mounts", id)?
+            record(tx, "image_mounts", id)?
         } else {
-            current(&tx, "image_mounts", id)?
+            current(tx, "image_mounts", id)?
         };
         if layout["active"] != true
             || layout["columns"] != columns
@@ -375,7 +387,7 @@ async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
     let mut ids = BTreeSet::new();
     let mut slots = vec![];
     for raw in v["slots"].as_array().unwrap() {
-        let slot = snapshot(&tx, pid, raw)?;
+        let slot = snapshot(tx, pid, raw)?;
         if let Some(id) = slot["document_id"].as_i64()
             && !ids.insert(id)
         {
@@ -411,13 +423,12 @@ async fn series(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) 
         .unwrap_or(0)
         + 1;
     let saved = create(
-        &tx,
+        tx,
         "image_series",
         json!({"patient_id":pid,"appointment_id":v["appointment_id"],"mount_id":v["mount_id"],"previous_id":v["previous_id"],
         "version":version,"title":title,"provider":provider,"service_date":day,"columns":columns,"slots":slots,"document_ids":ids,
         "status":status,"body":report,"reason":reason,"partial_reason":partial,"request":v}),
     )?;
-    tx.commit()?;
     Ok((StatusCode::CREATED, Json(saved)))
 }
 /// Confirm the current source selection immediately before a local composite

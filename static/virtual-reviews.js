@@ -122,7 +122,7 @@
     paper(
       "Virtual visit outcome",
       `<article><h2>Virtual consultation · Room #${s.id}</h2><p>${esc(basics(s))}</p>
-  ${facts({ Host: s.base.host_name, Admission: s.admitted ? "Confirmed" : "No admission", Exit: s.ended ? "Recorded" : "No exit recorded", "Illustrations opened": String(s.events.filter((e) => e.event === "opened").length), "Current status": subtitle(s) })}
+  ${facts({ Host: s.base.host_name, Admission: s.admitted ? "Confirmed" : "No admission", Exit: s.ended ? "Recorded" : "No exit recorded", "Shared items opened": String(s.events.filter((e) => e.event === "opened").length), "Current status": subtitle(s) })}
   ${reviewHistory(s)}</article>`,
     );
   });

@@ -713,6 +713,17 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
     };
     let key = match k {
         virtual_visits::EVENT if v["event"] == "displayed" => {
+            restrict(
+                &group,
+                if v["details"]["reference"]["kind"] == "plan" {
+                    "treatment"
+                } else {
+                    "documents"
+                },
+            )?;
+            "clinical"
+        }
+        series::capture::RECORD => {
             restrict(&group, "documents")?;
             "clinical"
         }

@@ -38,6 +38,7 @@
       last = 0,
       lastPoll = Date.now(),
       media = null,
+      chart = null,
       figures = null;
     const name = staff ? staff.patient : room.host_name;
     get(".vv-title h2").textContent = name;
@@ -52,6 +53,7 @@
       clearTimeout(timer);
       clearInterval(watch);
       media?.stop();
+      chart?.stop();
       figures?.stop();
       window.removeEventListener("pagehide", leave);
       if (notify) void request({ action: "leave" }, true).catch(() => {});
@@ -209,6 +211,8 @@
       if (!current() || Date.now() - lastPoll > 16500)
         finish("The visit lost its connection. Ask the practice to open a new room.", true);
     }, 1000);
+    if (staff)
+      chart = window.enamelConsultChart?.({ area, send: action, current, pid: room.patient_id });
     update(room);
     timer = setTimeout(poll, 500);
     return { finish, leave };

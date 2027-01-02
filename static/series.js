@@ -275,7 +275,10 @@
       toolbar(
         "Document register",
         `${esc(current().name)} · ${matched.length} of ${all.length} files`,
-        actions(canWrite() ? b("Import documents", "im-files", "") : ""),
+        actions(
+          window.enamelCamera?.button(),
+          canWrite() ? b("Import documents", "im-files", "") : "",
+        ),
       ) +
       `<div class="rcm-filters">${field("im_query", "Search names, categories and notes", "search", search)}${select(
         "im_type",
@@ -835,6 +838,7 @@
         actions(
           canWrite() ? b("Import documents", "im-files") : "",
           b("Mount library", "im-library"),
+          window.enamelCamera?.button(),
           canWrite() ? b("New series", "im-new", "") : "",
         ),
       ) +
