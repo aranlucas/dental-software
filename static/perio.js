@@ -266,7 +266,7 @@
               : complete
                 ? "•"
                 : "";
-      return `<button type="button" ${toothDisabled(n)} data-work="pd-tooth:${n}" aria-pressed="${n === s.pos.tooth}" aria-label="Tooth ${n}" title="Tooth ${n} · ${esc(status(t))}" class="pd-nav ${M.inactive(t) ? "pd-skip" : complete === 6 ? "pd-done" : ""}">${n}<small>${adorn}</small></button>`;
+      return `<button type="button" ${toothDisabled(n)} data-work="pd-tooth:${n}" aria-pressed="${n === s.pos.tooth}" aria-label="Tooth ${n}${esc(window.enamelNotation?.summary(n) || "")}" title="Tooth ${n}${esc(window.enamelNotation?.summary(n) || "")} · ${esc(status(t))}" class="pd-nav ${M.inactive(t) ? "pd-skip" : complete === 6 ? "pd-done" : ""}">${n}${window.enamelNotation?.summary(n) ? `<span class="nt-ref">${esc(window.enamelNotation.code(n))}</span>` : ""}<small>${adorn}</small></button>`;
     };
     const selector = [M.numbers.slice(0, 16), M.numbers.slice(16).reverse()]
       .map((part) => `<div class="pd-arch">${part.map((n) => stateCell(n)).join("")}</div>`)
@@ -315,17 +315,17 @@
     const nums = teeth
       .map(
         (n) =>
-          `<button class="pd-head" ${toothDisabled(n)} aria-label="Jump to tooth ${n}" type="button" data-work="pd-tooth:${n}" aria-pressed="${s.pos.tooth === n}">${n}</button>`,
+          `<button class="pd-head" ${toothDisabled(n)} aria-label="Jump to tooth ${n}${esc(window.enamelNotation?.summary(n) || "")}" type="button" data-work="pd-tooth:${n}" aria-pressed="${s.pos.tooth === n}">${n}${window.enamelNotation?.summary(n) ? `<span class="nt-ref">${esc(window.enamelNotation.code(n))}</span>` : ""}</button>`,
       )
       .join("");
-    return `<div class="pd-selector">${selector}</div><div class="pd-scroll"><div class="pd-measures" role="group" aria-label="Measurements for teeth ${teeth[0]}–${teeth[7]}"><div class="pd-grid-row pd-nums"><span>Tooth</span>${nums}</div>${face("B")}${face("L")}</div></div>`;
+    return `${window.enamelNotation?.summary(1) ? `<div class="nt-ref">Universal · ${esc(window.enamelNotation.title())} below. Use Universal IDs for entry and voice commands.</div>` : ""}<div class="pd-selector">${selector}</div><div class="pd-scroll"><div class="pd-measures" role="group" aria-label="Measurements for teeth ${teeth[0]}–${teeth[7]}"><div class="pd-grid-row pd-nums"><span>Tooth</span>${nums}</div>${face("B")}${face("L")}</div></div>`;
   }
   function keypad(s) {
     const e = s.work,
       t = M.find(e, s.pos.tooth),
       point = M.at(e, s.pos.tooth, s.pos.site),
       previous = old(s);
-    const focus = `Tooth ${s.pos.tooth} · ${s.pos.site}`;
+    const focus = `Tooth ${s.pos.tooth}${window.enamelNotation?.summary(s.pos.tooth) || ""} · ${s.pos.site}`;
     const data = `<b>${focus}</b><span>${esc(status(t))} · Mobility ${M.name(t?.mobility)} · Furcation ${M.name(t?.furcation)}</span>`;
     const heading = `<div class="pd-read"><div>${data}</div>${isEditable(s) ? b("Tooth status", "pd-state") : ""}</div>`;
     if (!isEditable(s)) return heading;

@@ -1,0 +1,215 @@
+.nt-controls {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0 12px;
+}
+.nt-controls button.secondary {
+  font-size: 12px;
+  padding: 7px 11px;
+  min-height: 32px;
+}
+.nt-message {
+  font-size: 12px;
+  line-height: 1.35;
+  flex: 1 1 220px;
+  color: #2d5e54;
+}
+.nt-choice {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.nt-choice small,
+.nt-choice p {
+  line-height: 1.5;
+  font-size: 13px;
+  color: #4e645f;
+  margin: 0;
+}
+.nt-examples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.nt-examples > div {
+  display: grid;
+  gap: 2px;
+  background: #edf5f1;
+  padding: 10px 12px;
+  border-radius: 11px;
+}
+.nt-examples b,
+.nt-current b {
+  font-size: 18px;
+  color: #125749;
+  font-variant-numeric: tabular-nums;
+}
+.nt-examples small {
+  font-size: 12px;
+}
+.nt-site {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f0f6f3;
+  overflow-wrap: anywhere;
+}
+.nt-site > strong {
+  font-size: 16px;
+}
+.nt-site p {
+  margin: 5px 0 10px;
+}
+.nt-current {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: #edf5f1;
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin: 8px 0;
+}
+.nt-current span,
+.nt-ref {
+  font-size: 12px;
+  font-weight: 550;
+  color: #466159;
+}
+.nt-current b + b,
+.nt-current b + span {
+  margin-left: 4px;
+}
+.nt-key section {
+  min-width: 0;
+}
+.nt-key b {
+  font-variant-numeric: tabular-nums;
+}
+.nt-key td,
+.nt-key th {
+  font-size: 13px;
+  padding-block: 8px;
+}
+.nt-key .table-wrap {
+  overflow-x: auto;
+}
+.pd-nav .nt-ref {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: inherit;
+}
+.pd-head .nt-ref {
+  font-size: 11px;
+  font-weight: 450;
+  display: block;
+  line-height: 1.2;
+  color: inherit;
+}
+.pd-measures .pd-head:has(.nt-ref) {
+  flex-direction: column;
+  height: auto;
+  line-height: 1.2;
+  padding-block: 4px;
+}
+.pd-selector:has(.nt-ref) .pd-nav {
+  flex-direction: column;
+  height: auto;
+  min-height: 48px;
+  padding-inline: 1px;
+}
+.qc-tooth.nt-wide span {
+  font-size: 12px;
+}
+@media (max-width: 660px) {
+  .nt-controls button.secondary {
+    min-height: 38px;
+  }
+  .nt-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nt-current {
+    gap: 5px;
+  }
+}
+@media print {
+  .nt-key section + section {
+    break-before: page;
+  }
+  .nt-key td,
+  .nt-key th {
+    font-size: 10pt;
+    padding: 3pt;
+  }
+  .nt-key .table-wrap {
+    overflow: visible;
+  }
+  .nt-key tr {
+    break-inside: avoid;
+  }
+}
+@media screen and (max-width: 660px) {
+  #work-paper .nt-key .table-wrap {
+    overflow: visible;
+  }
+  #work-paper .nt-key table,
+  #work-paper .nt-key tbody {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  #work-paper .nt-key thead {
+    display: none;
+  }
+  #work-paper .nt-key tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid #cedbd6;
+    padding: 10px 0;
+  }
+  #work-paper .nt-key td {
+    width: auto;
+    min-width: 0;
+    text-align: center;
+    border: 0;
+    white-space: normal;
+    display: block;
+    padding: 3px 0;
+    font-size: 14px;
+  }
+  #work-paper .nt-key td:first-child {
+    grid-column: 1/-1;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+  #work-paper .nt-key td:nth-child(n + 2)::before {
+    display: block;
+    font-size: 10px;
+    color: #4d625d;
+    margin-bottom: 3px;
+    font-weight: 500;
+  }
+  .nt-key td:nth-child(2)::before {
+    content: "Universal";
+  }
+  .nt-key td:nth-child(3)::before {
+    content: "FDI";
+  }
+  .nt-key td:nth-child(4)::before {
+    content: "Palmer";
+  }
+  .nt-key td:nth-child(5)::before {
+    content: "Haderup";
+  }
+}
+.nt-ref:has(+ .pd-selector) {
+  padding: 6px 16px 8px;
+}
+.pd-selector:has(.nt-ref) .pd-nav small:empty {
+  display: none;
+}

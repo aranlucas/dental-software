@@ -1,0 +1,109 @@
+.mp-config,
+.mp-gallery {
+  margin-top: 14px;
+}
+.mp-config h3,
+.mp-gallery h3 {
+  margin: 0 0 5px;
+  font-size: 16px;
+}
+.mp-config p,
+.mp-gallery p {
+  font-size: 13px;
+  color: #49665d;
+  margin: 3px 0 0;
+  line-height: 1.5;
+}
+.mp-heading,
+.mp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mp-row {
+  border-top: 1px solid #dde6e2;
+  margin-top: 13px;
+  padding-top: 13px;
+  align-items: flex-start;
+}
+.mp-row small,
+.mp-row span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #537064;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mp-select {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 15px 0 8px;
+}
+.mp-select label,
+.mp-select select {
+  min-width: 0;
+}
+.mp-options {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #f5f9f6;
+  border-radius: 10px;
+}
+#mp-care {
+  max-height: 220px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.mp-page canvas,
+.mp-review canvas,
+.mp-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+.mp-page,
+.mp-review {
+  overflow-wrap: anywhere;
+}
+.mp-services {
+  padding: 12px 0;
+  line-height: 1.6;
+}
+.mp-services ul {
+  margin: 6px 0;
+  font-size: 14px;
+  padding-left: 21px;
+}
+.mp-review .mp-services {
+  max-height: 140px;
+  overflow: auto;
+  font-size: 13px;
+}
+@media print {
+  .mp-page canvas,
+  .mp-page img {
+    break-inside: avoid;
+  }
+  .mp-services li {
+    break-inside: avoid;
+  }
+}
+#mp-proof {
+  overflow: auto;
+  max-height: 62vh;
+}
+#mp-proof.mp-large canvas {
+  width: 1280px;
+  max-width: none;
+}
+.mp-review {
+  min-width: 0;
+}
+.mp-enlarge {
+  margin-top: 9px;
+}

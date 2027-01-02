@@ -5,6 +5,7 @@ mod aftercare;
 mod answers;
 mod appointment_history;
 mod appointment_queue;
+mod arch_model;
 mod archive;
 mod attendance;
 mod auth;
@@ -75,6 +76,7 @@ mod letters;
 mod lookups;
 mod mailbox;
 mod medical;
+mod notation;
 mod payers;
 mod perio_paths;
 mod screenings;
@@ -409,6 +411,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
         k if k == office::SETUP
             || k == office::picker::PREFERENCE
             || k == perio_paths::KIND
+            || k == notation::KIND
             || auth::permissions::PRIVATE.contains(&k)
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
@@ -851,6 +854,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         v["my_office"] = office::picker::mine(&c, a)?;
         if matches!(a.role.as_str(), "admin" | "clinician") {
             v["my_perio_paths"] = perio_paths::mine(&c, a)?;
+            v["my_tooth_numbering"] = notation::mine(&c, a)?;
         }
         v["workspace_token"] = json!(changes::marker(&c, a)?);
         v["task_inbox"] = tasklists::mine(&c, a)?;
@@ -1654,6 +1658,8 @@ fn app(db: Db) -> Router {
         .merge(supplies::routes())
         .merge(workforce::routes())
         .merge(perio_paths::routes())
+        .merge(notation::routes())
+        .merge(arch_model::routes())
         .merge(office::routes())
         .merge(scheduling::compare::routes())
         .merge(scheduling::travel::routes())
