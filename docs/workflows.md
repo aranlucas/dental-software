@@ -587,6 +587,17 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 
 ## Periodontal exams
 
+### Voice and typed chart commands
+
+[Open Dental’s voice charting](https://www.opendental.com/manual/periochartingvoice.html), [Dentrix Ascend Voice Perio settings](https://hsps.pro/DentrixAscend/Help/Changing_the_settings_for_Dentrix_Ascend_Voice_Perio.htm) and [Curve’s perio overview](https://curvedental.zendesk.com/hc/en-us/articles/51186122901523-Overview-of-the-Curve-Care-AI-Perio-Charting) informed navigation, marks and review.
+
+- With clinical editing privileges, open **Voice & commands** on a current draft. Start at the selected site. Type one command at a time or use **Start listening** with permission in a compatible browser. Say the tooth and readings separately. For example, use “tooth four lingual” followed by “depth 3 2 3”. The app stages the whole phrase or rejects it. Check the cursor and the full readout after every phrase. Stop listening before reviewing.
+- Depth, margin, bleeding, plaque, calculus and suppuration follow the keyboard route. Lists take at most 12 readings, skipping omitted teeth. Use “mark bleeding” or “no plaque” for a single site, or “bleeding yes no yes” to advance. “Mobility two” sets a tooth grade. “Undo” reverses one pending command. Read back stops listening and requires a local English voice. Unknown words, unclear multi-digit groups, invalid grades and attempts to continue past the last site stop dictation.
+- Review the before and proposed values, confirm and apply. One Undo in the exam reverses the entire batch. Saving and signing are separate actions. Cancel, sign out or switch patients to discard the command session. No raw command transcript is saved with the exam. The app does not diagnose, infer skipped measurements or certify readings.
+- Browser dictation uses [on-device speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally) and checks [English pack availability](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static). When offered, the separate install button asks the browser to download a language pack. A permission prompt or a language-pack install never opts the user into remote recognition. Listening ends on window blur or after 90 seconds. Recognition varies with browser, language pack, microphone and ambient noise. Typed commands require none of them.
+
+### Keyboard entry and exam history
+
 - **Chart → Periodontal** supports a full or partial exam. Select a tooth or a named cell. Keyboard entry follows each arch on the buccal surface and returns on the lingual surface. Use 0–9 for single values, + and a digit for 10–19, the keypad for 20 and − to enter negative margins. Arrows navigate. Press B, S, P or C to cycle an observation from blank to yes, no and blank. Use Y or N to enter consecutive observations. Compare [Open Dental perio charting](https://opendental.com/manual/perio.html).
 - **Tooth status** records mobility, furcation, implant, missing or a reason for skipping. Missing and skipped teeth carry no measurements. Undo and redo are local to the current draft session. **Save draft** before leaving. Finalizing locks the exam. Correcting creates a separate linked draft with the original readings to review. A correction retains the original exam date and margin convention.
 - New exams record the convention used by [Periodontal Chart Online](https://www.periodontalchart-online.com/?lang=en-gb). Recession is negative. The app calculates attachment level as probing depth minus signed gingival margin in millimeters. It omits calculations when a value or the margin convention is unknown. A zero measurement counts as recorded. Site percentages use only recorded yes and no flags for each observation. No diagnosis or grading is inferred.
@@ -615,6 +626,16 @@ The [Dentrix Ascend Clinical Note Tasks report](https://hsps.pro/DentrixAscend/H
 6. **Export counts** gives the complete filtered matrix without patient names. **Print records** lists the selected detail rows with names and references. Both recheck current documentation. Read-only staff can review, print and export.
 
 ## Clinical notes and sign-off
+
+### Dictating notes and adding labeled text
+
+[Dictation in Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Dictating_clinical_notes_with_Dentrix_Ascend_Voice.htm) and [Curve’s documentation workflows](https://www.curvedental.com/curve-care) informed the note editor. Enamel accepts a clinician’s explicit words and headings. It does not generate findings, summarize conversations or infer diagnoses.
+
+- Open a new examination or editable progress note. **Dictate or paste text** offers the same optional on-device speech controls as the periodontal chart. Dictate in short phrases or type and paste text. The exam has four destinations. In a progress note, choose the note body or a numbered free-text prompt. Choice and yes/no answers stay manual.
+- Use “section objective”, “next section”, “previous section”, “new paragraph”, “undo phrase” or “stop listening” as separate phrases. Undo affects staged phrases only. Manual edits clear the phrase history. **Paste labeled SOAP sections** separates text starting with complete, colon-terminated Subjective, Objective, Assessment and Plan headings on their own lines. Repeated headings append in the same field. Review each destination in the combined preview.
+- Stop the microphone, correct any wording and confirm before inserting. The editor checks the total size and appends text to the existing fields. The examination attestation resets. Canceling leaves the underlying form unchanged, and saving a draft or signing an exam still uses the existing clinical workflow. Staged words are discarded if the session, patient or destination changes. No separate transcript or audio file is stored.
+
+### Templates and signing
 
 - Publish templates from **Manage → Note templates**. Prompts can use short text, paragraphs, single choices or yes/no. No answer is selected automatically. Required questions block signing while allowing a partial draft. Revising or retiring a template preserves the exact version used in existing notes. Compare [Open Dental Auto Notes](https://www.opendental.com/manual/autonotes.html).
 - Create a draft in **Chart → Progress notes**, use **Group note** on a saved Quick chart group or start from a completed appointment in **Inbox → Note review**. Select a visit and any associated services. Record the provider and service date. The inbox identifies completed visits without a linked exam, saved draft or signed progress note. It cannot infer a visit from a free-text entry. Compare [Open Dental procedure group notes](https://www.opendental.com/manual/procgroupnote.html).

@@ -178,6 +178,7 @@
               )
               .join("")}</details>`
           : "") +
+        window.enamelDictation.button("soap") +
         note("subjective", "Subjective · patient concerns") +
         note("objective", "Objective · observations") +
         note("assessment", "Assessment") +
