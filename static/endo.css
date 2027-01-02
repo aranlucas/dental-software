@@ -1,0 +1,345 @@
+.endo-head,
+.endo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.endo-head {
+  padding: 18px 20px;
+  background: #f2f8f4;
+  border-bottom: 1px solid #dfeae4;
+}
+.endo-number {
+  background: white;
+  border: 1px solid #d1e3db;
+  color: #215d50;
+  min-width: 60px;
+  padding: 7px;
+  text-align: center;
+  border-radius: 12px;
+}
+.endo-number small {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.endo-number strong {
+  display: block;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.endo-name {
+  flex: 1;
+  min-width: min(240px, 100%);
+  overflow-wrap: anywhere;
+}
+.endo-name h3 {
+  margin: 0 0 4px;
+}
+.endo-name span,
+.endo-signed .muted {
+  font-size: 13px;
+  color: #47625b;
+}
+.endo-due {
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #215d50;
+  background: #e0efe9;
+  font-weight: 650;
+}
+.endo-now {
+  background: #fff1d9;
+  color: #884a10;
+}
+.endo-case,
+.endo-tests,
+.endo-brief,
+.endo-test,
+.endo-attribution,
+.endo-signed {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.endo-brief,
+.endo-case > .endo-tools,
+.endo-log {
+  padding: 12px 20px;
+}
+.endo-brief .work-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.endo-case .work-facts dd,
+.endo-signed p,
+.endo-signed dd,
+.endo-signed td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.endo-log {
+  border-top: 1px solid #e2ebe6;
+}
+.endo-signed {
+  border-top: 1px solid #d7e4de;
+  margin-top: 12px;
+  padding: 12px 0 0;
+}
+.endo-signed summary,
+.endo-log summary {
+  font-weight: 600;
+  cursor: pointer;
+  color: #235e51;
+  padding: 4px 0;
+}
+.endo-signed summary {
+  font-size: 14px;
+}
+.endo-impressions {
+  border-left: 3px solid #357a6c;
+  background: #f5f8f6;
+  padding: 10px 16px;
+}
+.endo-pairs,
+#endo-columns {
+  display: grid;
+  gap: 12px;
+}
+.endo-pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0;
+}
+.endo-attribution label,
+.endo-attribution select {
+  max-width: 100%;
+  min-width: 0;
+}
+.endo-person {
+  padding: 10px 12px;
+  background: #eff6f2;
+  color: #234d44;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+#endo-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  margin: 14px 0;
+}
+.endo-test {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  margin: 0;
+  border: 1px solid #ccddd4;
+  border-radius: 10px;
+  background: #f8faf8;
+  padding: 12px;
+}
+.endo-test:first-child {
+  background: #edf6f2;
+  border-color: #8ab6a8;
+}
+.endo-test legend {
+  color: #245445;
+  font-weight: 680;
+  letter-spacing: 0.015em;
+  padding: 2px 6px;
+}
+#fields .endo-test input,
+#fields .endo-test select {
+  min-width: 0;
+  width: 100%;
+}
+.endo-test label {
+  min-width: 0;
+}
+.endo-tooth {
+  font-weight: 680;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+}
+#endo-omitted {
+  margin: 10px 0;
+}
+.endo-results {
+  overflow: auto;
+  max-width: 100%;
+}
+.endo-results table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  min-width: 0;
+}
+.endo-results th,
+.endo-results td {
+  padding: 8px 12px;
+  min-width: 115px;
+  border-bottom: 1px solid #e6ede9;
+  text-align: left;
+}
+.endo-results td:first-of-type,
+.endo-results th:nth-child(2) {
+  background: #f0f7f3;
+}
+.endo-results th {
+  font-weight: 650;
+  color: #244c43;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.endo-results th[scope="row"] {
+  font-size: 13px;
+  position: sticky;
+  left: 0;
+  background: #f8faf9;
+}
+@media (max-width: 640px) {
+  .endo-brief .work-facts,
+  .endo-pairs {
+    grid-template-columns: 1fr;
+  }
+  .endo-name {
+    min-width: min(168px, 100%);
+  }
+  .endo-head,
+  .endo-brief,
+  .endo-case > .endo-tools,
+  .endo-log {
+    padding: 14px;
+  }
+  .endo-results td,
+  .endo-results th {
+    min-width: 85px;
+    padding: 7px 8px;
+    font-size: 13px;
+  }
+}
+@media print {
+  .endo-results {
+    overflow: visible;
+  }
+  .endo-print .endo-results table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .endo-print .endo-results th,
+  .endo-print .endo-results td {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 5px;
+    font-size: 9pt;
+  }
+  .endo-print .endo-results th[scope="row"] {
+    position: static;
+  }
+  .endo-signed h4 {
+    break-after: avoid;
+  }
+  .endo-signed tr {
+    break-inside: avoid;
+  }
+}
+.canal-current {
+  border-top: 1px solid #e1e9e4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.canal-current h4 {
+  margin: 14px 20px;
+}
+.canal-editor {
+  min-width: 0;
+  margin: 12px 0;
+  border: 1px solid #bdd5ca;
+  border-radius: 10px;
+  background: #fbfcfb;
+  padding: 12px;
+}
+.canal-editor legend,
+.canal-fields h4 {
+  color: #24574a;
+  font-weight: 680;
+}
+.canal-fields {
+  border-top: 1px solid #dfe9e2;
+  margin: 12px 0;
+}
+.canal-fields h4,
+.canal-fields p,
+.canal-reference p {
+  margin: 7px 0;
+}
+.canal-reference {
+  background: #eaf5f0;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.canal-reference span,
+.canal-fields p,
+.canal-record span {
+  color: #44685c;
+  font-size: 13px;
+}
+.canal-choose {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.canal-editor button[data-remove] {
+  margin-top: 10px;
+}
+.canal-record {
+  border-left: 3px solid #99c2b3;
+  padding: 6px 12px;
+  margin: 12px 0;
+  background: #f5f9f7;
+}
+.canal-record span {
+  display: block;
+  margin-top: 4px;
+}
+.canal-editor label,
+.canal-editor input,
+.canal-editor select,
+.canal-entries {
+  min-width: 0;
+  max-width: 100%;
+}
+@media print {
+  .canal-record {
+    break-inside: avoid;
+  }
+  .canal-record .work-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.canal-current table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+.canal-current th,
+.canal-current td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 10px 14px;
+}
+@media (min-width: 1000px) {
+  .canal-current th:first-child {
+    width: 13%;
+  }
+  .canal-current th:last-child {
+    width: 22%;
+  }
+}

@@ -71,6 +71,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         consults::REVIEW,
         "specialty_records",
         instruments::visits::EVENT,
+        endo::EVENT,
         "implant_events",
         "prosthetic_events",
         "vital_signs",
@@ -119,10 +120,10 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             })
             .filter_map(|r| Some((r["prior_id"].as_i64()?, r["id"].clone())))
             .collect();
-        let devices = matches!(kind, "prosthetic_events" | "implant_events");
+        let signed_events = matches!(kind, "prosthetic_events" | "implant_events" | endo::EVENT);
         let changes = items
             .iter()
-            .filter(|i| devices && i["patient_id"] == id)
+            .filter(|i| signed_events && i["patient_id"] == id)
             .filter_map(|i| Some((i["supersedes_id"].as_i64()?, i["id"].clone())))
             .collect::<std::collections::BTreeMap<_, _>>();
         let replaced_findings = items
@@ -174,6 +175,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     | aftercare::LETTER
                     | "ortho_plans"
                     | "ortho_visits"
+                    | endo::EVENT
                     | "implant_events"
                     | "prosthetic_events"
                     | "vital_signs"
@@ -208,7 +210,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     item.as_object_mut().unwrap().remove(field);
                 }
             }
-            if devices {
+            if signed_events {
                 if let Some(next) = changes.get(&integer(&item, "id")?) {
                     item["status"] = json!("superseded");
                     item["replacement_id"] = next.clone();
@@ -251,6 +253,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | "rx_history"
                 | "vital_signs"
                 | instruments::visits::EVENT
+                | endo::EVENT
                 | "implant_events"
                 | "prosthetic_events"
                 | "ortho_plans"
@@ -274,6 +277,9 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             }
             let search = [
                 "title",
+                "canal_summary",
+                "test_summary",
+                "endo_details",
                 "selected",
                 "reaction",
                 "severity",
@@ -656,6 +662,33 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "code",
                 "document_id",
                 "document_name",
+                "recorded_by",
+            ],
+            endo::EVENT => &[
+                "case_id",
+                "title",
+                "tooth",
+                "action",
+                "provider",
+                "stage",
+                "description",
+                "endo_details",
+                "test_summary",
+                "canal_summary",
+                "medical_snapshot",
+                "health_review_id",
+                "notes",
+                "plan",
+                "next_date",
+                "appointment_id",
+                "procedure_id",
+                "referral_id",
+                "signed_note_id",
+                "series_ids",
+                "supersedes_id",
+                "replacement_id",
+                "status",
+                "reason",
                 "recorded_by",
             ],
             "ortho_plans" => &[

@@ -252,6 +252,25 @@ The [Open Dental Referred Procedure Tracking Report](https://opendental.com/Manu
 - **Review decision** shows the archived terms and the signature. Staff with treatment permissions can countersign once as the logged-in person. The original record stays unchanged. Printing uses the saved patient identity, with an optional drawing for the chosen option or a decline. Retrieving the drawing writes an audit event. The clinical timeline and record copying tools use a summary without drawings or prices.
 - A local portal decision returns a personal receipt with the recorded choice. Staff may explicitly share a matching personal receipt on a later pass. This excludes guardian or reported records, unselected prices, practice review, images of signatures and staff notes. Identity changes hide the receipt. No signature here verifies identity, grants procedure consent, authorizes payments or certifies an electronic signature. Use fictional names and marks.
 
+## Endodontic cases
+
+**Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.
+
+1. Choose **Start assessment** or open a tooth on **Chart & history** and choose **Assess tooth**. Use a Universal identifier. A case starts with one signed assessment. Only one case on each tooth can be open at a time.
+2. Record the complaint, optional pain score and history. Compare the target with up to seven other teeth. Enter observed responses in the applicable fields. Blank means unrecorded. Choose **Tests omitted** and give a reason when there are no responses to enter.
+3. Enter the clinical and image findings, pulpal and apical assessments, plan and optional review date. Link an uncancelled same-day visit, signed same-day note, referral, service and up to eight signed image series. Signing references the current health history and medical lists. It leaves treatment status, charges, referrals and appointments unchanged.
+4. Open **Signed history** to add a reasoned correction or void. Each version keeps the original visit position. Enamel rechecks chronological order, continuity of the case and which review date is now current. Close the case with a signed entry and no review date. Start a separate assessment for subsequent care.
+5. **Print case** includes the full staff history with its original and superseded entries. Chart history also searches tooth-test observations, dates, impressions, plan and notes.
+
+### Canal measurements across treatment visits
+
+The [TDO treatment page](https://kb.tdo4endo.com/article.php?id=79) organizes measurements by canal. Its [treatment completion workflow](https://kb.tdo4endo.com/print.php?id=148) also covers a clinical narrative, instruments, obturation and restoration. In **Chart → Endodontics**, choose **Record treatment** on the open case.
+
+- Describe today's care and record the relevant access, isolation, medication, anesthesia, restoration and complications. For a visit without canal work, give a reason instead of adding a measurement.
+- Choose **Add new canal** and give it a distinct name, or choose an existing name to update. For each canal, record the status, findings, working length in mm, reference point and measurement method when measured. Add instruments and preparation information, or specify the material, sealer and technique when recording obturation.
+- **Use prior measurement** explicitly copies the working length, method, reference and measuring file. Entering new values removes the carry-forward designation. A signed entry points back to the exact earlier visit used. Decimal lengths retain up to two places. No instrument readings are captured automatically.
+- **Latest canal entries** shows the most recent signed observation of each canal. Later changes to a linked source flag a review without altering the signed observation. Correct the later entry after reviewing the revised source. Correct misidentified sites from the latest dependent visit back to the original. Corrections and voids cannot silently break a later canal link.
+
 ## Orthodontic cases and visits
 
 **Chart → Orthodontics** follows the longitudinal case and card workflows in [Open Dental cases](https://www.opendental.com/manual/orthocase.html), [Open Dental charting](https://opendental.com/Manual/orthochart.html) and [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Managing_a_patient_s_orthodontic_treatment.htm).

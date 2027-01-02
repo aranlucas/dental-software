@@ -60,6 +60,7 @@ const sectionDirectory = (() => {
           "Claim support",
           "Patient instructions",
           "Health summary",
+          "Incoming summaries",
         ],
       ],
       [
@@ -70,6 +71,7 @@ const sectionDirectory = (() => {
           "Vital signs",
           "Prescriptions",
           "Periodontal",
+          "Endodontics",
           "Orthodontics",
           "Implants",
           "Prostheses",
