@@ -19,7 +19,15 @@ fn status<'a>(v: &'a Value, system: &str) -> ApiResult<&'a str> {
     if code["system"] != system {
         return Err(invalid());
     }
-    short(code, "code")
+    let value = short(code, "code")?;
+    if matches!(value, "active" | "confirmed") {
+        for label in [optional(v, "text")?, optional(code, "display")?] {
+            if !label.is_empty() && normal(label) != value {
+                return Err(invalid());
+            }
+        }
+    }
+    Ok(value)
 }
 fn finding(v: &Value, allergy: bool) -> ApiResult<(&str, &str)> {
     let base = if allergy {
@@ -74,6 +82,9 @@ fn medication(row: &mut Value, r: &Value) -> ApiResult<()> {
                 "Structured instructions require separate review. No directions were imported."
             );
         }
+    }
+    if let Some(period) = r.get("effectivePeriod") {
+        object(period, &["start", "end"])?;
     }
     if r["effectivePeriod"].get("end").is_some() {
         row["blocked"] =

@@ -73,7 +73,10 @@ fn exclude_absence(item: &mut Value) {
     let title = normal(item["title"].as_str().unwrap_or_default());
     let code = item["code"].as_str().unwrap_or_default();
     let system = item["system"].as_str().unwrap_or_default();
-    let words = title.split_whitespace().next().unwrap_or_default();
+    let words = title
+        .split(|c: char| !c.is_alphanumeric())
+        .find(|s| !s.is_empty())
+        .unwrap_or_default();
     if matches!(
         words,
         "no" | "unknown"
@@ -95,6 +98,11 @@ fn exclude_absence(item: &mut Value) {
             "Possible absence or unknown information. Check the original during the list review."
         );
     }
+}
+fn protected() -> ApiError {
+    bad(
+        "This summary contains unsupported confidentiality or handling information. Keep the original in its approved system. Nothing was imported.",
+    )
 }
 fn parse(v: &Value) -> ApiResult<Value> {
     let input = v["document"]

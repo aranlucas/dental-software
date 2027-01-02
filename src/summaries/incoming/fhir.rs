@@ -27,7 +27,13 @@ fn id(v: &Value) -> ApiResult<&str> {
 fn identity(r: &Value) -> ApiResult<String> {
     let name = one(r, "name")?;
     let full = optional(name, "text")?;
+    if name.get("use").is_some() && !matches!(name["use"].as_str(), Some("official" | "usual")) {
+        return Err(invalid());
+    }
     if name.get("family").is_none() && name.get("given").is_none() {
+        if name.get("suffix").is_some() {
+            return Err(invalid());
+        }
         return Ok(simple(full, 200)?.to_owned());
     }
     let mut parts = array(name, "given")?
@@ -35,6 +41,11 @@ fn identity(r: &Value) -> ApiResult<String> {
         .map(|v| v.as_str().ok_or_else(invalid))
         .collect::<ApiResult<Vec<_>>>()?;
     parts.push(short(name, "family")?);
+    if name.get("suffix").is_some() {
+        for member in array(name, "suffix")? {
+            parts.push(simple(member.as_str().ok_or_else(invalid)?, 100)?);
+        }
+    }
     let joined = parts.join(" ");
     if !full.is_empty() && normal(&joined) != normal(full) {
         return Err(invalid());
@@ -142,6 +153,9 @@ fn selected<'a>(c: &'a Value, graph: &Graph) -> ApiResult<BTreeSet<&'a str>> {
             return Err(invalid());
         }
         if section.get("entry").is_some() {
+            if section.get("emptyReason").is_some() {
+                return Err(invalid());
+            }
             for link in array(section, "entry")? {
                 let key = id(link)?;
                 if !graph.contains_key(key) || !selected.insert(key) {
@@ -157,12 +171,21 @@ pub(super) fn extract(input: &str) -> ApiResult<Value> {
     if bundle["resourceType"] != "Bundle" || bundle["type"] != "document" {
         return Err(invalid());
     }
+    // No labelled resources can be safely reduced to ordinary list entries.
+    if bundle["meta"].get("security").is_some() {
+        return Err(protected());
+    }
     let identifier = &bundle["identifier"];
     let system = short(identifier, "system")?;
     let number = short(identifier, "value")?;
     let entries = array(&bundle, "entry")?;
     let graph = index(entries)?;
     let c = &entries[0]["resource"];
+    if graph.values().any(|r| r["meta"].get("security").is_some())
+        || c.get("confidentiality").is_some_and(|value| value != "N")
+    {
+        return Err(protected());
+    }
     if c["resourceType"] != "Composition" || c["status"] != "final" {
         return Err(invalid());
     }
@@ -171,8 +194,8 @@ pub(super) fn extract(input: &str) -> ApiResult<Value> {
         .get(pid)
         .filter(|p| p["resourceType"] == "Patient")
         .ok_or_else(invalid)?;
-    if patient["active"] == false
-        || patient["deceasedBoolean"] == true
+    if patient.get("active").is_some_and(|v| v != true)
+        || patient.get("deceasedBoolean").is_some_and(|v| v != false)
         || patient.get("deceasedDateTime").is_some()
         || patient.get("link").is_some()
     {

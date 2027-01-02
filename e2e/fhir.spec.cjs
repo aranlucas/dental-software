@@ -51,7 +51,7 @@ async function full(p, page) {
     patient_id: 1,
     appointment_id: 2,
     service_date: today,
-    time: "09:15",
+    time: "00:00",
     context: "During visit",
     provider: "Dr. Morgan",
     arm: "Left",

@@ -194,3 +194,64 @@ async fn incoming_summary_preserves_only_recognized_data_and_separates_absence_a
     doc["entry"][1]["resource"]["name"][0]["text"] = json!("Different person");
     call(&a, &t, PRE, preview(&doc), 422).await;
 }
+#[tokio::test]
+async fn incoming_summary_rejects_unpreserved_labels_ambiguous_status_and_invalid_periods() {
+    let (a, t, _) = demo_with_admin().await;
+    let doc = document().await;
+    for ix in [None, Some(0), Some(1), Some(2), Some(3), Some(4), Some(5)] {
+        let mut v = doc.clone();
+        let r = match ix {
+            None => &mut v,
+            Some(i) => &mut v["entry"][i]["resource"],
+        };
+        r["meta"] = json!({"security":[{"system":"http://terminology.hl7.org/CodeSystem/v3-Confidentiality","code":"R"}]});
+        let err = call(&a, &t, PRE, preview(&v), 422).await;
+        assert!(err["error"].as_str().unwrap().contains("confidentiality"));
+    }
+    let mut v = doc.clone();
+    v["entry"][0]["resource"]["confidentiality"] = json!("V");
+    call(&a, &t, PRE, preview(&v), 422).await;
+    v["entry"][0]["resource"]["confidentiality"] = json!("N");
+    call(&a, &t, PRE, preview(&v), 200).await;
+    for (i, key, value) in [
+        (
+            1,
+            "name",
+            json!([{"given":["Alex"],"family":"Rivera","suffix":["Jr."],"text":"Alex Rivera"}]),
+        ),
+        (1, "name", json!([{"use":"old","text":"Alex Rivera"}])),
+        (1, "deceasedBoolean", json!("true")),
+        (
+            4,
+            "clinicalStatus",
+            json!({"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active","display":"Resolved"}]}),
+        ),
+        (
+            3,
+            "verificationStatus",
+            json!({"coding":[{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification","code":"confirmed"}],"text":"refuted"}),
+        ),
+        (5, "effectivePeriod", json!([{"end":"2020-04-15"}])),
+    ] {
+        let mut v = doc.clone();
+        v["entry"][i]["resource"][key] = value;
+        call(&a, &t, PRE, preview(&v), 422).await;
+    }
+    let mut suffix = doc.clone();
+    suffix["entry"][1]["resource"]["name"] =
+        json!([{"given":["Alex"],"family":"Rivera","suffix":["Jr."]}]);
+    call(&a, &t, PRE, preview(&suffix), 409).await;
+    let mut absent = doc;
+    absent["entry"][4]["resource"]["code"] = json!({"text":"(None) recorded"});
+    absent["entry"][3]["resource"]["code"] = json!({"text":"NKDA."});
+    let received = call(&a, &t, PRE, preview(&absent), 200).await;
+    for i in [0, 1] {
+        assert!(
+            received["source"]["items"][i]["blocked"]
+                .as_str()
+                .unwrap()
+                .contains("absence")
+        );
+    }
+    assert_eq!(state(&a, &t).await["incoming_summaries"], json!([]));
+}

@@ -132,7 +132,11 @@ The review flow follows [Open Dental’s comparison of imported lists](https://o
 
 The local FHIR reader accepts UTF-8 R4 JSON documents up to 4 MiB. It supports a final Composition, one named author, a single named Patient with a full birth date, a unique document identifier, and up to 2,000 linked resources with internal UUID addresses. It reads 1–100 direct Condition, MedicationStatement and AllergyIntolerance section entries. It supports a simple display or text concept, one reaction and manifestation per allergy, and an optional text direction. The reader omits raw narratives and never retrieves external references. Ambiguous graphs, repeated JSON properties, contained resources, extensions, multiple patients and unsupported structures require separate review.
 
+The demo cannot enforce special handling rules on imported list entries. It rejects [FHIR security labels](https://hl7.org/fhir/R4/security-labels.html) on the bundle or any resource, and rejects a Composition confidentiality code other than N. Patient names include any structured suffix. Contradictory status displays, invalid medication period structures and competing section content require separate review.
+
 ### Reading a C-CDA continuity of care document
+
+The reader expects one normal confidentiality code in the [C-CDA header](https://hl7.org/cda/us/ccda/StructureDefinition-USRealmHeader-definitions.html). It checks nested codes as well and refuses special handling codes or consent directives. Keep restricted documents in their approved system.
 
 Use the same file chooser to compare a local [Continuity of Care Document](https://hl7.org/cda/us/ccda/3.0.0/StructureDefinition-ContinuityofCareDocumentCCD.html) in uncompressed UTF-8 XML. A [fictional example](../tests/fixtures/clinical-summary.xml) exercises the supported reader. This example illustrates the imported subset and has no clinical use or conformance certification.
 

@@ -141,6 +141,7 @@ fn header(root: Node<'_, '_>) -> ApiResult<Value> {
     {
         return Err(invalid());
     }
+    only(root, "confidentialityCode").map_err(|_| protected())?;
     let id = only(root, "id")?;
     let system = attribute(id, "root")?;
     let identifier = if id.has_attribute("extension") {
@@ -192,6 +193,18 @@ pub(super) fn extract(raw: &str) -> ApiResult<Value> {
             continue;
         }
         let label = node.tag_name().name();
+        // Nested CDA sections may override the header. Do not flatten any
+        // special handling instructions into ordinary practice records.
+        if matches!(label, "authorization" | "consent")
+            || label == "confidentialityCode"
+                && (!node.has_tag_name((CDA, "confidentialityCode"))
+                    || node.attribute("code") != Some("N")
+                    || node.attribute("codeSystem") != Some("2.16.840.1.113883.5.25")
+                    || node.has_attribute("nullFlavor")
+                    || node.children().any(|child| child.is_element()))
+        {
+            return Err(protected());
+        }
         if matches!(
             label,
             "subject"

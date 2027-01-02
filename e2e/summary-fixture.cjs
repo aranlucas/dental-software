@@ -55,7 +55,8 @@ async function summaryFixture(p, page) {
     patient_id: 1,
     appointment_id: 2,
     service_date: today,
-    time: "09:10",
+    // Use a local minute that has elapsed even in the first minute of the day.
+    time: "00:00",
     context: "During visit",
     provider: "Dr. Morgan",
     readings: { pulse: { value: "72", unit: "bpm" } },

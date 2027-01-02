@@ -151,3 +151,28 @@ async fn ccd_rejects_multiple_targets_wrong_namespaces_unsafe_or_ambiguous_input
     .await;
     assert_eq!(state(&a, &t).await["incoming_summaries"], json!([]));
 }
+#[tokio::test]
+async fn ccd_refuses_restricted_nested_sections_and_unavailable_or_ambiguous_handling_before_preview()
+ {
+    let (a, t, _) = demo_with_admin().await;
+    const LABEL: &str = r#"<confidentialityCode code="N" codeSystem="2.16.840.1.113883.5.25"/>"#;
+    for item in [
+        SOURCE.replace(LABEL, ""),
+        SOURCE.replace(LABEL, &LABEL.replace("\"N\"", "\"V\"")),
+        SOURCE.replace(LABEL, &format!("{LABEL}{LABEL}")),
+        SOURCE.replace(
+            LABEL,
+            &format!("{LABEL}<authorization><consent/></authorization>"),
+        ),
+        SOURCE.replacen(
+            "<section>",
+            &format!("<section>{}", LABEL.replace("\"N\"", "\"R\"")),
+            1,
+        ),
+    ] {
+        assert_ne!(item, SOURCE);
+        let err = call(&a, &t, PRE, file(&item), 422).await;
+        assert!(err["error"].as_str().unwrap().contains("confidentiality"));
+    }
+    assert_eq!(state(&a, &t).await["incoming_summaries"], json!([]));
+}
