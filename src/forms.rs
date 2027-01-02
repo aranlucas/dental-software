@@ -301,11 +301,9 @@ pub(super) fn start(tx: &Connection, patient: &Value, template_id: i64) -> ApiRe
         "form_template_versions",
         integer(&template, "current_version_id")?,
     )?;
-    insert(
-        tx,
-        "patient_forms",
-        json!({"patient_id":patient["id"],"template_id":template["id"],"template_snapshot":snapshot,"patient_snapshot":{"id":patient["id"],"name":patient["name"],"dob":patient["dob"]},"answers":{},"status":"draft","revision":1}),
-    )
+    let mut form = json!({"patient_id":patient["id"],"template_id":template["id"],"template_snapshot":snapshot,"patient_snapshot":{"id":patient["id"],"name":patient["name"],"dob":patient["dob"]},"answers":{},"status":"draft","revision":1});
+    translations::preferred(tx, patient, &mut form)?;
+    insert(tx, "patient_forms", form)
 }
 /// A correction is a new unsigned record; the signed source remains byte-for-byte intact.
 pub(super) async fn correct_form(
@@ -336,6 +334,9 @@ pub(super) async fn correct_form(
     if let Some(scope) = source.get("consent") {
         replacement["consent"] = scope.clone();
     }
+    if let Some(copy) = source.get("translation") {
+        replacement["translation"] = copy.clone();
+    }
     let form = insert(&tx, "patient_forms", replacement)?;
     audit(&tx, "correct", "patient_forms", integer(&form, "id")?)?;
     tx.commit()?;
@@ -359,6 +360,7 @@ pub(super) async fn update_form(
     let tx = c.transaction()?;
     let mut form = draft(&tx, id, &v)?;
     consents::check(&tx, &form)?;
+    translations::check(&tx, &form)?;
     answers(&form["template_snapshot"], &v["answers"], false)?;
     form["answers"] = v["answers"].clone();
     form["revision"] = json!(next(&form, "revision")?);
@@ -464,6 +466,9 @@ pub(super) fn canonical_payload(form: &Value) -> ApiResult<String> {
     if let Some(source) = form.get("prefill") {
         payload["prefill"] = source.clone();
     }
+    if let Some(copy) = form.get("translation") {
+        payload["translation"] = copy.clone();
+    }
     Ok(sorted(&payload).to_string())
 }
 pub(super) fn verify(form: &Value) -> ApiResult<String> {
@@ -502,12 +507,14 @@ pub(super) fn portal_sign(c: &Connection, id: i64, form: Value, v: &Value) -> Ap
 
 fn finalize(tx: &Connection, id: i64, mut form: Value, captured: Value) -> ApiResult<Value> {
     consents::check(tx, &form)?;
+    translations::check(tx, &form)?;
     prefill::check_source(tx, &form)?;
     if let Some(correction) = form.get("correction") {
         let source = record(tx, "patient_forms", integer(correction, "source_id")?)?;
         verify(&source)?;
         if source["sha256"] != correction["source_sha256"]
             || source.get("consent") != form.get("consent")
+            || source.get("translation") != form.get("translation")
             || source["patient_id"] != form["patient_id"]
         {
             return Err(conflict("Correction source integrity mismatch"));

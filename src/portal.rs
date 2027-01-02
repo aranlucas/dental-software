@@ -10,6 +10,7 @@ pub(super) mod billing;
 mod form_receipts;
 mod prefill;
 pub(crate) mod representatives;
+mod wording;
 
 pub(super) const PATIENT_ROUTES: &[&str] = &["/api/portal/enter", "/api/portal/action"];
 
@@ -83,6 +84,7 @@ fn released_form(c: &Connection, pid: i64, id: i64) -> ApiResult<Value> {
         ));
     }
     consents::check(c, &form)?;
+    translations::check(c, &form)?;
     if !form_receipts::matches_patient(&record(c, "patients", pid)?, &form) {
         return Err(conflict(
             "The form’s patient details changed. Review the chart and prepare a new draft.",
@@ -161,6 +163,7 @@ async fn issue(
         &[
             "patient_id",
             "form_ids",
+            "form_languages",
             "intake_prefills",
             "show_balance",
             "show_payments",
@@ -246,15 +249,29 @@ async fn issue(
         ));
     }
     let mut forms = serde_json::Map::new();
+    let mut languages = json!({});
+    let reviewed = if ids.is_empty() {
+        Vec::new()
+    } else {
+        list(&tx, translations::KIND)?
+    };
     for id in ids {
         let id = id.as_i64().ok_or_else(|| bad("Invalid form ID"))?;
         let item = released_form(&tx, pid, id)?;
+        languages[id.to_string()] = wording::release(&reviewed, &item);
         if forms
             .insert(id.to_string(), item["revision"].clone())
             .is_some()
         {
             return Err(bad("A form can only be assigned once"));
         }
+    }
+    if v.get("form_languages")
+        .is_some_and(|reviewed| reviewed != &languages)
+    {
+        return Err(conflict(
+            "The form language choices changed. Reopen the patient pass and review the available editions.",
+        ));
     }
     if !v["case_id"].is_null() {
         let case = workflow::on_patient(&tx, pid, "treatment_cases", integer(&v, "case_id")?)?;
@@ -295,7 +312,7 @@ async fn issue(
     let handouts = aftercare::release(&tx, pid, instructions)?;
     let decision = cases::decisions::release(&tx, &patient, &v)?;
     let share = sharing::release(&tx, &patient, &v)?;
-    let scope = json!({"intake_prefills":prefills,"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let scope = json!({"form_languages":languages,"intake_prefills":prefills,"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let (code, expiry) = store_pass(&tx, pid, &scope)?;
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
@@ -433,8 +450,7 @@ impl Session {
             if let Ok(form) = released_form(c, pid, id)
                 && &form["revision"] == revision
             {
-                let template = &form["template_snapshot"];
-                forms.push(json!({"id":id,"prior_available":prefill::available(c,self,&form),"consent":consents::patient_copy(&form),"title":template["title"],"body":template["body"],"fields":forms::conditions::public_fields(template)?}));
+                forms.push(wording::summary(c, self, &form)?);
             }
         }
         let mut available = Vec::new();
@@ -670,6 +686,7 @@ async fn action(
                     params![session.scope.to_string(), pid],
                 )?;
             }
+            "form_wording" => return Ok(Json(wording::open(&tx, &session, &v)?).into_response()),
             "review_prior" => {
                 return Ok(Json(prefill::review(&tx, &mut session, &v)?).into_response());
             }
@@ -683,6 +700,7 @@ async fn action(
                         "action",
                         "id",
                         "answers",
+                        "translation_id",
                         "prior_fields",
                         "signer_name",
                         "acknowledged",
@@ -704,6 +722,7 @@ async fn action(
                 }
                 normalize(&mut v);
                 prefill::apply(&tx, &session, &mut form, &v)?;
+                wording::apply(&tx, &session, &mut form, &v)?;
                 forms::portal_sign(&tx, id, form, &v)?;
                 form_receipts::remember(&tx, &mut session, id)?;
             }

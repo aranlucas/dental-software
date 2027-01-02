@@ -75,6 +75,7 @@ mod medical;
 mod payers;
 mod perio_paths;
 mod screenings;
+mod translations;
 use lookups::{list, patient_records, record};
 mod memberships;
 mod migration;
@@ -1674,6 +1675,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(translations::routes())
         .merge(consents::routes())
         .merge(screenings::routes())
         .merge(payers::routes())

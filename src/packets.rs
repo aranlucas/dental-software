@@ -176,6 +176,7 @@ pub(super) struct Index {
     packets: Vec<Value>,
     available: BTreeMap<i64, criteria::Subject>,
     criteria: criteria::Context,
+    translations: Vec<Value>,
 }
 impl Index {
     // Loading all signed forms (and drawings) for all patients slows down a
@@ -256,6 +257,7 @@ impl Index {
         }
         let criteria = criteria::Context::load(c, &packets, &schedule)?;
         Ok(Self {
+            translations: list(c, translations::KIND)?,
             criteria,
             histories,
             schedule,
@@ -265,6 +267,15 @@ impl Index {
         })
     }
 
+    fn language(&self, pid: i64, version: &Value) -> Value {
+        translations::matching(
+            &self.translations,
+            &version["id"],
+            &self.available[&pid].language,
+        )
+        .map(translations::summary)
+        .unwrap_or(Value::Null)
+    }
     fn review(&self, q: &Value, day: NaiveDate) -> ApiResult<&Value> {
         let pid = integer(q, "patient_id")?;
         let stale = invalid_preview;
@@ -336,7 +347,22 @@ impl Index {
         {
             let id = id.as_i64().ok_or_else(|| bad("Invalid template id"))?;
             lines.push(if let Some(t) = self.templates.get(&id) {
-                history.evaluate(t, id, packet, at, appointment_id)?
+                let (mut line, form) = history.evaluate(t, id, packet, at, appointment_id)?;
+                if let Some(f) = form {
+                    if let Some(t) = f.get("translation") {
+                        line["translation"] = translations::summary(t);
+                        if line["status"] != "current" && !translations::live(&self.translations, t)
+                        {
+                            line["status"] = json!("language_review");
+                        }
+                    }
+                } else {
+                    let choice = self.language(pid, t);
+                    if !choice.is_null() {
+                        line["translation"] = choice;
+                    }
+                }
+                line
             } else {
                 json!({"template_id":id,"status":"unavailable"})
             });
@@ -350,14 +376,14 @@ impl Index {
 impl History {
     // A correction is an amendment to a prior attestation. It never advances
     // the due date. For a per-visit form the visit link is part of eligibility.
-    fn evaluate(
-        &self,
+    fn evaluate<'a>(
+        &'a self,
         t: &Value,
         id: i64,
         p: &Value,
         day: NaiveDate,
         appointment: Option<i64>,
-    ) -> ApiResult<Value> {
+    ) -> ApiResult<(Value, Option<&'a Value>)> {
         let mut signed = None;
         let mut pending = None;
         for item in &self.forms {
@@ -411,11 +437,12 @@ impl History {
         } else {
             ("due", None)
         };
-        Ok(
+        Ok((
             json!({"template_id":id,"version_id":t["id"],"title":t["title"],"version":t["version"],
             "status":status,"last":signed.map(|x|x.0),"next":next,
             "form_id":form.map(|f|&f["id"]),"revision":form.map(|f|&f["revision"])}),
-        )
+            form,
+        ))
     }
 }
 
@@ -444,6 +471,15 @@ async fn due(State(db): State<Db>, Query(q): Query<Filter>) -> ApiResult<Json<Va
     Ok(Json(json!({"day":day,"rows":rows,"people":people})))
 }
 
+fn create_reviewed(c: &Connection, patient: &Value, line: &Value) -> ApiResult<Value> {
+    let form = forms::start(c, patient, integer(line, "template_id")?)?;
+    if form["template_snapshot"]["id"] != line["version_id"]
+        || form.get("translation").map(translations::summary).as_ref() != line.get("translation")
+    {
+        return Err(invalid_preview());
+    }
+    Ok(form)
+}
 async fn prepare(
     State(db): State<Db>,
     headers: HeaderMap,
@@ -472,7 +508,7 @@ async fn prepare(
                 ));
             }
             Some("due") => {
-                let draft = forms::start(&tx, &patient, integer(line, "template_id")?)?;
+                let draft = create_reviewed(&tx, &patient, line)?;
                 form_ids.push(draft["id"].clone());
             }
             _ => {}

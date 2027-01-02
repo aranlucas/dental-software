@@ -30,7 +30,7 @@
   }
   const description = (v) => (v === true ? "Yes" : v === false ? "No" : v);
   function questionFields(doc, prefix = "previous_") {
-    return `<div class="wide ip-answers">${doc.items.map((q, i) => `<div class="ip-answer">${check(prefix + i, q.label, `data-ip-key="${esc(q.key)}"`)}<p>${esc(description(q.answer))}</p>${q.parent ? `<small>Requires “${esc(doc.items.find((f) => f.key === q.parent)?.label)}”</small>` : ""}</div>`).join("")}</div>`;
+    return `<div class="wide ip-answers">${window.enamelTranslations.context(doc.source_translation)}${doc.items.map((q, i) => `<div class="ip-answer">${check(prefix + i, q.label, `data-ip-key="${esc(q.key)}"`)}<p>${esc(description(q.answer))}</p>${window.enamelTranslations.response(doc.source_wording?.[q.key])}${q.parent ? `<small>Requires “${esc(doc.items.find((f) => f.key === q.parent)?.label)}”</small>` : ""}</div>`).join("")}</div>`;
   }
   function bind(root, doc) {
     const options = [...root.querySelectorAll("[data-ip-key]")];
@@ -156,7 +156,7 @@
         area.replaceChildren();
         if (area.hidden) return;
         const title = document.createElement("h4");
-        title.textContent = `${f.template_snapshot.title} · #${f.id}`;
+        title.textContent = `${window.enamelTranslations.definition(f).title} · #${f.id}`;
         const toggle = document.createElement("button");
         toggle.type = "button";
         toggle.className = "secondary";

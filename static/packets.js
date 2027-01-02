@@ -43,6 +43,7 @@
     current: "Signed",
     ready: "Ready",
     started: "In progress",
+    language_review: "Review language",
     unavailable: "Unavailable",
   };
   let group = [],
@@ -295,6 +296,7 @@
           ["due", "Needs drafts"],
           ["ready", "Ready to share"],
           ["started", "In progress"],
+          ["language_review", "Review language"],
           ["current", "All signed"],
           ["unavailable", "Unavailable"],
         ],
@@ -314,6 +316,10 @@
     filter = $("#fp-filters [name=fp_filter]").value;
     render();
   });
+  const languageLabel = (l) =>
+    l.translation
+      ? `<small class="form-lang-context">${esc(l.translation.title)} · ${esc(window.enamelTranslations.tag(l.translation))}</small>`
+      : "";
   const buttons = (q, i) => {
     const ready = q.lines.filter((l) => l.status === "ready").map((l) => l.form_id);
     const blocked = q.lines.some((l) => l.status === "unavailable");
@@ -389,10 +395,10 @@
                     ["Form", "Last signed", "Next due", "Status", ""],
                     q.lines.map((l) =>
                       row([
-                        `${esc(l.title || name(l.template_id))}${l.version ? ` <small>v${l.version}</small>` : ""}`,
+                        `${esc(l.title || name(l.template_id))}${l.version ? ` <small>v${l.version}</small>` : ""}${languageLabel(l)}`,
                         esc(l.last || "—"),
                         esc(l.next || (l.status === "current" ? "Current" : "—")),
-                        `<span class="badge ${l.status === "due" ? "warm" : l.status === "unavailable" ? "gray" : ""}">${esc(descriptions[l.status])}</span>`,
+                        `<span class="badge ${["due", "language_review"].includes(l.status) ? "warm" : l.status === "unavailable" ? "gray" : ""}">${esc(descriptions[l.status])}</span>`,
                         l.form_id ? b(`Open #${l.form_id}`, `fp-open:${l.form_id}`) : "",
                       ]),
                     ),
@@ -447,13 +453,46 @@
     const ready = q.lines.filter((l) => l.status === "ready").map((l) => l.form_id);
     if (ready.length) window.enamelPacketPass(ready, q.patient_id);
   });
-  function directions(fields, f) {
-    if (!f.show_if) return "";
-    const source = fields.find((p) => p.key === f.show_if.field);
-    const choices = f.show_if.values
-      .map((v) => (typeof v === "boolean" ? (v ? "Yes" : "No") : v))
-      .join(" or ");
-    return `<small>Answer only if you answered “${esc(source.label)}” with ${esc(choices)}.</small>`;
+
+  function packetPage(q, p, person, l) {
+    const template = get("form_template_versions", l.version_id);
+    const translation = l.translation
+      ? window.enamelTranslations.active(l.version_id).find((t) => t.id === l.translation.id)
+      : null;
+    if (!template || (l.translation && !translation))
+      throw Error("The form or language changed. Refresh forms due.");
+    const form = { template_snapshot: template, translation };
+    const t = window.enamelTranslations.definition(form);
+    const fields = window.enamelFormConditions.fields(t);
+    const show = (field, value) => window.enamelTranslations.value(form, field, value);
+    const es = translation?.language.split("-")[0] === "es";
+    const tr = (en, spanish) => (es ? spanish : en);
+    function directions(f) {
+      if (!f.show_if) return "";
+      const source = fields.find((p) => p.key === f.show_if.field);
+      const choices = f.show_if.values
+        .map((v) => (typeof v === "boolean" ? (v ? tr("Yes", "Sí") : "No") : show(source, v)))
+        .join(tr(" or ", " o "));
+      return es
+        ? `<small>Responda solo si contestó “${esc(source.label)}” con ${esc(choices)}.</small>`
+        : `<small>Answer only if you answered “${esc(source.label)}” with ${esc(choices)}.</small>`;
+    }
+    function blank(f) {
+      if (f.type === "select") return f.options.map((o) => `☐ ${esc(show(f, o))}`).join(" &nbsp; ");
+      if (f.type === "checkbox") return `☐ ${tr("Yes", "Sí")} &nbsp; ☐ No`;
+      if (f.type === "date") return `${tr("Date", "Fecha")} ______________________`;
+      return "___________________________________________________";
+    }
+    const questions = fields
+      .map(
+        (f) =>
+          `<section class="fp-question">${directions(f)}<b dir="auto">${esc(f.label)}${f.required ? " *" : ""}</b><p>${blank(f)}</p></section>`,
+      )
+      .join("");
+    return `<article lang="${esc(translation?.language || "en")}"><small>${esc(p.name)} · ${esc(q.day)} · ${tr("Template", "Plantilla")} #${l.template_id} · ${tr("Version", "Versión")} ${l.version}${translation ? ` · ${esc(translation.name)} · ${tr("Edition", "Edición")} ${translation.edition}` : ""}${l.form_id ? ` · ${tr("Draft", "Borrador")} #${l.form_id}` : ""}</small>
+      <h1 dir="auto">${esc(t.title)}</h1><p>${esc(person.name)} · ${tr("Patient", "Paciente")} #${person.id}${q.appointment_id ? ` · ${tr("Visit", "Visita")} #${q.appointment_id}` : ""}</p><p dir="auto" class="ik-value">${esc(t.body)}</p>
+      ${questions}
+      <section class="fp-question"><p>${tr("Signature", "Firma")} _________________________________ &nbsp; ${tr("Date", "Fecha")} _______________</p><p>${tr("Print name", "Nombre en letra de imprenta")} _____________________ ${tr("Relationship", "Parentesco")} _____________________</p><small>${tr("Fictional patient information only · Manual copy", "Solo datos ficticios del paciente · Copia en papel")}</small></section></article>`;
   }
   action("fp-many", () => window.enamelPacketBatch(group));
   action("fp-prepare", (i) => {
@@ -466,7 +505,7 @@
       note(
         `${patient(q.patient_id).name} · ${q.day} · ${p.name}${q.appointment_id ? ` · Visit #${q.appointment_id}` : ""}`,
       ) +
-        `<div class="wide">${explanation(q)}${items.map((l) => `<div class="work-line"><b>${esc(l.title)}</b>Version ${l.version}</div>`).join("")}</div>` +
+        `<div class="wide">${explanation(q)}${items.map((l) => `<div class="work-line"><b>${esc(l.title)}</b>Version ${l.version}${languageLabel(l)}</div>`).join("")}</div>` +
         confirm(
           "I checked the patient and forms. Create the missing drafts without issuing a pass.",
         ),
@@ -480,19 +519,7 @@
       person = patient(q.patient_id);
     const pages = q.lines
       .filter((l) => ["ready", "due"].includes(l.status))
-      .map((l) => {
-        const t = get("form_template_versions", l.version_id);
-        if (!t) throw Error("Template changed. Refresh and try again.");
-        const fields = window.enamelFormConditions.fields(t);
-        const questions = fields
-          .map(
-            (f) =>
-              `<section class="fp-question">${directions(fields, f)}<b>${esc(f.label)}${f.required ? " *" : ""}</b><p>${f.type === "select" ? f.options.map((o) => `☐ ${esc(o)}`).join(" &nbsp; ") : f.type === "checkbox" ? "☐ Yes &nbsp; ☐ No" : f.type === "date" ? "Date ______________________" : "___________________________________________________"}</p></section>`,
-          )
-          .join("");
-        return `<article><small>${esc(p.name)} · ${esc(q.day)} · Template #${l.template_id} · Version ${l.version}${l.form_id ? ` · Draft #${l.form_id}` : ""}</small><h1>${esc(t.title)}</h1><p>${esc(person.name)} · Patient #${person.id}${q.appointment_id ? ` · Visit #${q.appointment_id}` : ""}</p><p class="ik-value">${esc(t.body)}</p>${questions}
-      <section class="fp-question"><p>Signature _________________________________ &nbsp; Date _______________</p><p>Print name _____________________ Relationship _____________________</p><small>Fictional patient information only · Manual copy</small></section></article>`;
-      });
+      .map((l) => packetPage(q, p, person, l));
     paper(
       "Print form packet",
       pages.join("") ||

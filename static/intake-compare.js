@@ -18,9 +18,10 @@
       "The questions or template version changed. Review the original forms separately.",
   };
   function answer(a) {
+    const localized = window.enamelTranslations.response(a.wording);
     if (a.state !== "answered")
-      return `<em>${a.state === "hidden" ? "Not shown" : "Left blank"}</em>`;
-    return `<span>${esc(a.value === true ? "Yes" : a.value === false ? "No" : a.value)}</span>`;
+      return `<em>${a.state === "hidden" ? "Not shown" : "Left blank"}</em>${localized}`;
+    return `<span>${esc(a.value === true ? "Yes" : a.value === false ? "No" : a.value)}</span>${localized}`;
   }
   const changed = (doc) => doc.rows.filter((x) => x.change !== "same").length;
   const caution = (doc) =>
@@ -39,7 +40,7 @@
       minute: "2-digit",
     });
   function source(s) {
-    return `#${s.id} · ${esc(signedAt(s.signed_at))} · v${s.version}${s.corrects ? ` · Corrects #${s.corrects}` : ""}`;
+    return `#${s.id} · ${esc(signedAt(s.signed_at))} · v${s.version}${s.corrects ? ` · Corrects #${s.corrects}` : ""}${window.enamelTranslations.context(s.translation)}`;
   }
   function compareRows(doc) {
     return doc.rows

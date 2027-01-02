@@ -837,3 +837,34 @@ dialog h3 {
 .prior-choices label:has(input:enabled) small {
   display: none;
 }
+.release-form {
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.release-form > div {
+  max-width: 100%;
+  min-width: 0;
+}
+.release-form label {
+  color: var(--teal);
+  font-size: 14px;
+  margin-top: 10px;
+  gap: 5px;
+}
+.release-form select {
+  max-width: 17rem;
+  min-width: 0;
+}
+.release-form [data-form-actions] button,
+.portal-receipts button {
+  max-width: 100%;
+  white-space: normal;
+  flex-shrink: 1;
+}
+.release-form h3,
+.portal-receipts strong {
+  overflow-wrap: anywhere;
+}
+.released-questions:empty {
+  display: none;
+}

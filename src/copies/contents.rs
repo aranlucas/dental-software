@@ -265,6 +265,7 @@ pub(super) fn build(c: &Connection, set: &Value) -> ApiResult<Packet> {
                         &record,
                         &[
                             "template_snapshot",
+                            "translation",
                             "consent",
                             "answers",
                             "signature",

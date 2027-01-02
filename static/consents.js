@@ -130,7 +130,7 @@
   });
 
   function preview(s) {
-    const t = s.template_snapshot;
+    const t = window.enamelTranslations.definition(s);
     const display = (v) => (v === true ? "Checked" : v === false ? "Unchecked" : v);
     return `<div class="care-consent-review">
        <h3>${esc(s.patient_snapshot.name)} · ${esc(s.patient_snapshot.dob || "No date of birth")}</h3>
@@ -142,7 +142,7 @@
          .map((q) => {
            const rules = q.show_if,
              source = rules ? t.fields.find((x) => x.key === rules.field) : null;
-           return `<li>${esc(q.label)}${q.required ? " · Required" : ""}<small>${esc(q.options?.join(" / ") || q.type)}</small>${source ? `<small>If ${esc(source.label)} is ${esc(rules.values.map(display).join(" or "))}</small>` : ""}</li>`;
+           return `<li>${esc(q.label)}${q.required ? " · Required" : ""}<small>${esc(q.options?.map((x) => window.enamelTranslations.value(s, q, x)).join(" / ") || q.type)}</small>${source ? `<small>If ${esc(source.label)} is ${esc(rules.values.map((x) => display(window.enamelTranslations.value(s, source, x))).join(" or "))}</small>` : ""}</li>`;
          })
          .join("")}</ol></div>`;
   }

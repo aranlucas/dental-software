@@ -32,6 +32,7 @@ pub(crate) fn proposed(c: &Connection, draft: &Value) -> ApiResult<Option<Value>
     {
         return Ok(None);
     }
+    let mut wording = json!({});
     let mut items = vec![];
     let mut values = json!({});
     for f in conditions::public_fields(tpl)? {
@@ -48,6 +49,9 @@ pub(crate) fn proposed(c: &Connection, draft: &Value) -> ApiResult<Option<Value>
             continue;
         }
         values[key] = value.clone();
+        if let Some(shown) = translations::wording(source, &f) {
+            wording[key] = shown;
+        }
         items.push(json!({"key":key,"label":f["label"],"type":f["type"],"parent":f["show_if"]["field"],"answer":value}));
     }
     if items.is_empty() {
@@ -55,6 +59,10 @@ pub(crate) fn proposed(c: &Connection, draft: &Value) -> ApiResult<Option<Value>
     }
     let mut doc = json!({"patient_id":p["id"],"form_id":draft["id"],"revision":draft["revision"],
         "title":tpl["title"],"version":tpl["version"],"source_id":source["id"],"signed_at":source["finalized_at"],"items":items});
+    if let Some(t) = source.get("translation") {
+        doc["source_translation"] = translations::summary(t);
+        doc["source_wording"] = wording;
+    }
     doc["digest"] = json!(sha256_hex(
         &json!([doc, source["sha256"], draft["patient_snapshot"]]).to_string()
     ));
