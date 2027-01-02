@@ -811,6 +811,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         }
         _ if dicom::RECORDS.contains(&k) => "documents",
         "patient_forms" => "forms",
+        _ if consents::RECORDS.contains(&k) => "forms",
         "lab_cases" => "lab",
         _ if labwork::RECORDS.contains(&k) => "lab",
         "ledger" => match v["kind"].as_str() {

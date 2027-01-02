@@ -268,6 +268,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     ];
     team::RECORDS.contains(&k)
         || calendar::RECORDS.contains(&k)
+        || consents::RECORDS.contains(&k) && role == "clinician"
         || screenings::RECORDS.contains(&k) && role == "clinician"
         || payers::RECORDS.contains(&k) && role == "billing"
         || tasklists::RECORDS.contains(&k)
@@ -610,7 +611,8 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             || path == "/api/scheduling/calendar"
             || (path.starts_with("/api/appointment-queue/") && path.ends_with("/slots"));
     }
-    if path == "/api/care/images/sheet"
+    if path == "/api/consents/document"
+        || path == "/api/care/images/sheet"
         || path.starts_with("/api/care/cases/") && path.ends_with("/handout")
         || path.starts_with("/api/care/decisions/") && path.ends_with("/evidence")
     {
@@ -924,6 +926,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/screenings/") {
         return method == "POST" && role == "clinician";
     }
+    if path.starts_with("/api/consents/") {
+        return method == "POST" && role == "clinician";
+    }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")
             && method == "POST"
@@ -1222,6 +1227,25 @@ async fn login(
     audit_identity(&tx, "login", id)?;
     tx.commit()?;
     Ok(Json(result))
+}
+/// Recheck the same staff account inside the signing transaction. Use the
+/// sign-in attempt counter and never accept an alternate user in this form.
+pub(crate) fn check_consent_password(
+    c: &Connection,
+    h: &HeaderMap,
+    expected: &Actor,
+    password: &str,
+) -> ApiResult<bool> {
+    let current = access::identify(c, h, false)?;
+    if current.id != expected.id
+        || current.role != expected.role
+        || current.name != expected.name
+        || !matches!(current.role.as_str(), "admin" | "clinician")
+    {
+        return Err(unauthorized());
+    }
+    let person = staff(c, current.id)?;
+    Ok(verify(c, text(&person, "username")?, password)? == Some(current.id))
 }
 /// Login and self-service credential checks share one attempt limit.
 fn verify(c: &Connection, name: &str, password: &str) -> ApiResult<Option<i64>> {

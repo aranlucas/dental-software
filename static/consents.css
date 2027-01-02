@@ -1,0 +1,74 @@
+.care-agreement {
+  padding: 1rem 1.15rem;
+  margin: 0.8rem 0 1.25rem;
+  border: 1px solid #cedfd9;
+  border-radius: 0.8rem;
+  background: #f4f8f6;
+  color: #173e36;
+  overflow-wrap: anywhere;
+}
+.care-agreement h3 {
+  margin: 0 0 0.5rem;
+  line-height: 1.35;
+  font-size: 1.05rem;
+}
+.care-agreement ol {
+  margin: 0.65rem 0 0.9rem;
+  padding-left: 1.35rem;
+}
+.care-agreement li {
+  margin-top: 0.45rem;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+.care-agreement small {
+  color: #415e58;
+}
+#fields .care-consent-review {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.care-consent-review .form-plain-text {
+  border-left: 3px solid #76a99a;
+  margin: 0.8rem 0;
+  padding-left: 1rem;
+}
+.care-consent-review .consent-review-list {
+  padding-left: 1.25rem;
+}
+.care-consent-review .consent-review-list li {
+  margin-bottom: 0.55rem;
+  line-height: 1.45;
+}
+.care-consent-review .consent-review-list small {
+  display: block;
+}
+#fields .procedure-checks.consent-selection label[hidden] {
+  display: none !important;
+}
+.consent-evidence {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.consent-evidence .body {
+  padding: 0;
+}
+.consent-evidence .form-plain-text {
+  margin: 0.8rem 0;
+}
+.consent-evidence .consent-declaration {
+  break-inside: avoid;
+  padding: 0.8rem 0;
+  border-top: 1px solid #d4e1dc;
+}
+.consent-evidence .consent-declaration small {
+  display: block;
+  margin: 0.2rem 0;
+  color: #42615a;
+}
+.consent-evidence .ci-mark {
+  max-width: 18rem;
+}
+.consent-evidence .muted {
+  font-size: 0.8rem;
+}

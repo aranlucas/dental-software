@@ -60,6 +60,9 @@ impl Inventory {
                 self.block("Current or future membership terms")
             }
             "tasks" if status != "done" => self.block("Open tasks"),
+            "patient_forms" if status == "draft" && r.get("consent").is_some() => {
+                self.block("Unsigned procedure consents")
+            }
             "note_drafts" if status == "draft" => self.block("Unfinished notes"),
             "referrals" if !matches!(status, "closed" | "cancelled" | "declined") => {
                 self.block("Open referrals")

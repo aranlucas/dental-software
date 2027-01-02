@@ -170,7 +170,9 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value) -> ApiResult<()> {
             reference(c, v, "template_id", "form_templates")?;
             schema_fields(&v["template_snapshot"])?;
             answers(&v["template_snapshot"], &v["answers"], false)?;
-            choice(v, "status", &["draft", "final"])?;
+            if v["status"] != "cancelled" || v.get("consent").is_none() {
+                choice(v, "status", &["draft", "final"])?;
+            }
             if integer(v, "revision")? < 1 {
                 return Err(bad("Invalid form revision"));
             }
@@ -316,6 +318,7 @@ pub(super) async fn correct_form(
     let tx = c.transaction()?;
     let source = record(&tx, "patient_forms", id)?;
     verify(&source)?;
+    consents::check(&tx, &source)?;
     if integer(&v, "revision")? != integer(&source, "revision")? {
         return Err(conflict("Source form revision is stale"));
     }
@@ -326,11 +329,11 @@ pub(super) async fn correct_form(
         return Err(conflict("A correction already exists; open it to continue"));
     }
     let correction = json!({"source_id":id,"source_sha256":source["sha256"],"reason":reason,"created_at":Utc::now().to_rfc3339(),"actor":auth::actor_snapshot()});
-    let form = insert(
-        &tx,
-        "patient_forms",
-        json!({"patient_id":source["patient_id"],"template_id":source["template_id"],"template_snapshot":source["template_snapshot"],"patient_snapshot":source["patient_snapshot"],"answers":source["answers"],"status":"draft","revision":1,"correction":correction}),
-    )?;
+    let mut replacement = json!({"patient_id":source["patient_id"],"template_id":source["template_id"],"template_snapshot":source["template_snapshot"],"patient_snapshot":source["patient_snapshot"],"answers":source["answers"],"status":"draft","revision":1,"correction":correction});
+    if let Some(scope) = source.get("consent") {
+        replacement["consent"] = scope.clone();
+    }
+    let form = insert(&tx, "patient_forms", replacement)?;
     audit(&tx, "correct", "patient_forms", integer(&form, "id")?)?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(form)))
@@ -352,6 +355,7 @@ pub(super) async fn update_form(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let mut form = draft(&tx, id, &v)?;
+    consents::check(&tx, &form)?;
     answers(&form["template_snapshot"], &v["answers"], false)?;
     form["answers"] = v["answers"].clone();
     form["revision"] = json!(next(&form, "revision")?);
@@ -451,6 +455,9 @@ pub(super) fn canonical_payload(form: &Value) -> ApiResult<String> {
     if let Some(correction) = form.get("correction") {
         payload["correction"] = correction.clone();
     }
+    if let Some(scope) = form.get("consent") {
+        payload["consent"] = scope.clone();
+    }
     Ok(sorted(&payload).to_string())
 }
 pub(super) fn verify(form: &Value) -> ApiResult<String> {
@@ -488,10 +495,12 @@ pub(super) fn portal_sign(c: &Connection, id: i64, form: Value, v: &Value) -> Ap
 }
 
 fn finalize(tx: &Connection, id: i64, mut form: Value, captured: Value) -> ApiResult<Value> {
+    consents::check(tx, &form)?;
     if let Some(correction) = form.get("correction") {
         let source = record(tx, "patient_forms", integer(correction, "source_id")?)?;
         verify(&source)?;
         if source["sha256"] != correction["source_sha256"]
+            || source.get("consent") != form.get("consent")
             || source["patient_id"] != form["patient_id"]
         {
             return Err(conflict("Correction source integrity mismatch"));

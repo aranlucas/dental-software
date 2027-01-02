@@ -2308,6 +2308,7 @@ mod closures;
 mod cob;
 mod compare_openings;
 mod compensation;
+mod consents;
 mod consolidation;
 mod consult_packet;
 mod consult_services;

@@ -127,6 +127,7 @@ window.enamelSearchModel = (() => {
     "Representatives": "family portal pass authorized access proxy caregivers guardian billing scheduling representative",
     "Patient portal": "kiosk check in pass patient messaging",
     "Intake review": "demographics contact changes health history",
+    Consents: "procedure consent treatment patient signature witness provider signed dental case option",
     "Form packets": "paperwork bundle forms",
     Packets: "paperwork bundle forms",
     Gallery: "photos x-rays radiographs xray comparison image editor",

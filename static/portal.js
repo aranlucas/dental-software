@@ -908,7 +908,7 @@
     const formsList = forms
       .map(
         (f) =>
-          `<div class="line"><h3>${html(f.title)}</h3>${button("Review form", `form:${f.id}`)}</div>`,
+          `<div class="line"><div><h3>${html(f.title)}</h3>${f.consent ? `<small>${f.consent.services.length} procedure(s) · Sign by ${html(f.consent.sign_by)}</small>` : ""}</div>${button("Review form", `form:${f.id}`)}</div>`,
       )
       .join("");
 
@@ -1004,7 +1004,7 @@
     return `<article class="signed-form-copy">
     <div class="mini">Signed form · #${f.id} · Version ${f.version}</div>
     <h2>${html(f.title)}</h2><p><strong>${html(f.patient)}</strong> · ${html(new Date(f.signed_at).toLocaleString())}</p>
-    <div class="copy">${html(f.body)}</div>
+    ${window.enamelConsentDocument.contents(f.consent)}<div class="copy">${html(f.body)}</div>
     ${!f.answers.length ? "" : `<h3>Answers</h3><dl>${f.answers.map((a) => `<div><dt>${html(a.label)}</dt><dd>${html(answer(a.value))}</dd></div>`).join("")}</dl>`}
     <div class="signed-form-mark"><h3>${s.method === "typed" ? "Typed" : "Drawn"} signature</h3>
     ${window.enamelCaseInk.drawing(s)}<p><strong>${html(s.signer_name)}</strong> · ${s.signer_role === "guardian" ? `Guardian (${html(s.guardian_relationship)})` : "Patient"}</p>
@@ -1071,7 +1071,7 @@
     let signature, readAnswers;
     ask(
       f.title,
-      `<div class="copy">${html(f.body)}</div>${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Your full name<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true)}<label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form, confirm my answers and agree to sign.</label>`,
+      `${window.enamelConsentDocument.contents(f.consent)}<div class="copy">${html(f.body)}</div>${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Your full name<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true)}<label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form, confirm my answers and agree to sign.</label>`,
       "Sign & submit",
       (d) => {
         const answers = readAnswers();

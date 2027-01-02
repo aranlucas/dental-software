@@ -80,6 +80,7 @@ fn released_form(c: &Connection, pid: i64, id: i64) -> ApiResult<Value> {
             "Select only blank, unsigned intake or consent forms",
         ));
     }
+    consents::check(c, &form)?;
     if !form_receipts::matches_patient(&record(c, "patients", pid)?, &form) {
         return Err(conflict(
             "The form’s patient details changed. Review the chart and prepare a new draft.",
@@ -429,7 +430,7 @@ impl Session {
                 && &form["revision"] == revision
             {
                 let template = &form["template_snapshot"];
-                forms.push(json!({"id":id,"title":template["title"],"body":template["body"],"fields":forms::conditions::public_fields(template)?}));
+                forms.push(json!({"id":id,"consent":consents::patient_copy(&form),"title":template["title"],"body":template["body"],"fields":forms::conditions::public_fields(template)?}));
             }
         }
         let mut available = Vec::new();

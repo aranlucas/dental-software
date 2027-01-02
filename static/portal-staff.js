@@ -306,7 +306,7 @@
     const choices = drafts
       .map(
         (d) =>
-          `<label><input type="checkbox" name="release_${d.id}" ${selected.includes(d.id) ? "checked" : ""}>${esc(d.template_snapshot.title)} · #${d.id}</label>`,
+          `<label><input type="checkbox" name="release_${d.id}" ${selected.includes(d.id) ? "checked" : ""}>${esc(d.template_snapshot.title)} · #${d.id}${d.consent ? " · " + esc(d.consent.services.map((p) => window.enamelConsentDocument.line(p)).join(", ")) : ""}</label>`,
       )
       .join("");
     dialog(

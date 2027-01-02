@@ -175,7 +175,7 @@ impl Index {
             }
         }
         for form in list(c, "patient_forms")? {
-            if form["correction"].is_null() {
+            if form["correction"].is_null() && form.get("consent").is_none() {
                 histories
                     .entry(integer(&form, "patient_id")?)
                     .or_default()
