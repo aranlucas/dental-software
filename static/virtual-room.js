@@ -37,7 +37,8 @@
       busy = false,
       last = 0,
       lastPoll = Date.now(),
-      media = null;
+      media = null,
+      figures = null;
     const name = staff ? staff.patient : room.host_name;
     get(".vv-title h2").textContent = name;
     get(".vv-title p").textContent = [room.provider, room.start?.slice(0, 16).replace("T", " ")]
@@ -51,6 +52,7 @@
       clearTimeout(timer);
       clearInterval(watch);
       media?.stop();
+      figures?.stop();
       window.removeEventListener("pagehide", leave);
       if (notify) void request({ action: "leave" }, true).catch(() => {});
       area.replaceChildren();
@@ -117,6 +119,9 @@
         if (waiting && staff)
           get(".vv-admission p").textContent =
             `${next.visitor} agreed to the visit and is ready to join.`;
+        if (admitted && window.enamelVirtualFigures) {
+          figures = window.enamelVirtualFigures({ area, staff, send: action, current, error });
+        }
         if (admitted && window.enamelVirtualMedia) {
           media = window.enamelVirtualMedia({
             area,
@@ -150,6 +155,7 @@
           log.scrollTop = log.scrollHeight;
         }
         media?.update(next);
+        figures?.update(next.display);
       }
     }
     async function action(input) {

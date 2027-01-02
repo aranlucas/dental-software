@@ -1,7 +1,10 @@
 //! Local, two-person appointment rooms for the fictional practice.
 //! Capabilities, message text and live negotiation data never enter records.
 use super::*;
+mod illustrations;
 mod media;
+mod reviews;
+pub(crate) use reviews::REVIEW;
 use workflow::{create, object, on_patient};
 pub(crate) const EVENT: &str = "virtual_visit_events";
 pub(crate) const PUBLIC: &[&str] = &["/api/virtual/enter", "/api/virtual/guest"];
@@ -11,6 +14,7 @@ const MEETING: i64 = 3600;
 const HEARTBEAT: i64 = 60;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(reviews::routes())
         .route(
             "/virtual.html",
             get(|| async { Html(include_str!("../static/virtual.html")) }),
@@ -147,6 +151,7 @@ fn public_view(room: &Value, staff: bool, after: i64) -> Value {
     result["revision"] = json!(room["revision"].as_i64().unwrap_or_default());
     if admitted {
         result["media"] = media::project(room, staff);
+        result["display"] = illustrations::project(room, staff);
     }
     if staff {
         result["visit_id"] = room["id"].clone();
@@ -292,12 +297,20 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
     }
     let verb = text(v, "action")?;
     let mut fields = vec!["action", "after"];
+    let mut image = Value::Null;
     if staff {
         fields.extend(["visit_id", "patient_id"]);
     }
     match verb {
         "admit" if staff => fields.push("confirm"),
         "message" => fields.push("text"),
+        "figure" => fields.extend([
+            "operation",
+            "illustration_id",
+            "receipt",
+            "digest",
+            "confirm",
+        ]),
         "media" => fields.extend(["operation", "generation", "sdp", "camera", "microphone"]),
         _ => {}
     }
@@ -310,6 +323,9 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
             }
             room["phase"] = json!("admitted");
             event(c, &room, "admitted", json!({"identity_checked":true}))?;
+        }
+        "figure" if room["phase"] == "admitted" => {
+            image = illustrations::operate(c, &mut room, v, staff)?
         }
         "media" if room["phase"] == "admitted" => media::change(&mut room, v, staff)?,
         "message" if room["phase"] == "admitted" => {
@@ -355,7 +371,11 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
         );
         save_room(c, &room, staff)?;
     }
-    Ok(public_view(&room, staff, after))
+    let mut out = public_view(&room, staff, after);
+    if !image.is_null() {
+        out["image"] = image;
+    }
+    Ok(out)
 }
 fn staff_action(db: &Db, h: &HeaderMap, v: &Value, passive: bool) -> ApiResult<Json<Value>> {
     origin(h)?;
