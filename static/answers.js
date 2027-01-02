@@ -82,6 +82,7 @@
       `<span class="ik-value">${esc(status)}</span>`,
       actions(
         b("Open signed form", `fp-open:${form.id}`),
+        !old ? b("Compare answers", `ic-show:${form.id}`) : "",
         !old && map && role("admin", "clinician") && groups.some((g) => !g.sent && g.valid)
           ? b("Review answers", `af-route:${form.id}`, "")
           : "",
@@ -241,11 +242,15 @@
       "Retire links",
     );
   });
-  action("af-route", (id) => {
+  action("af-route", async (id) => {
     const f = get("patient_forms", id),
       v = f.template_snapshot,
       m = mapping(v.id),
-      groups = choices(f, m);
+      groups = choices(f, m),
+      compare = window.enamelIntakeCompare,
+      doc = await compare.read(f);
+    if (!doc) return;
+    const earlier = doc.status === "comparable";
     const section = (g) => {
       const msg =
         g.k === "contact"
@@ -254,10 +259,11 @@
       return (
         `<div class="wide ik-sheet"><h3>${esc(g.label)}</h3><p>${msg}</p>` +
         table(
-          ["Question", "Signed answer", "Send as"],
+          ["Question", ...(earlier ? ["Previous answer"] : []), "Signed answer", "Send as"],
           g.answers.map(([name, key, answer]) =>
             row([
               esc(fieldLabel(v, key)),
+              ...(earlier ? [compare.previous(doc, key)] : []),
               `<span class="ik-value">${esc(answer || "Blank · ignored")}</span>`,
               esc(links[name]),
             ]),
@@ -276,6 +282,7 @@
       note(
         `${patient(f.patient_id).name} · ${v.title} · Form #${f.id} · Signed by ${f.signature.signer_name} on ${date(f.finalized_at)}`,
       ) +
+        compare.routeIntro(doc) +
         groups.map(section).join("") +
         confirm("I checked this patient’s signed answers and selected the appropriate reviewers."),
       (d) =>
@@ -283,6 +290,7 @@
           patient_id: f.patient_id,
           form_id: f.id,
           mapping_id: m.id,
+          comparison_digest: doc.digest,
           revision: f.revision,
           contact: !!d.contact,
           health: !!d.health,

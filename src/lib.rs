@@ -1760,6 +1760,7 @@ fn app(db: Db) -> Router {
             post(forms::version_template),
         )
         .route("/api/form-templates/{id}", put(forms::update_template))
+        .merge(forms::prefill::routes())
         .route("/api/patient-forms/create", post(forms::create_form))
         .route("/api/patient-forms/{id}", put(forms::update_form))
         .route(

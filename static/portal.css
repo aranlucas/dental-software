@@ -801,3 +801,39 @@ dialog h3 {
     break-inside: avoid;
   }
 }
+.prior-choices label,
+.using-prior {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.prior-choices label {
+  margin-top: 10px;
+  cursor: pointer;
+}
+.prior-choices label:has(:checked),
+.using-prior {
+  background: #eff9f5;
+  border-color: #85b9ac;
+}
+.prior-choices label:has(:disabled) {
+  background: #f3f6f5;
+  color: #536e65;
+}
+.prior-choices strong {
+  display: block;
+  font-weight: 450;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  margin-top: 4px;
+}
+.prior-choices span {
+  min-width: 0;
+}
+.prior-choices small {
+  display: block;
+  margin-top: 6px;
+}
+.prior-choices label:has(input:enabled) small {
+  display: none;
+}

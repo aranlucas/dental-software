@@ -8,6 +8,7 @@ use rand::{TryRng, rngs::SysRng};
 use workflow::object;
 pub(super) mod billing;
 mod form_receipts;
+mod prefill;
 pub(crate) mod representatives;
 
 pub(super) const PATIENT_ROUTES: &[&str] = &["/api/portal/enter", "/api/portal/action"];
@@ -71,6 +72,7 @@ fn released_form(c: &Connection, pid: i64, id: i64) -> ApiResult<Value> {
     if form["status"] != "draft"
         || form["answers"] != json!({})
         || form.get("correction").is_some()
+        || form.get("prefill").is_some()
         || !matches!(
             form["template_snapshot"]["kind"].as_str(),
             Some("intake" | "consent")
@@ -159,6 +161,7 @@ async fn issue(
         &[
             "patient_id",
             "form_ids",
+            "intake_prefills",
             "show_balance",
             "show_payments",
             "membership_id",
@@ -275,6 +278,7 @@ async fn issue(
         !v["case_id"].is_null() || !v["decision_id"].is_null(),
         !v["share_id"].is_null() || allow_uploads,
     )?;
+    let prefills = prefill::release(&tx, pid, &forms, &v)?;
     let count = booking["slots"].as_array().map_or(0, Vec::len);
     let slots = offers(&tx, pid, &v["offer"])?;
     let locations = slots
@@ -291,12 +295,12 @@ async fn issue(
     let handouts = aftercare::release(&tx, pid, instructions)?;
     let decision = cases::decisions::release(&tx, &patient, &v)?;
     let share = sharing::release(&tx, &patient, &v)?;
-    let scope = json!({"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let scope = json!({"intake_prefills":prefills,"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let (code, expiry) = store_pass(&tx, pid, &scope)?;
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"summary_id":v["summary"]["id"],"allow_uploads":allow_uploads,"share_id":share,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"summary_id":v["summary"]["id"],"allow_uploads":allow_uploads,"share_id":share,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"prefill_count":prefills.as_object().map_or(0,|m|m.len()),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -430,7 +434,7 @@ impl Session {
                 && &form["revision"] == revision
             {
                 let template = &form["template_snapshot"];
-                forms.push(json!({"id":id,"consent":consents::patient_copy(&form),"title":template["title"],"body":template["body"],"fields":forms::conditions::public_fields(template)?}));
+                forms.push(json!({"id":id,"prior_available":prefill::available(c,self,&form),"consent":consents::patient_copy(&form),"title":template["title"],"body":template["body"],"fields":forms::conditions::public_fields(template)?}));
             }
         }
         let mut available = Vec::new();
@@ -666,6 +670,9 @@ async fn action(
                     params![session.scope.to_string(), pid],
                 )?;
             }
+            "review_prior" => {
+                return Ok(Json(prefill::review(&tx, &mut session, &v)?).into_response());
+            }
             "open_form" | "print_form" => {
                 return Ok(Json(form_receipts::open(&tx, &session, &v)?).into_response());
             }
@@ -676,6 +683,7 @@ async fn action(
                         "action",
                         "id",
                         "answers",
+                        "prior_fields",
                         "signer_name",
                         "acknowledged",
                         "signer_role",
@@ -688,13 +696,14 @@ async fn action(
                 let expected = session.scope["forms"]
                     .get(id.to_string())
                     .ok_or_else(|| bad("This form was not released to you"))?;
-                let form = released_form(&tx, pid, id)?;
+                let mut form = released_form(&tx, pid, id)?;
                 if &form["revision"] != expected {
                     return Err(conflict(
                         "The office changed this form. Ask for a new pass.",
                     ));
                 }
                 normalize(&mut v);
+                prefill::apply(&tx, &session, &mut form, &v)?;
                 forms::portal_sign(&tx, id, form, &v)?;
                 form_receipts::remember(&tx, &mut session, id)?;
             }
