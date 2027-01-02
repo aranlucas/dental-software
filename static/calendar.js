@@ -377,6 +377,7 @@
       b("Open patient", `jump:Patients:${a.patient_id}:Overview`),
       window.enamelLabTracking?.appointment(a) || "",
       window.enamelInstrumentVisits?.button(a) || "",
+      window.enamelCalls?.button(a) || "",
       window.enamelCallbacks?.button(a) || "",
       role("admin", "clinician", "read_only") ? b("Chart", `jump:Chart:${a.patient_id}`) : "",
       editable(a)

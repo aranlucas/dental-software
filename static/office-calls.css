@@ -1,0 +1,257 @@
+#office-calls {
+  width: min(730px, calc(100vw - 24px));
+  max-width: none;
+  max-height: min(820px, calc(100dvh - 30px));
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #173833;
+  border-radius: 17px;
+}
+#office-calls .oc-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  gap: 8px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+#office-calls h2 {
+  margin: 0;
+}
+#office-calls h3 {
+  margin: 17px 0 10px;
+  font-size: 16px;
+}
+#office-calls button {
+  font-size: 13px;
+}
+#oc-status:empty {
+  display: none;
+}
+#oc-status {
+  margin: 14px 18px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #27483f;
+  background: #edf4ef;
+  overflow-wrap: anywhere;
+}
+#oc-content {
+  padding: 16px 18px 20px;
+}
+#oc-content .muted {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.oc-switch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+#office-calls .oc-switch button {
+  flex: 1;
+  padding: 8px 9px;
+  white-space: nowrap;
+}
+#office-calls .oc-switch button[aria-pressed="true"] {
+  background: #e1f2ec;
+  color: #10594a;
+  border-color: #95c5b9;
+}
+.oc-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#office-calls label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#office-calls input:not([type="checkbox"]),
+#office-calls select {
+  width: 100%;
+  min-width: 0;
+}
+#office-calls .work-check {
+  display: flex;
+}
+.oc-teal {
+  --oc-ink: #165946;
+  --oc-tint: #e3f2ed;
+  --oc-accent: #699d8d;
+}
+.oc-gold {
+  --oc-ink: #775216;
+  --oc-tint: #fef2d9;
+  --oc-accent: #cf9f47;
+}
+.oc-blue {
+  --oc-ink: #204a77;
+  --oc-tint: #e7effc;
+  --oc-accent: #769fce;
+}
+.oc-plum {
+  --oc-ink: #643e71;
+  --oc-tint: #f3eaf6;
+  --oc-accent: #a77ab2;
+}
+.oc-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 9px;
+}
+#office-calls .oc-preset {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+  background: var(--oc-tint);
+  color: var(--oc-ink);
+  border: 1px solid transparent;
+  box-shadow: none;
+  min-height: 66px;
+  padding: 12px;
+  align-content: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#office-calls .oc-preset:enabled:hover {
+  border-color: var(--oc-accent);
+}
+#office-calls .oc-preset:disabled {
+  opacity: 0.64;
+}
+#office-calls .oc-preset small {
+  color: inherit;
+  font-size: 12px;
+}
+.oc-card,
+.oc-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(110px, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 14px 12px;
+  margin-top: 9px;
+  background: white;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--oc-accent);
+  overflow-wrap: anywhere;
+}
+.oc-card strong,
+.oc-setting strong {
+  font-size: 14px;
+}
+.oc-card small,
+.oc-setting small {
+  display: block;
+  color: #546961;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+#office-calls .oc-card .actions {
+  justify-content: end;
+  max-width: 210px;
+}
+.oc-card details {
+  grid-column: 1/-1;
+  color: #54665f;
+  font-size: 12px;
+}
+.oc-card summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.oc-card p {
+  margin: 6px 0 0;
+}
+#oc-config,
+.oc-config-list {
+  display: grid;
+  gap: 14px;
+}
+#oc-config h3 {
+  margin: 0;
+}
+.oc-config-list {
+  gap: 3px;
+}
+.oc-config-list > button {
+  justify-self: start;
+}
+.oc-setting {
+  grid-template-columns: 1fr auto;
+}
+.oc-empty {
+  padding: 18px 12px;
+  font-size: 14px;
+  text-align: center;
+  color: #536960;
+  background: #f5f8f6;
+  border-radius: 10px;
+}
+button#oc-banner {
+  position: fixed;
+  inset: auto 18px 18px auto;
+  z-index: 45;
+  box-shadow: 0 7px 20px #183d3226;
+  color: #553e18;
+  background: #ffe7af;
+  border: 1px solid #d5b575;
+  border-radius: 14px;
+  max-width: calc(100vw - 36px);
+}
+@media (max-width: 620px) {
+  #oc-content {
+    padding: 12px;
+  }
+  #office-calls .oc-head {
+    padding: 10px 12px;
+  }
+  #office-calls h2 {
+    font-size: 18px;
+  }
+  #office-calls button {
+    padding: 9px 10px;
+  }
+  #office-calls .oc-switch button {
+    font-size: 12px;
+  }
+  .oc-fields {
+    grid-template-columns: 1fr;
+  }
+  .oc-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .oc-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #office-calls .oc-card .actions {
+    grid-column: 1/-1;
+    justify-content: start;
+    max-width: none;
+  }
+  .oc-card .actions:empty {
+    display: none;
+  }
+  .oc-head .actions {
+    gap: 4px;
+  }
+}
+@media print {
+  #office-calls,
+  #oc-banner {
+    display: none !important;
+  }
+}

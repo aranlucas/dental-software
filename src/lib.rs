@@ -73,6 +73,7 @@ mod migration;
 mod notes;
 mod notices;
 mod office;
+mod office_calls;
 mod openings;
 mod ortho;
 mod ortho_billing;
@@ -113,6 +114,7 @@ mod sequences;
 mod series;
 mod sharing;
 mod sources;
+mod staff_chat;
 mod statements;
 mod storage;
 mod summaries;
@@ -420,6 +422,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
+            || office_calls::PRIVATE.contains(&k)
             || k == tasklists::PRIVATE
             || matches!(k, "report_views" | "analysis_views")
             || workflow::kinds().any(|kind| *kind == k) =>
@@ -1623,6 +1626,8 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(office_calls::routes())
+        .merge(staff_chat::routes())
         .merge(tasklists::routes())
         .merge(tissue::routes())
         .merge(pathology::routes())
