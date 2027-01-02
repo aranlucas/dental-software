@@ -23,6 +23,7 @@ pub(super) fn routes() -> Router<Db> {
         )
         .route("/api/access/sessions", get(sessions))
         .route("/api/access/activity", post(activity))
+        .route("/api/access/dictation", get(dictation))
         .route("/api/access/policy", post(policy))
         .route("/api/access/sign-out", post(sign_out))
         .route("/api/access/label", post(label))
@@ -105,6 +106,16 @@ fn current(c: &Connection, h: &HeaderMap) -> ApiResult<(String, i64, i64)> {
     )
     .optional()?
     .ok_or_else(unauthorized)
+}
+// The desktop bridge checks the same non-secret session identifier on
+// every native speech transition. Reading it never renews an idle session.
+async fn dictation(State(db): State<Db>, h: HeaderMap) -> ApiResult<Json<Value>> {
+    let c = lock(&db)?;
+    let a = identify(&c, &h, false)?;
+    if !permissions::clinical_owner(&c, a.id, &a.role)? {
+        return Err(forbidden());
+    }
+    Ok(Json(json!({"session_id":current(&c,&h)?.0})))
 }
 async fn activity(
     State(db): State<Db>,

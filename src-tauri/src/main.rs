@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod speech;
+
 use axum::{
     Router,
     body::{Body, to_bytes},
@@ -700,8 +702,21 @@ fn main() {
             app.manage(router);
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if window.label() == "main"
+                && matches!(
+                    event,
+                    tauri::WindowEvent::Focused(false)
+                        | tauri::WindowEvent::Destroyed
+                        | tauri::WindowEvent::CloseRequested { .. }
+                )
+            {
+                speech::interrupt();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             api_request,
+            speech::local_speech,
             save_backup,
             save_document,
             save_portal_file,

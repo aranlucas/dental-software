@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Capture a fictional clinical note or periodontal command when you choose Start listening. Enamel keeps no audio.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Convert spoken drafts to text for your review using on-device US English recognition.</string>
+</dict>
+</plist>

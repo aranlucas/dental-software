@@ -12,6 +12,10 @@
  </section>`;
   const unavailable = "On-device recognition is unavailable here. Use typed entry.";
   const errors = {
+    "too-long": "Phrase too long. Start again with a shorter passage.",
+    busy: "Another listening session is closing. Try again in a few seconds.",
+    recognition: "On-device recognition stopped. Review the draft and try a shorter phrase.",
+    closed: "The microphone is off. Return to this window and start listening again.",
     "not-allowed": "Microphone access was denied. Check your permissions or type instead.",
     "service-not-allowed": unavailable,
     "audio-capture": "No microphone available. Check the input device.",
@@ -36,7 +40,10 @@
       throw Error("Open an editable clinical draft to dictate.");
     const until = new AbortController(),
       opts = { signal: until.signal };
-    const Engine = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const desktop = window.enamelDesktopSpeech?.supported();
+    const Engine = desktop
+      ? window.enamelDesktopSpeech
+      : window.SpeechRecognition || window.webkitSpeechRecognition;
     const settings = () => ({ langs: [lang], processLocally: true, quality });
     let sequence = 0,
       mic = null,
@@ -103,7 +110,11 @@
       const token = ++sequence;
       let engine;
       try {
-        if (!window.isSecureContext || !Engine || typeof Engine.available !== "function")
+        if (
+          (!desktop && !window.isSecureContext) ||
+          !Engine ||
+          typeof Engine.available !== "function"
+        )
           return end(unavailable);
         engine = new Engine();
         if (!("processLocally" in engine)) return end(unavailable);
@@ -143,7 +154,13 @@
         mic = engine;
         const completed = new Set();
         engine.onstart = () => {
-          if (usable(token)) display("Listening on this device", true);
+          if (usable(token))
+            display(
+              desktop
+                ? "Listening on this Mac. Stop to review the phrase."
+                : "Listening on this device",
+              true,
+            );
         };
         engine.onerror = (e) => {
           if (usable(token)) end(errors[e.error] || "Listening stopped. Check the current entry.");
@@ -168,7 +185,12 @@
           }
         };
         if (engine.processLocally !== true) return end(unavailable);
-        display("Starting local microphone…", true);
+        display(
+          desktop
+            ? "Checking speech and microphone permissions on this Mac…"
+            : "Starting local microphone…",
+          true,
+        );
         timer = setTimeout(() => end("90-second limit reached. Review your draft."), 90000);
         engine.start();
       } catch {
@@ -197,7 +219,15 @@
     const control = { dispose, stop: end, read, active: () => active };
     owner = control;
     start.addEventListener("click", () => begin(false), opts);
-    stop.addEventListener("click", () => end(), opts);
+    stop.addEventListener(
+      "click",
+      () => {
+        if (desktop && mic?.finish())
+          display("Finishing on this Mac… Stop again to discard.", true);
+        else end();
+      },
+      opts,
+    );
     install.addEventListener("click", () => begin(true), opts);
     window.addEventListener("pagehide", dispose, opts);
     window.addEventListener("enamel-logout", dispose, opts);
@@ -216,7 +246,7 @@
       opts,
     );
     observer.observe(document.body, { childList: true, subtree: true });
-    if (!window.isSecureContext || !Engine || typeof Engine.available !== "function")
+    if ((!desktop && !window.isSecureContext) || !Engine || typeof Engine.available !== "function")
       display(unavailable);
     return control;
   }

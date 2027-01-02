@@ -291,3 +291,53 @@ fn access_legacy_backup_can_be_checked_and_upgraded_and_sessions_are_removed() {
     );
     assert_eq!(crate::recovery::verify_backup(&source).unwrap(), original);
 }
+#[tokio::test]
+async fn access_dictation_is_bound_to_active_editors_and_never_refreshes_idle_time() {
+    let (a, t, db) = demo_with_admin().await;
+    let admin = call(&a, &t, "dictation", Value::Null, 200).await;
+    assert_eq!(admin, json!({"session_id":serial(&sessions(&a,&t).await)}));
+    for role in ["read_only", "billing", "receptionist"] {
+        let other = demo_staff(&a, &t, role).await;
+        call(&a, &other, "dictation", Value::Null, 403).await;
+    }
+    let clinician = demo_staff(&a, &t, "clinician").await;
+    let session = serial(&sessions(&a, &clinician).await).clone();
+    assert_ne!(session, admin["session_id"]);
+    let at = Utc::now().timestamp() - 60;
+    db.lock()
+        .unwrap()
+        .execute(
+            "UPDATE sessions SET last_active=? WHERE session_id=?",
+            params![at, session.as_str().unwrap()],
+        )
+        .unwrap();
+    assert_eq!(
+        call(&a, &clinician, "dictation", Value::Null, 200).await,
+        json!({"session_id":session})
+    );
+    let last: i64 = db
+        .lock()
+        .unwrap()
+        .query_row(
+            "SELECT last_active FROM sessions WHERE session_id=?",
+            [session.as_str().unwrap()],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(last, at);
+    call(
+        &a,
+        &t,
+        "sign-out",
+        json!({"session_ids":[session],"confirm":true}),
+        200,
+    )
+    .await;
+    call(&a, &clinician, "dictation", Value::Null, 401).await;
+}
+#[tokio::test]
+async fn access_dictation_checks_custom_clinical_restrictions() {
+    let (a, t, _) = demo_with_admin().await;
+    let clinical = super::permissions::setup(&a, &t, "clinician", json!(["clinical"])).await;
+    call(&a, &clinical, "dictation", Value::Null, 403).await;
+}
