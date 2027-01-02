@@ -11,7 +11,7 @@
       : member
         ? "Membership savings depend on the dates, office and benefits available on the service date. This estimate does not reserve benefits."
         : q?.source === "office"
-          ? `Office projection for services on ${esc(q.service_date)}. Pending claims ${q.include_pending ? "included" : "excluded"}. Review by ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible. Confirm benefits with the payer.`
+          ? `Office projection for services on ${esc(q.service_date)}. Pending claims ${q.include_pending ? "included" : "excluded"}. Review by ${esc(q.expires)}. ${q.plans ? `Estimated payments by plan · ${q.plans.map((p, i) => `Plan ${i + 1} ${price(p.benefit_cents)} (deductible ${price(p.deductible_cents)})`).join(" · ")}. Each plan’s deductible is reflected in its estimated payment.` : `Your share includes ${price(q.deductible_cents)} of estimated deductible.`} Confirm benefits with the payer.`
           : q
             ? `Estimate dated ${esc(q.received_on)}, valid through ${esc(q.expires)}. Your share includes ${price(q.deductible_cents)} of estimated deductible.`
             : o.insurance_cents == null

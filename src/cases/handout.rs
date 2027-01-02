@@ -12,6 +12,9 @@ pub(crate) fn options(case: &Value) -> ApiResult<Vec<Value>> {
             option["estimate"]=json!({"received_on":q["received_on"],"expires":q["expires"],"patient_cents":q["patient_cents"],"reduction_cents":q["reduction_cents"],"deductible_cents":q["deductible_cents"]});
             if q["source"]=="office"{
               for key in ["source","service_date","include_pending"]{option["estimate"][key]=q[key].clone();}
+              if let Some(plans)=q["plans"].as_array(){
+                  option["estimate"]["plans"]=json!(plans.iter().map(|x|json!({"benefit_cents":x["benefit_cents"],"deductible_cents":x["deductible_cents"]})).collect::<Vec<_>>());
+              }
             }
         }
         Ok(option)
