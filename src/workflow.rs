@@ -132,6 +132,7 @@ pub(super) fn global(kind: &str) -> bool {
         )
         || letters::GLOBAL.contains(&kind)
         || kind == unbooked::BATCH
+        || kind == benefits::substitutions::VERSION
         || kind == benefits::categories::VERSION
         || kind == benefits::limits::EDITION
         || kind == benefits::POLICY

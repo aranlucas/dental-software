@@ -90,8 +90,11 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
             "Resolve the approved self-pay discount before projecting insurance.",
         ));
     }
-    let unresolved =
-        needs_review(&b, include)? || lines.iter().any(|l| l["limits"]["review_needed"] == true);
+    let unresolved = needs_review(&b, include)?
+        || lines.iter().any(|l| {
+            l["limits"]["review_needed"] == true
+                || l["allowed_fee"]["substitution"]["outcome"] == "missing"
+        });
     let verified = insurance_verification::snapshot(c, "eligibility", integer(&e, "id")?)?;
     let mut report = json!({"patient_id":pid,"patient_name":b["patient_name"],"enrollment_id":q["enrollment_id"],"service_date":date,
        "carrier":b["carrier"],"plan_name":b["plan_name"],"plan_id":b["plan_id"],"include_pending":include,"review_needed":unresolved,
@@ -139,7 +142,7 @@ async fn release(
     }
     if r["review_needed"] == true {
         return Err(conflict(
-            "Review missing or conflicting benefit history before offering this projection.",
+            "Review missing or conflicting benefit history and substitute fees before offering this projection.",
         ));
     }
     let expires = date(&v, "expires")?;

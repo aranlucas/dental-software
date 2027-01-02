@@ -253,3 +253,115 @@ async fn plan_terms_rollback_all_tables_if_final_receipt_cannot_be_recorded() {
         .unwrap();
     call(&a, &t, COMMIT, change, 201).await;
 }
+#[tokio::test]
+async fn plan_terms_copy_substitutions_separately_or_with_their_fee_table_and_report_missing_prices()
+ {
+    use super::substitutions::{publish, rule, schedule, selection};
+    let (a, t, _) = demo_with_admin().await;
+    let (x, _) = plan(&a, &t).await;
+    let x = schedule(&a, &t, &x).await;
+    let y = another(&a, &t).await;
+    let r = selection(
+        &x,
+        json!([rule("molar", Some("ALT")), rule("second_molar", None)]),
+    );
+    let original = publish(&a, &t, &r).await;
+    let mut q = sample_fee(&x, &y);
+    q["sample"]["code"] = json!("FIX");
+    q["sample"]["billed_cents"] = json!(22000);
+    q["sample"]["tooth"] = json!("3");
+    let shown = call(&a, &t, COMPARE, q.clone(), 200).await;
+    let left = &shown["plans"][0];
+    assert_eq!(left["sample"]["allowed_cents"], 15000);
+    assert_eq!(left["sample"]["substitution"]["original_cents"], 18000);
+    assert_eq!(left["fee_gaps"], json!([]));
+    assert_eq!(shown["plans"][1]["sample"]["allowed_cents"], 22000);
+    q["sample"]["tooth"] = json!("a");
+    assert_eq!(
+        call(&a, &t, COMPARE, q.clone(), 200).await["plans"][0]["sample"]["allowed_cents"],
+        18000
+    );
+    let mut d = parts(&x, &y);
+    d["sections"] = json!(["substitutions"]);
+    let warn = call(&a, &t, PREVIEW, d.clone(), 200).await;
+    assert_eq!(
+        warn["fee_gaps"],
+        json!([{"code":"FIX","area":"molar","substitute":"ALT","missing_from":"2020-01-01"}])
+    );
+    let delayed = prepare(&a, &t, &d, "only").await;
+    d = parts(&x, &y);
+    d["sections"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("substitutions"));
+    assert_eq!(
+        call(&a, &t, PREVIEW, d.clone(), 200).await["fee_gaps"],
+        json!([])
+    );
+    let req = prepare(&a, &t, &d, "all").await;
+    let change = call(&a, &t, COMMIT, req, 201).await;
+    assert_eq!(change["sections"], json!(["base", "fees", "substitutions"]));
+    // The later publication already supplied every requested term.
+    let stale = call(&a, &t, COMMIT, delayed, 422).await;
+    assert_eq!(
+        stale["error"],
+        "The selected plan terms are already the same."
+    );
+    let s = state(&a, &t).await;
+    let copied = &s["benefit_substitution_versions"][1];
+    assert_eq!(copied["plan_id"], y["id"]);
+    assert_eq!(copied["copied_from"]["version_id"], original["id"]);
+    assert_eq!(copied["schedule_version_id"], x["fee_schedule_version_id"]);
+    assert_eq!(copied["rules"], original["rules"]);
+    assert_eq!(copied["edition"], 1);
+    q["sample"]["tooth"] = json!("30");
+    let shown = call(&a, &t, COMPARE, q.clone(), 200).await;
+    assert_eq!(shown["plans"][1]["sample"]["allowed_cents"], 15000);
+    let mut remove = selection(&x, json!([]));
+    remove["previous_id"] = original["id"].clone();
+    publish(&a, &t, &remove).await;
+    assert_eq!(
+        call(&a, &t, COMPARE, q, 200).await["plans"][1]["sample"]["allowed_cents"],
+        15000
+    );
+    let mut req = prepare(&a, &t, &d, "clear").await;
+    call(&a, &t, COMMIT, req.clone(), 422).await;
+    req["acknowledge_clear"] = json!(true);
+    call(&a, &t, COMMIT, req, 201).await;
+    let s = state(&a, &t).await;
+    let cleared = &s["benefit_substitution_versions"][3];
+    assert_eq!(cleared["previous_id"], copied["id"]);
+    assert_eq!(cleared["rules"], json!([]));
+    assert_eq!(cleared["edition"], 2);
+    assert_eq!(s["ledger"], json!([]));
+}
+#[tokio::test]
+async fn plan_terms_substitution_price_gaps_use_inclusive_intervals_even_for_a_free_or_ending_fee()
+{
+    use super::substitutions::{rule, selection};
+    let (a, t, _) = demo_with_admin().await;
+    let (p, _) = plan(&a, &t).await;
+    let schedule=call(&a,&t,"/api/insurance/fee-schedules",json!({"purpose":"allowed","name":"Two fee ranges","reason":"Fixture","fees":[
+        {"code":"ALT","cents":0,"effective_from":"2028-01-01","effective_through":"2028-02-28"},
+        {"code":"ALT","cents":10000,"effective_from":"2028-02-29","effective_through":"2028-04-30"},
+        {"code":"ALT","cents":20000,"effective_from":"2028-05-02","effective_through":""}
+    ]}),200).await;
+    let x=call(&a,&t,"/api/insurance/fee-schedules/assign",json!({"plan_id":p["id"],"expected":p,"version_id":schedule["id"],"reason":"Example handbook"}),200).await["after"].clone();
+    let mut q = selection(&x, json!([rule("all", Some("ALT")), rule("molar", None)]));
+    q["sample"] = Value::Null;
+    q["rules"][0]["effective_from"] = json!("2028-01-01");
+    for (end, gap) in [
+        (json!("2028-02-29"), Value::Null),
+        (json!("2028-04-30"), Value::Null),
+        (json!("2028-05-01"), json!("2028-05-01")),
+        (Value::Null, json!("2028-05-01")),
+    ] {
+        q["rules"][0]["effective_through"] = end;
+        let r = call(&a, &t, "/api/benefits/substitutions/check", q.clone(), 200).await;
+        assert_eq!(r["fee_gaps"][0]["missing_from"], gap);
+        assert_eq!(
+            r["fee_gaps"].as_array().unwrap().len(),
+            usize::from(!gap.is_null())
+        );
+    }
+}

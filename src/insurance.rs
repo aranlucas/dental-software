@@ -88,6 +88,7 @@ fn calculation(
         .ok_or_else(|| bad("Select 1–100 procedures"))?;
     let benefit_versions = list(c, "insurance_benefit_versions")?;
     let exclusion_versions = list(c, "insurance_exclusion_versions")?;
+    let substitutions = benefits::substitutions::Table::load(c, &plan)?;
     let mut seen = HashSet::new();
     let mut lines = Vec::new();
     let (mut fee_total, mut deductible_total, mut insurance_total, mut patient_total) =
@@ -150,6 +151,7 @@ fn calculation(
             Some(line) => line.fee_selection.clone(),
             None => fee_schedules::select(c, &plan, text(&p, "code")?, service, fee)?,
         };
+        let fee_selection = substitutions.allowance(c, &plan, &p, service, fee_selection)?;
         let basis = integer(&fee_selection, "allowed_cents")?;
         let waived = checks["waived"] == true || selection["rule"]["waive_deductible"] == true;
         let applied = if blocked || waived || !known || percent == Some(0) {
@@ -167,7 +169,7 @@ fn calculation(
             remaining * percent.unwrap_or(0) / 100
         };
         let (coordinated, mut provenance) = match coordination {
-            Some(context) => context.apply(id, fee, base)?,
+            Some(context) => context.apply(id, fee, base, basis)?,
             None => (base, Value::Null),
         };
         let category = benefits::categories::Cap::select(&mut categories, text(&p, "code")?);

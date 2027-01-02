@@ -26,6 +26,7 @@
     calendar: "Benefit year and family limits",
     limits: "Age, waiting and frequency limits",
     categories: "Category maximums",
+    substitutions: "Alternate benefits",
   };
   const plans = () => rows("insurance_plans");
   const plan = (id) => get("insurance_plans", Number(id));
@@ -82,6 +83,13 @@
     if (k === "calendar")
       return `${month(value.renewal_month)} <small>Family deductible ${amount(value.family_deductible_cents)}<br>Family maximum ${amount(value.family_max_cents)}</small>`;
     if (!value.length) return "None";
+    if (k === "substitutions")
+      return value
+        .map(
+          (r) =>
+            `<div class="pt-rule"><b>${esc(r.code)} · ${r.substitute ? esc(r.substitute) : "Keep original"}</b><small>${esc(r.area.replaceAll("_", " "))} · ${esc(r.effective_from)} through ${esc(r.effective_through || "open end")}</small></div>`,
+        )
+        .join("");
     return value
       .map(
         (r) =>
@@ -98,7 +106,12 @@
         ? "Exclusion override"
         : "No exclusion matched";
     return [
-      ["Allowed fee", money(x.allowed_cents) + `<small>${esc(x.fee.replaceAll("_", " "))}</small>`],
+      [
+        "Allowed fee",
+        money(x.allowed_cents) +
+          `<small>${esc(x.fee.replaceAll("_", " "))}</small>` +
+          window.enamelSubstitutions.reason(x),
+      ],
       ["Matching rate", r ? terms("rates", [r]) : `${rate.percent}% <small>Plan default</small>`],
       [
         "Exclusion",
@@ -138,6 +151,16 @@
         ),
       ),
     );
+    const shared = items.some((x) => x.shared_substitutions)
+      ? grid(
+          "Shared substitution defaults",
+          items.map((v) =>
+            v.shared_substitutions
+              ? terms("substitutions", v.shared_substitutions.rules)
+              : "Not selected",
+          ),
+        )
+      : "";
     const parts = Object.entries(sections)
       .map(([k, label]) =>
         grid(
@@ -145,12 +168,13 @@
           items.map(
             (v) =>
               terms(k, v.terms[k]) +
+              (k === "substitutions" ? window.enamelSubstitutions.gaps(v.fee_gaps) : "") +
               (v.versions[k] ? `<small>Revision ${v.versions[k].edition}</small>` : ""),
           ),
         ),
       )
       .join("");
-    return `<article class="pt-sheet"><h2>Plan comparison</h2><p>${esc(localDate())} · Shared terms only. Patient overrides, dates of coverage, usage and paid amounts may change the result. Use Benefit balances for a patient estimate.</p>${info}${service}<h3>Complete terms</h3>${parts}</article>`;
+    return `<article class="pt-sheet"><h2>Plan comparison</h2><p>${esc(localDate())} · Shared terms only. Patient overrides, dates of coverage, usage and paid amounts may change the result. Use Benefit balances for a patient estimate.</p>${info}${service}<h3>Complete terms</h3>${parts}${shared}</article>`;
   }
   function launch(id) {
     if (!available() || !plans().length) return;
@@ -227,7 +251,7 @@
          r.changes.map((x) =>
            row([esc(sections[x.key]), terms(x.key, x.old), terms(x.key, x.new)]),
          ),
-       )}</div>
+       )}${window.enamelSubstitutions.gaps(r.fee_gaps)}${r.shared_gaps?.length ? "<b>Shared defaults</b>" + window.enamelSubstitutions.gaps(r.shared_gaps) : ""}</div>
        ${notice("Publishing changes shared terms immediately. Recheck estimates and verification for affected members. Existing claims, personal overrides, payments and signed records stay as filed.")}
        ${r.clears.length ? check("acknowledge_clear", `Remove the current settings for ${r.clears.map((k) => sections[k]).join(", ")}.`, "required") : ""}
        ${confirm("I reviewed the current and proposed plan terms.")}`;
@@ -298,7 +322,7 @@
       .join("");
     const html =
       note(
-        `Replace selected terms on ${title(p)}. Copying a table replaces all of its rows. Unselected sections stay as they are.`,
+        `Replace selected terms on ${title(p)}. Copying a table replaces all of its rows. Unselected sections and shared substitution defaults stay as they are.`,
       ) +
       `<div class="wide">${select("from_plan", "Copy from", [["", "Choose another plan"], ...options], "", "required")}</div>
        <fieldset class="wide pt-parts"><legend>Shared plan terms</legend>${choices}</fieldset>` +

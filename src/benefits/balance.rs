@@ -4,6 +4,7 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct History {
     calendars: Vec<Value>,
+    substitutions: Vec<Value>,
     pub(super) enrollments: Vec<Value>,
     pub(super) categories: Vec<Value>,
     pub(super) category_usage: Vec<Value>,
@@ -95,6 +96,7 @@ impl History {
     pub(crate) fn load(c: &Connection) -> ApiResult<Self> {
         Ok(Self {
             calendars: list(c, POLICY)?,
+            substitutions: list(c, substitutions::VERSION)?,
             categories: list(c, categories::VERSION)?,
             category_usage: list(c, categories::USAGE)?,
             splits: list(c, categories::SPLIT)?,
@@ -307,6 +309,12 @@ impl History {
         }
         if review_external > 0 {
             response["review_external"] = json!(review_external);
+        }
+        if let Some(entry) = substitutions::practice::change(&self.substitutions, &plan) {
+            response["shared_substitution_id"] = entry["id"].clone();
+        }
+        if let Some(table) = latest(&self.substitutions, &plan) {
+            response["substitution_version_id"] = table["id"].clone();
         }
         response["digest"] = json!(sha256_hex(
             &json!([&response, e, plan, family, own, references, patient["dob"]]).to_string()

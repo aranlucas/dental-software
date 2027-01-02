@@ -2454,6 +2454,7 @@ mod staff_chat;
 mod statement_messages;
 mod stock_counts;
 mod subscribers;
+mod substitutions;
 mod summaries;
 mod summary_pass;
 mod supplies;
