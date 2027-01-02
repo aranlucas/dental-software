@@ -30,6 +30,13 @@ pub(crate) const RECORDS: &[&str] = &[
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .route(
+            "/coordination-methods.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/coordination-methods.js"),
+            ),
+        )
         .merge(contracts::routes())
         .merge(substitutions::routes())
         .merge(projections::routes())

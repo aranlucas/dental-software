@@ -476,7 +476,7 @@
     if (o.membership) return window.enamelMemberPricing.describe(o.membership);
     const q = o.estimate;
     return q
-      ? `${q.source === "office" ? `Office projection · ${q.service_date} · Pending claims ${q.include_pending ? "included" : "excluded"} · ` : ""}${q.carrier} · ${q.plan_name} · Through ${q.expires} · Est. insurance ${money(q.benefit_cents)} · Reduction ${money(q.reduction_cents)} · Est. patient ${money(q.patient_cents)} including ${money(q.deductible_cents)} deductible`
+      ? `${q.source === "office" ? `Office projection · ${q.service_date} · Pending claims ${q.include_pending ? "included" : "excluded"} · ` : ""}${q.carrier} · ${q.plan_name} · Through ${q.expires} · Est. insurance ${money(q.benefit_cents)} · Reduction ${money(q.reduction_cents)} · Est. patient ${money(q.patient_cents)}${q.plans ? ` · ${q.plans.map((p) => `${p.carrier} ${money(p.benefit_cents)}`).join(" / ")}` : ` including ${money(q.deductible_cents)} deductible`}`
       : o.insurance_cents == null
         ? "Insurance not estimated"
         : `Est. insurance ${money(o.insurance_cents)}${o.total_cents != null ? " · Est. patient " + money(o.total_cents - o.insurance_cents) : ""}`;

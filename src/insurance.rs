@@ -25,8 +25,9 @@ pub(crate) fn planned(
     v: &Value,
     pending: bool,
     balance: &Value,
+    coordination: Option<&coordination::Context>,
 ) -> ApiResult<Value> {
-    calculation(c, v, None, Some((pending, balance)))
+    calculation(c, v, coordination, Some((pending, balance)))
 }
 fn calculation(
     c: &Connection,
@@ -89,7 +90,7 @@ fn calculation(
     let benefit_versions = list(c, "insurance_benefit_versions")?;
     let exclusion_versions = list(c, "insurance_exclusion_versions")?;
     let substitutions = benefits::substitutions::Table::load(c, &plan)?;
-    let contract = if coordination.is_none() {
+    let contract = if coordination.is_none() || review.is_some() {
         benefits::contracts::Contract::load(c, &plan, service)?
     } else {
         None
@@ -160,23 +161,31 @@ fn calculation(
         let fee_selection = substitutions.allowance(c, &plan, &p, service, fee_selection)?;
         let basis = integer(&fee_selection, "allowed_cents")?;
         let waived = checks["waived"] == true || selection["rule"]["waive_deductible"] == true;
-        let applied = if blocked || waived || !known || percent == Some(0) {
-            0
-        } else {
-            basis.min(deductible_remaining)
+        let price = |allowance: i64| {
+            let applied = if blocked || waived || !known || percent == Some(0) {
+                0
+            } else {
+                allowance.min(deductible_remaining)
+            };
+            let remaining = allowance - applied;
+            let share = copay.map(|n| if blocked { 0 } else { n.min(remaining) });
+            let payment = if blocked {
+                0
+            } else if let Some(fixed) = share {
+                remaining - fixed
+            } else {
+                remaining * percent.unwrap_or(0) / 100
+            };
+            (applied, share, payment)
         };
-        let remaining = basis - applied;
-        let share = copay.map(|n| if blocked { 0 } else { n.min(remaining) });
-        let base = if blocked {
-            0
-        } else if let Some(fixed) = share {
-            remaining - fixed
-        } else {
-            remaining * percent.unwrap_or(0) / 100
+        let full = price(basis);
+        let (applied, share, adjusted) = match coordination {
+            Some(ctx) => ctx.adjusted_basis(id, basis)?.map_or(full, price),
+            None => full,
         };
         let (coordinated, mut provenance) = match coordination {
-            Some(context) => context.apply(id, fee, base, basis)?,
-            None => (base, Value::Null),
+            Some(context) => context.apply(id, fee, full.2, basis, adjusted)?,
+            None => (adjusted, Value::Null),
         };
         let category = benefits::categories::Cap::select(&mut categories, text(&p, "code")?);
         let ceiling = category

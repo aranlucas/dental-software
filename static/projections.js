@@ -16,6 +16,7 @@
   } = workspace;
   const write = () => role("admin", "billing");
   let editor = null;
+  const joint = window.enamelJointProjections;
   const serviceText = (l) =>
     [l.code, l.tooth ? `Tooth ${l.tooth}` : "", l.surfaces, l.description]
       .filter(Boolean)
@@ -43,24 +44,33 @@
     role("billing")
       ? state.current_projection_ids?.includes(id)
       : related("case_estimates").some((x) => x.id === id && x.source === "office");
-  function rows(r) {
-    const labels = ["Service", "Fee", "Allowed", "Rate", "Deductible", "Insurance", "Patient"];
+  function rows(r, combined = false) {
+    const labels = [
+      "Service",
+      "Fee",
+      "Allowed",
+      "Rate",
+      "Deductible",
+      "Insurance",
+      combined ? "Prior payers" : "Patient",
+    ];
     return `<div class="prj-scroll"><table class="by-table prj-table"><thead><tr>${labels.map((x) => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${r.lines
       .map(
         (
           l,
           i,
         ) => `<tr><td><b>${i + 1}. ${esc(l.code)}</b> ${esc(l.description)}<small>${esc([l.tooth ? "Tooth " + l.tooth : "", l.surfaces, l.exclusion.excluded ? "Excluded" : l.coinsurance.rule?.label || "Plan rate"].filter(Boolean).join(" · "))}</small>${window.enamelBenefitLimits.explanation(l)}${window.enamelCategories.explanation(l)}</td>
- <td data-key="${labels[1]}">${money(l.fee_cents)}${l.contract ? window.enamelContracts.line(l) : ""}</td><td data-key="${labels[2]}">${money(l.allowed_fee.allowed_cents)}${window.enamelSubstitutions.reason(l.allowed_fee)}</td>
+ <td data-key="${labels[1]}">${money(l.fee_cents)}${l.contract ? window.enamelContracts.line(l) : ""}</td><td data-key="${labels[2]}">${money(l.allowed_fee.allowed_cents)}${window.enamelSubstitutions.reason(l.allowed_fee)}${l.coordination?.adjusted_allowed_cents != null ? `<small>Adjusted allowance ${money(l.coordination.adjusted_allowed_cents)}</small>` : ""}</td>
  <td data-key="${labels[3]}">${l.exclusion.excluded || l.limits?.blocked || l.limits?.review_needed ? "0%" : benefitPaymentLabel(l.coinsurance.rule || l.coinsurance)}</td>
- <td data-key="${labels[4]}">${money(l.deductible_cents)}</td><td data-key="${labels[5]}">${money(l.insurance_cents)}</td><td data-key="${labels[6]}">${money(l.patient_cents)}</td></tr>`,
+ <td data-key="${labels[4]}">${money(l.deductible_cents)}</td><td data-key="${labels[5]}">${money(l.insurance_cents)}</td><td data-key="${labels[6]}">${combined ? (l.coordination ? money(l.coordination.prior_payment_cents) : "—") : money(l.patient_cents)}</td></tr>`,
       )
       .join(
         "",
-      )}<tr class="by-sum"><td>Total</td><td data-key="${labels[1]}">${money(r.totals.fee_cents)}</td><td colspan="2"></td><td data-key="${labels[4]}">${money(r.totals.deductible_cents)}</td><td data-key="${labels[5]}">${money(r.totals.insurance_cents)}</td><td data-key="${labels[6]}">${money(r.totals.patient_cents)}</td></tr>
+      )}<tr class="by-sum"><td>Total</td><td data-key="${labels[1]}">${money(r.totals.fee_cents)}</td><td colspan="2"></td><td data-key="${labels[4]}">${money(r.totals.deductible_cents)}</td><td data-key="${labels[5]}">${money(r.totals.insurance_cents)}</td><td data-key="${labels[6]}">${combined ? money(r.lines.reduce((n, l) => n + (l.coordination?.prior_payment_cents || 0), 0)) : money(r.totals.patient_cents)}</td></tr>
 </tbody></table></div>`;
   }
   function statement(r) {
+    if (r.plans) return joint.statement(r, rows, serviceText);
     return (
       rows(r) +
       `<div class="prj-notes">${summary([
@@ -145,11 +155,14 @@
   }
   function render(d) {
     const target = $("#by-projections");
+    invalidate(d);
     d.order = [];
+    d.joint = null;
+    d.loading = null;
     d.pending = true;
     const body = candidates().length
       ? `<div class="body"><p class="muted">Select open services in the order to apply the deductible and annual maximum. Match the order of any treatment phases.</p>
- <div id="prj-items"></div>
+ ${joint.offer(d.s)}<div id="prj-items"></div>
  <div class="prj-footer">${check("pending", "Reserve pending claim estimates", "checked")}<strong id="prj-count" aria-live="polite"></strong>${b("Calculate estimate", "prj-preview", "")}</div></div><div id="prj-review" aria-live="polite" tabindex="-1"></div>`
       : `<div class="body">${notice("Add planned care or review a proposed or accepted service to estimate benefits.")}</div>`;
     target.innerHTML = panel(
@@ -166,6 +179,32 @@
     invalidate(d);
     $("#by-projections").innerHTML = "";
   });
+
+  action("prj-joint", async () => {
+    const d = active(),
+      target = $("#prj-joint");
+    if (!target || d.loading) return;
+    const { patient_id, enrollment_id, digest, service_date } = d.s;
+    const request = { patient_id, enrollment_id, digest, service_date };
+    invalidate(d);
+    d.loading = request;
+    try {
+      const result = await api("benefits/coordination", request);
+      if (d !== editor || !target.isConnected || d.loading !== request || active() !== d) return;
+      invalidate(d);
+      d.joint = result;
+      target.innerHTML = joint.choices(d.joint, d.pending);
+      target.querySelector("[data-co-rule]")?.focus();
+    } finally {
+      if (d.loading === request) d.loading = null;
+    }
+  });
+  action("prj-one", () => {
+    const d = active();
+    invalidate(d);
+    d.joint = null;
+    $("#prj-joint").innerHTML = joint.start(d.s);
+  });
   document.addEventListener("change", (event) => {
     const input = event.target;
     if (!input.closest("#by-projections")) return;
@@ -177,6 +216,9 @@
       picks(d, id);
     } else if (input.name === "pending") {
       d.pending = input.checked;
+      if (d.joint) joint.refresh(d.joint, d.pending);
+      invalidate(d);
+    } else if (input.closest("#prj-joint")) {
       invalidate(d);
     }
   });
@@ -204,6 +246,8 @@
       procedure_ids: d.order.slice(),
       include_pending: d.pending,
     };
+    if (d.loading) throw Error("Wait for all plans before calculating.");
+    if (d.joint) query.coordination = joint.query(d);
     const r = await api("benefits/estimate", query);
     const area = $("#prj-review");
     if (d !== editor || d.generation !== rev || !area || active() !== d) return;
@@ -232,7 +276,9 @@
       "Save office projection",
       note(`${r.patient_name} · ${r.plan_name} · ${textDate(r)}`) +
         note(
-          `Insurance ${money(r.totals.insurance_cents)} · Patient ${money(r.totals.patient_cents)} including ${money(r.totals.deductible_cents)} deductible. This projection can be attached to the same set of services in a treatment case.`,
+          r.plans
+            ? `Combined insurance ${money(r.totals.insurance_cents)} · Reduction ${money(r.totals.reduction_cents)} · Patient ${money(r.totals.patient_cents)}. Each plan has a separate deductible. Review all coordination methods and active dental plans.`
+            : `Insurance ${money(r.totals.insurance_cents)} · Patient ${money(r.totals.patient_cents)} including ${money(r.totals.deductible_cents)} deductible. This projection can be attached to the same set of services in a treatment case.`,
         ) +
         field(
           "expires",
@@ -289,19 +335,20 @@
     });
     if (d !== editor || !$("#by-projections") || d !== active()) return;
 
+    const deductibleLabel = copy.plans ? "Primary deductible" : "Deductible";
     const cells = (l) =>
-      `<td data-key="Fee">${money(l.fee_cents)}</td>${copy.reduction_cents ? `<td data-key="Est. reduction">${money(l.reduction_cents)}</td>` : ""}<td data-key="Deductible">${money(l.deductible_cents)}</td><td data-key="Est. insurance">${money(l.benefit_cents)}</td><td data-key="Your share">${money(l.patient_cents)}</td>`;
+      `<td data-key="Fee">${money(l.fee_cents)}</td>${copy.reduction_cents ? `<td data-key="Est. reduction">${money(l.reduction_cents)}</td>` : ""}<td data-key="${deductibleLabel}">${money(l.deductible_cents)}</td><td data-key="Est. insurance">${money(l.benefit_cents)}</td><td data-key="Your share">${money(l.patient_cents)}</td>`;
     paper(
       "Office projection",
       `<article class="by-print"><small>FICTIONAL PATIENT · ESTIMATED COST OF CARE</small>
  <h2>${esc(copy.patient_name)}</h2>
  <p>Office projection · ${esc(copy.carrier)} · ${esc(copy.plan_name)}</p>
  <p><span class="bc-on">Prepared ${esc(copy.received_on)}</span> · <span class="bc-on">Review by ${esc(copy.expires)}</span><br>${esc(textDate(copy))}</p>
- <table class="by-table prj-table"><thead><tr><th>Service</th><th>Fee</th>${copy.reduction_cents ? "<th>Est. reduction</th>" : ""}<th>Deductible</th><th>Est. insurance</th><th>Your share</th></tr></thead>
+ <table class="by-table prj-table"><thead><tr><th>Service</th><th>Fee</th>${copy.reduction_cents ? "<th>Est. reduction</th>" : ""}<th>${deductibleLabel}</th><th>Est. insurance</th><th>Your share</th></tr></thead>
  <tbody>${copy.lines.map((l) => `<tr><td>${esc(serviceText(l))}</td>${cells(l)}</tr>`).join("")}
  <tr class="by-sum"><td>Total</td>${cells(copy)}</tr></tbody></table>
  <h3>Estimated patient share ${money(copy.patient_cents)}</h3>
- <p>Your share includes the estimated deductible. ${copy.reduction_cents ? "The practice has estimated a contract reduction of " + money(copy.reduction_cents) + " under one plan. The final reduction may change." : "This practice calculation covers a single plan before any write-offs."} Actual benefits can change with the order and dates of treatment, limitations and other claims. Confirm coverage with the payer. This is not a bill.</p></article>`,
+ ${copy.plans ? joint.copy(copy) : `<p>Your share includes the estimated deductible. ${copy.reduction_cents ? "The practice has estimated a contract reduction of " + money(copy.reduction_cents) + " under one plan. The final reduction may change." : "This practice calculation covers a single plan before any write-offs."}</p>`}<p>Actual benefits can change with the order and dates of treatment, limitations and other claims. Confirm coverage with the payer. This is not a bill.</p></article>`,
       "",
       async () => {
         if (d !== editor || !$("#by-projections") || d !== active())

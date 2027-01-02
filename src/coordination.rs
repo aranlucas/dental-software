@@ -8,6 +8,8 @@ use std::collections::{HashMap, HashSet};
 pub(super) enum Rule {
     Basic,
     Standard,
+    Traditional,
+    Maintenance,
     CarveOut,
     SecondaryMedicaid,
 }
@@ -70,7 +72,27 @@ pub(super) struct Context {
     pub lines: HashMap<i64, Line>,
 }
 impl Context {
-    pub fn apply(&self, id: i64, fee: i64, base: i64, allowed: i64) -> ApiResult<(i64, Value)> {
+    // Maintenance of benefits reduces the secondary basis before applying
+    // this plan's deductible, fixed share or coinsurance. Other methods
+    // coordinate the full-benefit estimate after the percentage calculation.
+    pub fn adjusted_basis(&self, id: i64, allowed: i64) -> ApiResult<Option<i64>> {
+        if self.ordinal == 1 || !matches!(self.rule, Rule::Maintenance) {
+            return Ok(None);
+        }
+        let line = self
+            .lines
+            .get(&id)
+            .ok_or_else(|| bad("Missing coordination line"))?;
+        Ok(Some((allowed - line.prior_payment_cents).max(0)))
+    }
+    pub fn apply(
+        &self,
+        id: i64,
+        fee: i64,
+        base: i64,
+        allowed: i64,
+        adjusted: i64,
+    ) -> ApiResult<(i64, Value)> {
         let line = self
             .lines
             .get(&id)
@@ -83,6 +105,8 @@ impl Context {
                 Rule::Standard => {
                     base.min(fee - line.prior_payment_cents - line.prior_writeoff_cents)
                 }
+                Rule::Traditional => fee - line.prior_payment_cents,
+                Rule::Maintenance => adjusted,
                 Rule::CarveOut => base - line.prior_payment_cents,
                 Rule::SecondaryMedicaid if self.ordinal == 2 => allowed - line.prior_payment_cents,
                 Rule::SecondaryMedicaid => {
@@ -94,7 +118,7 @@ impl Context {
         let amount = base.min(ceiling);
         Ok((
             amount,
-            json!({"rule":self.rule,"ordinal":self.ordinal,"allowed_cents":allowed,"prior_payment_cents":line.prior_payment_cents,"prior_writeoff_cents":line.prior_writeoff_cents,"prior_sources":line.sources,"base_estimate_cents":base,"ceiling_cents":ceiling,"before_annual_limit_cents":amount}),
+            json!({"rule":self.rule,"ordinal":self.ordinal,"allowed_cents":allowed,"adjusted_allowed_cents":self.adjusted_basis(id,allowed)?,"prior_payment_cents":line.prior_payment_cents,"prior_writeoff_cents":line.prior_writeoff_cents,"prior_sources":line.sources,"base_estimate_cents":base,"ceiling_cents":ceiling,"before_annual_limit_cents":amount}),
         ))
     }
 }
@@ -159,7 +183,7 @@ pub(super) async fn context(
     ))
 }
 fn calculate(c: &Connection, q: Request) -> ApiResult<Value> {
-    record(c, "patients", q.patient_id)?;
+    let patient = record(c, "patients", q.patient_id)?;
     let service = date(&json!({"date":q.service_date}), "date")?;
     if service.to_string() != q.service_date {
         return Err(bad("Use canonical YYYY-MM-DD service date"));
@@ -361,7 +385,7 @@ fn calculate(c: &Connection, q: Request) -> ApiResult<Value> {
         .map(|l| l["excess_cents"].as_i64().unwrap())
         .sum();
     Ok(
-        json!({"patient_id":q.patient_id,"service_date":q.service_date,"coverage_results":results,"lines":lines,"totals":{"fee_cents":total_fee,"remaining_cents":remaining,"excess_cents":excess},"notice":"Nonposting coordinated planning estimate. Coverage order uses current enrollments active on the service date. All usage, selected rules, allowed fees and supplied payer outcomes are unverified. Usage must exclude the selected procedures; their supplied payment/deductible amounts or calculated estimates consume remaining benefits in selection order. Manual allowances take priority over the plan schedule and substitutions. Missing dated fees use the original or billed allowance as shown. A write-off is zero unless entered with a payer outcome. Claim receipts are not allocated automatically. Family and lifetime limits, waiting periods and contractual write-offs are outside this calculation. This is not a payer response or payment guarantee."}),
+        json!({"patient_id":q.patient_id,"patient_name":patient["name"],"service_date":q.service_date,"coverage_results":results,"lines":lines,"totals":{"fee_cents":total_fee,"remaining_cents":remaining,"excess_cents":excess},"notice":"Nonposting coordinated planning estimate. Coverage order uses current enrollments active on the service date. All usage, selected rules, allowed fees and supplied payer outcomes are unverified. Usage must exclude the selected procedures; their supplied payment/deductible amounts or calculated estimates consume remaining benefits in selection order. Manual allowances take priority over the plan schedule and substitutions. Missing dated fees use the original or billed allowance as shown. A write-off is zero unless entered with a payer outcome. Claim receipts are not allocated automatically. Family and lifetime limits, waiting periods and contractual write-offs are outside this calculation. This is not a payer response or payment guarantee."}),
     )
 }
 pub(super) async fn estimate(
@@ -454,6 +478,8 @@ mod tests {
         for (rule, expected) in [
             ("basic", 1000),
             ("standard", 2000),
+            ("traditional", 2000),
+            ("maintenance", 500),
             ("carve_out", 0),
             ("secondary_medicaid", 1000),
         ] {
@@ -482,6 +508,66 @@ mod tests {
             assert_eq!(r["totals"]["remaining_cents"], 0);
         }
         assert!(ok(list(&c, "ledger")).is_empty());
+    }
+    #[test]
+    fn maintenance_reprices_the_unpaid_allowance_for_every_prior_payer_before_rounding() {
+        let (c, mut q) = fixture();
+        let id = q["procedure_ids"][0].clone();
+        q["coverages"][0]["outcomes"] = json!([{"procedure_id":id,"payment_cents":2101,"writeoff_cents":900,"deductible_cents":400,"source":"staff_recorded_paid","note":"Paid outside the office"}]);
+        q["coverages"][1]["rule"] = json!("maintenance");
+        q["coverages"][1]["allowed_fees"] = json!([{"procedure_id":id,"cents":9000}]);
+        q["coverages"][2]["rule"] = json!("maintenance");
+        let result = ok(run(&c, &q));
+        let first = &result["coverage_results"][1]["lines"][0];
+        assert_eq!(first["insurance_cents"], 3449);
+        assert_eq!(first["coordination"]["adjusted_allowed_cents"], 6899);
+        assert_eq!(first["coordination"]["base_estimate_cents"], 4500);
+        let next = &result["coverage_results"][2]["lines"][0];
+        assert_eq!(next["coordination"]["adjusted_allowed_cents"], 4450);
+        assert_eq!(next["insurance_cents"], 2225);
+        assert_eq!(result["totals"]["remaining_cents"], 1325);
+        q["coverages"][1]["annual_used_cents"] = json!(99999);
+        let capped = ok(run(&c, &q));
+        assert_eq!(
+            capped["coverage_results"][1]["lines"][0]["insurance_cents"],
+            1
+        );
+        assert_eq!(
+            capped["coverage_results"][2]["lines"][0]["insurance_cents"],
+            3949
+        );
+        q["coverages"][1]["allowed_fees"][0]["cents"] = json!(1700);
+        let zero = ok(run(&c, &q));
+        assert_eq!(
+            zero["coverage_results"][1]["lines"][0]["insurance_cents"],
+            0
+        );
+        assert!(ok(list(&c, "ledger")).is_empty());
+    }
+    #[test]
+    fn traditional_caps_at_billed_less_payments_and_does_not_absorb_known_adjustments() {
+        let (c, mut q) = fixture();
+        let id = q["procedure_ids"][0].clone();
+        q["coverages"][0]["outcomes"] = json!([{"procedure_id":id,"payment_cents":7000,"writeoff_cents":1500,"deductible_cents":0,"source":"staff_recorded_paid","note":"Paid"}]);
+        q["coverages"][1]["allowed_fees"] = json!([{"procedure_id":id,"cents":8000}]);
+        for (rule, expected) in [
+            ("traditional", 3000),
+            ("basic", 1000),
+            ("standard", 1500),
+            ("maintenance", 500),
+            ("carve_out", 0),
+        ] {
+            q["coverages"][1]["rule"] = json!(rule);
+            let r = ok(run(&c, &q));
+            assert_eq!(
+                r["coverage_results"][1]["lines"][0]["insurance_cents"], expected,
+                "{rule}"
+            );
+            assert_eq!(
+                r["totals"]["excess_cents"],
+                if rule == "traditional" { 1500 } else { 0 }
+            );
+        }
     }
     #[test]
     fn explicit_zero_paid_estimated_writeoffs_and_excess_are_preserved() {

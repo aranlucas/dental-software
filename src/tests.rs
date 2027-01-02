@@ -2362,6 +2362,7 @@ mod intake;
 mod intake_comparison;
 mod intake_prefill;
 mod invitations;
+mod joint_quotes;
 mod lab_bills;
 mod lab_tracking;
 mod labwork;

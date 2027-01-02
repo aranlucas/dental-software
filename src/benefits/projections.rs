@@ -1,10 +1,12 @@
 //! Nonposting office projections. The chosen order determines how much of
 //! the remaining deductible and annual maximum each service can consume.
 use super::*;
+mod joint;
 pub(crate) const QUOTE: &str = "office_projections";
 pub(crate) const WITHDRAW: &str = "projection_withdrawals";
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(joint::routes())
         .route(
             "/projections.js",
             asset(
@@ -30,6 +32,9 @@ pub(crate) fn needs_review(b: &Value, include: bool) -> ApiResult<bool> {
         || include && integer(b, "unpriced_claims")? > 0)
 }
 fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value> {
+    if q.get("coordination").is_some() {
+        return joint::calculate(c, h, q);
+    }
     object(
         q,
         &[
@@ -50,11 +55,24 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
             "Coverage or usage changed. Refresh the benefit balance.",
         ));
     }
+    project(c, q, &b, None)
+}
+// Both paths supply a server-built balance from the same coverage review.
+// Read each enrollment's prior claims and outside usage once per estimate.
+fn project(
+    c: &Connection,
+    q: &Value,
+    b: &Value,
+    coordination: Option<&coordination::Context>,
+) -> ApiResult<Value> {
+    let pid = integer(b, "patient_id")?;
+    let eid = integer(b, "enrollment_id")?;
+    let date = date(b, "service_date")?;
     let include = q["include_pending"]
         .as_bool()
         .ok_or_else(|| bad("Choose whether to reserve estimated payments."))?;
     let remaining = integer(
-        &b,
+        b,
         if include {
             "available_cents"
         } else {
@@ -62,18 +80,18 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
         },
     )?;
     let deductible = integer(
-        &b,
+        b,
         if include {
             "projected_unmet_cents"
         } else {
             "unmet_cents"
         },
     )?;
-    let plan = record(c, "insurance_plans", integer(&e, "plan_id")?)?;
-    let request = json!({"patient_id":pid,"enrollment_id":e["id"],"expected_plan":plan,"procedure_ids":q["procedure_ids"],
+    let plan = record(c, "insurance_plans", integer(b, "plan_id")?)?;
+    let request = json!({"patient_id":pid,"enrollment_id":eid,"expected_plan":plan,"procedure_ids":q["procedure_ids"],
         "annual_used_cents":integer(&plan,"annual_max_cents")?-remaining,
         "deductible_met_cents":integer(&plan,"deductible_cents")?-deductible,"service_date":date});
-    let result = insurance::planned(c, &request, include, &b)?;
+    let result = insurance::planned(c, &request, include, b, coordination)?;
     let mut lines = Vec::new();
     for mut l in result["lines"]
         .as_array()
@@ -90,13 +108,13 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
             "Resolve the approved self-pay discount before projecting insurance.",
         ));
     }
-    let unresolved = needs_review(&b, include)?
+    let unresolved = needs_review(b, include)?
         || lines.iter().any(|l| {
             l["limits"]["review_needed"] == true
                 || l["allowed_fee"]["substitution"]["outcome"] == "missing"
                 || l["contract"]["review_needed"] == true
         });
-    let verified = insurance_verification::snapshot(c, "eligibility", integer(&e, "id")?)?;
+    let verified = insurance_verification::snapshot(c, "eligibility", eid)?;
     let mut report = json!({"patient_id":pid,"patient_name":b["patient_name"],"enrollment_id":q["enrollment_id"],"service_date":date,
        "carrier":b["carrier"],"plan_name":b["plan_name"],"plan_id":b["plan_id"],"include_pending":include,"review_needed":unresolved,
        "from":b["from"],"through":b["through"],"available_cents":remaining,"unmet_cents":deductible,
@@ -237,9 +255,13 @@ fn clean(item: &Value) -> Value {
         "patient_cents":l["patient_cents"],"deductible_cents":l["deductible_cents"],"decision":"projected"
     })).collect::<Vec<_>>();
     let t = &r["totals"];
-    json!({"id":item["id"],"revision":item["revision"],"patient_id":item["patient_id"],"source":"office","carrier":r["carrier"],
+    let mut copy = json!({"id":item["id"],"revision":item["revision"],"patient_id":item["patient_id"],"source":"office","carrier":r["carrier"],
         "plan_name":r["plan_name"],"received_on":item["issued_on"],"expires":item["expires"],"service_date":r["service_date"],"include_pending":r["include_pending"],
-        "lines":lines,"benefit_cents":t["insurance_cents"],"reduction_cents":t["reduction_cents"].as_i64().unwrap_or(0),"patient_cents":t["patient_cents"],"deductible_cents":t["deductible_cents"]})
+        "lines":lines,"benefit_cents":t["insurance_cents"],"reduction_cents":t["reduction_cents"].as_i64().unwrap_or(0),"patient_cents":t["patient_cents"],"deductible_cents":t["deductible_cents"]});
+    if let Some(parts) = r["plans"].as_array() {
+        copy["plans"]=json!(parts.iter().map(|x|json!({"carrier":x["carrier"],"name":x["plan_name"],"benefit_cents":x["totals"]["insurance_cents"],"deductible_cents":x["totals"]["deductible_cents"]})).collect::<Vec<_>>());
+    }
+    copy
 }
 fn fresh(c: &Connection, h: &balance::History, r: &Value) -> ApiResult<bool> {
     if date(r, "expires")? < Local::now().date_naive() {

@@ -640,6 +640,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if matches!(
         path,
         "/api/benefits/balance"
+            | "/api/benefits/coordination"
             | "/api/benefits/estimate"
             | "/api/benefits/copy"
             | "/api/benefits/substitutions/check"

@@ -1209,6 +1209,21 @@ For example, consider an $85 charge with an $80 contract price. If alternate ben
 
 [Open Dental’s PPO calculation examples](https://www.opendental.com/manual/writeoffcalculations.html) illustrate reductions for original and alternate benefits. [Dentrix’s PPO setup guide](https://hsps.pro/Dentrix/Help/mergedProjects/Family%20File/Insurance%20Information/Setting_up_PPO_insurance_plans.htm) describes recording a full fee and making a separate adjustment. Enamel keeps the full fee. Any actual reduction needs a separate reviewed adjustment. An estimate, a patient’s acceptance and the completion of a procedure never post a contractual write-off by themselves.
 
+## Compare coordination methods
+
+**Chart → Coordinate coverages** lets the office model payments when two or more plans apply. Enter usage before the selected services, then choose the method for each later plan. Verify the order and rules with the payers. [Open Dental](https://opendental.com/Manual/cob.html) describes basic, standard and non-duplication calculations. [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Coordination_of_benefits.htm) also describes traditional and maintenance of benefits.
+
+| Method | How prior plans affect the new estimate |
+| --- | --- |
+| Basic | Cap the benefit at this plan’s allowance less previous payments. |
+| Traditional | Cap the benefit at the billed fee less previous payments. |
+| Standard | Cap the benefit at the balance after prior payments and supplied write-offs. |
+| Maintenance of benefits | Reduce the allowance by prior payments before applying this plan's deductible and percentage or fixed patient share. |
+| Carve-out / non-duplication | Calculate the normal benefit first, then subtract prior payments. |
+| Secondary Medicaid | At position two use the remaining allowance as the cap. For later plans use Standard. Enter any separately verified adjustment in the manual model. |
+
+Amounts stop at zero. Enamel applies benefit limits after coordination, rounds percentage results down to whole cents and carries the resulting payments into subsequent lines and plans. For example, with an $80 secondary allowance, $34 already paid, a $10 unmet deductible and 75% coverage, maintenance yields $27. Carve-out yields $18.50. A supplied outcome replaces the calculation while retaining any available comparison. A warning flags total payments and entered adjustments above the charge. Use **Print estimate** to check a staff worksheet with the provider of each amount. The app recalculates before preview and print. It omits internal payment notes and subscriber identifiers from the worksheet. This exercise does not file claims, reserve benefits or post a write-off.
+
 ## Insurance benefit years and balances
 
 [Open Dental benefit terms](https://opendental.com/manual/benefitinfo.html) and [remaining benefit calculations](https://opendental.com/manual/insremainingcalc.html) describe service years, shared limits and pending payments. [Dentrix Ascend](https://hsps.pro/DentrixAscend/Help/Updating_a_patient_s_met_deductibles_and_used_benefits.htm) supports recording used benefits and met deductibles.
@@ -1249,6 +1264,14 @@ For example, consider an $85 charge with an $80 contract price. If alternate ben
 - Clinicians and administrators see a live warning when they attach services in an appointment editor. The check uses the proposed date and the active enrollments for that patient. The chair calendar repeats this check for a proposed move, then checks for changed conditions before saving. A warning allows the visit to proceed.
 - **Schedule → Coverage review** checks up to 31 days. Only planned and accepted services attached to scheduled appointments are considered. Earlier bookings and pending claims can consume an allowance provisionally. The screen flags age, waiting period, frequency and missing information without reporting procedure details, financial amounts or private rule notes. Review dates are prompts to check with the payer. Other restrictions can still apply.
 - Choose **Record review** after staff have checked with the payer or spoken to the patient. **Follow up** keeps the visit on the open list. A change in the underlying rules, visit details or relevant service history reopens the check. Staff can revisit previous actions. Nothing is sent, and a review does not grant eligibility, sign a consent, collect money or change an appointment.
+
+### Project care across dental plans
+
+1. Open an enrollment under **Account → Benefit balances** for the service date. Choose **Estimate services** and **Coordinate dental plans**. This option includes all two to ten active dental enrollments on the selected date in priority order. Check medical coverage separately. Duplicate subscriber coverage under one plan or tied priorities require review.
+2. Check each plan's applicable year, available balance and unmet deductible. Review pending amounts across all plans or exclude pending claims together. Choose a [coordination method](#compare-coordination-methods) for every plan after the first. The manual coordination screen supports entered prior outcomes and the secondary Medicaid calculation. Office projections use each plan's calculated benefit.
+3. Choose the primary contract, the lowest applicable contracted fee across all plans or a comparison before reductions. Only enrolled contract terms apply. The lowest fee selects the largest eligible reduction for each service. Each payment reduces the remaining balance. A single reduction is capped at that balance. In Standard calculations the previous balance already includes applicable earlier reductions.
+4. Choose the services in phase order and **Calculate estimate**. Expand each plan for its rates, limits, substitutions and deductible use. **Save projection** is available only when all plans pass review. It appears under the enrollment used to begin the estimate. A recalculation rechecks active coverage, priorities, verified terms, pending usage, service details and each method. A new plan or change to a later payer can invalidate the entire offer.
+5. The printed projection shows each plan's estimated payments and applied deductible. The service table shows the primary deductible only. Other plans can cover part of it. Do not add deductibles to the combined patient share. Treatment handouts and portal receipts identify plans by their order and omit policy numbers, carrier names and staff notes.
 
 ## Insurance operations
 
