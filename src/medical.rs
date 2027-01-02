@@ -130,8 +130,21 @@ pub(super) fn checked(c: &Connection, pid: i64, request: &Value) -> ApiResult<Va
     }
     Ok(now)
 }
-async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>) -> Created {
+async fn item(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) -> Created {
     origin(&headers)?;
+    let mut c = lock(&db)?;
+    let tx = c.transaction()?;
+    let value = record_item(&tx, v, None)?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(value)))
+}
+// Reconciliation and direct entry share the same active-list, duplicate,
+// source, signature and supersession rules. File provenance is server-only.
+pub(super) fn record_item(
+    tx: &Connection,
+    mut v: Value,
+    origin: Option<(i64, i64)>,
+) -> ApiResult<Value> {
     object(
         &v,
         &[
@@ -182,12 +195,10 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
     } else {
         Some(past_day(&v, "started_on")?)
     };
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    record(&tx, "patients", pid)?;
-    rx::check_report(&tx, &v)?;
-    let entries = latest(&tx, pid)?;
-    let previous = linked(&tx, &v, "previous_id", "medical_entries")?;
+    record(tx, "patients", pid)?;
+    rx::check_report(tx, &v)?;
+    let entries = latest(tx, pid)?;
+    let previous = linked(tx, &v, "previous_id", "medical_entries")?;
     let reason = if let Some(prev) = previous.as_ref() {
         if prev["category"] != category
             || prev["status"] == "entered in error"
@@ -214,14 +225,14 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
         ));
     }
     if v["source"] == "Health review" {
-        if linked(&tx, &v, "health_review_id", "health_reviews")?.is_none() {
+        if linked(tx, &v, "health_review_id", "health_reviews")?.is_none() {
             return Err(bad("Select a health review as the source"));
         }
     } else if !v["health_review_id"].is_null() {
         return Err(bad("Use the health review source to link an item"));
     }
     let code = if !v["term_id"].is_null() {
-        let t = record(&tx, "medical_terms", integer(&v, "term_id")?)?;
+        let t = record(tx, "medical_terms", integer(&v, "term_id")?)?;
         let kept = previous.as_ref().is_some_and(|e| e["term_id"] == t["id"]);
         if (t["status"] != "active" && !kept) || t["category"] != category || t["title"] != title {
             return Err(conflict("That term is no longer available for this list"));
@@ -238,18 +249,17 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>
     }
     let body = text(&v, "body")?;
     let label = format!("{title} · {category} · {status}");
-    let value = create(
-        &tx,
-        "medical_entries",
-        json!({
-            "patient_id":pid,"category":category,"status":status,"title":title,"rx_history_id":v["rx_history_id"],"term_id":v["term_id"],"code":code,
-            "body":body,"description":label,"severity":v["severity"],"reaction":v["reaction"],"provider":optional(&v,"provider")?,
-            "started_on":onset,"previous_id":v["previous_id"],"source":v["source"],"health_review_id":v["health_review_id"],
-            "flag":active && v["flag"]==true,"reason":reason,"service_date":Local::now().date_naive()
-        }),
-    )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(value)))
+    let mut value = json!({
+        "patient_id":pid,"category":category,"status":status,"title":title,"rx_history_id":v["rx_history_id"],"term_id":v["term_id"],"code":code,
+        "body":body,"description":label,"severity":v["severity"],"reaction":v["reaction"],"provider":optional(&v,"provider")?,
+        "started_on":onset,"previous_id":v["previous_id"],"source":v["source"],"health_review_id":v["health_review_id"],
+        "flag":active && v["flag"]==true,"reason":reason,"service_date":Local::now().date_naive()
+    });
+    if let Some((receipt, line)) = origin {
+        value["summary_receipt_id"] = json!(receipt);
+        value["summary_line"] = json!(line);
+    }
+    create(tx, "medical_entries", value)
 }
 async fn review(State(db): State<Db>, headers: HeaderMap, Json(mut v): Json<Value>) -> Created {
     origin(&headers)?;

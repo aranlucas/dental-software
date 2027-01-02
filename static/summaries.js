@@ -143,6 +143,7 @@
       actions(
         b("Medical lists", "hs-lists"),
         b("Handouts", "ac-chart:" + p.id),
+        b("View incoming summaries", "inc-home"),
         available() ? b("New summary", "hs-new", "") : "",
       ),
     )}
