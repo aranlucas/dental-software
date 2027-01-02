@@ -91,6 +91,7 @@ window.enamelSearchModel = (() => {
     "Survey results": "patient experience NPS recommendation CSAT satisfaction feedback comments",
     "Instruction templates": "post-op language procedure handouts aftercare",
     "Aftercare review": "post-op instructions callback follow up handout",
+    "Clinical notes": "missing documentation incomplete clinical note task unsigned progress notes co-signatures providers unlinked",
     "Progress notes": "clinical notes sign off templates addendum",
     "Exams & health": "physical history health review signed examination SOAP",
     Prescriptions: "rx medication prescription history pharmacy renewal templates",

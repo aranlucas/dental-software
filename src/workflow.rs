@@ -150,6 +150,7 @@ pub(super) fn global(kind: &str) -> bool {
         || patient_lists::PRIVATE.contains(&kind)
         || matches!(kind, "report_views" | "analysis_views")
         || kind == "chart_buttons"
+        || matches!(kind, notes::RULES | notes::ASSIGNMENTS)
         || kind == "progress_templates"
         || kind == "image_mounts"
         || kind == "medical_terms"

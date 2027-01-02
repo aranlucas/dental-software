@@ -11,7 +11,11 @@ pub(crate) fn visit_site(c: &Connection, visit: &Value) -> ApiResult<Option<Valu
         .map(|id| record(c, "office_sites", id))
         .transpose()
 }
-fn placement<'a>(rows: &'a [Value], room: &str, day: NaiveDate) -> ApiResult<Option<&'a Value>> {
+pub(crate) fn placement<'a>(
+    rows: &'a [Value],
+    room: &str,
+    day: NaiveDate,
+) -> ApiResult<Option<&'a Value>> {
     for r in rows.iter().rev().filter(|p| p["room"] == room) {
         if date(r, "effective")? <= day {
             return Ok(Some(r));
