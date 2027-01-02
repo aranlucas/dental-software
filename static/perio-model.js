@@ -9,8 +9,21 @@ const perioModel = (() => {
     "suppuration",
     "plaque",
     "calculus",
+    "mgj_mm",
+    "furcation_grade",
   ];
-  const names = ["Depth", "Margin", "Bleeding", "Suppuration", "Plaque", "Calculus"];
+  const flags = keys.slice(2, 6);
+  const allowed = (pos, key) => key !== "mgj_mm" || +pos.tooth > 16 || pos.site.endsWith("B");
+  const names = [
+    "Depth",
+    "Margin",
+    "Bleeding",
+    "Suppuration",
+    "Plaque",
+    "Calculus",
+    "MGJ",
+    "Site grade",
+  ];
   const sites = ["MB", "B", "DB", "ML", "L", "DL"];
   const numbers = Array.from({ length: 32 }, (_, i) => String(i + 1));
   const empty = (number) => ({
@@ -115,14 +128,14 @@ const perioModel = (() => {
       ...sequence[1].slice(start, start + 48).reverse(),
     );
   }
-  function step(e, position, amount, loop = false) {
+  function step(e, position, amount, loop = false, key) {
     const i = order.findIndex((p) => p.tooth === position.tooth && p.site === position.site);
     if (i < 0 || ![1, -1].includes(amount)) return null;
     for (let j = 1; j <= order.length; j++) {
       const index = i + j * amount;
       if (!loop && (index < 0 || index >= order.length)) return null;
       const pos = order[(index + order.length) % order.length];
-      if (!inactive(find(e, pos.tooth))) return pos;
+      if (!inactive(find(e, pos.tooth)) && allowed(pos, key)) return pos;
     }
     return null;
   }
@@ -136,12 +149,15 @@ const perioModel = (() => {
       throw Error("Select a site on a draft exam.");
     const t = find(e, pos.tooth) || empty(pos.tooth);
     if (inactive(t)) throw Error("Choose a present tooth.");
-    const type = keys.indexOf(key);
+    if (!allowed(pos, key))
+      throw Error("MGJ is available on upper buccal and lower buccal or lingual sites.");
     if (
-      value != null &&
-      (type < 2
-        ? !Number.isInteger(value) || value < (type === 0 ? 0 : -20) || value > 20
-        : typeof value !== "boolean")
+      value !== null &&
+      (flags.includes(key)
+        ? typeof value !== "boolean"
+        : !Number.isInteger(value) ||
+          value < (key === "gingival_margin_mm" ? -20 : 0) ||
+          value > (key === "furcation_grade" ? 3 : 20))
     )
       throw Error("Value outside the recorded range.");
     const updated = structuredClone(t);
@@ -199,6 +215,8 @@ const perioModel = (() => {
   return {
     keys,
     names,
+    flags,
+    allowed,
     sites,
     numbers,
     empty,

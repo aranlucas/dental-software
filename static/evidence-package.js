@@ -137,6 +137,8 @@
       ["suppuration", "Suppuration"],
       ["plaque", "Plaque"],
       ["calculus", "Calculus"],
+      ["mgj_mm", "MGJ, mm"],
+      ["furcation_grade", "Site grade"],
     ];
     return `<section><h3>Periodontal chart · ${esc(p.date)}</h3><small>${esc(p.provider)} · ${p.margin_convention === "coronal_positive" ? "Positive margins are coronal" : "No margin convention recorded"}</small>
     ${p.teeth

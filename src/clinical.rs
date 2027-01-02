@@ -144,7 +144,9 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                 if t["tooth"] != text(t, "tooth")? {
                     return Err(bad("Use canonical tooth numbers"));
                 }
-                if !numbers.insert(tooth(t, false)?) {
+                let tooth_number = tooth(t, false)?;
+                let upper = tooth_number.parse::<u8>().is_ok_and(|n| n <= 16);
+                if !numbers.insert(tooth_number) {
                     return Err(bad("Duplicate tooth in exam"));
                 }
                 let missing = t["missing"]
@@ -194,6 +196,8 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                             "suppuration",
                             "plaque",
                             "calculus",
+                            "mgj_mm",
+                            "furcation_grade",
                         ],
                     )?;
                     choice(site, "site", &["MB", "B", "DB", "ML", "L", "DL"])?;
@@ -205,12 +209,24 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
                     }
                     optional_measure(site, "probing_depth_mm", 0, 20)?;
                     optional_measure(site, "gingival_margin_mm", -20, 20)?;
+                    if site.get("mgj_mm").is_some() {
+                        optional_measure(site, "mgj_mm", 0, 20)?;
+                        if !site["mgj_mm"].is_null() && upper && text(site, "site")?.ends_with('L')
+                        {
+                            return Err(bad(
+                                "MGJ is available on upper buccal and lower buccal or lingual sites",
+                            ));
+                        }
+                    }
+                    if site.get("furcation_grade").is_some() {
+                        optional_measure(site, "furcation_grade", 0, 3)?;
+                    }
                     for key in ["bleeding", "suppuration", "plaque", "calculus"] {
                         if matches!(key, "plaque" | "calculus") && site.get(key).is_none() {
                             continue;
                         }
                         if !matches!(site.get(key), Some(Value::Null | Value::Bool(_))) {
-                            return Err(bad("Bleeding and suppuration must be null or boolean"));
+                            return Err(bad("Site flags must be null or boolean"));
                         }
                     }
                 }
@@ -544,6 +560,59 @@ mod tests {
                 .await
                 .is_ok()
         );
+    }
+
+    #[tokio::test]
+    async fn periodontal_site_grades_and_mgj_are_independent_nullable_and_bounded() {
+        let (db, p) = setup();
+        let mut v = exam(p);
+        let mut upper = measured_tooth(json!(2));
+        upper["tooth"] = json!("16");
+        upper["furcation"] = json!(2);
+        upper["sites"][0]["furcation_grade"] = json!(0);
+        upper["sites"][1]["mgj_mm"] = json!(20);
+        upper["sites"][3]["mgj_mm"] = Value::Null;
+        upper["sites"][4]["furcation_grade"] = json!(3);
+        let mut lower = upper.clone();
+        lower["tooth"] = json!("17");
+        lower["sites"][3]["mgj_mm"] = json!(0);
+        lower["sites"][4]["furcation_grade"] = Value::Null;
+        v["teeth"] = json!([upper, lower]);
+        for (index, key, value) in [
+            (1, "mgj_mm", json!(-1)),
+            (1, "mgj_mm", json!(21)),
+            (1, "mgj_mm", json!("1")),
+            (1, "mgj_mm", json!(0.5)),
+            (3, "mgj_mm", json!(0)),
+            (4, "mgj_mm", json!(1)),
+            (5, "mgj_mm", json!(20)),
+            (3, "furcation_grade", json!(-1)),
+            (0, "furcation_grade", json!(4)),
+            (2, "furcation_grade", json!(true)),
+            (1, "furcation_grade", json!(0.5)),
+            (2, "furcation", json!(2)),
+        ] {
+            let mut bad = v.clone();
+            bad["teeth"][0]["sites"][index][key] = value;
+            assert!(
+                create_exam(State(db.clone()), HeaderMap::new(), Json(bad))
+                    .await
+                    .is_err()
+            );
+        }
+        let (_, Json(saved)) =
+            ok(create_exam(State(db.clone()), HeaderMap::new(), Json(v.clone())).await);
+        let id = saved["id"].as_i64().unwrap();
+        let Json(done) = ok(finalize_exam(
+            State(db.clone()),
+            Path(id),
+            HeaderMap::new(),
+            Json(json!({"patient_id":p,"revision":1})),
+        )
+        .await);
+        assert_eq!(done["teeth"], v["teeth"]);
+        let c = ok(lock(&db));
+        assert!(ok(list(&c, "ledger")).is_empty());
     }
 
     #[tokio::test]

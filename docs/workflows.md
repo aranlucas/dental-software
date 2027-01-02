@@ -596,6 +596,33 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 - Review the before and proposed values, confirm and apply. One Undo in the exam reverses the entire batch. Saving and signing are separate actions. Cancel, sign out or switch patients to discard the command session. No raw command transcript is saved with the exam. The app does not diagnose, infer skipped measurements or certify readings.
 - Browser dictation uses [on-device speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally) and checks [English pack availability](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/available_static). When offered, the separate install button asks the browser to download a language pack. A permission prompt or a language-pack install never opts the user into remote recognition. Listening ends on window blur or after 90 seconds. Recognition varies with browser, language pack, microphone and ambient noise. Typed commands require none of them.
 
+### Guided entry paths
+
+The entry controls draw on [Dentrix navigation scripts](https://hsps.pro/Dentrix/Help/mergedProjects/Perio%20Chart/Perio%20Setup/Perio%20Navigation%20Scripts/Perio_navigation_scripts_overview.htm) and [Dentrix Ascend measurement entry](https://hsps.pro/DentrixAscend/Help/Entering_perio_exams.htm).
+
+1. In an editable periodontal draft choose **Entry path**. Start with a preset or one of your own paths. Check the surfaces and measurements to include. Use the arrows to reorder them and ⇄ to reverse a pass. Choose the sites and an inclusive tooth range. A path can finish the measurements for each site, each tooth surface, each arch surface or a full round of all selected surfaces before continuing. Check the preview to see where the cursor will go.
+2. **This exam only** starts without changing your saved list. **Save a personal copy** remembers the order and options for this signed-in account. Up to twelve personal paths are supported. Choose a saved copy to update or remove it. Keep patient details out of path names. The tooth range, current position and readings are excluded from the saved path. Refresh after a competing change.
+3. **Skip recorded readings** bypasses zero and negative readings and recorded “No” flags along with other filled values. Back allows review of the preceding step. **First blank** finds a gap even if it is behind the cursor. **Review path** lets you return to a particular step. At the end, select a step to continue or choose **Leave path**. Switching entry order leaves existing measurements intact.
+4. With guided entry active, **Voice & commands** shows the upcoming sequence. For a depth and margin pair, “values three minus one” stages both readings at one site. For a mixed sequence, use “values” and review the order first. A named group that would cross into a different measurement is rejected in full. The command review, save and finalization steps are unchanged.
+
+### Graphic comparison across periodontal exams
+
+[Graphical comparison in Dentrix](https://hsps.pro/Dentrix/Help/mergedProjects/Perio%20Chart/Perio%20Views/Exam%20Comparison/Comparing_perio_exams_graphically.htm) and [Dentrix Ascend exam comparison](https://learn.dentrixascend.com/courses/clinical-essentials-for-teams/lessons/perio-charting/topic/comparing-perio-exams/) informed this view.
+
+Open a draft or final exam and choose **Graphic chart**. Select up to two different earlier final exams on the same chart. The current exam uses solid lines and dots, A uses dashed lines and triangles, and B uses dotted lines and diamonds. Choose a reading and a separate flag to mark below the numbers. Filled markers mean yes, outlines mean no, and a missing marker means the flag was not recorded. The current tooth silhouettes are schematic. Use the millimeter scale and recorded values for comparison.
+
+Both faces of each arch run from the patient’s right to left. Switch between all four panels, an arch or one surface. Select a site or use the arrow keys, then choose **Show readings** to inspect previous values. A delta is the current value minus the earlier measurement at that site. Missing and skipped teeth and blank measurements leave gaps. The graph omits margin and attachment values for exams with an unspecified sign convention. Totals count all recorded sites on both arches. **Go to chart site** returns to entry without saving or discarding draft changes.
+
+**Print graphic** includes the currently displayed surfaces, identifiers, exam information and unsaved draft warning when applicable. The CSV contains all recorded sites for each selected exam. The original **Print exam** includes the detailed site table and correction reasons.
+
+### Mucogingival junction and site furcation
+
+The [Open Dental periodontal chart](https://www.opendental.com/manual/perio.html) and [Dentrix Ascend exam entry](https://hsps.pro/DentrixAscend/Help/Entering_perio_exams.htm) informed the measurement locations and navigation.
+
+- **MGJ** accepts a whole number from 0 to 20 mm on the three upper buccal sites and all six lower sites. Entry skips the upper lingual surface and any teeth marked missing or skipped. **Site grade** records a furcation grade from 0 to 3 at an individual site. **Tooth status → Furcation** records an independent whole-tooth grade. Neither grade changes the other. Blank and zero remain distinct.
+- Use the keypad or keyboard, or stage “junction two three four” and “site grade one zero” under **Voice & commands**. Entering a site reading advances to the next eligible site. “Furcation two” changes the current tooth grade and stays in place. Check the selected tooth and the proposed changes before applying.
+- The graphic measurement menu includes MGJ. Site details include both measurements. Compare paired readings, print the exam or export CSV. If a clinician includes that final exam with claim support, the reviewed chart, ZIP and local test attachment include these values. A final still requires a probing depth. Previously recorded exams retain their original measurements.
+
 ### Keyboard entry and exam history
 
 - **Chart → Periodontal** supports a full or partial exam. Select a tooth or a named cell. Keyboard entry follows each arch on the buccal surface and returns on the lingual surface. Use 0–9 for single values, + and a digit for 10–19, the keypad for 20 and − to enter negative margins. Arrows navigate. Press B, S, P or C to cycle an observation from blank to yes, no and blank. Use Y or N to enter consecutive observations. Compare [Open Dental perio charting](https://opendental.com/manual/perio.html).

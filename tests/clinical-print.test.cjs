@@ -15,6 +15,6 @@ test('clinical print escapes patient, filters and multiline records while preser
  assert.match(html,/&lt;script&gt;/);assert.match(html,/First line\n/);assert.match(html,/planned/);assert.ok(!html.includes('99999'));
 });
 test('periodontal print distinguishes missing, zero, false and unrecorded measurements',()=>{
- const html=render({patient:{id:1,name:'Fixture'},generated_at:'now',filters:{},total:1,events:[{id:3,kind:'perio_exams',date:'today',record:{status:'draft',teeth:[{tooth:'1',missing:true},{tooth:'2',missing:false,mobility:0,furcation:null,sites:[{site:'MB',probing_depth_mm:0,gingival_margin_mm:-2,bleeding:false,suppuration:null}]}]}}]});
- assert.match(html,/Tooth 1 · Missing/);assert.match(html,/Mobility: 0/);assert.match(html,/draft/);assert.match(html,/<td>0<\/td><td>-2<\/td><td>No<\/td><td>Not recorded/);
+ const html=render({patient:{id:1,name:'Fixture'},generated_at:'now',filters:{},total:1,events:[{id:3,kind:'perio_exams',date:'today',record:{status:'draft',teeth:[{tooth:'1',missing:true},{tooth:'2',missing:false,mobility:0,furcation:null,sites:[{site:'MB',probing_depth_mm:0,gingival_margin_mm:-2,bleeding:false,suppuration:null,mgj_mm:0,furcation_grade:3}]}]}}]});
+ assert.match(html,/MGJ \(mm\)/);assert.match(html,/<td>0<\/td><td>3<\/td><\/tr>/);assert.match(html,/Tooth 1 · Missing/);assert.match(html,/Mobility: 0/);assert.match(html,/draft/);assert.match(html,/<td>0<\/td><td>-2<\/td><td>No<\/td><td>Not recorded/);
 });

@@ -124,3 +124,26 @@ test("retain all 192 readings, stop at the last site and never wrap implicitly",
   assert.equal(diff[0].before, 3);
   assert.equal(diff[0].after, 4);
 });
+test("junction and site grades follow their own bounds and differ from tooth-level furcation", () => {
+  const s = run(initial(), "tooth 16 DB", "m g j zero 20");
+  assert.equal(at(s, 16, "DB", "mgj_mm"), 0);
+  assert.equal(at(s, 17, "DB", "mgj_mm"), 20);
+  assert.deepEqual(s.pos, { tooth: "17", site: "B" });
+  assert.throws(() => run(s, "tooth 16 lingual"));
+  const r = run(s, "junction five", "site grade two", "furcation one", "site furcation 0");
+  assert.equal(M.find(r.work, 17).furcation, null);
+  assert.equal(M.find(r.work, 18).furcation, 1);
+  assert.equal(at(r, 17, "MB", "furcation_grade"), 2);
+  assert.equal(at(r, 18, "DB", "furcation_grade"), 0);
+  assert.equal(at(r, 17, "B", "mgj_mm"), 5);
+  assert.throws(() => run(r, "mark grade"));
+  assert.throws(() => run(r, "mark mgj"));
+  assert.throws(() => run(r, "grade yes"));
+  assert.throws(() => run(s, "grade 1 4"));
+  assert.equal(at(s, 17, "B", "furcation_grade"), null);
+  assert.equal(C.title("furcation_grade"), "Site grade");
+  assert.equal(C.difference(initial().work, r.work).length, 6);
+  const lingual = run(s, "depth", "tooth 16 lingual");
+  assert.throws(() => run(lingual, "junction"));
+  assert.throws(() => run(lingual, "mucogingival junction zero"));
+});

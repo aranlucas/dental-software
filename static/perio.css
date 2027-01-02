@@ -101,6 +101,8 @@
   gap: 5px;
 }
 .pd-controls button {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12px;
   padding: 6px 12px;
   min-width: 34px;
@@ -290,7 +292,13 @@
     font-size: 17px;
   }
   .pd-controls button {
-    flex: 1;
+    flex: 1 0 auto;
+    padding-inline: 7px;
+    min-height: 36px;
+  }
+  .pd-controls.pd-digits button {
+    padding-inline: 6px;
+    min-height: 39px;
   }
   .pd-scroll {
     padding: 0 0 12px;

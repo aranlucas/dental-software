@@ -72,6 +72,7 @@ mod lookups;
 mod mailbox;
 mod medical;
 mod payers;
+mod perio_paths;
 use lookups::{list, patient_records, record};
 mod memberships;
 mod migration;
@@ -401,6 +402,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
     match k {
         k if k == office::SETUP
             || k == office::picker::PREFERENCE
+            || k == perio_paths::KIND
             || auth::permissions::PRIVATE.contains(&k)
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
@@ -838,6 +840,9 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     if let Some(a) = actor.as_ref() {
         v["my_permissions"] = auth::permissions::personal(&c, a)?;
         v["my_office"] = office::picker::mine(&c, a)?;
+        if matches!(a.role.as_str(), "admin" | "clinician") {
+            v["my_perio_paths"] = perio_paths::mine(&c, a)?;
+        }
         v["workspace_token"] = json!(changes::marker(&c, a)?);
         v["task_inbox"] = tasklists::mine(&c, a)?;
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
@@ -1624,6 +1629,7 @@ fn app(db: Db) -> Router {
         .merge(books::routes())
         .merge(supplies::routes())
         .merge(workforce::routes())
+        .merge(perio_paths::routes())
         .merge(office::routes())
         .merge(scheduling::compare::routes())
         .merge(scheduling::travel::routes())
@@ -1926,6 +1932,24 @@ fn app(db: Db) -> Router {
         .route(
             "/speech.css",
             asset("text/css", include_str!("../static/speech.css")),
+        )
+        .route(
+            "/perio-graphic-model.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/perio-graphic-model.js"),
+            ),
+        )
+        .route(
+            "/perio-graphic.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/perio-graphic.js"),
+            ),
+        )
+        .route(
+            "/perio-graphic.css",
+            asset("text/css", include_str!("../static/perio-graphic.css")),
         )
         .route(
             "/perio.js",

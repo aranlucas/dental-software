@@ -2397,6 +2397,7 @@ mod patient_lists;
 mod pay_periods;
 mod payers;
 mod payment_requests;
+mod perio_paths;
 mod permissions;
 mod photos;
 mod pivot;

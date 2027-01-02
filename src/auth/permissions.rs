@@ -790,10 +790,16 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "procedures" if v["status"] == "completed" => "complete",
         "procedures" if a.role == "billing" => "insurance",
         "procedures" => "treatment",
-        "health_intakes" | "notes" | "tooth_findings" | "tooth_positions" | "tooth_visibility"
-        | "chart_annotations" | "perio_exams" | "dentition_reviews" | "diagnosis_reviews" => {
-            "clinical"
-        }
+        "health_intakes"
+        | "notes"
+        | "tooth_findings"
+        | "tooth_positions"
+        | "tooth_visibility"
+        | "chart_annotations"
+        | "perio_exams"
+        | perio_paths::KIND
+        | "dentition_reviews"
+        | "diagnosis_reviews" => "clinical",
         consults::incoming::DECISION
             if v["files"].as_array().is_some_and(|items| !items.is_empty()) =>
         {

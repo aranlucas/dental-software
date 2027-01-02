@@ -150,6 +150,7 @@ pub(super) fn global(kind: &str) -> bool {
         || supplies::RECORDS.contains(&kind)
         || kind == office::SETUP
         || kind == office::picker::PREFERENCE
+        || kind == perio_paths::KIND
         || auth::permissions::PRIVATE.contains(&kind)
         || workforce::PRIVATE.contains(&kind)
         || office::GLOBAL.contains(&kind)

@@ -88,7 +88,19 @@ fn rtf(packet: &material::Packet) -> ApiResult<Vec<u8>> {
             )
             .unwrap();
             for site in t["sites"].as_array().into_iter().flatten() {
-                write!(s,"{}: depth {} mm, margin {} mm, bleeding {}, suppuration {}, plaque {}, calculus {}\\par ",val(&site["site"]),val(&site["probing_depth_mm"]),val(&site["gingival_margin_mm"]),val(&site["bleeding"]),val(&site["suppuration"]),val(&site["plaque"]),val(&site["calculus"])).unwrap();
+                write!(s,"{}: depth {} mm, margin {} mm, bleeding {}, suppuration {}, plaque {}, calculus {}",val(&site["site"]),val(&site["probing_depth_mm"]),val(&site["gingival_margin_mm"]),val(&site["bleeding"]),val(&site["suppuration"]),val(&site["plaque"]),val(&site["calculus"])).unwrap();
+                if !site["mgj_mm"].is_null() {
+                    write!(s, ", MGJ {} mm", val(&site["mgj_mm"])).unwrap();
+                }
+                if !site["furcation_grade"].is_null() {
+                    write!(
+                        s,
+                        ", site furcation grade {}",
+                        val(&site["furcation_grade"])
+                    )
+                    .unwrap();
+                }
+                s.push_str("\\par ");
             }
         }
     }
@@ -157,6 +169,19 @@ pub(super) fn payload(packet: &material::Packet) -> ApiResult<(&'static str, Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn claim_275_rtf_separates_site_measurements_from_tooth_grades() {
+        let p = material::Packet {
+            manifest: json!({"perio":{"teeth":[{"tooth":"2","furcation":2,"sites":[{"site":"MB","mgj_mm":0,"furcation_grade":3},{"site":"B","furcation_grade":0},{"site":"L"}]}]}}),
+            files: vec![],
+            digest: String::new(),
+        };
+        let rendered = String::from_utf8(rtf(&p).unwrap_or_else(|e| panic!("{}", e.1))).unwrap();
+        assert!(rendered.contains("Furcation 2"));
+        assert!(rendered.contains("MGJ 0 mm, site furcation grade 3"));
+        assert!(rendered.contains("site furcation grade 0"));
+        assert_eq!(rendered.matches("MGJ").count(), 1);
+    }
     #[test]
     fn claim_275_rtf_text_stays_literal_even_with_braces_backslashes_and_unicode() {
         assert_eq!(

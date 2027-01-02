@@ -27,14 +27,15 @@
       `<div id="vc-root" class="wide">
      <div class="vc-context"><b>${esc(currentPatientLabel(pid))}</b><span>${esc(exam.exam_date)} · Exam #${exam.id} · Draft</span></div>
      <div class="vc-position" aria-live="polite"></div>
+     ${initial.guide ? `<div class="pp-preview"><b>${esc(initial.guide.path.name)} · Guided entry</b><span>Say “values” followed by readings to follow the path. The step list below shows the expected measurements.</span><span id="pp-next"></span></div>` : ""}
      ${V.markup()}
      <div class="vc-entry"><label>Chart command<input type="text" maxlength="180" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Depth 3 2 3"></label><button type="button" data-vc="run">Enter command</button></div>
      <div class="vc-feedback" role="status"></div>
      <div class="vc-tools"><button type="button" data-vc="undo" class="secondary">Undo command</button><button type="button" data-vc="read" class="secondary">Read last entry</button><button type="button" data-vc="ack" class="secondary" hidden>Dismiss rejected phrase</button></div>
      <details class="dict-help"><summary>Command examples and limits</summary>
-      ${facts({ "Go to": "Tooth 4, Tooth 12 lingual, Site MB, Next, Previous tooth", Numbers: "Depth 3 2 3, Margin minus one zero two, Mobility one, Furcation two", Flags: "Mark bleeding, No plaque, Clear bleeding, Bleeding yes no yes", Control: "Clear site, Undo, Read back, Pause" })}
+      ${facts({ "Go to": "Tooth 4, Tooth 12 lingual, Site MB, Next, Previous tooth", Numbers: "Depth 3 2 3, Margin minus one zero two, Junction two, Site grade one, Mobility one, Furcation two", Flags: "Mark bleeding, No plaque, Clear bleeding, Bleeding yes no yes", Control: "Clear site, Undo, Read back, Pause" })}
       <p>${esc(message)} Say up to 12 whole readings at a time. Tooth numbers use Universal 1–32. The first site on a side follows chart order. A site name selects a single point. Missing and skipped teeth are bypassed.</p>
-      <p>A single mark, grade or clear stays on the current site. Lists advance one site per reading. Clear site clears only the current measurement. Read back stops listening before speaking. ${esc(convention)}</p>
+      <p>A single mark, whole-tooth grade or clear stays on the current site. Site grades and lists advance one site per reading. MGJ skips upper lingual sites. Clear site clears only the current measurement. Read back stops listening before speaking. ${esc(convention)}</p>
      </details>
      <p class="vc-total"></p><div class="vc-queue" tabindex="0" aria-label="Proposed readings"></div>
      ${check("vc_review", "I checked every proposed site and value against the exam.", "required")}
@@ -76,7 +77,17 @@
       root.querySelector(".vc-total").textContent =
         `${changes.length} proposed · ${changed} replacing existing readings`;
       root.querySelector(".vc-position").innerHTML =
-        `<b>${esc(frame.ended ? "End of chart" : "Tooth " + frame.pos.tooth + " · " + frame.pos.site)}</b><span>${esc(C.title(frame.key))}</span>`;
+        `<b>${esc(frame.ended ? (frame.guide ? "End of path" : "End of chart") : "Tooth " + frame.pos.tooth + " · " + frame.pos.site)}</b><span>${esc(C.title(frame.key))}</span>`;
+
+      if (frame.guide) {
+        const upcoming = [];
+        let cursor = frame;
+        while (!cursor.ended && upcoming.length < 6) {
+          upcoming.push(`#${cursor.pos.tooth} ${cursor.pos.site} ${C.title(cursor.key)}`);
+          cursor = { ...cursor, ...perioPathModel.next(cursor) };
+        }
+        root.querySelector("#pp-next").textContent = upcoming.join(" → ") || "End of path";
+      }
       output.innerHTML = changes.length
         ? `<table><thead><tr>${["Tooth", "Site", "Reading", "Before", "Draft"].map((l) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${changes
             .map(

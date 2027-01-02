@@ -217,7 +217,9 @@ async fn attachments_recheck_raw_bytes_and_admin_can_return_a_stale_proposal() {
 async fn attachments_only_final_perio_values_export_and_a_new_correction_invalidates_approval() {
     let (a, t, _) = demo_with_admin().await;
     let (cl, mut k) = setup(&a, &t, 1, json!(["perio"])).await;
-    let sites=["MB","B","DB","ML","L","DL"].into_iter().map(|s|json!({"site":s,"probing_depth_mm":3,"gingival_margin_mm":null,"bleeding":false,"suppuration":null})).collect::<Vec<_>>();
+    let mut sites=["MB","B","DB","ML","L","DL"].into_iter().map(|s|json!({"site":s,"probing_depth_mm":3,"gingival_margin_mm":null,"bleeding":false,"suppuration":null})).collect::<Vec<_>>();
+    sites[0]["mgj_mm"] = json!(0);
+    sites[0]["furcation_grade"] = json!(2);
     let exam=call(&a,&t,"/api/perio-exams/create",json!({"patient_id":1,"exam_date":date_at(0),"provider":"Demo","notes":"Private exam note","teeth":[{"tooth":"2","missing":false,"mobility":null,"furcation":null,"sites":sites},{"tooth":"3","missing":false,"mobility":null,"furcation":null,"skip_reason":"Private detail","sites":[]}]}),201).await;
     k["selection"] = json!({"documents":[],"perio":{"id":exam["id"],"revision":exam["revision"]}});
     call(&a, &t, PREVIEW, k.clone(), 409).await;
@@ -236,11 +238,23 @@ async fn attachments_only_final_perio_values_export_and_a_new_correction_invalid
         3
     );
     assert_eq!(view["manifest"]["perio"]["teeth"][1]["status"], "skipped");
+    assert_eq!(
+        view["manifest"]["perio"]["teeth"][0]["sites"][0]["mgj_mm"],
+        0
+    );
+    assert_eq!(
+        view["manifest"]["perio"]["teeth"][0]["sites"][0]["furcation_grade"],
+        2
+    );
     assert!(!view.to_string().contains("Private"));
     sign(&a, &t, &k, &k["selection"]).await;
     let (approved, _) = approve(&a, &t, &cl).await;
     let bytes = archive(&a, &t, &approved["id"], 200).await;
     assert!(String::from_utf8_lossy(&bytes).contains("Periodontal measurements"));
+    assert!(
+        String::from_utf8_lossy(&bytes).contains("<th>MGJ (mm)</th><th>Site furcation grade</th>")
+    );
+    assert!(String::from_utf8_lossy(&bytes).contains("<td>0</td><td>2</td></tr>"));
     call(
         &a,
         &t,
