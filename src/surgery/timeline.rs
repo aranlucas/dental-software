@@ -53,7 +53,7 @@ pub(crate) fn guard(c: &Connection, id: i64, before: &Value, after: &Value) -> A
     }
     Ok(())
 }
-fn attended(v: &Value) -> bool {
+pub(crate) fn attended(v: &Value) -> bool {
     active(v)
         && (v["status"] == "completed" || v["arrived_at"].is_string() || v["seated_at"].is_string())
 }
@@ -259,6 +259,7 @@ fn append(
         items.insert(-1, item.clone());
     }
     let mut timing = order::build(&items)?;
+    pathology::guard_timing(c, integer(case, "id")?, &timing)?;
     item["stage"] = json!(stage(&timing));
     let saved = create(c, EVENT, item)?;
     if timing["source_id"] == -1 {

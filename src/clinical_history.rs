@@ -71,6 +71,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         consults::REVIEW,
         "specialty_records",
         instruments::visits::EVENT,
+        pathology::EVENT,
         surgery::EVENT,
         surgery::FOLLOW,
         callbacks::ENTRY,
@@ -125,7 +126,12 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             .collect();
         let signed_events = matches!(
             kind,
-            "prosthetic_events" | "implant_events" | endo::EVENT | surgery::EVENT | surgery::FOLLOW
+            "prosthetic_events"
+                | "implant_events"
+                | endo::EVENT
+                | surgery::EVENT
+                | surgery::FOLLOW
+                | pathology::EVENT
         );
         let changes = items
             .iter()
@@ -182,6 +188,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     | "ortho_plans"
                     | "ortho_visits"
                     | surgery::EVENT
+                    | pathology::EVENT
                     | surgery::FOLLOW
                     | endo::EVENT
                     | "implant_events"
@@ -264,6 +271,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | surgery::EVENT
                 | surgery::FOLLOW
                 | callbacks::ENTRY
+                | pathology::EVENT
                 | endo::EVENT
                 | "implant_events"
                 | "prosthetic_events"
@@ -676,6 +684,38 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "code",
                 "document_id",
                 "document_name",
+                "recorded_by",
+            ],
+            pathology::EVENT => &[
+                "contact_id",
+                "closure_id",
+                "contact",
+                "followup",
+                "channel",
+                "result_id",
+                "review_id",
+                "previous_review_id",
+                "receipt_id",
+                "previous_contact_id",
+                "accession",
+                "document",
+                "at",
+                "case_id",
+                "order_id",
+                "appointment_id",
+                "reference",
+                "title",
+                "provider",
+                "description",
+                "stage",
+                "action",
+                "status",
+                "owner",
+                "priority",
+                "due_date",
+                "reason",
+                "supersedes_id",
+                "replacement_id",
                 "recorded_by",
             ],
             callbacks::ENTRY => &[

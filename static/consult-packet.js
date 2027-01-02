@@ -134,6 +134,7 @@
       callback: d.callback,
       message: d.message,
       ...window.enamelEndo.handoff.selection(r, d),
+      ...window.enamelPathology.handoff.selection(r, d),
       through: d.through,
       include_phone: !!d.include_phone,
       files,
@@ -180,7 +181,7 @@
      ${field("callback", "Practice callback", "text", "", "required maxlength=140")}
      ${field("message", "Letter to the recipient", "textarea", "", "required")}
      <div class="wide">${check("include_phone", "Include the patient’s phone number in this letter")}</div>
-     ${window.enamelEndo.handoff.options(r)}${picks(r)}</div><div class="wide">${b("Preview packet", "cr-preview")}</div><div class="wide" id="cr-review" aria-live="polite"></div>`,
+     ${window.enamelEndo.handoff.options(r)}${window.enamelPathology.handoff.options(r)}${picks(r)}</div><div class="wide">${b("Preview packet", "cr-preview")}</div><div class="wide" id="cr-review" aria-live="polite"></div>`,
       (d) => {
         const q = plan(r, d);
         if (!matches(c) || !c.seen || JSON.stringify(q) !== c.plan)
