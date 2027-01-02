@@ -252,6 +252,26 @@ The [Open Dental Referred Procedure Tracking Report](https://opendental.com/Manu
 - **Review decision** shows the archived terms and the signature. Staff with treatment permissions can countersign once as the logged-in person. The original record stays unchanged. Printing uses the saved patient identity, with an optional drawing for the chosen option or a decline. Retrieving the drawing writes an audit event. The clinical timeline and record copying tools use a summary without drawings or prices.
 - A local portal decision returns a personal receipt with the recorded choice. Staff may explicitly share a matching personal receipt on a later pass. This excludes guardian or reported records, unselected prices, practice review, images of signatures and staff notes. Identity changes hide the receipt. No signature here verifies identity, grants procedure consent, authorizes payments or certifies an electronic signature. Use fictional names and marks.
 
+## Oral surgery
+
+### Evaluation and selected evidence
+
+[WinOMS preoperative evaluations](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Entering_Pre-Op_Evaluation_Data.htm) and its [patient anesthesia record](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Creating_a_Patient_Anesthesia_Record.htm) informed these documentation fields. Use fictional data only. Enamel does not provide clinical clearance, treatment guidance, live monitoring or clinical alerts.
+
+1. In **Chart → Surgery → New evaluation**, choose a scheduled or historical visit. Identify the planned procedure, site, optional teeth, clinician, method and team. Link only the services you reviewed from that visit. Optionally select a referral and a dated baseline from **Vital signs**.
+2. Review health history, medical lists and signed forms. Document your findings, consent discussion, assessment and plan. A form link points to a particular finalized version. The surgical printout omits form answers. Record a hold or a completed evaluation. Each chart and visit can have only one current case for that appointment.
+3. The signature checks the patient, appointment, selected procedures, health record, forms and readings again. Changed or corrected sources require another review. **Revise evaluation** signs a replacement with a reason. **Cancel case** keeps the history and frees the appointment for another evaluation. Neither action changes the appointment, treatment status or finances.
+4. Follow **Surgery** links on a tooth or search clinical history. **Print surgical record** includes prior versions and identifies replacements. Access follows clinical permissions. Treat the output as staff documentation.
+
+### Team review and visit timing
+
+These controls follow [Sensei Cloud's team review and surgery log](https://help.carestreamdental.com/rh/web/server/Sensei_Cloud/projects_responsive/CM300_SCWorkbook/Recording_Surgery_Vitals.htm) and [WinOMS timing and break history](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Recording_Patient_Vital_Signs_During_Surgery.htm).
+
+1. On an attended visit, check the evaluation, planned anesthesia and any source changes. **Team time out** records who participated, the actual care team and the local review time. A hold, unreviewed changes or an undecided method prevents this step. The clinical team remains responsible for evaluating the patient and recording its own decisions.
+2. Choose **Log event** for separate anesthesia and surgery starts and ends, timed notes, attendance breaks or transfer to recovery. Use the time of the event, even when entering it later. Entries may extend into the following day, up to 24 hours from the review. The system uses local wall-clock minutes. It cannot disambiguate a repeated hour during a daylight saving change.
+3. Review recorded elapsed times and the separate total for breaks. Close open intervals before recording transfer to recovery. **Correct** or **Retract** requires a reason. Inconsistent time changes or overlapping breaks are rejected. The current view and totals change together. Signed history and the staff printout keep each version.
+4. A recorded team review protects the appointment against reassignment, rescheduling and removal of attendance. If a review was entered against the wrong visit, retract later entries first and the review last. The evaluation remains for revision or cancellation. Time entries never post services or fees.
+
 ## Endodontic cases
 
 **Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.

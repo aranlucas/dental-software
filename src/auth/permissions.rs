@@ -811,6 +811,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             || rx::RECORDS.contains(&k)
             || ortho::RECORDS.contains(&k)
             || endo::RECORDS.contains(&k)
+            || surgery::RECORDS.contains(&k)
             || chairside::RECORDS.contains(&k) =>
         {
             "clinical"
