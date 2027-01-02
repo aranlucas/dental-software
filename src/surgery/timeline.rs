@@ -4,12 +4,18 @@
 use super::*;
 use std::collections::BTreeMap;
 pub(super) mod administration;
+pub(super) mod disposition;
 pub(super) mod monitor;
 mod observations;
 mod order;
+mod recovery;
+mod report;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(observations::routes())
+        .merge(recovery::routes())
+        .merge(report::routes())
+        .merge(disposition::routes())
         .merge(administration::routes())
         .merge(monitor::routes())
         .route("/api/surgery/time", post(sign))
@@ -299,6 +305,50 @@ async fn sign(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiRe
         details(&tx, &case, &eval, &v)?
     };
     stamp(&mut item, &case, &v, fp)?;
+    let saved = append(&tx, &mut case, items, item)?;
+    tx.commit()?;
+    Ok(Json(saved))
+}
+/// Clinical assessments share the same visit, version and signature guards.
+/// Validate corrections against the whole timeline inside one transaction.
+fn record_observation(
+    db: &Db,
+    v: &Value,
+    action: &str,
+    additional: &[&str],
+    build: impl FnOnce(&Connection, &Value, &BTreeMap<i64, Value>, Option<&Value>) -> ApiResult<Value>,
+) -> ApiResult<Json<Value>> {
+    let mut keys = vec![
+        "case_id",
+        "patient_id",
+        "identity",
+        "action",
+        "supersedes_id",
+        "evaluation_id",
+        "revision",
+        "reason",
+        "at",
+        "confirm",
+        "request_id",
+    ];
+    keys.extend_from_slice(additional);
+    object(v, &keys)?;
+    if v["action"] != action {
+        return Err(bad("Choose the matching type of entry."));
+    }
+    let mut c = lock(db)?;
+    let tx = c.transaction()?;
+    auth::permissions::guard(&tx, EVENT, None, v)?;
+    let (fp, prior) = signed_attempt(&tx, EVENT, v)?;
+    if let Some(r) = prior {
+        return Ok(Json(r));
+    }
+    let mut case = active_case(&tx, v)?;
+    checked_patient(&tx, &case, v)?;
+    let items = active_entries(&tx, &case)?;
+    let superseded = change(&items, v)?;
+    let mut item = build(&tx, &case, &items, superseded)?;
+    stamp(&mut item, &case, v, fp)?;
     let saved = append(&tx, &mut case, items, item)?;
     tx.commit()?;
     Ok(Json(saved))

@@ -76,9 +76,10 @@
     return (
       toolbar(
         title,
-        "Reusable identification and unit choices for documenting fictional administrations",
+        "Agent identification, recording units and practice questions for patient departure",
         admin() ? b("New surgical panel", "panel-create", "") : "",
       ) +
+      (extensions.disposition?.setup?.() || "") +
       (panels.length
         ? panels.map(card).join("")
         : notice(

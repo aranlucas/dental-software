@@ -38,18 +38,11 @@ pub(super) fn detail(case: &Value, v: &Value) -> ApiResult<Value> {
 }
 async fn sign(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiResult<Json<Value>> {
     origin(&h)?;
-    object(
+    record_observation(
+        &db,
         &v,
+        "observation",
         &[
-            "case_id",
-            "patient_id",
-            "identity",
-            "action",
-            "supersedes_id",
-            "evaluation_id",
-            "revision",
-            "reason",
-            "at",
             "readings",
             "source",
             "rhythm",
@@ -57,31 +50,14 @@ async fn sign(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiRe
             "responsiveness",
             "support",
             "notes",
-            "confirm",
-            "request_id",
         ],
-    )?;
-    if v["action"] != "observation" {
-        return Err(bad("Choose a time and enter measurements."));
-    }
-    let mut c = lock(&db)?;
-    let tx = c.transaction()?;
-    auth::permissions::guard(&tx, EVENT, None, &v)?;
-    let (fp, prior) = signed_attempt(&tx, EVENT, &v)?;
-    if let Some(r) = prior {
-        return Ok(Json(r));
-    }
-    let mut case = active_case(&tx, &v)?;
-    checked_patient(&tx, &case, &v)?;
-    let items = active_entries(&tx, &case)?;
-    let superseded = change(&items, &v)?;
-    let mut item = detail(&case, &v)?;
-    if let Some(prior) = superseded {
-        item["corrected_source"] =
-            json!({"id":prior["id"],"batch_id":prior["batch_id"],"source":prior["source"]});
-    }
-    stamp(&mut item, &case, &v, fp)?;
-    let saved = append(&tx, &mut case, items, item)?;
-    tx.commit()?;
-    Ok(Json(saved))
+        |_, case, _, superseded| {
+            let mut item = detail(case, &v)?;
+            if let Some(prior) = superseded {
+                item["corrected_source"] =
+                    json!({"id":prior["id"],"batch_id":prior["batch_id"],"source":prior["source"]});
+            }
+            Ok(item)
+        },
+    )
 }
