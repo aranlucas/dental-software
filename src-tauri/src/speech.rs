@@ -30,14 +30,14 @@ impl Operation {
     }
 }
 
-fn allowed_page(label: &str, url: &tauri::Url) -> bool {
+pub(super) fn allowed_page(label: &str, url: &tauri::Url) -> bool {
     label == "main"
         && url.scheme() == "tauri"
         && url.host_str() == Some("localhost")
         && matches!(url.path(), "" | "/" | "/index.html")
 }
 
-fn valid_nonce(nonce: &str) -> bool {
+pub(super) fn valid_nonce(nonce: &str) -> bool {
     nonce.len() == 32 && nonce.bytes().all(|c| c.is_ascii_hexdigit())
 }
 

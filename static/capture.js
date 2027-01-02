@@ -37,7 +37,9 @@
     ...(window.enamelMounts?.list().filter((d) => d.id) || []),
   ];
   const gate = () => current() && current().status === "active" && able();
-  const cameraReady = () => !!(navigator.mediaDevices?.getUserMedia && !window.__TAURI__);
+  const onMac = () => window.enamelDesktopCamera?.available() === true;
+  const cameraReady = () =>
+    onMac() || !!(navigator.mediaDevices?.getUserMedia && !window.__TAURI__);
   const stamp = (d) => `${d.name} · #${d.id} · ${d.dob}`;
   function landing() {
     const p = current();
@@ -267,6 +269,8 @@
       confirm = field("confirm");
     let index = 0,
       stream = null,
+      desktop = null,
+      desktopPreview = null,
       pending = null,
       retake = false,
       acquiring = false,
@@ -293,9 +297,37 @@
       confirm.checked = false;
       message();
     };
-    const live = () => !!stream && !pending && (!view().photo || retake);
+    const running = () => !!(desktop || stream);
+    const live = () => running() && !pending && (!view().photo || retake);
+    const nativeFreeze = async () => {
+      if (!desktop?.serial || acquiring) return;
+      const mark = generation;
+      acquiring = true;
+      draw();
+      try {
+        const selected = await desktop.freeze();
+        if (!selected || !approved() || generation !== mark) return;
+        const image = selected.image;
+        pending = still(image, image.naturalWidth, image.naturalHeight);
+        pending.reduced ||= selected.reduced;
+        reset();
+      } catch {
+        if (approved() && generation === mark)
+          message("Unable to freeze this frame. Wait for the next preview and try again.");
+      } finally {
+        if (approved() && generation === mark) {
+          acquiring = false;
+          draw();
+        }
+      }
+    };
     const freeze = () => {
-      if (!live() || video.readyState < 2) return;
+      if (!live() || acquiring) return;
+      if (desktop) {
+        void nativeFreeze();
+        return;
+      }
+      if (video.readyState < 2) return;
       pending = still(video, video.videoWidth, video.videoHeight);
       reset();
       draw();
@@ -306,6 +338,9 @@
       clearTimeout(timeout);
       if (stream) stream.getTracks().forEach((t) => t.stop());
       stream = null;
+      desktop?.stop();
+      desktop = null;
+      desktopPreview = null;
       video.pause();
       video.srcObject = null;
     }
@@ -336,7 +371,7 @@
       root.remove();
     }
     const visibility = () => {
-      if (document.hidden && (stream || acquiring)) {
+      if (document.hidden && (running() || acquiring)) {
         stopStream();
         draw();
         message("Camera stopped when this window became hidden.");
@@ -380,9 +415,9 @@
       }
     }
     function refresh() {
-      show("live", !stream && !acquiring && !pending && (!view().photo || retake));
-      show("stop", !!stream || acquiring);
-      show("freeze", live(), video.readyState >= 2);
+      show("live", !running() && !acquiring && !pending && (!view().photo || retake));
+      show("stop", running() || acquiring);
+      show("freeze", live(), !acquiring && (desktop ? !!desktopPreview : video.readyState >= 2));
       show("keep", !!pending);
       show("cancel", !!pending || retake);
       const frame = pending || (!retake && view().photo);
@@ -406,16 +441,18 @@
         `${count()} of ${views.length} ${views.length === 1 ? "view" : "views"} retained`;
       if (field("device"))
         for (const item of [field("device"), field("quality")])
-          item.disabled = acquiring || !!stream || saving;
+          item.disabled = acquiring || running() || saving;
     }
     function draw() {
       const slot = view(),
         detail = pending || (!retake && slot.photo),
         ready = !!detail;
-      canvas.hidden = !ready;
-      video.hidden = !live();
+      const macPreview = live() && desktopPreview;
+      canvas.hidden = !ready && !macPreview;
+      video.hidden = !live() || !!desktop;
       el(".cam-help").hidden = ready || live();
       if (ready) renderPhoto(canvas, detail);
+      else if (macPreview) paintNative(macPreview);
       else canvas.width = canvas.height = 1;
       el(".cam-count").textContent = `${index + 1} / ${views.length} · ${slot.label}`;
       el(".cam-state").textContent = acquiring
@@ -471,14 +508,57 @@
       draw();
       stage.focus({ preventScroll: true });
     }
+    function paintNative(image) {
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext("2d").drawImage(image, 0, 0);
+      canvas.hidden = false;
+    }
+    function startNative(mark, device, height) {
+      desktop = new window.enamelDesktopCamera.Camera({
+        patient: p,
+        device,
+        height,
+        valid: () => mark === generation && approved(),
+        preview: live,
+        onFrame: (image, info) => {
+          if (!approved() || mark !== generation) return;
+          desktopPreview = image;
+          if (acquiring) {
+            acquiring = false;
+            startTimeout();
+            field("device").replaceChildren(
+              new Option("Default camera", ""),
+              ...info.devices.map((d) => new Option(d.label, d.id)),
+            );
+            field("device").value = info.device;
+            draw();
+            stage.focus({ preventScroll: true });
+          } else if (live()) paintNative(image);
+        },
+        onError: () => {
+          if (!approved() || mark !== generation) return;
+          stopStream();
+          draw();
+          message(
+            "Camera stopped. Check the active window, permission and camera source. Choose Start camera to retry.",
+          );
+        },
+      });
+      desktop.start();
+    }
     async function start() {
-      if (stream || acquiring || pending || !approved()) return;
+      if (running() || acquiring || pending || !approved()) return;
       const choice = field("device").value,
         h = Number(field("quality").value);
       const mark = ++generation;
       acquiring = true;
       message();
       draw();
+      if (onMac()) {
+        startNative(mark, choice, h);
+        return;
+      }
       try {
         const media = await navigator.mediaDevices.getUserMedia({
           audio: false,
@@ -689,7 +769,7 @@
     };
     root.addEventListener("click", (e) => {
       if (!approved() || saving) return;
-      if (stream) startTimeout();
+      if (running()) startTimeout();
       const slot = e.target.closest("[data-slot]");
       const key = e.target.closest("[data-cam]")?.dataset.cam;
       if (slot && !pending && !acquiring) {
@@ -763,7 +843,7 @@
       e.preventDefault();
       if (e.repeat) return;
       try {
-        if (stream) startTimeout();
+        if (running()) startTimeout();
         if (pending) keep();
         else if (live()) freeze();
       } catch (e) {
