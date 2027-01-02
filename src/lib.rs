@@ -37,6 +37,7 @@ mod diagnosis;
 mod dicom;
 mod discounts;
 mod eligibility;
+mod endo;
 mod enrollments;
 mod era;
 mod evidence;
@@ -1589,6 +1590,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(endo::routes())
         .merge(summaries::routes())
         .merge(instruments::routes())
         .merge(campaigns::routes())
