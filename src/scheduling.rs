@@ -3,6 +3,9 @@ use super::*;
 use axum::extract::Query;
 use chrono::{Duration, NaiveTime};
 use serde::Deserialize;
+pub(crate) mod compare;
+pub(crate) mod locations;
+pub(crate) mod travel;
 
 pub(super) fn defaults(k: &str, v: &mut Value) {
     let fields = match k {
@@ -295,7 +298,7 @@ fn secondary_configured(v: &Value, dated: &[Value], rules: &[Value]) -> bool {
     })
 }
 // A visiting provider needs working time for occupied segments, not another room.
-fn secondary_coverage(v: &Value, windows: &[Value]) -> ApiResult<(bool, bool)> {
+fn secondary_coverage(v: &Value, windows: &[Value], links: &[Value]) -> ApiResult<(bool, bool)> {
     let Some(provider) = visiting_provider(v) else {
         return Ok((false, false));
     };
@@ -309,7 +312,7 @@ fn secondary_coverage(v: &Value, windows: &[Value]) -> ApiResult<(bool, bool)> {
         let a = timestamp(s, "start")?;
         let b = timestamp(s, "end")?;
         if s["kind"] == "working" {
-            working.push((a, b));
+            locations::add_working(&mut working, v, s, a, b, links)?;
         }
         blocked |= s["kind"] == "block"
             && segments
@@ -357,6 +360,7 @@ fn available(
     windows: &[Value],
     has_config: bool,
     secondary_has_config: bool,
+    links: &[Value],
 ) -> ApiResult<()> {
     let (working, blocked) = coverage(v, windows)?;
     if blocked {
@@ -365,13 +369,13 @@ fn available(
     if has_config && !working {
         return Err(conflict("Appointment is outside a matching working window"));
     }
-    let (secondary_working, secondary_blocked) = secondary_coverage(v, windows)?;
+    let (secondary_working, secondary_blocked) = secondary_coverage(v, windows, links)?;
     if secondary_blocked {
         return Err(conflict("Appointment overlaps the second provider's block"));
     }
     if secondary_has_config && !secondary_working {
         return Err(conflict(
-            "Appointment is outside the second provider's working hours",
+            "Appointment is outside the second provider's working hours at this office",
         ));
     }
     Ok(())
@@ -383,6 +387,7 @@ pub(super) fn preserve_bookings(
     after_dated: &[Value],
     after_rules: &[Value],
 ) -> ApiResult<()> {
+    let links = list(c, "room_placements")?;
     for appointment in list(c, "appointments")?
         .into_iter()
         .chain(openings::reservations(c)?)
@@ -400,14 +405,15 @@ pub(super) fn preserve_bookings(
         let new = relevant_windows(&appointment, after_dated, after_rules, from, to)?;
         let (was, previously_blocked) = coverage(&appointment, &old)?;
         let (now, blocked) = coverage(&appointment, &new)?;
-        let (secondary_was, _) = secondary_coverage(&appointment, &old)?;
-        let (secondary_now, secondary_blocked) = secondary_coverage(&appointment, &new)?;
+        let (secondary_was, _) = secondary_coverage(&appointment, &old, &links)?;
+        let (secondary_now, secondary_blocked) = secondary_coverage(&appointment, &new, &links)?;
         let previously_available = !previously_blocked
             && available(
                 &appointment,
                 &old,
                 configured(&appointment, before_dated, before_rules),
                 secondary_configured(&appointment, before_dated, before_rules),
+                &links,
             )
             .is_ok();
         let now_available = !blocked
@@ -416,6 +422,7 @@ pub(super) fn preserve_bookings(
                 &new,
                 configured(&appointment, after_dated, after_rules),
                 secondary_configured(&appointment, after_dated, after_rules),
+                &links,
             )
             .is_ok();
         if (was && !now)
@@ -454,6 +461,7 @@ pub(super) fn validate_appointment(c: &Connection, v: &Value) -> ApiResult<()> {
         &windows,
         configured(v, &dated, &rules),
         secondary_configured(v, &dated, &rules),
+        &list(c, "room_placements")?,
     )
 }
 pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
@@ -620,6 +628,8 @@ pub(super) fn find_slots(c: &Connection, q: SlotQuery) -> ApiResult<Value> {
         to.checked_add_signed(Duration::days(1))
             .ok_or_else(|| bad("Date outside supported range"))?,
     )?;
+    let links = list(c, "room_placements")?;
+    let travel = travel::Plan::load(c)?;
     let mut appointments = list(c, "appointments")?;
     appointments.extend(openings::reservations(c)?);
     let search_start = from.and_time(NaiveTime::MIN);
@@ -639,7 +649,7 @@ pub(super) fn find_slots(c: &Connection, q: SlotQuery) -> ApiResult<Value> {
         }
         let start = timestamp(appointment, "start")?;
         let end = timestamp(appointment, "end")?;
-        if overlap(search_start, search_end, start, end) {
+        if travel.near(search_start, search_end, start, end) {
             bookings.push((appointment, start, end));
         }
     }
@@ -658,16 +668,18 @@ pub(super) fn find_slots(c: &Connection, q: SlotQuery) -> ApiResult<Value> {
                 &schedules,
                 true,
                 secondary_configured(&candidate, &dated, &rules),
+                &links,
             )
             .is_ok()
             {
                 let mut occupied = false;
                 for &(appointment, booked_start, booked_end) in &bookings {
-                    if overlap(start, end, booked_start, booked_end)
-                        && (providers_overlap(appointment, &candidate)?
-                            || appointment["operatory"] == q.operatory
-                            || q.patient_id
-                                .is_some_and(|id| appointment["patient_id"] == id))
+                    if travel.missing(appointment, &candidate)?.is_some()
+                        || overlap(start, end, booked_start, booked_end)
+                            && (providers_overlap(appointment, &candidate)?
+                                || appointment["operatory"] == q.operatory
+                                || q.patient_id
+                                    .is_some_and(|id| appointment["patient_id"] == id))
                     {
                         occupied = true;
                         break;

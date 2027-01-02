@@ -951,5 +951,5 @@
     scroll = null;
     handled++;
   });
-  window.enamelCalendar = { draw, openVisit };
+  window.enamelCalendar = { draw, openVisit, beginVisit };
 })();

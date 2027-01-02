@@ -684,7 +684,9 @@ fn check_occupancy(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
     let start = timestamp(v, "start")?;
     let end = timestamp(v, "end")?;
     openings::check_holds(c, v)?;
-    for other in list(c, "appointments")? {
+    let visits = list(c, "appointments")?;
+    scheduling::travel::check(c, v, &visits, id)?;
+    for other in visits {
         if other["id"] == id || !active(&other) {
             continue;
         }
@@ -1171,6 +1173,7 @@ async fn create(
         }
         defaults(&k, &mut v);
         procedure_timing::validate_save(&tx, &mut v, None)?;
+        scheduling::compare::recheck(&tx, &mut v)?;
     }
     let home = if k == "patients" {
         let location = v
@@ -1609,6 +1612,8 @@ fn app(db: Db) -> Router {
         .merge(supplies::routes())
         .merge(workforce::routes())
         .merge(office::routes())
+        .merge(scheduling::compare::routes())
+        .merge(scheduling::travel::routes())
         .merge(openings::routes())
         .merge(insights::routes())
         .merge(chairside::routes())

@@ -298,7 +298,8 @@
           )
         : "") +
       officeCards() +
-      roomTable()
+      roomTable() +
+      window.enamelTravel.panel()
     );
   }
   function homePage() {
