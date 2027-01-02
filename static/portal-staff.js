@@ -113,7 +113,7 @@
     else if (result.specialist) passWindow.innerHTML = window.enamelSpecialist.display(result);
     else
       passWindow.innerHTML = `<div class="body"><h2 id="pass-heading">${welcome ? "Welcome pass" : "Pass for " + esc(p.name)}</h2><p>Use once before ${esc(new Date(result.expires_at).toLocaleTimeString())}. The pass won’t be shown again.</p>
-    <label>${welcome ? "Welcome pass" : "Patient pass"}<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${welcome ? esc(result.label) + " · " + (result.count === 1 ? "1 time" : result.count + " times") + " · Reception review required" : result.representatives ? `Representative access · ${result.representatives} ${result.representatives === 1 ? "person" : "people"} · Selected details only` : `${result.allow_uploads ? "File upload enabled · " : ""}${result.share_id ? `File release #${result.share_id} · ` : ""}${result.summary_id ? `Health summary #${result.summary_id} · ` : ""}${result.form_count} forms · ${result.prefill_count ? `${result.prefill_count} with prior answers · ` : ""}${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}`}</p>
+    <label>${welcome ? "Welcome pass" : "Patient pass"}<input readonly autocomplete="off" value="${esc(result.pass)}"></label><p>${welcome ? esc(result.label) + " · " + (result.count === 1 ? "1 time" : result.count + " times") + " · Reception review required" : result.representatives ? `Representative access · ${result.representatives} ${result.representatives === 1 ? "person" : "people"} · Selected details only` : `${result.collect_insurance ? "Insurance requested · " : ""}${result.allow_uploads ? "File upload enabled · " : ""}${result.share_id ? `File release #${result.share_id} · ` : ""}${result.summary_id ? `Health summary #${result.summary_id} · ` : ""}${result.form_count} forms · ${result.prefill_count ? `${result.prefill_count} with prior answers · ` : ""}${result.instruction_count ? `${result.instruction_count} instruction sheet(s) · ` : ""}${result.decision_id ? `Decision receipt #${result.decision_id} · ` : ""}${result.case_id ? `Case #${result.case_id} · ` : ""} ${result.offer_count} openings${result.contact_review ? " · Contact details" : ""}${result.collect_health ? " · New health history" : ""} · Current balance ${result.show_balance ? "included" : "hidden"}${result.membership_id ? ` · Membership offer #${result.membership_id}` : ""}${result.payment_request_id ? ` · Payment request #${result.payment_request_id}` : ""}${result.payment_plan_id ? ` · Plan #${result.payment_plan_id}` : ""}${result.show_payments ? " · Payment history" : ""}${result.financing_id ? ` · Payment options #${result.financing_id}` : ""}${result.walkout_id ? ` · Visit statement #${result.walkout_id}` : ""}`}</p>
     <p class="muted" id="pass-help" role="status">Copy the pass, sign out, then paste it on the patient sign-in screen. Only use fictional data on this device.</p><div class="actions">${b("Copy pass", "copy-pass", "")}${b("Sign out & open kiosk", welcome ? "open-kiosk:welcome" : "open-kiosk")}${b("Done", "close-pass")}</div></div>`;
     passWindow.showModal();
     passWindow.querySelector("input").select();
@@ -147,6 +147,7 @@
   action("close-pass", conceal);
   action("make-pass", makePass);
   window.enamelPacketPass = (ids, pid) => makePass(ids.join(","), pid);
+  action("insurance-pass", () => makePass("", null, "", "", false, 0, true));
   action("upload-pass", () => makePass("", null, "", "", true));
   action("share-pass", (id) => makePass("", null, "", id));
 
@@ -164,6 +165,7 @@
     share = "",
     upload = false,
     summaryId = 0,
+    insurance = false,
   ) {
     if (target && Number(target) !== patientId) {
       if (!patient(Number(target))) throw Error("Refresh the patient roster.");
@@ -343,6 +345,7 @@
         option +
         offerInstructions +
         (window.enamelSharing?.options(share) || "") +
+        `<div class="wide">${workspace.check("collect_insurance", "Request primary and secondary dental insurance for billing review", insurance ? "checked" : "")}</div>` +
         (role("admin", "clinician")
           ? `<div class="wide">${workspace.check("allow_uploads", "Allow this patient to submit up to five files for staff review", upload ? "checked" : "")}</div>`
           : "") +
@@ -366,6 +369,7 @@
           payment_request_id: Number(d.payment_request_id) || null,
           share_id: Number(d.share_id) || null,
           allow_uploads: !!d.allow_uploads,
+          collect_insurance: !!d.collect_insurance,
           summary: summaryInput(d),
           instruction_ids: sheets.filter((x) => d[`sheet_${x.id}`]).map((x) => x.id),
           walkout_id: Number(d.walkout_id) || null,

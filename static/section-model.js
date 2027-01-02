@@ -47,7 +47,7 @@ const sectionDirectory = (() => {
       ["Booking", ["Closures", "Group booking", "Patient booking", "Welcome passes", "First visits", "Fill openings", "Planned visits"]],
       [
         "Preparation & follow-up",
-        ["Visit preparation", "Eligibility", "Coverage review", "Recall center"],
+        ["Visit preparation", "Eligibility", "Coverage intake", "Coverage review", "Recall center"],
       ],
     ],
     Chart: [

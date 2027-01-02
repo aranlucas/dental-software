@@ -377,3 +377,18 @@ async fn commit(
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(run)))
 }
+/// Run the same single-member attach as the directory. The caller rolls a
+/// preview back or signs the matching intake review in this transaction.
+pub(crate) fn attach_submission(c: &Connection, v: &Value) -> ApiResult<(Value, i64)> {
+    if v["mode"] != "attach" || v["members"].as_array().map(Vec::len) != Some(1) {
+        return Err(bad("Review coverage for one patient at a time."));
+    }
+    auth::permissions::guard(c, RUN, None, v)?;
+    let result = assemble(c, v)?;
+    let id = result
+        .created
+        .first()
+        .copied()
+        .ok_or_else(|| bad("The enrollment was not created."))?;
+    Ok((result.view, id))
+}

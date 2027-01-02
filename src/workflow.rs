@@ -23,6 +23,8 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         intake::RECORDS,
         medical::RECORDS,
         calendar::RECORDS,
+        insurance_cards::RECORDS,
+        coverage_intake::RECORDS,
         translations::RECORDS,
         consents::RECORDS,
         screenings::RECORDS,

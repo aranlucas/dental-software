@@ -197,7 +197,7 @@ async fn protected_reply(
     }
     Ok(reply)
 }
-fn persist_protected(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+fn persist_fresh(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     use std::io::Write;
     let directory = path.parent().ok_or("Invalid export path.")?;
     let mut file = tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
@@ -206,8 +206,7 @@ fn persist_protected(path: &std::path::Path, bytes: &[u8]) -> Result<(), String>
         .map_err(|e| e.to_string())?;
     file.persist_noclobber(path).map_err(|e| {
         if e.error.kind() == std::io::ErrorKind::AlreadyExists {
-            "Choose a new path for the protected backup. The selected file already exists."
-                .to_string()
+            "Choose a new path. The selected file already exists.".to_string()
         } else {
             e.to_string()
         }
@@ -250,7 +249,7 @@ async fn save_protected_backup(
         return Err("Sign in as administrator and prepare another protected copy.".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
-        persist_protected(&path, &reply.body)?;
+        persist_fresh(&path, &reply.body)?;
         Ok(Some(path.to_string_lossy().into_owned()))
     })
     .await
@@ -322,6 +321,56 @@ async fn save_specialist_file(
         specialist_file_reply(router.inner().clone(), index, session_token.as_deref()).await?;
     save_reply(app, reply, name).await
 }
+async fn insurance_card_reply(
+    router: Router,
+    body: Value,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    let reply = dispatch(
+        router,
+        "POST",
+        "/api/insurance-cards/open",
+        Some(body),
+        token,
+    )
+    .await?;
+    let (reply, filename) = checked_file(reply, "enamel-insurance-card")?;
+    if !filename.ends_with(".pdf") {
+        return Err("Choose an approved PDF card.".to_string());
+    }
+    Ok(reply)
+}
+#[tauri::command]
+async fn save_insurance_card(
+    app: tauri::AppHandle,
+    body: Value,
+    session_token: Option<String>,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    // Check the grant after the picker returns, so a withdrawal or sign-out
+    // while the file dialog is open prevents the export.
+    let location = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_file_name("enamel-insurance-card.pdf")
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(item) = location else {
+        return Ok(None);
+    };
+    let path = item.into_path().map_err(|e| e.to_string())?;
+    let checked =
+        insurance_card_reply(router.inner().clone(), body, session_token.as_deref()).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        persist_fresh(&path, &checked.body)?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 async fn upload_reply(
     router: Router,
     body: Value,
@@ -802,6 +851,7 @@ fn main() {
             save_portal_file,
             save_specialist_file,
             save_pending_upload,
+            save_insurance_card,
             save_record_copy,
             save_claim_attachment,
             save_referral,
@@ -882,6 +932,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn bridge_saves_only_the_released_card_pdf_and_rejects_it_after_withdrawal() {
+        use serde_json::json;
+        let dir = tempfile::tempdir().unwrap();
+        let app = enamel::open_app(&dir.path().join("cards.sqlite3"), true).unwrap();
+        let auth=send(&app,"/api/auth/bootstrap",json!({"username":"cardadmin","display_name":"Test admin","password":"Example-card-passphrase-64"}),None).await;
+        let token = auth["token"].as_str();
+        let plan = send(
+            &app,
+            "/api/insurance_plans",
+            json!({"carrier":"Example","plan_name":"Dental"}),
+            token,
+        )
+        .await;
+        let member=send(&app,"/api/enrollments",json!({"patient_id":1,"plan_id":plan["id"],"subscriber_name":"Alex Rivera","subscriber_id":"SAMPLE","effective_date":"2020-01-01"}),token).await;
+        let hdr = b"%PDF-1.7\nFictional only\n%%EOF\n";
+        let doc=send(&app,"/api/documents",json!({"patient_id":1,"name":"Fictional card.pdf","category":"Insurance","media_type":"application/pdf","content_base64":STANDARD.encode(hdr)}),token).await;
+        let view = send(
+            &app,
+            "/api/insurance-cards/board",
+            json!({"patient_id":1}),
+            token,
+        )
+        .await;
+        let target = &view["targets"][0];
+        let event=send(&app,"/api/insurance-cards/sign",json!({"action":"release","scope":"enrollment","target_id":member["id"],"patient_id":1,"target_stamp":target["stamp"],"front":{"document_id":doc["id"],"revision":doc["revision"]},"through":view["today"],"request_id":"example-card-desktop-release","reviewed":true,"confirm":true}),token).await;
+        let open = json!({"patient_id":1,"scope":"enrollment","target_id":member["id"],"release_id":event["id"],"side":"front"});
+        assert!(
+            insurance_card_reply(app.clone(), open.clone(), None)
+                .await
+                .is_err()
+        );
+        let result = insurance_card_reply(app.clone(), open.clone(), token)
+            .await
+            .unwrap();
+        assert_eq!(result.body, hdr);
+        send(&app,"/api/insurance-cards/sign",json!({"action":"withdraw","scope":"enrollment","target_id":member["id"],"patient_id":1,"target_stamp":target["stamp"],"previous_id":event["id"],"reason":"closed","request_id":"example-card-desktop-withdraw","confirm":true}),token).await;
+        assert!(insurance_card_reply(app, open, token).await.is_err());
+    }
+
+    #[tokio::test]
     async fn bridge_protected_copy_requires_admin_and_never_overwrites_a_destination() {
         use serde_json::json;
         let dir = tempfile::tempdir().unwrap();
@@ -909,8 +999,8 @@ mod tests {
                 .any(|w| w == secret.as_bytes())
         );
         let path = dir.path().join("fresh.sqlite3.age");
-        persist_protected(&path, &reply.body).unwrap();
-        assert!(persist_protected(&path, b"other").is_err());
+        persist_fresh(&path, &reply.body).unwrap();
+        assert!(persist_fresh(&path, b"other").is_err());
         assert_eq!(std::fs::read(path).unwrap(), reply.body);
     }
     #[tokio::test]

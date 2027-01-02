@@ -577,6 +577,9 @@
         );
       },
     );
+    signerEvents();
+  }
+  function signerEvents() {
     $("#intake-role").addEventListener("change", (e) => {
       const representative = e.target.value === "representative";
       $("#intake-representative").hidden = !representative;
@@ -631,7 +634,7 @@
    <p>${u.available ? `${u.available} uploads remaining · PNG, JPEG or PDF up to 5 MiB` : "You’ve used all five uploads for this pass."}</p>
    ${actions(u.available ? button("Choose a file", "add-file", true) : "", button("Ask about my uploads", "ask-upload"))}</section>`;
   }
-  function uploadFile() {
+  function uploadFile(insurance = false) {
     if (!view.uploads?.available) return;
     const seq = epoch;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
@@ -678,6 +681,7 @@
         );
       },
     );
+    if (insurance) $("#fields [name=kind]").value = "insurance";
     const field = $("#fields [name=attachment]"),
       info = $("#patient-file-info");
     field.onchange = () => {
@@ -930,7 +934,7 @@
     const thread = conversations(messages);
     app.innerHTML = `<div class="title"><div><div class="mini">Your visit</div><h1>Hello, ${html(view.name)}</h1></div><small>Session ends at ${html(whenEnds)} or after 5 minutes of inactivity.</small></div>
  <div class="layout"><div>${reservations}${bookingView(view.booking)}<section><h2>Appointments</h2>${visits.map((v) => visitCard(v)).join("") || "<p>You have no upcoming appointments.</p>"}</section>${openings}${treatment(view.treatment)}${(view.decision_receipts || []).map(decisionReceipt).join("")}</div>
- <div>${sharedFiles()}${intakeFiles()}${summaryPanel(view.summary)}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}${signedForms()}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
+ <div>${sharedFiles()}${window.enamelPortalInsurance.panel(view, button)}${intakeFiles()}${summaryPanel(view.summary)}${instructions()}${intake()}<section><h2>Forms to complete</h2>${formsList || "<p>You’re all caught up.</p>"}${signedForms()}</section>${membershipCard(view.membership)}${requestCard(view.payment_request)}${financeCard(view.financing)}${paymentPlan(view.payment_plan)}${paymentHistory(view.payment_history)}${walkout(view.walkout)}${account}${campaignSettings(view.campaigns)}${window.enamelPortalSurveys.panel(view.surveys, button, actions)}${reminderSettings}<section><div class="line first"><h2>Messages</h2>${button("Write message", "message")}</div>${thread || "<p>No messages yet. Contact the office here with a non-urgent question.</p>"}</section>${view.practice ? `<section><h2>Practice contact</h2>${locationInfo(view.practice)}</section>` : ""}</div></div>`;
   }
   async function run(fn) {
     if (busy) return;
@@ -1251,6 +1255,15 @@
     if (key === "summary-open") return run(readSummary);
     if (key === "summary-print") return run(printSummary);
     if (key === "summary-ask" && view.summary) return compose("Question about my health summary");
+    if (key === "coverage-upload") return uploadFile(true);
+    if (key === "coverage-add")
+      return window.enamelPortalInsurance.open(view, Number(id), {
+        ask,
+        save,
+        html,
+        signature: intakeSignature,
+        signerEvents,
+      });
     if (key === "add-file") return uploadFile();
     if (key === "ask-upload") return compose("Files I submitted");
     if (key === "share-open") return run(() => getFile(+id, false));
