@@ -1,6 +1,9 @@
 //! Versioned clinical forms and captured attestations, not verified signer identity.
 use super::*;
+pub(crate) mod comparison;
 pub(crate) mod conditions;
+mod history;
+pub(crate) mod prefill;
 use std::collections::{BTreeMap, HashSet};
 fn bounded<'a>(v: &'a Value, key: &str, max: usize, required: bool) -> ApiResult<&'a str> {
     let value = v[key]
@@ -458,6 +461,9 @@ pub(super) fn canonical_payload(form: &Value) -> ApiResult<String> {
     if let Some(scope) = form.get("consent") {
         payload["consent"] = scope.clone();
     }
+    if let Some(source) = form.get("prefill") {
+        payload["prefill"] = source.clone();
+    }
     Ok(sorted(&payload).to_string())
 }
 pub(super) fn verify(form: &Value) -> ApiResult<String> {
@@ -496,6 +502,7 @@ pub(super) fn portal_sign(c: &Connection, id: i64, form: Value, v: &Value) -> Ap
 
 fn finalize(tx: &Connection, id: i64, mut form: Value, captured: Value) -> ApiResult<Value> {
     consents::check(tx, &form)?;
+    prefill::check_source(tx, &form)?;
     if let Some(correction) = form.get("correction") {
         let source = record(tx, "patient_forms", integer(correction, "source_id")?)?;
         verify(&source)?;

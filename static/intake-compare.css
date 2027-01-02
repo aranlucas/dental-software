@@ -1,0 +1,120 @@
+.ic-sources,
+.ic-question {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.ic-sources > div {
+  background: #f4f7f6;
+  padding: 14px;
+  border-radius: 10px;
+}
+.ic-sources p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #526c64;
+  margin: 6px 0 0;
+}
+.ic-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+}
+.ic-filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.ic-filters input {
+  width: 17px;
+  height: 17px;
+  accent-color: #126552;
+}
+.ic-mode {
+  font-size: 12px;
+  color: #556b65;
+}
+.ic-question {
+  border-top: 1px solid #ccd9d6;
+  grid-template-columns: 1fr 1fr 1fr;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+.ic-question > div {
+  min-width: 0;
+}
+.ic-question h4 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.ic-question small,
+.ic-before small {
+  display: block;
+  color: #5c716b;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.ic-change {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #185b4b;
+  background: #e1f3ee;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.ic-question[data-change="same"] .ic-change {
+  color: #51625d;
+  background: #f1f4f3;
+}
+.ic-question > div > span:not(.ic-change),
+.ic-before span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ic-question em,
+.ic-before em {
+  color: #62706c;
+  font-size: 14px;
+}
+.ic-only .ic-question[data-change="same"] {
+  display: none;
+}
+@media (max-width: 660px) {
+  .ic-sources,
+  .ic-question {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ic-question > div:nth-child(n + 2) {
+    border-left: 2px solid #c0d8cf;
+    padding-left: 12px;
+  }
+  .ic-question > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 6px;
+    justify-content: space-between;
+  }
+}
+@media print {
+  .ic-review .ic-filters label {
+    display: none;
+  }
+  .ic-question,
+  .ic-sources {
+    font-size: 10pt;
+  }
+  .ic-question {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .ic-sources {
+    grid-template-columns: 1fr 1fr;
+  }
+}

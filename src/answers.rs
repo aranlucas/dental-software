@@ -9,6 +9,21 @@ pub(super) fn routes() -> Router<Db> {
             "/answers.js",
             asset("text/javascript", include_str!("../static/answers.js")),
         )
+        .route(
+            "/api/patient-forms/{id}/comparison",
+            get(forms::comparison::get_comparison),
+        )
+        .route(
+            "/intake-compare.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/intake-compare.js"),
+            ),
+        )
+        .route(
+            "/intake-compare.css",
+            asset("text/css", include_str!("../static/intake-compare.css")),
+        )
         .route("/api/answer-maps", post(configure))
         .route("/api/answer-maps/{id}/retire", post(retire))
         .route("/api/care/answers", post(send))
@@ -147,6 +162,7 @@ async fn send(
             "patient_id",
             "form_id",
             "mapping_id",
+            "comparison_digest",
             "revision",
             "contact",
             "health",
@@ -169,7 +185,13 @@ async fn send(
     let form = on_patient(&tx, pid, "patient_forms", fid)?;
     forms::verify(&form)?;
     check_revision(&form, &v)?;
-    if list(&tx, "patient_forms")?
+    if let Some(digest) = v.get("comparison_digest") {
+        if digest != &forms::comparison::compare(&tx, &form)?["digest"] {
+            return Err(conflict(
+                "The prior intake or signed history changed. Review these answers again.",
+            ));
+        }
+    } else if patient_records(&tx, "patient_forms", pid)?
         .iter()
         .any(|f| f["correction"]["source_id"] == fid)
     {
@@ -229,7 +251,7 @@ pub(super) fn check_source(c: &Connection, entry: &Value) -> ApiResult<()> {
     };
     let signed = on_patient(c, integer(entry, "patient_id")?, "patient_forms", id)?;
     forms::verify(&signed)?;
-    if list(c, "patient_forms")?
+    if patient_records(c, "patient_forms", integer(entry, "patient_id")?)?
         .iter()
         .any(|f| f["correction"]["source_id"] == id)
     {

@@ -908,7 +908,7 @@
     const formsList = forms
       .map(
         (f) =>
-          `<div class="line"><div><h3>${html(f.title)}</h3>${f.consent ? `<small>${f.consent.services.length} procedure(s) · Sign by ${html(f.consent.sign_by)}</small>` : ""}</div>${button("Review form", `form:${f.id}`)}</div>`,
+          `<div class="line"><div><h3>${html(f.title)}</h3>${f.consent ? `<small>${f.consent.services.length} procedure(s) · Sign by ${html(f.consent.sign_by)}</small>` : ""}</div>${f.prior_available ? actions(button("Review previous answers", `prior:${f.id}`, true), button("Start blank", `form:${f.id}`)) : button("Review form", `form:${f.id}`)}</div>`,
       )
       .join("");
 
@@ -1067,11 +1067,41 @@
       input = `<textarea rows="2" name="${key}" maxlength="20000" ${req}></textarea>`;
     return `<label>${caption}${input}</label>`;
   }
-  function sign(f) {
+
+  async function reviewPrior(f) {
+    if (!f?.prior_available) return;
+    const doc = await send({ action: "review_prior", id: f.id });
+    if (!doc || doc.id !== f.id) return;
+    function chosen() {
+      const selected = new Map();
+      for (const [i, q] of doc.items.entries()) {
+        const input = $(`#prior-${i}`);
+        input.disabled = !!q.parent && !selected.has(q.parent);
+        if (input.disabled) input.checked = false;
+        if (input.checked) selected.set(q.key, q.answer);
+      }
+      return selected;
+    }
+    const value = (v) => (v === true ? "Yes" : v === false ? "No" : v);
+    ask(
+      "Review previous answers",
+      `<h3>${html(f.title)}</h3><p>Signed ${html(when(doc.signed_at))}. Select the answers you want to use as a starting point. You can change them on the next screen. Nothing is filed until you sign.</p>
+         <div class="prior-choices">${doc.items.map((q, i) => `<label class="check"><input id="prior-${i}" type="checkbox"><span>${html(q.label)}<strong>${html(value(q.answer))}</strong>${q.parent ? `<small>Choose “${html(doc.items.find((p) => p.key === q.parent)?.label)}” first.</small>` : ""}</span></label>`).join("")}</div>`,
+      "Use selected answers",
+      () => {
+        const data = chosen();
+        if (!data.size) throw Error("Select at least one answer or cancel to start blank.");
+        sign(f, data);
+      },
+    );
+    $("#fields .prior-choices").addEventListener("change", chosen);
+    chosen();
+  }
+  function sign(f, prior) {
     let signature, readAnswers;
     ask(
       f.title,
-      `${window.enamelConsentDocument.contents(f.consent)}<div class="copy">${html(f.body)}</div>${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Your full name<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true)}<label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form, confirm my answers and agree to sign.</label>`,
+      `${window.enamelConsentDocument.contents(f.consent)}<div class="copy">${html(f.body)}</div>${prior ? `<p class="using-prior">Using ${prior.size} previous ${prior.size === 1 ? "answer" : "answers"}. Check every answer before you sign. To start blank, cancel and choose Start blank.</p>` : ""}${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Your full name<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true)}<label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form, confirm my answers and agree to sign.</label>`,
       "Sign & submit",
       (d) => {
         const answers = readAnswers();
@@ -1079,6 +1109,7 @@
           {
             action: "sign",
             id: f.id,
+            ...(prior ? { prior_fields: [...prior.keys()] } : {}),
             answers,
             ...signature(),
             signer_name: d.signer_name,
@@ -1088,6 +1119,14 @@
         );
       },
     );
+
+    if (prior) {
+      for (const [key, value] of prior) {
+        const control = $("#details").elements.namedItem(`answer-${key}`);
+        if (control.type === "checkbox") control.checked = value === true;
+        else control.value = value;
+      }
+    }
     signature = window.enamelCaseInk.bind(modal);
     readAnswers = window.enamelFormConditions.bind($("#fields"), f.fields, "answer-");
   }
@@ -1130,6 +1169,7 @@
     if (key === "share-question") return compose("Files from the practice");
     if (key === "receipt") return run(() => openFormReceipt(+id));
     if (key === "receipt-print") return run(printFormReceipt);
+    if (key === "prior") return run(() => reviewPrior(item(view.forms)));
     if (key === "form") return sign(item(view.forms));
     if (key === "membership") return membershipDecision(id);
     if (key === "ask-membership" && view.membership)
