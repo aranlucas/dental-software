@@ -799,6 +799,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         "refunds" => "refund",
         "credit_transfers" => "adjust",
         "claims" | "claim_outcomes" | "claim_supplemental_receipts" => "claims",
+        _ if payers::RECORDS.contains(&k) => "insurance",
         "insurance_plans"
         | "enrollments"
         | "fee_schedules"

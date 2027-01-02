@@ -71,6 +71,7 @@ mod letters;
 mod lookups;
 mod mailbox;
 mod medical;
+mod payers;
 use lookups::{list, patient_records, record};
 mod memberships;
 mod migration;
@@ -1611,6 +1612,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(payers::routes())
         .merge(households::routes())
         .merge(duplicates::routes())
         .merge(office_calls::routes())

@@ -129,6 +129,7 @@
               }),
             )
           : `<div class="body">${notice("Add a dental plan before configuring the test file.")}</div>`,
+        b("Payer directory", "pyd-directory"),
       ) +
       notice(
         "Settings are versioned by plan. Stored files keep the profile used when prepared. Only administrators can edit test identifiers.",
@@ -138,13 +139,19 @@
   action("ex-profile", (id) => {
     const p = get("insurance_plans", id),
       profile = profileFor(id),
-      v = profile?.values || {};
+      directory = window.enamelPayers?.payerFor(id),
+      v = profile?.values || { payer_id: directory?.payer_id };
     const sections = { 0: "Test routing", 4: "Billing provider", 12: "Rendering dentist" };
     dialog(
       `Test profile · ${p.carrier}`,
       note(
         `${p.plan_name}. Use fictional values only. Enter ID, tax, phone and ZIP digits without spaces or punctuation.`,
       ) +
+        (directory?.payer_id
+          ? note(
+              `Directory · ${directory.name} · ${directory.payer_id}. Check the test route independently.`,
+            )
+          : "") +
         `<div class="wide">${b("Use fictional example", "ex-sample")}</div>` +
         inputs
           .map(

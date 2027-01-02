@@ -13,6 +13,10 @@ test("browse role-specific sections, change the sidebar landing choice and keep 
   await click("Browse Manage sections");
   await expect(modal).toContainText("Import & recovery");
   await expect(modal).toContainText("Opening balances");
+  await expect(modal.locator("section").filter({ hasText: "Codes & coverage" })).toContainText(
+    "Payer directory",
+  );
+  await expect(modal.locator('[data-sd-open="Payer directory"]')).toBeInViewport();
   await expect(modal.locator("[data-sd-open]").last()).toBeInViewport();
   await shot("sections-manage");
   await click("Open Procedure codes first");

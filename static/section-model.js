@@ -29,7 +29,7 @@ const sectionDirectory = (() => {
           "Letter templates",
         ],
       ],
-      ["Codes & coverage", ["Procedure codes", "Fee tools", "Membership plans", "Benefit years"]],
+      ["Codes & coverage", ["Procedure codes", "Fee tools", "Membership plans", "Payer directory", "Benefit years"]],
       [
         "Import & recovery",
         [
