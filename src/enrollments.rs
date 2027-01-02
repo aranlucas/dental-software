@@ -59,21 +59,7 @@ pub(super) async fn revise(
         return Err(bad("Change at least one coverage field"));
     }
     finance::validate(&tx, "enrollments", &next, id)?;
-    let mut affected = Vec::new();
-    for claim in list(&tx, "claims")?
-        .into_iter()
-        .filter(|c| c["enrollment_id"] == id && c["status"] != "void")
-    {
-        if !finance::coverage_contains(&next, date(&claim, "service_date")?)? {
-            if matches!(claim["status"].as_str(), Some("draft" | "ready")) {
-                return Err(conflict(&format!(
-                    "Resolve or void pending claim #{} before excluding its service date from coverage",
-                    claim["id"]
-                )));
-            }
-            affected.push(claim);
-        }
-    }
+    let affected = outside_claims(&tx, id, &next)?;
     let mut expected_ids: Vec<_> = affected.iter().filter_map(|c| c["id"].as_i64()).collect();
     expected_ids.sort_unstable();
     let mut acknowledged = q.acknowledged_claim_ids;
@@ -83,6 +69,37 @@ pub(super) async fn revise(
             "Review and acknowledge every submitted or received claim outside the corrected coverage dates",
         ));
     }
+    let revised = apply(&tx, old, next, &q.reason, &affected)?;
+    tx.commit()?;
+    Ok(Json(revised))
+}
+
+fn outside_claims(c: &Connection, id: i64, next: &Value) -> ApiResult<Vec<Value>> {
+    let mut affected = Vec::new();
+    for claim in patient_records(c, "claims", integer(next, "patient_id")?)?
+        .into_iter()
+        .filter(|c| c["enrollment_id"] == id && c["status"] != "void")
+    {
+        if !finance::coverage_contains(next, date(&claim, "service_date")?)? {
+            if matches!(claim["status"].as_str(), Some("draft" | "ready")) {
+                return Err(conflict(&format!(
+                    "Resolve or void pending claim #{} before excluding its service date from coverage",
+                    claim["id"]
+                )));
+            }
+            affected.push(claim);
+        }
+    }
+    Ok(affected)
+}
+fn apply(
+    c: &Connection,
+    old: Value,
+    mut next: Value,
+    reason: &str,
+    affected: &[Value],
+) -> ApiResult<Value> {
+    let id = integer(&old, "id")?;
     let revision = old["revision"]
         .as_i64()
         .unwrap_or(0)
@@ -92,15 +109,40 @@ pub(super) async fn revise(
     next["updated_at"] = json!(Utc::now().to_rfc3339());
     let actor = auth::actor_snapshot();
     insert(
-        &tx,
+        c,
         "enrollment_revisions",
-        json!({"patient_id":old["patient_id"],"enrollment_id":id,"revision":revision,"before":old,"after":next,"reason":q.reason.trim(),"actor":actor,"affected_claims":affected}),
+        json!({"patient_id":old["patient_id"],"enrollment_id":id,"revision":revision,"before":old,"after":next,"reason":reason.trim(),"actor":actor,"affected_claims":affected}),
     )?;
-    save(&tx, "enrollments", id, &next)?;
-    audit(&tx, "revise_coverage", "enrollments", id)?;
-    tx.commit()?;
-    Ok(Json(next))
+    save(c, "enrollments", id, &next)?;
+    audit(c, "revise_coverage", "enrollments", id)?;
+    Ok(next)
 }
+
+/// Stage an inclusive coverage end using exactly the same validation, claims
+/// and immutable correction history as the individual coverage editor.
+pub(crate) fn shorten(
+    c: &Connection,
+    old: &Value,
+    through: NaiveDate,
+    reason: &str,
+) -> ApiResult<Vec<Value>> {
+    let id = integer(old, "id")?;
+    if through < date(old, "effective_date")?
+        || (old["end_date"].as_str().is_some_and(|s| !s.is_empty())
+            && through >= date(old, "end_date")?)
+    {
+        return Err(bad(
+            "Choose an earlier coverage end on or after the enrollment start.",
+        ));
+    }
+    let mut next = old.clone();
+    next["end_date"] = json!(through);
+    finance::validate(c, "enrollments", &next, id)?;
+    let affected = outside_claims(c, id, &next)?;
+    apply(c, old.clone(), next, reason, &affected)?;
+    Ok(affected)
+}
+
 pub(super) fn validate(v: &Value) -> ApiResult<()> {
     if integer(v, "revision")? < 1 || integer(v, "enrollment_id")? < 1 {
         return Err(bad("Invalid enrollment history revision"));

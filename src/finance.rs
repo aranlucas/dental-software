@@ -41,6 +41,9 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
         "enrollments" => {
             reference(c, v, "patient_id", "patients")?;
             reference(c, v, "plan_id", "insurance_plans")?;
+            if id == 0 {
+                payers::available(c, integer(v, "plan_id")?)?;
+            }
             text(v, "subscriber_name")?;
             text(v, "subscriber_id")?;
             choice(v, "relationship", &["self", "spouse", "child", "other"])?;
@@ -59,8 +62,8 @@ pub(super) fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult
             } else {
                 date(v, "end_date")?
             };
-            for other in list(c, "enrollments")? {
-                if other["id"] == id || other["patient_id"] != v["patient_id"] {
+            for other in patient_records(c, "enrollments", integer(v, "patient_id")?)? {
+                if other["id"] == id {
                     continue;
                 }
                 let other_end = if other["end_date"].as_str().unwrap_or("").is_empty() {

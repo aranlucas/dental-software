@@ -21,7 +21,7 @@ fn cleaned(s: &Value) -> String {
         .join(" ")
         .to_uppercase()
 }
-pub(super) fn coverage_key(e: &Value) -> String {
+pub(crate) fn coverage_key(e: &Value) -> String {
     sha256_hex(
         &json!([
             e["plan_id"],

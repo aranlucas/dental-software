@@ -14,6 +14,7 @@ window.enamelSearchModel = (() => {
     "Visit types": "reasons appointment presets durations colors",
     "Chart buttons": "quick chart favorites preset multi-code group",
     "Procedure codes": "catalog import categories mapping hygiene timing",
+    "Payer directory": "insurance carrier employer group plan policy member subscriber dependent enrollment roster",
     "Fee tools": "schedules prices rates pricing billed allowed import copy adjust compare",
     "Note templates": "clinical prompts soap phrases",
     "Staff schedule": "shifts leave availability roster",
