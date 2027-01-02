@@ -112,17 +112,26 @@ async fn activity(
     Json(v): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     origin(&h)?;
-    object(&v, &["active"])?;
+    object(&v, &["active", "workspace_token"])?;
     let active = v["active"]
         .as_bool()
         .ok_or_else(|| bad("Choose whether to renew the idle timer"))?;
     let c = lock(&db)?;
-    identify(&c, &h, active)?;
+    let actor = identify(&c, &h, active)?;
+    let changed = if v.get("workspace_token").is_some() {
+        let token = text(&v, "workspace_token")?;
+        if token.len() != 64 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(bad("Check the workspace token."));
+        }
+        changes::marker(&c, &actor)? != token
+    } else {
+        false
+    };
     let (minutes, _) = settings(&c)?;
     let (_, last, expires) = current(&c, &h)?;
     let at = now();
     Ok(Json(
-        json!({"idle_minutes":minutes,"remaining_seconds":(last+minutes*60).min(expires)-at,"absolute_seconds":expires-at}),
+        json!({"idle_minutes":minutes,"remaining_seconds":(last+minutes*60).min(expires)-at,"absolute_seconds":expires-at,"workspace_changed":changed}),
     ))
 }
 async fn sessions(State(db): State<Db>, h: HeaderMap) -> ApiResult<Json<Value>> {

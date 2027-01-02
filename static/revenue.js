@@ -360,6 +360,67 @@
     }
   }
 
+  window.enamelWorkday?.source(
+    "claims",
+    "Claim worklist",
+    "Billing",
+    () => {
+      const history = new Map(rows("claim_activities").map((x) => [x.claim_id, x]));
+      return rows("claims").flatMap((r) => {
+        const h = history.get(r.id);
+        if (
+          r.status === "void" ||
+          (!outstanding(r) && !reconcile(r) && !h?.open_issue && !h?.follow_up)
+        )
+          return [];
+        const target = isSubmitted(r) ? dayOffset(localDay(historyDate(r)), 30) : "";
+        return [
+          {
+            id: r.id,
+            pid: r.patient_id,
+            label: reconcile(r)
+              ? "Reconcile claim"
+              : h?.open_issue
+                ? "Open claim issue"
+                : `Claim · ${r.status}`,
+            detail: carrierOf(r),
+            due: [target, h?.follow_up].filter(Boolean).sort()[0],
+            priority: h?.open_issue ? "urgent" : "",
+            action: `oc-worklist:${r.id}`,
+          },
+        ];
+      });
+    },
+    visible,
+  );
+  window.enamelWorkday?.source(
+    "preauth",
+    "Preauthorizations",
+    "Billing",
+    () =>
+      rows("preauthorizations")
+        .filter((r) => ["pending", "more information"].includes(r.status))
+        .map((r) => ({
+          id: r.id,
+          pid: r.patient_id,
+          due: r.follow_up,
+          label: r.status === "pending" ? "Pending authorization" : "Information requested",
+          detail: r.carrier,
+          action: `wd-auth:${r.id}`,
+        })),
+    visible,
+  );
+  action("wd-auth", (id) => {
+    const r = getAuth(id);
+    if (!r) return;
+    preFilter = "patient";
+    go("Claims", "Preauthorizations", r.patient_id);
+    const box = document.querySelector(`[data-preauth-id="${r.id}"] details`);
+    if (box) {
+      box.open = true;
+      box.scrollIntoView({ block: "start" });
+    }
+  });
   action("oc-worklist", (id) => {
     const c = getClaim(id);
     if (!c) throw Error("Refresh the claim list.");
@@ -650,7 +711,7 @@
           .map((a) => {
             const open = ["pending", "more information"].includes(a.status);
             const approved = ["approved", "partial"].includes(a.status);
-            return `<div class="rcm-entry prior-request"><details><summary><span><b>${esc(pName(a.patient_id))}</b><small>#${a.id} · ${esc(a.carrier)}</small></span>
+            return `<div class="rcm-entry prior-request" data-preauth-id="${a.id}"><details><summary><span><b>${esc(pName(a.patient_id))}</b><small>#${a.id} · ${esc(a.carrier)}</small></span>
       <span>${badge(approved && a.expires < localDate() ? "expired" : a.status)}<small>${open ? `Follow up ${esc(a.follow_up)}` : esc(a.reference || "")}</small></span>
       <span><b>${money(a.total_cents)}</b><small>${approved ? `${money(a.approved_cents)} approved` : "Requested"}</small></span>
       <span class="${open && due(a.follow_up) ? "rcm-warning" : ""}">${open && due(a.follow_up) ? "Follow up due" : approved ? `Until ${esc(a.expires)}` : esc(a.service_date)}</span></summary>

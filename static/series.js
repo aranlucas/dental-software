@@ -929,6 +929,25 @@
       )
     );
   }
+  window.enamelWorkday?.source(
+    "series",
+    "Imaging review",
+    "Clinical",
+    () =>
+      latest(rows("image_series"))
+        .filter((r) => r.status === "draft")
+        .map((t) => ({
+          id: t.id,
+          pid: t.patient_id,
+          label:
+            t.slots.length === t.document_ids.length
+              ? "Unsigned imaging report"
+              : "Incomplete series",
+          detail: `${t.document_ids.length} of ${t.slots.length} positions`,
+          action: `jump:Imaging:${t.patient_id}:Image series`,
+        })),
+    canSee,
+  );
   section("Inbox", "Team tasks", "Imaging review", pending, canSee);
   window.addEventListener("enamel-logout", () => {
     docPatient = null;

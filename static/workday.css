@@ -1,0 +1,124 @@
+.wd-top,
+#wd-counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.wd-top {
+  padding: 5px 0 12px;
+}
+.wd-top button,
+#wd-counters button {
+  border-radius: 24px;
+}
+.wd-top [aria-pressed="true"],
+#wd-counters [aria-pressed="true"] {
+  color: white;
+  background: #0d5d50;
+  border-color: #0d5d50;
+}
+#wd-counters {
+  margin: 14px 0;
+}
+#wd-counters button {
+  font-size: 12px;
+  padding: 6px 11px;
+}
+#wd-area #wd-filters {
+  display: grid;
+  grid-template-columns: minmax(176px, 1.5fr) repeat(5, minmax(110px, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#wd-area #wd-filters label {
+  min-width: 0;
+}
+#wd-filters input,
+#wd-filters select {
+  min-width: 0;
+  width: 100%;
+}
+#wd-area .wd-help {
+  font-size: 12px;
+  max-width: 78ch;
+}
+#wd-result td {
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+#wd-result td:first-child {
+  min-width: 132px;
+}
+#wd-result td:last-child {
+  width: 213px;
+}
+#wd-result .actions {
+  gap: 5px;
+}
+.wd-date {
+  font-variant-numeric: tabular-nums;
+}
+.wd-late {
+  color: #963725;
+  font-weight: 600;
+}
+#wd-result small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#wd-result small.wd-late {
+  color: #963725;
+}
+#wd-result small.wd-priority {
+  width: fit-content;
+  color: #764300;
+  background: #fff0cd;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+#wd-area table {
+  font-size: 13px;
+}
+@media (max-width: 1300px) {
+  #wd-area #wd-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #wd-filters label:first-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 720px) {
+  #wd-area #wd-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wd-top,
+  #wd-counters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wd-top button,
+  #wd-counters button {
+    min-width: 0;
+    flex: none;
+  }
+  #wd-result td:last-child {
+    width: auto;
+  }
+}
+@media print {
+  .wd-sheet tbody tr {
+    break-inside: avoid;
+  }
+  .wd-sheet small {
+    display: block;
+  }
+  .wd-sheet td {
+    vertical-align: top;
+  }
+}

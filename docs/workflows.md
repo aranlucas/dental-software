@@ -578,6 +578,40 @@ Use fictional exercises only. No clinical recommendations, automated translation
 - **Inbox → Team tasks** supports patient-linked and unassigned tasks, staff ownership, due dates, priority and handoff history. **Outreach** brings together unconfirmed visits and recalls. A contact entry can change one visit's confirmation and assign a callback in a single transaction. An error leaves all three unchanged. See the [Open Dental communication log](https://www.opendental.com/manual/commlog.html).
 - The administrative contact log and task list are visible across staff roles. Use the clinical chart for medical details. A phone, text, letter or email entry records activity by staff. It does not send anything.
 
+### Recurring team tasks
+
+[Open Dental task reminders](https://www.opendental.com/manual/taskreminders.html) informed the scheduling and completion workflow.
+
+- Open **Inbox → Task lists → Routines**. Create a practice or patient task and preview the first 12 dates before saving. The local due time is for planning. Future work is visible immediately. No desktop alert, external message or background process is scheduled.
+- Choose a single occurrence, calendar days, selected weekdays on a repeating Monday-based week, months or years. Monthly options include the same date, the last day, the first through fourth occurrence of a weekday and its last occurrence. The selected end date is inclusive. Shorter months clamp the day to their last date and retain the original date for later months.
+- Completing a task releases the next occurrence on the original schedule. Reassigning or editing the current task passes its owner, priority, list, title and details forward. An unavailable owner leaves the next task unassigned. A changed due date, handoff notes and appointment links stay with one task. Reopening old work never creates a second series.
+- **Stop routine** requires the current owner, creator or administrator and a reason. It stops future tasks and leaves any open work in place. **History** compares each original date with the current due date and status.
+
+### Daily work
+
+Open **Inbox → My work** or choose **Daily work** from Team tasks. [CareStack’s front office dashboards](https://carestack.com/en-GB/dental-software/features/front-office-dashboards) bring staff work and patient flow together. Enamel uses the same chart and staff permissions in this view as in the original lists.
+
+- **Mine or followed** includes assignments, watched tasks and subscriptions. Use **Everyone** to start over across all visible items. Filter by owner, area, worklist or selected patient. Search also matches the displayed reference number.
+- **Needs attention** includes priority, overdue, due today and undated work. A routine with a specific due time moves to overdue once that time passes. Timeless deadlines move to overdue the following day. Times reflect the local clock at the last refresh. **Later** includes future deadlines, even if flagged for priority.
+- Clinical staff can open drafts, co-signatures, image series, medication reviews, surgical and visit follow-ups, tissue reviews, endodontics, pathology, instructions, referrals, and outside-file or summary reviews. The front desk can open inquiries and contact reviews. Billing can open claims, preauthorizations, estimates and payment requests. The other specialized reports remain available separately.
+- Open an entry to act on it in its original workflow. An assigned task and the work it references can both appear. Completing a task leaves the original review open. The filtered printout includes patient names and staff task titles. It omits notes and task details and rechecks for a newer workspace before printing. If a list fails to load, totals cover only the available lists and printing stays disabled.
+
+### Changes on another workstation
+
+The staff workspace checks for changes with the existing session check, generally within 20 seconds in an active window. The indicator covers changes to shared record types visible to the signed-in role, staff directory changes and the current user's task preferences. It cannot signal every change to a time-dependent view, appointment hold or session. **Refresh workspace** loads a new snapshot after you finish editing. Save any page-level selections first. The app keeps forms open, and the existing server-side version checks still apply when saving.
+
+The schema 9 upgrade adds transaction-bound change counters indexed by record type. The application checks a digest for the current role and staff member. The session check sends no record details and passive checks do not extend the idle limit.
+
+### Shared lists and personal task inboxes
+
+[Open Dental’s task area](https://opendental.com/manual/tasksarea.html) describes staff subscriptions, unread work and links to appointments. In Enamel these are part of **Inbox → Task lists**.
+
+1. Choose **Manage lists**. An administrator can organize the directory up to four levels deep, rename or move a list and archive it once open work and child lists have moved. Existing history stays with the list. Subscribing to a list covers that list alone.
+2. Choose **Show tasks → New task** or use the regular team task editor. A patient task can also link an appointment. Check a changed link against the current appointment before updating it. Visit preparation tasks keep their original visit link.
+3. **My inbox** includes assignments, tasks in subscribed lists and individually watched tasks. Mark the displayed revision read or unread. Another edit brings the task back to unread. Read status, subscriptions and watches belong to the signed-in staff member. The task itself and its handoff notes remain visible to all staff. Keep clinical notes in the chart.
+4. Search tasks, select a date range by due date or linked visit date, or filter by owner, list and selected patient. Open the patient or appointment directly. Select up to 100 entries across pages for reading or moving. A stale task or destination stops the entire move.
+5. **Print tasks** lists the filtered work for internal use. It leaves out handoff comments. The file and appointment references are internal to this fictional practice.
+
 ### Visit callbacks
 
 [Sensei Cloud’s patient follow-up list](https://help.gosensei.com/hc/en-us/articles/4405818301975-How-to-Use-the-Patient-Follow-Up-List) informed **Inbox → Visit callbacks**. This list covers any appointment type and works separately from the timeline in **Surgical follow-up**.

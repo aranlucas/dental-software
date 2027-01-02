@@ -271,6 +271,23 @@
       panel("Return visits", data.length ? results(data) : notice("No open cases match this view."))
     );
   }
+  window.enamelWorkday?.source(
+    "endo",
+    title,
+    "Clinical",
+    () =>
+      rows("endo_cases")
+        .filter(open)
+        .map((c) => ({
+          id: c.id,
+          pid: c.patient_id,
+          label: `Tooth #${c.tooth} · ${stages[c.stage]}`,
+          due: c.next_date,
+          priority: c.priority,
+          action: `endo-open:${c.patient_id}:${c.id}`,
+        })),
+    read,
+  );
   section("Inbox", "Team tasks", title, draw, read);
   action("endo-queue-filter", (clear) => {
     for (const el of document.querySelectorAll("#endo-filter [name]"))

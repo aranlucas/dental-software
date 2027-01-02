@@ -40,6 +40,8 @@ pub(super) fn create_linked_task(
             "status",
             "priority",
             "details",
+            "task_list",
+            "appointment",
         ],
     )?;
     normalize(&mut input);
@@ -61,6 +63,7 @@ pub(super) fn create_linked_task(
         }
         task["preparation"] = json!({"appointment_id":id,"area":area});
     }
+    tasklists::file(c, &mut task, &input, &mut json!({}))?;
     workflow::create(c, "tasks", task)
 }
 
@@ -76,6 +79,8 @@ pub(super) fn edit_task(c: &Connection, id: i64, mut input: Value) -> ApiResult<
             "title",
             "details",
             "comment",
+            "task_list",
+            "appointment",
         ],
     )?;
     normalize(&mut input);
@@ -99,6 +104,8 @@ pub(super) fn edit_task(c: &Connection, id: i64, mut input: Value) -> ApiResult<
         || input.get("status").is_none()
         || input.as_object().unwrap().len() != 1
         || !item["assignee"].is_null()
+        || !item["task_list_id"].is_null()
+        || !item["routine_id"].is_null()
         || !item["patient_id"].is_null()
     {
         check_revision(&item, &input)?;
@@ -129,6 +136,7 @@ pub(super) fn edit_task(c: &Connection, id: i64, mut input: Value) -> ApiResult<
     if item.get("details").is_some() {
         optional_text(&item, "details")?;
     }
+    tasklists::file(c, &mut item, &input, &mut before)?;
     validate(c, "tasks", &item, id)?;
     let note = optional(&input, "comment")?;
     if before.as_object().unwrap().is_empty() && note.is_empty() {
@@ -136,7 +144,11 @@ pub(super) fn edit_task(c: &Connection, id: i64, mut input: Value) -> ApiResult<
     }
     let event =
         json!({"status":item["status"],"note":note,"before":before,"assignee":item["assignee"]});
+    let completed = event["before"]["status"] == "open" && item["status"] == "done";
     workflow::transition(c, "tasks", &mut item, event)?;
+    if completed {
+        tasklists::routines::advance(c, &item)?;
+    }
     Ok(item)
 }
 

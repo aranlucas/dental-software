@@ -178,6 +178,8 @@ window.enamelSearchModel = (() => {
     Checkout: "household payment transfer credit allocate balance",
     Procedures: "plans tooth fees chart codes",
     Cases: "treatment options estimates prices accept consent",
+    "My work": "today dashboard overview open priorities my assignments urgent due overdue pending daily work",
+    "Task lists": "unread watched followed tasks lists subscription personal work inbox reminder recurring repeat office routines calendar",
     "Team tasks": "task list assign urgent due",
     Supplies: "inventory lots supplier goods purchase orders",
     "Lab tracking":

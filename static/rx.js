@@ -677,6 +677,21 @@
     );
   }
   action("rx-queue", () => go("Inbox", "Rx review"));
+  window.enamelWorkday?.source(
+    "rx",
+    "Rx review",
+    "Clinical",
+    () =>
+      pending().map((d) => ({
+        id: d.id,
+        pid: d.patient_id,
+        owner: d.reviewer,
+        due: d.due_date,
+        label: d.purpose === "renewal" ? "Renewal review" : "Prescription review",
+        action: `rx-chart:${d.patient_id}`,
+      })),
+    canRead,
+  );
   section("Inbox", "Team tasks", "Rx review", queue, canRead);
   const wasReplaced = (r) => history().some((h) => h.previous_id === r.id);
   const status = (r) => (wasReplaced(r) ? "superseded" : r.status);
