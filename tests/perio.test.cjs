@@ -144,3 +144,35 @@ test("MGJ skips upper lingual sites and records nullable millimeters independent
     m.order[99],
   );
 });
+test("per sextant depth denominators omit missing teeth and use only observed values for averages and bleeding", () => {
+  const tooth = m.empty(32);
+  Object.assign(tooth.sites[0], { probing_depth_mm: 0, bleeding: false });
+  Object.assign(tooth.sites[5], { probing_depth_mm: 5, bleeding: true });
+  const scores = m.sextants(
+    exam({
+      teeth: [
+        { tooth: "28", missing: true, sites: [] },
+        { tooth: "29", skip_reason: "Test", sites: [] },
+        tooth,
+      ],
+    }),
+  );
+  assert.equal(
+    scores.reduce((a, x) => a + x.eligible, 0),
+    180,
+  );
+  assert.deepEqual(scores[3], {
+    label: "Lower right",
+    first: 28,
+    last: 32,
+    eligible: 18,
+    count: 2,
+    low: 0,
+    high: 5,
+    mean: 2.5,
+    flags: 2,
+    bleeding: 1,
+  });
+  assert.equal(scores[0].mean, null);
+  assert.equal(scores[1].flags, 0);
+});

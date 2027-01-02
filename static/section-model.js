@@ -74,6 +74,7 @@ const sectionDirectory = (() => {
           "Vital signs",
           "Prescriptions",
           "Periodontal",
+          "Screenings",
           "Surgery",
           "Endodontics",
           "Pathology",

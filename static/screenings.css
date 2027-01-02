@@ -1,0 +1,194 @@
+.sx-tabs,
+.sx-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.sx-tabs {
+  margin: 14px 0;
+}
+.sx-tabs button {
+  white-space: normal;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  text-align: left;
+  padding: 14px;
+  min-width: 0;
+}
+.sx-tabs button[aria-pressed="true"] {
+  background: #e5f5ef;
+  border-color: #106c5e;
+  color: #154d43;
+}
+.sx-tabs b {
+  font-size: 17px;
+}
+.sx-tabs button span,
+.sx-tabs button small {
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.45;
+}
+.sx-top,
+.sx-orientation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.sx-top h3 {
+  margin: 12px 0;
+}
+.sx-top strong,
+.sx-orientation {
+  font-size: 13px;
+  color: #54675e;
+}
+.sx-orientation {
+  margin-top: 14px;
+}
+.sx-grid {
+  margin: 8px 0;
+}
+.sx-grid section,
+.sx-cell {
+  border: 1px solid #d8e5e0;
+  border-radius: 10px;
+  min-width: 0;
+  background: #f5faf8;
+  display: grid;
+  gap: 9px;
+  padding: 13px;
+  align-content: start;
+}
+.sx-cell {
+  text-align: center;
+  line-height: 1.45;
+}
+.sx-cell strong {
+  font-size: 25px;
+  color: #115749;
+}
+.sx-cell.sx-empty {
+  background: #fafafa;
+}
+.sx-grid small,
+.sx-grid span,
+.sx-entry small,
+.sx-record small {
+  color: #53685d;
+  font-size: 13px;
+}
+.sx-entry p,
+.sx-record p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.sx-entry select,
+.sx-entry input {
+  min-width: 0;
+}
+.sx-entry > label,
+.sx-pair,
+#sx-count {
+  margin: 12px 0;
+}
+.sx-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+#sx-count {
+  background: #eaf4ef;
+  padding: 11px 15px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.sx-print .sx-record {
+  break-inside: auto;
+}
+.sx-print .sx-grid {
+  break-inside: avoid;
+}
+.sx-record > .work-facts,
+.sx-record h3,
+.sx-top {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 690px) {
+  .sx-tabs,
+  .sx-grid {
+    gap: 4px;
+  }
+  .sx-tabs button,
+  .sx-grid section,
+  .sx-cell {
+    padding: 9px 5px;
+  }
+  .sx-grid :is(select, input) {
+    padding-inline: 4px;
+  }
+  .sx-tabs button span,
+  .sx-grid label,
+  .sx-tabs button small,
+  .sx-grid span,
+  .sx-grid small {
+    font-size: 12px;
+  }
+  .sx-pair {
+    grid-template-columns: 1fr;
+  }
+  #fields .sx-grid .work-check {
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .sx-tabs button {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 359px) {
+  .sx-entry .sx-grid {
+    grid-template-columns: 1fr;
+  }
+  .sx-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+.sx-subject {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: #466359;
+}
+.sx-record .work-facts {
+  margin-top: 15px;
+}
+.sx-top h3 {
+  margin: 3px 0 8px;
+}
+.sx-grid .work-check input {
+  accent-color: #08695e;
+}
+.pd-sextants > p {
+  font-size: 13px;
+  color: #496456;
+  line-height: 1.5;
+}
+@media print {
+  .pd-sextants {
+    break-inside: avoid;
+  }
+  .pd-sextants table {
+    min-width: 0;
+  }
+  .pd-sextants table td,
+  .pd-sextants table th {
+    padding: 4px;
+    font-size: 10px;
+    white-space: normal;
+  }
+}

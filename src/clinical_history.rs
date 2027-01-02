@@ -73,6 +73,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         consults::REVIEW,
         "specialty_records",
         instruments::visits::EVENT,
+        screenings::EXAM,
         tissue::EXAM,
         tissue::TRACK,
         pathology::EVENT,
@@ -139,6 +140,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | surgery::FOLLOW
                 | pathology::EVENT
                 | tissue::EXAM
+                | screenings::EXAM
         );
         let changes = items
             .iter()
@@ -201,6 +203,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     | surgery::EVENT
                     | pathology::EVENT
                     | tissue::EXAM
+                    | screenings::EXAM
                     | tissue::TRACK
                     | surgery::FOLLOW
                     | endo::EVENT
@@ -284,6 +287,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | surgery::EVENT
                 | surgery::FOLLOW
                 | callbacks::ENTRY
+                | screenings::EXAM
                 | tissue::TRACK
                 | tissue::EXAM
                 | pathology::EVENT
@@ -720,6 +724,25 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "next_date",
                 "action",
                 "links",
+                "recorded_by",
+            ],
+            screenings::EXAM => &[
+                "appointment_id",
+                "original_id",
+                "title",
+                "provider",
+                "description",
+                "action",
+                "status",
+                "reason",
+                "scheme",
+                "scores",
+                "summary",
+                "supersedes_id",
+                "replacement_id",
+                "next_date",
+                "chart",
+                "owner",
                 "recorded_by",
             ],
             tissue::EXAM => &[

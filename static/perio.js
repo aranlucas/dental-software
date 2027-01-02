@@ -127,7 +127,7 @@
     filter = "all";
     go("Chart", "Periodontal");
   }
-  window.enamelPerio = { open, create };
+  window.enamelPerio = { open, create, sextantTable };
   action("pd-new", create);
   action("pd-open", (id) => open(id));
   action("pd-grid", () => {
@@ -164,7 +164,11 @@
     const head = toolbar(
       "Periodontal chart",
       `${esc(current().name)} · Six sites per permanent tooth. Compare exams and record a complete or partial chart.`,
-      actions(b("Refresh", "refresh"), write() ? b("New exam", "pd-new", "") : ""),
+      actions(
+        b("Screening history", "sx-history"),
+        b("Refresh", "refresh"),
+        write() ? b("New exam", "pd-new", "") : "",
+      ),
     );
     const recent = all
       .filter(
@@ -479,6 +483,24 @@
       ),
     )}</div>`;
   }
+
+  function sextantTable(e) {
+    const data = M.sextants(e);
+    return `<div class="pd-sextants"><p>All recorded sites in the listed Universal tooth ranges, including third molars. Missing or skipped teeth are excluded. These figures do not assign a screening score.</p>${table(
+      ["Region", "Teeth", "Depths", "Low mm", "Mean mm", "High mm", "Bleeding"],
+      data.map((r) =>
+        row([
+          `<strong>${r.label}</strong>`,
+          `${r.first}–${r.last}`,
+          `${r.count} / ${r.eligible}`,
+          M.name(r.low),
+          r.mean == null ? "—" : r.mean.toFixed(1),
+          M.name(r.high),
+          r.flags ? `${r.bleeding} / ${r.flags}` : "—",
+        ]),
+      ),
+    )}</div>`;
+  }
   function toothTable(e, base) {
     const list = M.numbers.filter((n) => M.find(e, n) || M.find(base, n));
     const cols = (t) => [esc(status(t)), M.name(t?.mobility), M.name(t?.furcation)];
@@ -539,7 +561,7 @@
               : ""),
         ) +
         changeTable(e, base, base ? filter : "all") +
-        `<details class="work-details"><summary>Tooth status, mobility and furcation</summary>${toothTable(e, base)}</details>`,
+        `<details class="work-details"><summary>Measurements by sextant</summary>${sextantTable(e)}</details><details class="work-details"><summary>Tooth status, mobility and furcation</summary>${toothTable(e, base)}</details>`,
       actions(b("Print exam", "pd-paper"), b("Export CSV", "pd-csv")),
     );
   }
@@ -1036,7 +1058,7 @@
       `<h3>${esc(label(x))}</h3><p>${esc(convention(x))}${x.finalized_by ? ` · Finalized by ${esc(x.finalized_by.name)} · ${esc(date(x.finalized_at))}` : ""}</p>${x.corrects_id ? `<p>Corrects #${x.corrects_id} · ${esc(x.correction_reason)}</p>` : ""}<p class="pd-comment">${esc(x.notes)}</p>${window.enamelDentition?.evidence(x) || ""}`;
     paper(
       "Periodontal chart",
-      `<article class="pd-print"><h2>Periodontal chart · ${esc(current().name)}</h2><p>Record #${patientId} · DOB ${esc(current().dob || "—")}</p>${s.dirty ? "<h3>Unsaved draft readings</h3>" : ""}${details(e)}${a ? `<h4>Compared with</h4>${details(a)}` : ""}${overview(e)}${plot(e, a, s.metric || M.keys[0])}<h3>All recorded sites</h3><p>${esc(keyInfo)}</p>${changeTable(e, a)}<h3>Tooth status</h3>${toothTable(e, a)}</article>`,
+      `<article class="pd-print"><h2>Periodontal chart · ${esc(current().name)}</h2><p>Record #${patientId} · DOB ${esc(current().dob || "—")}</p>${s.dirty ? "<h3>Unsaved draft readings</h3>" : ""}${details(e)}${a ? `<h4>Compared with</h4>${details(a)}` : ""}${overview(e)}${plot(e, a, s.metric || M.keys[0])}<h3>Measurements by sextant</h3>${sextantTable(e)}<h3>All recorded sites</h3><p>${esc(keyInfo)}</p>${changeTable(e, a)}<h3>Tooth status</h3>${toothTable(e, a)}</article>`,
     );
   });
   action("pd-csv", () => {
