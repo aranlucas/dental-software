@@ -157,7 +157,8 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     if prospects::RECORDS.contains(&k) {
         return matches!(role, "admin" | "receptionist");
     }
-    if k == portal::representatives::GRANT
+    if matches!(k, recurring::copy::COPIES | recurring::copy::UNDOS)
+        || k == portal::representatives::GRANT
         || income::compensation::RECORDS.contains(&k)
         || income::marketing::PRIVATE.contains(&k)
         || k == evidence::PROOF

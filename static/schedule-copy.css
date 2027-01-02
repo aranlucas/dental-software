@@ -1,0 +1,154 @@
+.hours-filters,
+#hours-pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+  align-items: end;
+  margin: 12px 0;
+}
+#hours-pick {
+  margin: 0;
+}
+#hours-pick .wide {
+  grid-column: 1/-1;
+}
+.hours-filters label,
+#hours-pick label:not(.work-check),
+#hours-result > label:not(.work-check) {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #4f655d;
+  font-weight: 600;
+}
+.hours-filters :is(input, select),
+#hours-pick :is(input:not([type="checkbox"]), select),
+#hours-result textarea {
+  min-width: 0;
+  width: 100%;
+}
+.hours-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.hours-grid.day {
+  display: block;
+}
+.hours-grid.day article {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  align-content: start;
+  gap: 10px;
+}
+.hours-grid.day article header {
+  grid-column: 1/-1;
+}
+.hours-grid article {
+  border: 1px solid #dfe9e4;
+  border-radius: 9px;
+  background: #f9fbfa;
+  overflow: hidden;
+  padding: 10px;
+}
+.hours-grid header {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.hours-grid p {
+  font-size: 13px;
+  padding-top: 9px;
+}
+.hours-tile {
+  border-left: 4px solid #067963;
+  background: #eef7f3;
+  border-radius: 6px;
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+.hours-tile.block {
+  border-left-color: #ba722c;
+  background: #fffaee;
+  color: #78420b;
+}
+.hours-tile button {
+  padding: 5px 8px;
+  font-size: 12px;
+  justify-self: start;
+  text-align: left;
+  min-width: 0;
+  white-space: normal;
+}
+#hours-result,
+.hours-detail,
+#hours-provider,
+.hours-grid > article {
+  min-width: 0;
+}
+#hours-result {
+  display: grid;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#hours-result td,
+#hours-provider td,
+#hours-result b,
+#hours-result small {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.hours-impact {
+  padding: 13px;
+  border: 1px solid #cadfd5;
+  border-radius: 10px;
+  background: #f3faf7;
+}
+.hours-impact p {
+  margin: 6px 0 0;
+}
+.hours-detail {
+  border: 1px solid #dbe6e1;
+  border-radius: 10px;
+}
+.hours-detail > summary {
+  padding: 11px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.hours-detail > div {
+  max-height: 34vh;
+  overflow: auto;
+}
+.hours-detail strong {
+  color: #884200;
+}
+#hours-result small,
+#hours-provider small {
+  display: block;
+}
+@media (max-width: 780px) {
+  .hours-filters,
+  #hours-pick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hours-filters .actions {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 540px) {
+  .hours-filters,
+  #hours-pick {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hours-grid.week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

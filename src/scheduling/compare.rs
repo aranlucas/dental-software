@@ -225,6 +225,7 @@ fn compare(c: &Connection, v: &Value) -> ApiResult<Value> {
     let rules = list(c, "recurring_schedules")?;
     let windows = expanded(&dated, &rules, q.from, q.to)?;
     let travel = travel::Plan::load(c)?;
+    let closures = closures::Closures::load(c)?;
     let all = list(c, "appointments")?
         .into_iter()
         .chain(openings::reservations(c)?)
@@ -330,7 +331,9 @@ fn compare(c: &Connection, v: &Value) -> ApiResult<Value> {
                 let mut draft = preview.clone();
                 draft["start"] = json!(start.format("%Y-%m-%dT%H:%M").to_string());
                 draft["end"] = json!(end.format("%Y-%m-%dT%H:%M").to_string());
-                if available(&draft, &constraints, true, secondary, &links).is_err() {
+                if closures.covers(operatory, start, end)?
+                    || available(&draft, &constraints, true, secondary, &links).is_err()
+                {
                     continue;
                 }
                 let mut busy = false;

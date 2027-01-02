@@ -13,6 +13,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         books::RECORDS,
         supplies::RECORDS,
         office::RECORDS,
+        &[recurring::copy::COPIES, recurring::copy::UNDOS],
         insights::RECORDS,
         chairside::RECORDS,
         notes::RECORDS,
@@ -152,6 +153,7 @@ pub(super) fn global(kind: &str) -> bool {
         || auth::permissions::PRIVATE.contains(&kind)
         || workforce::PRIVATE.contains(&kind)
         || office::GLOBAL.contains(&kind)
+        || matches!(kind, recurring::copy::COPIES | recurring::copy::UNDOS)
         || insights::RECORDS.contains(&kind)
         || patient_lists::PRIVATE.contains(&kind)
         || matches!(kind, "report_views" | "analysis_views")

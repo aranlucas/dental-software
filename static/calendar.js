@@ -692,6 +692,8 @@
   action("cal-window", (i, j) => {
     const a = columns[i]?.windows[j]?.a;
     if (!a) return;
+    if (a.source_kind === "office_closures")
+      return window.enamelClosures.review(a.source_id, a.occurrence);
     if (!role("admin")) {
       notify(`${span(a)} · ${a.reason || "Blockout"} · ${a.provider} · ${a.operatory}`);
       return;
