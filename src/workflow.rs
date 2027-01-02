@@ -85,6 +85,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
 pub(super) fn global(kind: &str) -> bool {
     revenue::GLOBAL.contains(&kind)
         || cashier::GLOBAL.contains(&kind)
+        || kind == surgery::PANEL
         || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
         || instruments::GLOBAL.contains(&kind)

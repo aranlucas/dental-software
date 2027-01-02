@@ -2416,6 +2416,8 @@ mod summary_pass;
 mod supplies;
 mod surgery;
 mod surgery_time;
+mod surgical_agents;
+mod surgical_panels;
 mod survey_review;
 mod team;
 mod tracking;

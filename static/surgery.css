@@ -316,3 +316,72 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.surgery-agents {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #d5e4dd;
+  border-radius: 12px;
+}
+.surgery-agents h3,
+.surgery-agents h4,
+.surgery-agents p {
+  margin: 0;
+}
+.surgery-agents .table-wrap {
+  min-width: 0;
+  overflow: auto;
+}
+.surgery-agents td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.surgery-agents td:last-child {
+  font-variant-numeric: tabular-nums;
+}
+#surgery-unit > label {
+  display: grid;
+  gap: 5px;
+}
+#surgery-stop[hidden] {
+  display: none;
+}
+.surgery-log .actions {
+  max-width: 305px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+@media (max-width: 750px) {
+  .surgery-agents {
+    padding: 10px;
+  }
+  .surgery-log .actions {
+    justify-content: flex-start;
+  }
+}
+#surgery-panel-rows {
+  display: grid;
+  gap: 16px;
+}
+.surgery-panel-field {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d5e4dd;
+  border-radius: 12px;
+}
+.surgery-panel-field legend {
+  font-size: 13px;
+  color: #196255;
+  font-weight: 600;
+  padding: 0 8px;
+}
+.surgery-panel-field .actions {
+  align-self: end;
+  flex-wrap: wrap;
+}
+.surgery-panel-unit label,
+#surgery-panel-rows label {
+  display: grid;
+  gap: 6px;
+}

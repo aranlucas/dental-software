@@ -9,7 +9,8 @@ mod evidence;
 pub(crate) mod timeline;
 pub(crate) const CASE: &str = "surgery_cases";
 pub(crate) const EVENT: &str = "surgery_events";
-pub(super) const RECORDS: &[&str] = &[CASE, EVENT, timeline::monitor::BATCH];
+pub(super) const PANEL: &str = timeline::administration::panels::PANEL;
+pub(super) const RECORDS: &[&str] = &[CASE, EVENT, timeline::monitor::BATCH, PANEL];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(timeline::routes())
