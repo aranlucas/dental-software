@@ -112,7 +112,7 @@ fn benefit(s: &[&str], repeat: char) -> ApiResult<Value> {
         Some(rate(percent)?)
     };
     Ok(
-        json!({"code":code,"level":field(s,2),"services":services,"plan":field(s,5),"period":field(s,6),
+        json!({"code":code,"level":field(s,2),"insurance_type":field(s,4),"qualified":s.iter().skip(13).any(|x|!x.is_empty()),"services":services,"plan":field(s,5),"period":field(s,6),
  "amount_cents":amount,"rate_basis_points":percent,"quantity_kind":field(s,9),"quantity":field(s,10),"authorization":field(s,11),"network":field(s,12),"dates":[],"notes":[]}),
     )
 }
@@ -294,7 +294,11 @@ pub(super) fn parse(q: &Value, content: &str) -> ApiResult<Value> {
                     notes.push(info)
                 }
             }
-            ("N3" | "N4" | "REF" | "PER" | "INS" | "III", _) => {}
+            ("N3" | "N4" | "REF" | "PER" | "INS" | "III", _) => {
+                if let Some(row) = benefits.last_mut() {
+                    row["qualified"] = json!(true);
+                }
+            }
             _ => {
                 return Err(bad(
                     "Unexpected 271 segment or mismatched payer, provider, trace or birth date. Review the response manually.",
@@ -317,6 +321,6 @@ pub(super) fn parse(q: &Value, content: &str) -> ApiResult<Value> {
     }
     let result = summary(&benefits, &errors, &dates, text(q, "service_date")?);
     Ok(
-        json!({"control":input.control,"received_on":response_date,"indication":result,"benefits":benefits,"dates":dates,"errors":errors,"notes":notes,"digest":sha256_hex(content.trim())}),
+        json!({"selection_version":1,"control":input.control,"received_on":response_date,"indication":result,"benefits":benefits,"dates":dates,"errors":errors,"notes":notes,"digest":sha256_hex(content.trim())}),
     )
 }

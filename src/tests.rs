@@ -2405,6 +2405,7 @@ mod pathology_handoff;
 mod pathology_results;
 mod patient_lists;
 mod pay_periods;
+mod payer_benefits;
 mod payers;
 mod payment_requests;
 mod perio_paths;
