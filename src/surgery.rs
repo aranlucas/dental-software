@@ -6,15 +6,25 @@ use workflow::{
     check_revision, create, linked, object, on_patient, optional, past_day, signed_attempt,
 };
 mod evidence;
+mod postop;
+pub(super) const FOLLOW: &str = postop::FOLLOW;
 pub(crate) mod timeline;
 pub(crate) const CASE: &str = "surgery_cases";
 pub(crate) const EVENT: &str = "surgery_events";
 pub(super) const QUESTIONS: &str = timeline::disposition::questions::QUESTIONS;
 pub(super) const PANEL: &str = timeline::administration::panels::PANEL;
-pub(super) const RECORDS: &[&str] = &[CASE, EVENT, timeline::monitor::BATCH, PANEL, QUESTIONS];
+pub(super) const RECORDS: &[&str] = &[
+    CASE,
+    EVENT,
+    timeline::monitor::BATCH,
+    PANEL,
+    QUESTIONS,
+    FOLLOW,
+];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(timeline::routes())
+        .merge(postop::routes())
         .route("/api/surgery/evaluation", post(evaluate))
         .route(
             "/surgery.js",

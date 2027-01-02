@@ -72,6 +72,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         "specialty_records",
         instruments::visits::EVENT,
         surgery::EVENT,
+        surgery::FOLLOW,
+        callbacks::ENTRY,
         endo::EVENT,
         "implant_events",
         "prosthetic_events",
@@ -123,7 +125,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             .collect();
         let signed_events = matches!(
             kind,
-            "prosthetic_events" | "implant_events" | endo::EVENT | surgery::EVENT
+            "prosthetic_events" | "implant_events" | endo::EVENT | surgery::EVENT | surgery::FOLLOW
         );
         let changes = items
             .iter()
@@ -180,6 +182,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     | "ortho_plans"
                     | "ortho_visits"
                     | surgery::EVENT
+                    | surgery::FOLLOW
                     | endo::EVENT
                     | "implant_events"
                     | "prosthetic_events"
@@ -259,6 +262,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | "vital_signs"
                 | instruments::visits::EVENT
                 | surgery::EVENT
+                | surgery::FOLLOW
+                | callbacks::ENTRY
                 | endo::EVENT
                 | "implant_events"
                 | "prosthetic_events"
@@ -673,7 +678,17 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "document_name",
                 "recorded_by",
             ],
-            surgery::EVENT => &[
+            callbacks::ENTRY => &[
+                "appointment_id",
+                "previous_id",
+                "title",
+                "description",
+                "provider",
+                "action",
+                "recorded_by",
+                "due_date",
+            ],
+            surgery::EVENT | surgery::FOLLOW => &[
                 "at",
                 "until",
                 "evaluation_id",

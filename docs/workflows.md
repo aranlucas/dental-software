@@ -331,6 +331,14 @@ The [WinOMS lock](https://help.carestreamdental.com/rh/web/server/WinOMS/project
 3. **View signed report** retrieves the original content with any subsequent addenda. **Print** checks for additional changes before opening the print dialog. The separate **Print surgical record** includes superseded entries and retractions.
 4. Use **Add report addendum** for a clarification, correction or late entry. Record a reason and choose the whole report, an entry or an earlier addendum as a reference. A dated addendum leaves the original report, treatment completion and ledger unchanged.
 
+### Surgical follow-up
+
+The [Sensei Cloud follow-up list](https://help.gosensei.com/hc/en-us/articles/4405818301975-How-to-Use-the-Patient-Follow-Up-List) informed the practice worklist. Use **Inbox → Surgical follow-up** for all non-cancelled cases. Filter by surgeon, owner, patient, procedure, site, date or status. The list distinguishes unsigned reports from open follow-ups. A closure can still leave a report to sign.
+
+1. After a disposition, choose **Log follow-up**. Record the time, clinical owner, activity and next action. Assign, attempt contact, record a conversation, review clinically or close with an outcome. A named contact must have applicable caregiver or guardian permission at the recorded time and still be current. Confirm the contact information independently. The app sends no messages and places no calls.
+2. **Book return** opens the scheduler. Link the actual visit in the next signed entry. Check moved, cancelled and completed appointments on the worklist. A changed or withdrawn disposition prevents another entry against the old plan.
+3. Correct the latest activity with a reason, or reopen a closed follow-up. The chart history keeps prior activities under their original disposition. Signed operative reports stay separate. The printed worklist omits contact notes.
+
 ## Endodontic cases
 
 **Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.
@@ -525,6 +533,16 @@ Use fictional exercises only. No clinical recommendations, automated translation
 - **Chair view** lays out a day by room or provider, or seven days side by side. Select a visit for its actions or an empty cell to prefill a draft. Saving still checks working hours, conflicts and linked care. The waiting room keeps attendance and billing independent.
 - **Inbox → Team tasks** supports patient-linked and unassigned tasks, staff ownership, due dates, priority and handoff history. **Outreach** brings together unconfirmed visits and recalls. A contact entry can change one visit's confirmation and assign a callback in a single transaction. An error leaves all three unchanged. See the [Open Dental communication log](https://www.opendental.com/manual/commlog.html).
 - The administrative contact log and task list are visible across staff roles. Use the clinical chart for medical details. A phone, text, letter or email entry records activity by staff. It does not send anything.
+
+### Visit callbacks
+
+[Sensei Cloud’s patient follow-up list](https://help.gosensei.com/hc/en-us/articles/4405818301975-How-to-Use-the-Patient-Follow-Up-List) informed **Inbox → Visit callbacks**. This list covers any appointment type and works separately from the timeline in **Surgical follow-up**.
+
+1. Flag one visit from **Chair view** or **Visit callbacks → Flag a visit**. In **Manage → Callback rules**, an administrator can set an instruction, owner, priority and delay of 0–60 days for a visit type. The first version can apply today. Changes start tomorrow or later. The appointment date determines the version.
+2. Review calls due after a visit ends. A recorded attendance outcome can allow earlier review after the scheduled start. Missed and cancelled visits remain visible. Filter by callback or visit status, appointment dates, provider, owner and type, or search the patient's name, reason and attached procedure text.
+3. Log a contact attempt, record a conversation, change ownership or set the next date. Verify the recipient and communication preferences first. A named contact must have current caregiver or guardian authority that also covered the contact date. The app records events locally and sends nothing.
+4. Use **Mark complete** or **Remove from list** with a common explanation for up to 50 selected visits. Leave names and individual details out of a shared explanation. A change to any selected patient, appointment, rule or prior entry blocks the whole batch.
+5. Reopen a callback or append a correction. Earlier entries stay in the clinical history. After a visit changes, review it again even if its earlier callback was closed. Printing the list omits the activity notes. The list does not alter appointments, shared tasks, charges or treatment.
 
 ### Visit preparation
 
