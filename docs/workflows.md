@@ -289,6 +289,21 @@ These controls follow [Sensei Cloud's team review and surgery log](https://help.
 3. **Preview readings** displays the source, dates, row numbers and all mapped measurements. Check each row and confirm that it belongs to the chart and visit. A repeated minute, invalid measurement, conflicting chart entry or changed preview blocks the entire import.
 4. **Sign imported readings** records a receipt and one signed set per data row in one transaction. Timeline entries reference the report and source row. Correct or retract individual readings through the normal log. The source and report reference remain reserved, including after corrections.
 
+### Medications, fluids and gas settings
+
+[WinOMS administration records](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Recording_Drug_Administration.htm) and [Sensei Cloud's drug and gas event log](https://help.carestreamdental.com/rh/web/server/Sensei_Cloud/projects_responsive/CM300_SCWorkbook/Recording_Surgery_Vitals.htm) informed this staff documentation workflow. Use fictional data only. No orders, dose recommendations, interaction checks, prescribing, dispensing, inventory issues or payment entries are generated.
+
+1. After the team review, use **Record administration** for a previously given medication, local anesthetic, fluid or gas setting. Enter the actual time, agent, recorded amount, unit, route and administrator. Include formulation for quantities. Optionally record site, lot, expiry and notes. A link to an existing material use must belong to the same patient and appointment.
+2. **Repeat agent** carries identifying information into a new entry at a later time. Amount, lot, time, administrator and confirmation start blank. For another formulation, route or unit, start a separate entry. The recorded totals use exact decimal addition and group only the same name, category, formulation, unit and route. The app does not equate different names, spellings, formulations or units.
+3. For a gas, record a completed interval or enter its start and later choose **Record stop**. The gas table shows individual settings and durations. It flags missing end times and rejects overlap for the same name. It does not estimate the amount delivered.
+4. **Correct record** and **Retract** preserve the previous signed entry and update the current log. Review the reason and original entry in signed history. A linked stock movement is unaffected.
+
+### Surgical panels
+
+[Sensei Cloud’s group setup](https://help.carestreamdental.com/rh/web/server/Sensei_Cloud/projects_responsive/CM300_SCWorkbook/Adding_Drugs_and_Gases.htm) informed **Manage → Surgical panels**. An administrator can publish a list with up to 32 entries. Specify the name, category, formulation, route and unit. Panels contain no quantity, default gas setting or instructions. Revise, duplicate, retire or restore a panel to manage the choices.
+
+Choose **Chart → Surgery → Choose from panel** after team review. **Use details** fills in identifying information only. Verify the agent, then document the actual administration and sign. The server checks the current version, position and fields again. Replacing or retiring a panel blocks a stale selection. Earlier signed records retain their panel reference, and a previously started gas entry can still be closed.
+
 ## Endodontic cases
 
 **Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.

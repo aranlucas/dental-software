@@ -21,6 +21,7 @@ const sectionDirectory = (() => {
           "Chart buttons",
           "Note templates",
           "Instruction templates",
+          "Surgical panels",
           "Patient surveys",
           "Survey invitations",
           "Letter templates",

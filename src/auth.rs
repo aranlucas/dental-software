@@ -787,6 +787,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/endo/") {
         return role == "clinician" && method == "POST";
     }
+    if path == "/api/surgery/panels" {
+        return false;
+    }
     if path.starts_with("/api/surgery/") {
         return method == "POST" && role == "clinician";
     }

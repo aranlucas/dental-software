@@ -3,12 +3,14 @@
 //! are inferred from the schedule or used to calculate charges.
 use super::*;
 use std::collections::BTreeMap;
+pub(super) mod administration;
 pub(super) mod monitor;
 mod observations;
 mod order;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(observations::routes())
+        .merge(administration::routes())
         .merge(monitor::routes())
         .route("/api/surgery/time", post(sign))
         .route(

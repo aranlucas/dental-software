@@ -91,5 +91,6 @@ pub(super) fn build(items: &BTreeMap<i64, Value>) -> ApiResult<Value> {
     marks["break_minutes"] = json!(pauses.iter().map(|p| p.2).sum::<i64>());
     marks["surgery_minutes"] = pair(&marks, "surgery_start", "surgery_end")?;
     marks["anesthesia_minutes"] = pair(&marks, "anesthesia_start", "anesthesia_end")?;
+    marks["agents"] = administration::totals(items)?;
     Ok(marks)
 }
