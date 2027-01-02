@@ -409,6 +409,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/activity/") {
         return method == "POST" && path == "/api/activity/section";
     }
+    if path == "/api/access/dictation" {
+        return method == "GET" && role == "clinician";
+    }
     if path.starts_with("/api/access/") {
         return matches!(
             (method, path),
@@ -1020,7 +1023,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
             Ok(c) => c,
             Err(e) => return e.into_response(),
         };
-        let passive = path == "/api/access/activity"
+        let passive = matches!(path, "/api/access/activity" | "/api/access/dictation")
             || (request.method() == "GET"
                 && (path.starts_with("/api/staff-chat/")
                     || path.starts_with("/api/office-calls/")));

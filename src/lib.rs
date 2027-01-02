@@ -1887,6 +1887,13 @@ fn app(db: Db) -> Router {
             asset("text/javascript", include_str!("../static/perio-model.js")),
         )
         .route(
+            "/desktop-speech.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/desktop-speech.js"),
+            ),
+        )
+        .route(
             "/speech.js",
             asset("text/javascript", include_str!("../static/speech.js")),
         )
