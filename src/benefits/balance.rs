@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) struct History {
     calendars: Vec<Value>,
     substitutions: Vec<Value>,
+    contracts: Vec<Value>,
     pub(super) enrollments: Vec<Value>,
     pub(super) categories: Vec<Value>,
     pub(super) category_usage: Vec<Value>,
@@ -97,6 +98,7 @@ impl History {
         Ok(Self {
             calendars: list(c, POLICY)?,
             substitutions: list(c, substitutions::VERSION)?,
+            contracts: list(c, contracts::VERSION)?,
             categories: list(c, categories::VERSION)?,
             category_usage: list(c, categories::USAGE)?,
             splits: list(c, categories::SPLIT)?,
@@ -315,6 +317,9 @@ impl History {
         }
         if let Some(table) = latest(&self.substitutions, &plan) {
             response["substitution_version_id"] = table["id"].clone();
+        }
+        if let Some(entry) = latest(&self.contracts, &plan) {
+            response["contract_version_id"] = entry["id"].clone();
         }
         response["digest"] = json!(sha256_hex(
             &json!([&response, e, plan, family, own, references, patient["dob"]]).to_string()

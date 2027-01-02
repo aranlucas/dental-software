@@ -2313,6 +2313,7 @@ mod consolidation;
 mod consult_packet;
 mod consult_services;
 mod consults;
+mod contracts;
 mod conversations;
 mod copays;
 mod copies;

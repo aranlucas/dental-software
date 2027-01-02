@@ -5,6 +5,7 @@ use chrono::{Datelike, Duration};
 use workflow::{create, object, on_patient, signed_attempt};
 pub(crate) mod balance;
 pub(crate) mod categories;
+pub(crate) mod contracts;
 pub(crate) mod limits;
 pub(crate) mod projections;
 pub(crate) mod substitutions;
@@ -17,6 +18,7 @@ pub(crate) const RECORDS: &[&str] = &[
     OUTSIDE,
     PENDING,
     substitutions::VERSION,
+    contracts::VERSION,
     projections::QUOTE,
     projections::WITHDRAW,
     limits::EDITION,
@@ -28,6 +30,7 @@ pub(crate) const RECORDS: &[&str] = &[
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(contracts::routes())
         .merge(substitutions::routes())
         .merge(projections::routes())
         .merge(limits::routes())
@@ -76,7 +79,11 @@ pub(crate) fn stamp(
     periods: &[Value],
     groups: &[Value],
     substitutions: &[Value],
+    contracts: &[Value],
 ) -> Value {
+    if let Some(entry) = latest(contracts, &plan) {
+        plan["contract_version_id"] = entry["id"].clone();
+    }
     if let Some(entry) = substitutions::practice::change(substitutions, &plan) {
         plan["shared_substitution_id"] = entry["id"].clone();
     }

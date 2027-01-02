@@ -51,7 +51,7 @@
           l,
           i,
         ) => `<tr><td><b>${i + 1}. ${esc(l.code)}</b> ${esc(l.description)}<small>${esc([l.tooth ? "Tooth " + l.tooth : "", l.surfaces, l.exclusion.excluded ? "Excluded" : l.coinsurance.rule?.label || "Plan rate"].filter(Boolean).join(" · "))}</small>${window.enamelBenefitLimits.explanation(l)}${window.enamelCategories.explanation(l)}</td>
- <td data-key="${labels[1]}">${money(l.fee_cents)}</td><td data-key="${labels[2]}">${money(l.allowed_fee.allowed_cents)}${window.enamelSubstitutions.reason(l.allowed_fee)}</td>
+ <td data-key="${labels[1]}">${money(l.fee_cents)}${l.contract ? window.enamelContracts.line(l) : ""}</td><td data-key="${labels[2]}">${money(l.allowed_fee.allowed_cents)}${window.enamelSubstitutions.reason(l.allowed_fee)}</td>
  <td data-key="${labels[3]}">${l.exclusion.excluded || l.limits?.blocked || l.limits?.review_needed ? "0%" : benefitPaymentLabel(l.coinsurance.rule || l.coinsurance)}</td>
  <td data-key="${labels[4]}">${money(l.deductible_cents)}</td><td data-key="${labels[5]}">${money(l.insurance_cents)}</td><td data-key="${labels[6]}">${money(l.patient_cents)}</td></tr>`,
       )
@@ -71,7 +71,13 @@
           money(r.totals.insurance_cents),
           r.include_pending ? "With pending claims" : "Pending claims excluded",
         ],
-        ["Estimated patient share", money(r.totals.patient_cents), "Before any write-offs"],
+        [
+          "Estimated patient share",
+          money(r.totals.patient_cents),
+          r.totals.reduction_cents != null
+            ? money(r.totals.reduction_cents) + " estimated reduction"
+            : "Before any write-offs",
+        ],
       ])}
 <p class="muted">This calculation applies the selected plan to the listed services on one date. Check eligibility, limits and other coverage separately. No benefits are reserved and no charges are posted.</p></div>`
     );
@@ -206,7 +212,7 @@
       statement(r) +
       (r.review_needed
         ? notice(
-            "Resolve service, substitution or benefit warnings before saving. For unpriced claims, exclude pending claims and recalculate.",
+            "Resolve service, substitution, contract or benefit warnings before saving. For unpriced claims, exclude pending claims and recalculate.",
           )
         : service_date < localDate()
           ? notice("Past service dates are available for comparison only.")
@@ -282,17 +288,30 @@
       digest: item.report.digest,
     });
     if (d !== editor || !$("#by-projections") || d !== active()) return;
+
+    const cells = (l) =>
+      `<td data-key="Fee">${money(l.fee_cents)}</td>${copy.reduction_cents ? `<td data-key="Est. reduction">${money(l.reduction_cents)}</td>` : ""}<td data-key="Deductible">${money(l.deductible_cents)}</td><td data-key="Est. insurance">${money(l.benefit_cents)}</td><td data-key="Your share">${money(l.patient_cents)}</td>`;
     paper(
       "Office projection",
       `<article class="by-print"><small>FICTIONAL PATIENT · ESTIMATED COST OF CARE</small>
  <h2>${esc(copy.patient_name)}</h2>
  <p>Office projection · ${esc(copy.carrier)} · ${esc(copy.plan_name)}</p>
- <p>Prepared ${copy.received_on} · Review by ${copy.expires}<br>${esc(textDate(copy))}</p>
- <table class="by-table prj-table"><thead><tr><th>Service</th><th>Fee</th><th>Deductible</th><th>Est. insurance</th><th>Your share</th></tr></thead>
- <tbody>${copy.lines.map((l) => `<tr><td>${esc(serviceText(l))}</td><td>${money(l.fee_cents)}</td><td>${money(l.deductible_cents)}</td><td>${money(l.benefit_cents)}</td><td>${money(l.patient_cents)}</td></tr>`).join("")}
- <tr class="by-sum"><td>Total</td><td>${money(copy.fee_cents)}</td><td>${money(copy.deductible_cents)}</td><td>${money(copy.benefit_cents)}</td><td>${money(copy.patient_cents)}</td></tr></tbody></table>
+ <p><span class="bc-on">Prepared ${esc(copy.received_on)}</span> · <span class="bc-on">Review by ${esc(copy.expires)}</span><br>${esc(textDate(copy))}</p>
+ <table class="by-table prj-table"><thead><tr><th>Service</th><th>Fee</th>${copy.reduction_cents ? "<th>Est. reduction</th>" : ""}<th>Deductible</th><th>Est. insurance</th><th>Your share</th></tr></thead>
+ <tbody>${copy.lines.map((l) => `<tr><td>${esc(serviceText(l))}</td>${cells(l)}</tr>`).join("")}
+ <tr class="by-sum"><td>Total</td>${cells(copy)}</tr></tbody></table>
  <h3>Estimated patient share ${money(copy.patient_cents)}</h3>
- <p>Your share includes the estimated deductible. This practice calculation covers a single plan before write-offs. Actual benefits can change with the order and dates of treatment, limitations and other claims. Confirm coverage with the payer. This is not a bill.</p></article>`,
+ <p>Your share includes the estimated deductible. ${copy.reduction_cents ? "The practice has estimated a contract reduction of " + money(copy.reduction_cents) + " under one plan. The final reduction may change." : "This practice calculation covers a single plan before any write-offs."} Actual benefits can change with the order and dates of treatment, limitations and other claims. Confirm coverage with the payer. This is not a bill.</p></article>`,
+      "",
+      async () => {
+        if (d !== editor || !$("#by-projections") || d !== active())
+          throw Error("Reopen the current patient and estimate before printing.");
+        await api("benefits/copy", {
+          projection_id: item.id,
+          patient_id: item.patient_id,
+          digest: item.report.digest,
+        });
+      },
     );
   });
   window.addEventListener("enamel-logout", () => {

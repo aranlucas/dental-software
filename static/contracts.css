@@ -1,0 +1,123 @@
+#bc-editor,
+#bc-plan {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bc-line {
+  display: block;
+  color: #256355;
+  max-width: 210px;
+  white-space: normal;
+  line-height: 1.5;
+  margin-top: 5px;
+  font-size: 12px;
+}
+#bc-plan .bc-alert,
+.prj-table .bc-alert,
+.bc-alert {
+  color: #8d4308;
+  font-weight: 600;
+}
+.bc-period {
+  border: 1px solid #cbdad4;
+  border-radius: 10px;
+  background: #f5f9f8;
+  padding: 15px;
+  min-width: 0;
+  margin: 16px 0;
+}
+.bc-period legend {
+  font-size: 15px;
+  font-weight: 650;
+}
+.bc-period b {
+  font-size: 13px;
+  display: block;
+  margin: 18px 0 9px;
+}
+.bc-choices,
+.bc-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#bc-periods .work-check {
+  margin: 0;
+  align-items: center;
+}
+.bc-choices {
+  margin-bottom: 16px;
+}
+.bc-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.bc-actions small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #506c61;
+  flex: 1 1 240px;
+}
+#bc-check .work-check {
+  margin: 15px 0;
+}
+@media (max-width: 600px) {
+  .bc-dates,
+  .bc-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#work-paper .by-print .prj-table tr > th:nth-child(n),
+#work-paper .by-print .prj-table [data-key] {
+  overflow-wrap: normal;
+  word-break: normal;
+  padding-inline: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#work-paper .by-print .prj-table th:nth-child(n) {
+  letter-spacing: 0.035em;
+}
+#work-paper .by-print .prj-table [data-key] {
+  white-space: nowrap;
+}
+@media screen and (max-width: 760px) {
+  #work-paper .by-print .prj-table,
+  #work-paper .by-print .prj-table tbody {
+    min-width: 0;
+    display: block;
+    width: 100%;
+  }
+  #work-paper .by-print .prj-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  #work-paper .by-print .prj-table tr {
+    display: block;
+    padding: 8px 0;
+    border-top: 1px solid #d8e3de;
+  }
+  #work-paper .by-print .prj-table tr > td:nth-child(n) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: auto;
+    padding: 6px 8px;
+    border: 0;
+    justify-content: space-between;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  #work-paper .by-print .prj-table [data-key]::before {
+    content: attr(data-key);
+    color: #465952;
+  }
+}
+.by-print .bc-on {
+  display: inline-block;
+}
