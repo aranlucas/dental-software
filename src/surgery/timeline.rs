@@ -3,15 +3,21 @@
 //! are inferred from the schedule or used to calculate charges.
 use super::*;
 use std::collections::BTreeMap;
+pub(super) mod monitor;
+mod observations;
 mod order;
 pub(super) fn routes() -> Router<Db> {
-    Router::new().route("/api/surgery/time", post(sign)).route(
-        "/surgery-time.js",
-        asset(
-            "text/javascript",
-            include_str!("../../static/surgery-time.js"),
-        ),
-    )
+    Router::new()
+        .merge(observations::routes())
+        .merge(monitor::routes())
+        .route("/api/surgery/time", post(sign))
+        .route(
+            "/surgery-time.js",
+            asset(
+                "text/javascript",
+                include_str!("../../static/surgery-time.js"),
+            ),
+        )
 }
 pub(crate) fn guard(c: &Connection, id: i64, before: &Value, after: &Value) -> ApiResult<()> {
     if attended(after)

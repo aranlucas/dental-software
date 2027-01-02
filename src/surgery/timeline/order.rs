@@ -19,9 +19,15 @@ pub(super) fn build(items: &BTreeMap<i64, Value>) -> ApiResult<Value> {
         return Ok(Value::Null);
     }
     let mut marks = json!({});
+    let mut measurements = BTreeSet::new();
     let mut pauses = vec![];
     for (id, v) in items {
         let action = text(v, "action")?;
+        if action == "observation" && !measurements.insert(text(v, "at")?) {
+            return Err(conflict(
+                "A measurement set already exists for this minute. Correct that set to add values.",
+            ));
+        }
         if action == "pause" {
             pauses.push((text(v, "at")?, text(v, "until")?, integer(v, "minutes")?));
         } else if MILESTONES.iter().any(|(k, _)| *k == action && *k != "note") {

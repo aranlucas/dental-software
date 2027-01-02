@@ -151,6 +151,8 @@ fn observation(m: &Metric, raw: &Value) -> ApiResult<Value> {
         ));
     }
     let normalized = match unit {
+        // NIST SP 811, B.9, conventional millimeter of mercury.
+        "kPa" => number * 1_000.0 / 133.3224,
         "°F" => (number - 32.0) * 5.0 / 9.0,
         "in" => number * 2.54,
         "lb" => number * 0.453_592_37,
@@ -158,7 +160,37 @@ fn observation(m: &Metric, raw: &Value) -> ApiResult<Value> {
     };
     Ok(json!({"value":value,"unit":unit,"metric_value":normalized,"metric_unit":m.units[0]}))
 }
+// Limit operative entries to the observations supported by the time grid.
+// Reuse the same precision, scale and paired-pressure validation as the chart.
+const SURGICAL: &[Metric] = &[
+    metric("etco2", "End-tidal CO₂", &["mmHg", "kPa"], "Surgical", 2),
+    metric("map", "Mean arterial pressure", &["mmHg"], "Surgical", 0),
+    metric("fio2", "Inspired oxygen fraction", &["%"], "Surgical", 1),
+    metric("oxygen_flow", "Oxygen flow", &["L/min"], "Surgical", 2),
+];
+fn operative_metrics() -> impl Iterator<Item = &'static Metric> {
+    CATALOG
+        .iter()
+        .filter(|m| m.group == "Chairside")
+        .chain(SURGICAL)
+}
+pub(super) fn operative_catalog() -> Value {
+    json!(
+        operative_metrics()
+            .map(|m| json!({"key":m.key,"title":m.title,"units":m.units,"precision":m.precision}))
+            .collect::<Vec<_>>()
+    )
+}
+pub(super) fn operative_readings(raw: &Value) -> ApiResult<(Value, String)> {
+    collect_from(raw, operative_metrics())
+}
 fn collect(raw: &Value) -> ApiResult<(Value, String)> {
+    collect_from(raw, CATALOG.iter())
+}
+fn collect_from(
+    raw: &Value,
+    metrics: impl Iterator<Item = &'static Metric>,
+) -> ApiResult<(Value, String)> {
     let entries = raw
         .as_object()
         .ok_or_else(|| bad("Supply a set of measurements"))?;
@@ -170,7 +202,7 @@ fn collect(raw: &Value) -> ApiResult<(Value, String)> {
     }
     let mut measured = json!({});
     let mut summary = Vec::new();
-    for m in CATALOG {
+    for m in metrics {
         if let Some(r) = entries.get(m.key) {
             let value = observation(m, r)?;
             summary.push(format!(
