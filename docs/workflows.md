@@ -860,6 +860,16 @@ The schema 9 upgrade adds transaction-bound change counters indexed by record ty
 
 The media connection uses [WebRTC signaling](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling) with no configured external ICE servers. Local media requires [browser support and permissions](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia). Device controls [stop the capture tracks](https://developer.mozilla.org/en-US/docs/Web/API/MediaStreamTrack/stop). This is a fictional local exercise. It has no public telehealth service, legal consent determination or production privacy certification.
 
+### Reviewing a virtual visit
+
+[CareStack describes showing patients their clinical material in a consultation](https://carestack.com/dental-software/features/teledentistry). Enamel supports a narrower, item-by-item review. Before the visit, file an illustration with **Chart → 3D chart → Save to Imaging**. After admission the host can choose an illustration from that chart, preview the stored PNG, confirm the visitor and image, and select **Show to visitor**. The patient screen offers **Open illustration** and **Enlarge**. The guest receives only the image and a temporary reference. A staff review note, source chart and file addresses stay private. The guest does not receive the staff desktop. The record distinguishes sharing and opening. Neither event confirms understanding.
+
+**Stop sharing** withdraws access in the room. The guest screen clears the image on its next update. Withdrawal cannot recall screenshots. Closing the room also invalidates access. Saved illustrations are schematic training material.
+
+1. Return to **Schedule → Virtual visits** and open **Record outcome** for the original scheduled date. The room must close or expire first. Record a consultation, interruption, rescheduling need or missed contact. Recording a consultation requires an admission. If there is no recorded exit, check the visit history before signing.
+2. Use **Write progress note** to chart care separately. A signed note from the same patient and appointment can be linked when the time and provider still match. The consultation entry records the outcome and optional follow-up. It does not reschedule the patient.
+3. Choose **Assign clinical follow-up** to set an owner, due date and instructions. The item appears in **Inbox → My work**. A clinician can sign the result or correct an outcome with a reason. **View outcome** shows the original, corrections and signed result together for printing.
+
 ## First inquiries and registration
 
 [CareStack’s lead inbox](https://carestack.com/en-AU/dental-software/dental-crm) and [Open Dental’s new-patient matching checks](https://opendental.com/manual/webschednewpatsetup.html) informed **Inbox → Inquiries**. Administrators and receptionists can work a first inquiry before opening a chart. Use fictional details only. Phone, email, social and website entries describe where the office received the inquiry. Enamel does not import or send messages on these channels.

@@ -13,7 +13,7 @@ fn sample(db: &Db) -> Value {
         "layers":["findings","planned"],"numbering":"fdi","procedure_ids":[]
     },"pixels":STANDARD.encode(vec![104;1280*800*3])})
 }
-async fn prepare(a: &Router, t: &str, db: &Db) -> Value {
+pub(super) async fn prepare(a: &Router, t: &str, db: &Db) -> Value {
     let mut v = sample(db);
     let check = call(a, t, REVIEW, v.clone(), 200).await;
     assert_eq!(check["patient_id"], 1);

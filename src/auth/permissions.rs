@@ -712,6 +712,10 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         return Ok(());
     };
     let key = match k {
+        virtual_visits::EVENT if v["event"] == "displayed" => {
+            restrict(&group, "documents")?;
+            "clinical"
+        }
         consults::packet::PACKET | consults::packet::LOG => {
             restrict(&group, "documents")?;
             "clinical"
@@ -798,6 +802,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "chart_annotations"
         | arch_model::presentation::RECORD
         | virtual_visits::EVENT
+        | virtual_visits::REVIEW
         | "perio_exams"
         | perio_paths::KIND
         | "dentition_reviews"

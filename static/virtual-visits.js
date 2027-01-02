@@ -14,6 +14,9 @@
     waiting: "Consent recorded",
     admitted: "Visitor admitted",
     ended: "Visit ended",
+    displayed: "Illustration shared",
+    opened: "Illustration opened",
+    hidden: "Illustration removed",
   };
   function dayList() {
     const rows = visits()
@@ -41,6 +44,7 @@
             )
           : notice("No open appointments on this day."),
       )}
+      ${window.enamelVirtualReviews?.day(day) || ""}
       ${panel(
         "Visit history",
         detail.length
@@ -77,7 +81,10 @@
     windowBox.showModal();
     active = window.enamelVirtual.open({
       container: windowBox,
-      staff: { patient: patient(pid).name },
+      staff: {
+        patient: patient(pid).name,
+        illustrations: (state.arch_presentations || []).filter((r) => r.patient_id === pid),
+      },
       room: data.room,
       pass: data.pass,
       valid: () => epoch === window.enamelSessionEpoch && allowed() && windowBox.open,

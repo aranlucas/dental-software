@@ -220,6 +220,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         || notes::RECORDS.contains(&k)
         || k == arch_model::presentation::RECORD
         || k == virtual_visits::EVENT
+        || k == virtual_visits::REVIEW
         || series::RECORDS.contains(&k)
         || overlays::RECORDS.contains(&k)
         || medical::RECORDS.contains(&k)
