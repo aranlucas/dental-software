@@ -331,3 +331,148 @@ async fn multiple_claims_with_external_controls_require_identity_review_and_post
     );
     assert_eq!(after["ledger"].as_array().unwrap().len(), 4);
 }
+fn professional_advice(id: i64) -> String {
+    advice(id)
+        .replace("Example Dental", "Fictional Medical*PI*DEMO300")
+        .replace("Northstar Dental", "Example Demo Center*XX*0000000000")
+        .replace("SVC*AD:DEMO-EXAM*85*50~", "SVC*HC:X1234:Q1:Q2*85*50**2~")
+}
+#[tokio::test]
+async fn professional_responses_reconcile_professional_services_to_the_existing_ledger_once() {
+    use super::professional as pro;
+    let (a, t, _) = demo_with_admin().await;
+    let (claim, _, _) = pro::setup(&a, &t).await;
+    let id = claim["id"].as_i64().unwrap();
+    let f = pro::prepared(&a, &t).await;
+    let billing = demo_staff(&a, &t, "billing").await;
+    let raw = wrapper(&professional_advice(id));
+    let era = post(&a, &billing, IMPORT, input(&raw), 200).await;
+    assert_eq!(
+        choices(&a, &billing, &era).await["rows"][0]["candidates"],
+        json!([])
+    );
+    pro::record_file(&a, &t, &f).await;
+    let options = choices(&a, &billing, &era).await;
+    let match_row = &options["rows"][0]["candidates"][0];
+    assert_eq!(match_row["certain"], true);
+    assert_eq!(match_row["options"][0][0]["procedure_id"], 3);
+    assert_eq!(
+        era["advice"]["claims"][0]["lines"][0]["professional"],
+        json!({"modifiers":["Q1","Q2"],"units":2})
+    );
+    assert_eq!(era["advice"]["payer_id"], "DEMO300");
+    assert_eq!(era["advice"]["payee_npi"], "0000000000");
+    let before = state(&a, &t).await;
+    let review = post(&a, &billing, &path(&era, "preview"), plan(id), 200).await;
+    assert_eq!(review["claims"][0]["balance_after_cents"], 2500);
+    let mut changed = json!({"plan":plan(id),"review":review,"confirm":true});
+    changed["review"]["allocated_cents"] = json!(5400);
+    post(&a, &billing, &path(&era, "post"), changed, 409).await;
+    assert_eq!(state(&a, &t).await, before);
+    let request = json!({"plan":plan(id),"review":review,"confirm":true});
+    let result = post(&a, &billing, &path(&era, "post"), request.clone(), 200).await;
+    assert_eq!(
+        post(&a, &billing, &path(&era, "post"), request, 200).await,
+        result
+    );
+    let after = state(&a, &t).await;
+    assert_eq!(after["procedures"], before["procedures"]);
+    assert_eq!(after["ledger"][0], before["ledger"][0]);
+    assert_eq!(after["ledger"].as_array().unwrap().len(), 3);
+    assert_eq!(after["ledger"][1]["amount_cents"], -5000);
+    assert_eq!(after["ledger"][2]["amount_cents"], -1000);
+    assert_eq!(after["claims"][0]["status"], "received");
+    assert_eq!(after["remittances"].as_array().unwrap().len(), 1);
+    post(&a, &billing, IMPORT, input(&raw), 409).await;
+}
+#[tokio::test]
+async fn professional_responses_block_changed_units_modifiers_qualifier_and_billing_provider() {
+    use super::professional as pro;
+    let (a, t, _) = demo_with_admin().await;
+    let (claim, _, _) = pro::setup(&a, &t).await;
+    let id = claim["id"].as_i64().unwrap();
+    let f = pro::prepared(&a, &t).await;
+    pro::record_file(&a, &t, &f).await;
+    let raw = professional_advice(id);
+    for broken in [
+        raw.replace("X1234:Q1:Q2", "X1234:Q1:Q1"),
+        raw.replace("X1234:Q1:Q2", "X1234:Q1:Q3:Q4:Q5:Q6"),
+        raw.replace("X1234:Q1:Q2", "X1234:Q"),
+        raw.replace("X1234", "Z-123"),
+        raw.replace("**2~", "**0~"),
+        raw.replace("**2~", "**1000~"),
+        raw.replace("**2~", "**1**2~"),
+        raw.replace("**2~", "**2*HC:Q9911*2~"),
+        raw.replace("**2~", "**2.5~"),
+        raw.replace("ENAMEL-3~", "REKEYED~"),
+        raw.replace(&format!("CLP*ENAMEL-{id}"), "CLP*OTHER"),
+        raw.replace("*PI*DEMO300", ""),
+        raw.replace("*XX*0000000000", ""),
+        raw.replace("*MI*EX-1", "*ZZ*EX-1"),
+        raw.replace("**2~", "**2**2*EXTRA~"),
+    ] {
+        post(&a, &t, IMPORT, input(&broken), 422).await;
+    }
+    assert_eq!(state(&a, &t).await["electronic_advice"], json!([]));
+    for (i, broken) in [
+        raw.replace("X1234", "Z1234"),
+        raw.replace("Q1:Q2", "Q2:Q1"),
+        raw.replace("Q1:Q2", "Q1"),
+        raw.replace("50**2~", "50**1~"),
+        raw.replace("HC:X1234:Q1:Q2*85*50**2", "AD:X1234*85*50"),
+        raw.replace("HC:X1234:Q1:Q2*85*50**2", "AD:DEMO-EXAM*85*50"),
+        raw.replace("ENAMEL-3~", "ENAMEL-6~"),
+        raw.replace("PI*DEMO300", "PI*OTHER"),
+        raw.replace("XX*0000000000", "XX*0000000001"),
+        raw.replace("Example Demo Center", "Another Center"),
+        raw.replace("EX-1~", "OTHER~"),
+    ]
+    .iter()
+    .enumerate()
+    {
+        let item = post(
+            &a,
+            &t,
+            IMPORT,
+            input(&broken.replace("DEMO-001", &format!("MIS-{i}"))),
+            200,
+        )
+        .await;
+        assert_eq!(
+            choices(&a, &t, &item).await["rows"][0]["candidates"],
+            json!([]),
+            "{i}"
+        );
+        post(&a, &t, &path(&item, "preview"), plan(id), 409).await;
+    }
+    assert_eq!(state(&a, &t).await["ledger"].as_array().unwrap().len(), 1);
+}
+#[tokio::test]
+async fn professional_responses_explicit_zero_paid_units_require_original_billed_units_on_denials()
+{
+    use super::professional as pro;
+    let (a, t, _) = demo_with_admin().await;
+    let (claim, _, _) = pro::setup(&a, &t).await;
+    let id = claim["id"].as_i64().unwrap();
+    let f = pro::prepared(&a, &t).await;
+    pro::record_file(&a, &t, &f).await;
+    let raw=file("PRO-DENY",&format!("CLP*ENAMEL-{id}*4*85*0*0*12*TEST-2~SVC*HC:X1234:Q1:Q2*85*0**0**2~DTM*472*{}~CAS*CO*97*85~REF*6R*ENAMEL-3~",date_text()),"0.00")
+        .replace("Example Dental","Fictional Medical*PI*DEMO300").replace("Northstar Dental","Example Demo Center*XX*0000000000");
+    post(&a, &t, IMPORT, input(&raw.replace("**0**2~", "**0~")), 422).await;
+    let item = post(&a, &t, IMPORT, input(&raw), 200).await;
+    let review = post(&a, &t, &path(&item, "preview"), plan(id), 200).await;
+    post(
+        &a,
+        &t,
+        &path(&item, "post"),
+        json!({"plan":plan(id),"review":review,"confirm":true}),
+        200,
+    )
+    .await;
+    let s = state(&a, &t).await;
+    assert_eq!(s["ledger"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        s["claim_activities"].as_array().unwrap().last().unwrap()["open_issue"],
+        "denial"
+    );
+}

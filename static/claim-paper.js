@@ -43,6 +43,75 @@
     <td>${esc(line.description)}<small>${esc(join(location, placement))}</small></td>
     <td>${pointers.join(", ") || "—"}</td><td>${esc(amount(line.fee_cents))}</td></tr>`;
   }
+
+  const medicalLetters = "ABCDEFGHIJKL";
+  function professionalPaper({ packet: p, profile, values: v, source, status, prior }, n, total) {
+    const charges = p.lines.reduce((sum, line) => sum + line.fee_cents, 0);
+    if (
+      charges !== p.total_cents ||
+      !Number.isSafeInteger(charges) ||
+      !p.lines.length ||
+      p.lines.length !== v.codes.length ||
+      !v.diagnoses?.length ||
+      v.diagnoses.length > 12 ||
+      new Set(v.diagnoses).size !== v.diagnoses.length
+    )
+      throw Error(
+        "Review the professional services, charges and signed diagnoses before printing.",
+      );
+    const { referring, place, facility, onset } = v.professional;
+    const billing = join(profile.organization, profile.billing_npi);
+    const patientName = name(v.given, v.family),
+      subscriber = name(v.subscriber_given, v.subscriber_family);
+    const diagnoses = v.diagnoses
+      .map((code, i) => `<li><b>${medicalLetters[i]}</b> ${esc(code)}</li>`)
+      .join("");
+    const provider = name(profile.dentist_given, profile.dentist_family);
+    const earlier = prior.map((q, i) =>
+      join(q.carrier, amount(q.paid_cents), v.prior?.[i]?.response_date),
+    );
+    const sheets = Math.ceil(p.lines.length / 6);
+    return Array.from({ length: sheets }, (_, idx) => {
+      const first = idx * 6,
+        lines = p.lines.slice(first, first + 6);
+      const rows = lines
+        .map((l, j) => {
+          const c = v.codes[first + j];
+          const pointers =
+            l.coding?.codes?.map((code) => medicalLetters[v.diagnoses.indexOf(code)]) || [];
+          if (
+            l.procedure_id !== c.procedure_id ||
+            !pointers.length ||
+            pointers.length > 4 ||
+            pointers.some((x) => !x) ||
+            !Number.isSafeInteger(c.units) ||
+            c.units < 1
+          )
+            throw Error("Check the service controls, units and diagnosis references.");
+          return `<tr><td>${first + j + 1}</td><td>${esc(p.service_date)}<small>POS ${esc(place)}</small></td>
+         <td><b>${esc(c.code)}</b>${c.modifiers.length ? `<small>${esc(c.modifiers.join(" · "))}</small>` : ""}</td>
+         <td>${pointers.join(", ")}</td><td>${c.units}</td>
+         <td>${esc(profile.dentist_npi)}<small>ENAMEL-${l.procedure_id}</small></td><td>${money(l.fee_cents)}</td></tr>`;
+        })
+        .join("");
+      const subtotal = lines.reduce((sum, l) => sum + l.fee_cents, 0);
+      return `<article class="cw-page cw-medical" data-fixed-letterhead>
+       <div class="cw-origin"><span>${esc(source)}</span><span>Worksheet ${n} of ${total} · Sheet ${idx + 1} of ${sheets}</span></div>
+       <div class="cw-top"><div><h2>Professional claim #${p.claim_id}</h2><p>${esc(join("837P", status, "Service " + p.service_date))}</p></div>
+       <div><small>28 · Full claim</small><strong>${money(charges)}</strong></div></div>
+       <div class="cw-grid">${block("Patient", { "2 · Name": patientName, "3 · Birth / sex": join(p.dob, v.sex), "5 · Address": address(v), "6 · Relationship": p.relationship, "26 · Record": `ENAMEL-${p.claim_id}` })}
+       ${block("Coverage", { "1a · Member": p.subscriber_id, "4 · Subscriber": subscriber, "11 · Group": v.group, "11c · Plan": join(p.carrier, p.plan, profile.payer_id), "Earlier payers": earlier.join(" / ") })}</div>
+       <h3>21 · Diagnoses in claim order</h3><ol class="cw-dx">${diagnoses}</ol>
+       <h3>24 · Completed services</h3>
+       <table aria-label="Professional service worksheet"><thead><tr><th>#</th><th>A, B · Date / place</th><th>D · Code / modifiers</th><th>E · Dx</th><th>G · Units</th><th>J · NPI / control</th><th>F · Charge</th></tr></thead>
+       <tbody>${rows}</tbody><tfoot><tr><td colspan="6">${lines.length} ${lines.length === 1 ? "service" : "services"} on this sheet</td><td>${money(subtotal)}</td></tr></tfoot></table>
+       <div class="cw-grid">${block("Visit details", { "14 · Onset": onset, "17 · Referrer": referring ? join(name(referring.given, referring.family), referring.npi) : "", "23 · Approval": v.authorization, "Referral ID": v.referral, "Attachment ID": v.attachment_ref, "32 · Location": facility ? join(facility.name, facility.npi, address(facility)) : "Billing office" })}
+       ${block("Providers", { Rendering: join(provider, profile.dentist_npi), "33 · Billing": billing, Office: address(profile), Phone: profile.phone, "Assignment / release": join(v.assignment, v.release) })}</div>
+       ${v.claim_note ? `<p class="cw-note"><b>Claim note</b> ${esc(v.claim_note)}</p>` : ""}
+       <footer>Fictional data · Internal review only · Item numbers refer to CMS-1500 · Not valid for submission</footer>
+     </article>`;
+    }).join("");
+  }
   function worksheet(
     { packet: p, values: v = {}, profile, prior = [], status, source, request = false },
     n,
@@ -98,16 +167,22 @@
     <footer>Fictional data · Internal review only · Not valid for submission${request ? " · No guarantee of benefits" : ""}</footer>
     </article>`;
   }
-  function present(items) {
+  function present(items, checkCurrent = null) {
     if (!role("admin", "billing", "read_only"))
       throw Error("Access to claim worksheets is restricted.");
     if (!items.length || items.length > 100) throw Error("Choose 1 to 100 worksheets.");
-    const html = items.map((record, i) => worksheet(record, i + 1, items.length));
+    const html = items.map((record, i) =>
+      (record.packet.professional && record.values?.professional ? professionalPaper : worksheet)(
+        record,
+        i + 1,
+        items.length,
+      ),
+    );
     const filters =
       items.length === 1
         ? ""
         : `<label class="cw-picker">Show<select id="cw-picker"><option value="">All ${items.length} worksheets</option>${items.map(({ packet: p }, i) => `<option value="${i}">#${p.claim_id ?? p.id} · ${esc(p.name)}</option>`).join("")}</select></label>`;
-    paper("Insurance worksheets", html.join(""), filters);
+    paper("Insurance worksheets", html.join(""), filters, checkCurrent);
     const picker = document.querySelector("#cw-picker");
     if (picker)
       picker.addEventListener("change", () => {
@@ -175,6 +250,19 @@
     );
   });
   action("cw-claim", (id) => live([get("claims", id)]));
+  action("cw-recorded", (id) => {
+    const c = get("claims", id);
+    const f = c?.exchange_file_id && get("claim_files", c.exchange_file_id);
+    if (f?.status !== "recorded" || f.profile.format !== "837P")
+      throw Error("Choose a recorded professional test file.");
+    const items = fileItems(
+      f,
+      `Test file ${String(f.control).padStart(9, "0")} · Saved details`,
+      f.status,
+    ).filter(({ packet: p }) => p.claim_id === c.id && p.patient_id === c.patient_id);
+    if (items.length !== 1) throw Error("Review this claim in its original file.");
+    present(items);
+  });
   action("cw-request", (id) => {
     const a = get("preauthorizations", id);
     present([
@@ -188,6 +276,11 @@
   });
   window.enamelClaimPaper = Object.freeze({
     live,
+    professional: (batch, checkCurrent) => {
+      if (batch.items.length !== 1 || batch.profile.format !== "837P")
+        throw Error("Review one professional claim first.");
+      present(fileItems(batch, "Reviewed draft · No test file prepared", "unsent"), checkCurrent);
+    },
     proposal: (r) =>
       present([
         { packet: r, request: true, source: "Predetermination · Saved request", status: r.status },

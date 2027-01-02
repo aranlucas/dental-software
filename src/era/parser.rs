@@ -38,6 +38,8 @@ pub(super) struct Claim {
 }
 #[derive(Default, Serialize, Deserialize)]
 pub(super) struct Line {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub professional: Option<exchange::professional::Terms>,
     pub code: String,
     pub service_date: String,
     pub fee_cents: i64,
@@ -97,6 +99,16 @@ fn finish(claim: &mut Option<Claim>, a: &mut Advice) -> ApiResult<()> {
     };
     if q.lines.is_empty() || q.lines.len() > 100 || a.claims.len() >= 50 {
         return Err(bad("Use 1–100 services per claim, up to 50 claims"));
+    }
+    if q.lines.iter().any(|l| l.professional.is_some())
+        && (local_id(&q.control).is_none()
+            || q.lines
+                .iter()
+                .any(|l| l.professional.is_none() || local_id(&l.control).is_none()))
+    {
+        return Err(bad(
+            "A professional payment needs the original claim and service controls and only professional lines.",
+        ));
     }
     for key in std::iter::once(q.control.as_str()).chain(q.lines.iter().map(|l| l.control.as_str()))
     {
@@ -178,6 +190,13 @@ fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
         control: input.control.into(),
         ..Advice::default()
     };
+    let medical = input
+        .rows
+        .iter()
+        .any(|s| field(s, 0) == "SVC" && field(s, 1).split(component).next() == Some("HC"));
+    if medical && pricing {
+        return Err(bad("Use a dental service for an estimate response."));
+    }
     let mut claim = None;
     for s in &input.rows {
         match s[0] {
@@ -207,7 +226,7 @@ fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
             }
             "N1" if field(s, 1) == "PR" && a.carrier.is_empty() && claim.is_none() => {
                 a.carrier = required(s, 2)?.into();
-                if pricing && (!field(s, 3).is_empty() || !field(s, 4).is_empty()) {
+                if (pricing || medical) && (!field(s, 3).is_empty() || !field(s, 4).is_empty()) {
                     if field(s, 3) != "PI" {
                         return Err(bad("Check the payer identifier qualifier."));
                     }
@@ -216,7 +235,7 @@ fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
             }
             "N1" if field(s, 1) == "PE" && a.payee.is_empty() && claim.is_none() => {
                 a.payee = required(s, 2)?.into();
-                if pricing && (!field(s, 3).is_empty() || !field(s, 4).is_empty()) {
+                if (pricing || medical) && (!field(s, 3).is_empty() || !field(s, 4).is_empty()) {
                     if field(s, 3) != "XX" {
                         return Err(bad("Check the payee identifier qualifier."));
                     }
@@ -257,12 +276,12 @@ fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
             }
             "NM1" if matches!(field(s, 1), "QC" | "IL") => {
                 let q = claim.as_mut().ok_or_else(|| bad("Missing claim"))?;
-                if pricing
+                if (pricing || medical)
                     && (field(s, 2) != "1" || (!field(s, 9).is_empty() && field(s, 8) != "MI"))
                 {
                     return Err(bad("Check the member name and identifier qualifier."));
                 }
-                if pricing && field(s, 1) == "IL" {
+                if (pricing || medical) && field(s, 1) == "IL" {
                     if !q.subscriber.is_empty() {
                         return Err(bad("Repeated subscriber identifier."));
                     }
@@ -297,22 +316,29 @@ fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
                     .as_mut()
                     .ok_or_else(|| bad("Missing claim for service"))?;
                 let code = required(s, 1)?;
-                let (qualifier, value) = code
-                    .split_once(component)
-                    .ok_or_else(|| bad("Missing dental service code"))?;
-                if qualifier != "AD"
-                    || value.is_empty()
-                    || value.contains(component)
-                    || !matches!(field(s, 5), "" | "1")
-                    || !field(s, 6).is_empty() && field(s, 6) != code
-                    || !matches!(field(s, 7), "" | "1")
-                {
-                    return Err(bad(
-                        "Only single-unit dental services with an unchanged code are supported",
-                    ));
-                }
+                let (value, professional) = if code.split(component).next() == Some("HC") {
+                    let (code, terms) = exchange::professional::response_line(s, component, true)?;
+                    (code, Some(terms))
+                } else {
+                    let (qualifier, value) = code
+                        .split_once(component)
+                        .ok_or_else(|| bad("Missing service code"))?;
+                    if qualifier != "AD"
+                        || value.is_empty()
+                        || value.contains(component)
+                        || !matches!(field(s, 5), "" | "1")
+                        || !field(s, 6).is_empty() && field(s, 6) != code
+                        || !matches!(field(s, 7), "" | "1")
+                    {
+                        return Err(bad(
+                            "Use a single-unit dental service or the original professional code and units.",
+                        ));
+                    }
+                    (value, None)
+                };
                 q.lines.push(Line {
                     code: value.to_uppercase(),
+                    professional,
                     fee_cents: money(required(s, 2)?)?,
                     payment_cents: money(required(s, 3)?)?,
                     ..Line::default()
@@ -375,6 +401,11 @@ fn read(content: &str, pricing: bool) -> ApiResult<Advice> {
     {
         return Err(bad(
             "Missing payment, trace, payer or claim information, or over 500 service lines",
+        ));
+    }
+    if medical && (a.payer_id.is_empty() || a.payee_npi.is_empty() || a.payee.is_empty()) {
+        return Err(bad(
+            "Professional payments need the payer ID and payee name and NPI from the original file.",
         ));
     }
     if pricing && a.claims.len() != 1 {

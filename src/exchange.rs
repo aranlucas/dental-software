@@ -1,4 +1,4 @@
-//! Local dental claim validation and test-mode file preparation.
+//! Local dental and professional claim validation and test-mode file preparation.
 //! No clearinghouse endpoint, credentials or transmission live here.
 use super::*;
 use std::collections::BTreeSet;
@@ -7,6 +7,7 @@ mod coding;
 mod encode;
 mod estimate;
 mod line;
+pub(crate) mod professional;
 mod status;
 mod supplement;
 pub(super) mod validation;
@@ -27,6 +28,10 @@ pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(estimate::routes())
         .merge(status::routes())
+        .route(
+            "/professional.js",
+            asset("text/javascript", include_str!("../static/professional.js")),
+        )
         .route(
             "/exchange.js",
             asset("text/javascript", include_str!("../static/exchange.js")),
@@ -61,7 +66,7 @@ async fn profile(
     Json(v): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
-    object(&v, &["plan_id", "last_id", "values", "confirm"])?;
+    object(&v, &["plan_id", "last_id", "values", "confirm", "format"])?;
     if v["confirm"] != true {
         return Err(bad("Verify the fictional payer and provider settings"));
     }
@@ -69,14 +74,21 @@ async fn profile(
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let plan = record(&tx, "insurance_plans", integer(&v, "plan_id")?)?;
-    if plan["is_medical"] == true {
-        return Err(bad("Select a dental plan"));
+    let format = if plan["is_medical"] == true {
+        "837P"
+    } else {
+        "837D"
+    };
+    if v.get("format").map_or(format == "837P", |f| f != format) {
+        return Err(bad(
+            "Confirm the correct dental or professional file type for this plan.",
+        ));
     }
     same_revision(&v, latest(&list(&tx, PROFILE)?, "plan_id", &v["plan_id"]))?;
     let result = create(
         &tx,
         PROFILE,
-        json!({"plan_id":plan["id"],"carrier":plan["carrier"],"plan_name":plan["plan_name"],"last_id":v["last_id"],"values":v["values"]}),
+        json!({"plan_id":plan["id"],"format":format,"carrier":plan["carrier"],"plan_name":plan["plan_name"],"last_id":v["last_id"],"values":v["values"]}),
     )?;
     tx.commit()?;
     Ok(Json(result))
@@ -132,8 +144,11 @@ impl Context {
         }
         let patient = record(c, "patients", integer(claim, "patient_id")?)?;
         let plan = record(c, "insurance_plans", integer(claim, "plan_id")?)?;
-        if plan["is_medical"] == true || claim["plan_snapshot"]["is_medical"] == true {
-            return Err(bad("Use a dental plan for a test 837D"));
+        let medical = claim["plan_snapshot"]["is_medical"] == true;
+        if (plan["is_medical"] == true) != medical {
+            return Err(conflict(
+                "The plan type changed. Review the original claim.",
+            ));
         }
         if plan["carrier"] != claim["plan_snapshot"]["carrier"]
             || plan["plan_name"] != claim["plan_snapshot"]["plan_name"]
@@ -152,8 +167,12 @@ impl Context {
         if !review.is_null() {
             packet["support"] = review;
         }
-        line::attach(&self.devices, &mut packet)?;
-        self.statuses.attach(&mut packet)?;
+        if medical {
+            professional::attach(c, &mut packet)?;
+        } else {
+            line::attach(&self.devices, &mut packet)?;
+            self.statuses.attach(&mut packet)?;
+        }
         coding::attach(&self.coding, &mut packet)?;
         let assessment = &packet["coordination"]["assessment"];
         let count = assessment["ordinal"].as_u64().unwrap_or(1) as usize;
@@ -202,7 +221,8 @@ impl Context {
     fn profile(&self, claim: &Value) -> ApiResult<&Value> {
         let profile = latest(&self.profiles, "plan_id", &claim["plan_id"])
             .ok_or_else(|| bad("An administrator must add a payer profile"))?;
-        if profile["carrier"] != claim["plan_snapshot"]["carrier"]
+        if (profile["format"] == "837P") != (claim["plan_snapshot"]["is_medical"] == true)
+            || profile["carrier"] != claim["plan_snapshot"]["carrier"]
             || profile["plan_name"] != claim["plan_snapshot"]["plan_name"]
         {
             return Err(conflict("Update this payer profile"));
@@ -284,8 +304,17 @@ impl Context {
             total += integer(&claim, "total_cents")?;
             let mut snapshot = source.clone();
             limit_selection(&mut snapshot["packet"], values)?;
+            // Keep billing review notes in the versioned staff detail only.
+            let mut exported = values.clone();
+            if snapshot["packet"]["professional"] == true {
+                for line in exported["codes"].as_array_mut().into_iter().flatten() {
+                    if let Some(fields) = line.as_object_mut() {
+                        fields.remove("reason");
+                    }
+                }
+            }
             snapshots
-                .push(json!({"source":snapshot,"detail_id":choice["last_id"],"values":values}));
+                .push(json!({"source":snapshot,"detail_id":choice["last_id"],"values":exported}));
         }
         if lines > 500 {
             return Err(bad("Choose no more than 500 service lines"));

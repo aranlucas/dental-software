@@ -86,25 +86,40 @@ fn lines<'a>(claim: &'a Value, l: &Line) -> Vec<&'a Value> {
         .into_iter()
         .flatten()
         .filter(|p| {
-            p["fee_cents"] == l.fee_cents
-                && (p["code"]
-                    .as_str()
-                    .is_some_and(|s| s.eq_ignore_ascii_case(&l.code))
-                    || claim["export_codes"].as_array().is_some_and(|codes| {
-                        codes.iter().any(|entry| {
-                            entry["procedure_id"] == p["procedure_id"] && entry["code"] == l.code
-                        })
-                    }))
-                && local_id(&l.control).is_none_or(|id| p["procedure_id"] == id)
+            if p["fee_cents"] != l.fee_cents
+                || local_id(&l.control).is_some_and(|id| p["procedure_id"] != id)
+            {
+                return false;
+            }
+            let exported = claim["export_codes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|entry| entry["procedure_id"] == p["procedure_id"]);
+            match (
+                &l.professional,
+                claim["plan_snapshot"]["is_medical"] == true,
+            ) {
+                (Some(terms), true) => {
+                    exported.is_some_and(|entry| entry["code"] == l.code && terms.matches(entry))
+                }
+                (None, false) => {
+                    p["code"]
+                        .as_str()
+                        .is_some_and(|s| s.eq_ignore_ascii_case(&l.code))
+                        || exported.is_some_and(|entry| entry["code"] == l.code)
+                }
+                _ => false,
+            }
         })
         .collect()
 }
-fn candidate(c: &Connection, carrier: &str, q: &Claim, claim: &Value) -> ApiResult<Option<Value>> {
+fn candidate(c: &Connection, a: &Advice, q: &Claim, claim: &Value) -> ApiResult<Option<Value>> {
     if local_id(&q.control).is_none() && q.patient.is_empty() && q.member_id.is_empty()
         || claim["status"] != "submitted"
         || claim["total_cents"] != q.fee_cents
         || claim["service_date"] != q.service_date
-        || !equal(text(&claim["plan_snapshot"], "carrier")?, carrier)
+        || !equal(text(&claim["plan_snapshot"], "carrier")?, &a.carrier)
         || local_id(&q.control).is_some_and(|id| claim["id"] != id)
         || claim["lines"]
             .as_array()
@@ -113,6 +128,28 @@ fn candidate(c: &Connection, carrier: &str, q: &Claim, claim: &Value) -> ApiResu
         return Ok(None);
     }
     let enrollment = &claim["enrollment_snapshot"];
+    if claim["plan_snapshot"]["is_medical"] == true {
+        if q.lines.iter().any(|l| l.professional.is_none())
+            || claim["exchange_file_id"].as_i64().is_none()
+        {
+            return Ok(None);
+        }
+        let profile = exchange::professional::recorded(c, claim)?;
+        let p = &profile["values"];
+        if p["payer_id"] != a.payer_id
+            || p["billing_npi"] != a.payee_npi
+            || !equal(text(p, "organization")?, &a.payee)
+            || !q.subscriber.is_empty()
+                && !equal(text(enrollment, "subscriber_name")?, &q.subscriber)
+            || exchange::reserved(c, integer(claim, "id")?)?
+            || patient_records(c, "claim_activities", integer(claim, "patient_id")?)?
+                .iter()
+                .rfind(|r| r["claim_id"] == claim["id"])
+                .is_some_and(|r| r["open_issue"] == "rejected")
+        {
+            return Ok(None);
+        }
+    }
     let patient = record(c, "patients", integer(claim, "patient_id")?)?;
     let name = text(&patient, "name")?;
     if !q.member_id.is_empty() && !equal(text(enrollment, "subscriber_id")?, &q.member_id)
@@ -162,7 +199,7 @@ async fn matches(State(db): State<Db>, Path(id): Path<i64>) -> ApiResult<Json<Va
     for q in &a.claims {
         let mut options = vec![];
         for claim in &claims {
-            if let Some(target) = candidate(&c, &a.carrier, q, claim)? {
+            if let Some(target) = candidate(&c, &a, q, claim)? {
                 options.push(target)
             }
         }
@@ -200,7 +237,7 @@ fn stage(c: &Connection, item: &Value, v: &Value) -> ApiResult<(Value, remit::Re
         )?;
         let id = integer(row, "claim_id")?;
         let claim = record(c, "claims", id)?;
-        let Some(target) = candidate(c, &a.carrier, q, &claim)? else {
+        let Some(target) = candidate(c, &a, q, &claim)? else {
             return Err(conflict(
                 "The selected claim is no longer a match. Refresh the advice.",
             ));

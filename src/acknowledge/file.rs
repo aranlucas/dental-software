@@ -12,16 +12,22 @@ pub(super) fn parse(file: &Value, input: &Packet) -> ApiResult<Vec<Reply>> {
         return Err(bad("Missing group response"));
     };
     let ak9 = parts.last().unwrap();
+    let format = if file["profile"]["format"] == "837P" {
+        "005010X222A1"
+    } else {
+        "005010X224A2"
+    };
+    let matches_file = |id: &str| id.is_empty() || id == format;
     if field(ak1, 0) != "AK1"
         || field(ak1, 1) != "HC"
         || number(ak1, 2)? as i64 != integer(file, "control")?
-        || !matches!(field(ak1, 3), "" | "005010X224A2")
+        || !matches_file(field(ak1, 3))
         || field(ak9, 0) != "AK9"
         || number(ak9, 2)? != n
         || number(ak9, 3)? != n
     {
         return Err(bad(
-            "The 999 group and transaction totals must match the selected 837D file",
+            "The 999 group and transaction totals must match the selected claim file",
         ));
     }
     let accepted = number(ak9, 4)?;
@@ -40,14 +46,10 @@ pub(super) fn parse(file: &Value, input: &Packet) -> ApiResult<Vec<Reply>> {
     let mut results = vec![];
     for s in &parts[1..parts.len() - 1] {
         match s[0] {
-            "AK2"
-                if current.is_none()
-                    && field(s, 1) == "837"
-                    && matches!(field(s, 3), "" | "005010X224A2") =>
-            {
+            "AK2" if current.is_none() && field(s, 1) == "837" && matches_file(field(s, 3)) => {
                 let index = number(s, 2)?;
                 if index == 0 || format!("{index:04}") != field(s, 2) || !seen.insert(index) {
-                    return Err(bad("Invalid or repeated 837D transaction control"));
+                    return Err(bad("Invalid or repeated 837 transaction control"));
                 }
                 current = Some(transaction(file, index - 1)?);
             }

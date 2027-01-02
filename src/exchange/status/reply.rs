@@ -210,18 +210,24 @@ fn status(s: &[&str], sep: char, since: &str, until: &str, fee: i64) -> ApiResul
 fn service(q: &Value, reader: &mut Reader, sep: char, until: &str) -> ApiResult<Value> {
     let svc = reader.next()?;
     let item = required(svc, 1)?;
-    let code = item
-        .split_once(sep)
-        .filter(|(a, _)| *a == "AD")
-        .map(|(_, b)| b)
-        .ok_or_else(|| bad("Expected a dental code."))?;
-    if !validation::dental_code(code)
-        || !matches!(field(svc, 7), "" | "1")
-        || !matches!(field(svc, 5), "" | "1")
-        || !field(svc, 6).is_empty()
-    {
-        return Err(bad("Check the single-unit dental service."));
-    }
+    let (code, terms) = if q["format"] == "837P" {
+        let (code, terms) = professional::response_line(svc, sep, false)?;
+        (code, Some(terms))
+    } else {
+        let code = item
+            .split_once(sep)
+            .filter(|(a, _)| *a == "AD")
+            .map(|(_, b)| b)
+            .ok_or_else(|| bad("Expected a dental code."))?;
+        if !validation::dental_code(code)
+            || !matches!(field(svc, 7), "" | "1")
+            || !matches!(field(svc, 5), "" | "1")
+            || !field(svc, 6).is_empty()
+        {
+            return Err(bad("Check the single-unit dental service."));
+        }
+        (code, None)
+    };
     let fee = money(required(svc, 2)?)?;
     let paid = if field(svc, 3).is_empty() {
         None
@@ -262,6 +268,7 @@ fn service(q: &Value, reader: &mut Reader, sep: char, until: &str) -> ApiResult<
         .ok_or_else(|| bad("Missing claim lines."))?;
     let mut matches = lines.iter().filter(|l| {
         l["code"] == code
+            && terms.as_ref().is_none_or(|t| t.matches(&l["professional"]))
             && l["fee_cents"] == fee
             && control.is_none_or(|s| s == format!("ENAMEL-{}", l["procedure_id"]))
     });
@@ -271,9 +278,11 @@ fn service(q: &Value, reader: &mut Reader, sep: char, until: &str) -> ApiResult<
     if matches.next().is_some() {
         return Err(bad("Repeated services require original line controls."));
     }
-    Ok(
-        json!({"procedure_id":selected["procedure_id"],"code":code,"fee_cents":fee,"reported_cents":paid,"states":states}),
-    )
+    let mut line = json!({"procedure_id":selected["procedure_id"],"code":code,"fee_cents":fee,"reported_cents":paid,"states":states});
+    if let Some(terms) = terms {
+        line["professional"] = json!(terms);
+    }
+    Ok(line)
 }
 pub(super) fn parse(q: &Value, sent_on: &str, content: &str) -> ApiResult<Value> {
     let packet = interchange::read_status(content)?;

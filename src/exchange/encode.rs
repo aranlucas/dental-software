@@ -1,4 +1,4 @@
-//! Deterministic test-mode dental claim interchange. A frozen batch keeps
+//! Deterministic test-mode dental and professional claim interchange. A frozen batch keeps
 //! its assigned controls and exact content even after the directory changes.
 use super::*;
 fn money(amount: i64) -> String {
@@ -82,8 +82,15 @@ fn transaction(
     let p = &review["source"]["packet"];
     let details = &review["values"];
     let earlier = review["source"]["prior"].as_array().unwrap();
+    let medical = p["professional"] == true;
+    let version = if medical {
+        "005010X222A1"
+    } else {
+        "005010X224A2"
+    };
+    let information = &details["professional"];
     let mut segments = vec![
-        format!("ST*837*{set:04}*005010X224A2"),
+        format!("ST*837*{set:04}*{version}"),
         format!("BHT*0019*00*{control}{set:04}*{date}*{time}*CH"),
         format!(
             "NM1*41*2*{}*****46*{}",
@@ -148,8 +155,13 @@ fn transaction(
     } else {
         format!("ENAMEL-{}", integer(p, "claim_id")?)
     };
+    let place = if medical {
+        text(information, "place")?
+    } else {
+        "11"
+    };
     let mut header = format!(
-        "CLM*{reference}*{}***11:B:1*Y*A*{}*{}",
+        "CLM*{reference}*{}***{place}:B:1*Y*A*{}*{}",
         money(integer(p, "total_cents")?),
         text(details, "assignment")?,
         text(details, "release")?
@@ -172,7 +184,13 @@ fn transaction(
         s.push(format!("DTP*452*D8*{}", placement.format("%Y%m%d")));
         months_of_treatment = Some(format!("DN1*{months}*{left}**Y"));
     }
-    if !estimate {
+    if medical && !field(information, "onset").is_empty() {
+        s.push(format!(
+            "DTP*431*D8*{}",
+            field(information, "onset").replace('-', "")
+        ));
+    }
+    if !estimate && !medical {
         s.push(format!(
             "DTP*472*D8*{}",
             field(p, "service_date").replace('-', "")
@@ -207,6 +225,15 @@ fn transaction(
         s.push(format!("NTE*ADD*{}", text(details, "claim_note")?));
     }
     coding::header(s, details)?;
+    if medical && information["referring"].is_object() {
+        let r = &information["referring"];
+        s.push(format!(
+            "NM1*DN*1*{}*{}****XX*{}",
+            text(r, "family")?,
+            text(r, "given")?,
+            text(r, "npi")?
+        ));
+    }
     s.push(format!(
         "NM1*82*1*{}*{}****XX*{}",
         text(profile, "dentist_family")?,
@@ -214,18 +241,37 @@ fn transaction(
         text(profile, "dentist_npi")?
     ));
     s.push(format!("PRV*PE*PXC*{}", text(profile, "taxonomy")?));
+    if medical && information["facility"].is_object() {
+        let f = &information["facility"];
+        s.push(format!(
+            "NM1*77*2*{}*****XX*{}",
+            text(f, "name")?,
+            text(f, "npi")?
+        ));
+        address(s, f);
+    }
     for (i, source) in earlier.iter().enumerate() {
         previous(s, i, source, &details["prior"][i])?
     }
     for (i, line) in p["lines"].as_array().unwrap().iter().enumerate() {
         s.push(format!("LX*{}", i + 1));
-        line::encode(
-            s,
-            line,
-            &details["codes"][i],
-            &coding::pointers(line, details)?,
-            &money(integer(line, "fee_cents")?),
-        )?;
+        if medical {
+            professional::encode_line(
+                s,
+                p,
+                &details["codes"][i],
+                &coding::pointers(line, details)?,
+                &money(integer(line, "fee_cents")?),
+            )?;
+        } else {
+            line::encode(
+                s,
+                line,
+                &details["codes"][i],
+                &coding::pointers(line, details)?,
+                &money(integer(line, "fee_cents")?),
+            )?;
+        }
         let prefix = if estimate { "ENAMEL-EST-" } else { "ENAMEL-" };
         s.push(format!("REF*6R*{prefix}{}", integer(line, "procedure_id")?));
     }
@@ -247,14 +293,23 @@ pub(super) fn encode(batch: &Value) -> ApiResult<String> {
     if isa.len() != 105 {
         return Err(bad("Invalid test envelope settings"));
     }
+    let professional = batch["profile"]["format"] == "837P";
+    let version = if professional {
+        "005010X222A1"
+    } else {
+        "005010X224A2"
+    };
     let mut segments = vec![
         isa,
-        format!("GS*HC*{sender}*{receiver}*{date}*{time}*{control}*X*005010X224A2"),
+        format!("GS*HC*{sender}*{receiver}*{date}*{time}*{control}*X*{version}"),
     ];
     let entries = batch["items"]
         .as_array()
         .ok_or_else(|| bad("Missing claim details"))?;
     for (i, item) in entries.iter().enumerate() {
+        if (item["source"]["packet"]["professional"] == true) != professional {
+            return Err(conflict("Review the claim format for this profile."));
+        }
         segments.extend(transaction(i + 1, date, time, &n, profile, item)?)
     }
     segments.push(format!("GE*{}*{control}", entries.len()));

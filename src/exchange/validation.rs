@@ -51,7 +51,7 @@ fn name(v: &Value, given: &str, family: &str) -> ApiResult<()> {
     value(v, given, 35)?;
     value(v, family, 60)
 }
-fn address(v: &Value) -> ApiResult<()> {
+pub(super) fn address(v: &Value) -> ApiResult<()> {
     value(v, "street", 55)?;
     value(v, "city", 30)?;
     value(v, "zip", 9)?;
@@ -174,7 +174,10 @@ pub(super) fn validate_source(packet: &Value, earlier: &[Value]) -> ApiResult<()
     let lines = packet["lines"]
         .as_array()
         .filter(|a| (1..=100).contains(&a.len()))
-        .ok_or_else(|| bad("Use 1–100 dental services per claim"))?;
+        .ok_or_else(|| bad("Use 1–100 services per claim"))?;
+    if packet["professional"] == true {
+        return Ok(());
+    }
     for line in lines {
         let tooth = line["tooth"].as_str().unwrap_or("");
         let surfaces = line["surfaces"].as_str().unwrap_or("");
@@ -216,6 +219,7 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
             "referral",
             "claim_note",
             "diagnoses",
+            "professional",
         ],
     )?;
     name(v, "given", "family")?;
@@ -231,6 +235,7 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
     }
     let p = &s["packet"];
     supplement::validate(p, v)?;
+    professional::details(p, v)?;
     coding::validate(p, v)?;
     if p["relationship"] == "self"
         && (v["given"] != v["subscriber_given"] || v["family"] != v["subscriber_family"])
@@ -259,6 +264,10 @@ pub(super) fn details(s: &Value, v: &Value) -> ApiResult<()> {
         .filter(|a| a.len() == services.len())
         .ok_or_else(|| bad("Review each service code"))?;
     for (line, code) in services.iter().zip(codes) {
+        if p["professional"] == true {
+            professional::line(line, code)?;
+            continue;
+        }
         line::validate(p, line, code)?;
         if line["procedure_id"] != integer(code, "procedure_id")?
             || !dental_code(text(code, "code")?)

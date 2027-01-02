@@ -33,10 +33,15 @@ pub(super) fn validate(p: &Value, values: &Value) -> ApiResult<()> {
     if values.get("diagnoses").is_none() && lines.iter().all(|l| l.get("coding").is_none()) {
         return Ok(());
     }
+    let max = if p["professional"] == true { 12 } else { 4 };
     let codes = values["diagnoses"]
         .as_array()
-        .filter(|a| a.len() <= 4)
-        .ok_or_else(|| bad("Review up to four signed diagnoses for this test claim"))?;
+        .filter(|a| a.len() <= max)
+        .ok_or_else(|| {
+            bad(&format!(
+                "Review up to {max} signed diagnoses for this test claim"
+            ))
+        })?;
     if codes.is_empty() {
         return Ok(());
     }
