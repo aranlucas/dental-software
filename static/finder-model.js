@@ -58,7 +58,7 @@ window.enamelSearchModel = (() => {
     Eligibility: "insurance coverage benefits 270 271 electronic checks",
     Predeterminations: "benefits patient share coverage estimate pre treatment exclusions",
     "Status inquiries": "276 277 X212 status check follow up pending denial payer trace",
-    "Claim files": "837D 999 277CA response rejection edi interchange",
+    "Claim files": "837D 837P 999 277CA response rejection edi interchange medical professional cross code modifier place of service",
     "Electronic advice": "ERA 835 EOB payer import remittance",
     Coordination: "COB secondary tertiary payers",
     "Report builder": "pivot custom analysis chart table",

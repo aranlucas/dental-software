@@ -179,3 +179,56 @@ async fn stale_or_unmatched_responses_conflicting_dispositions_and_unknown_contr
         json!([])
     );
 }
+#[tokio::test]
+async fn professional_responses_match_277ca_and_stop_payment_during_a_correction() {
+    use super::professional as pro;
+    let (app, t, _) = demo_with_admin().await;
+    let (claim, _, _) = pro::setup(&app, &t).await;
+    let f = pro::prepared(&app, &t).await;
+    pro::record_file(&app, &t, &f).await;
+    let id = &claim["id"];
+    let d = claim["service_date"].as_str().unwrap().replace('-', "");
+    let raw = format!(
+        "ST*835*0001~BPR*I*85*C*CHK************{d}~TRN*1*PAID-X~N1*PR*Fictional Medical*PI*DEMO300~N1*PE*Example Demo Center*XX*0000000000~CLP*ENAMEL-{id}*1*85*85*0*12*TEST~SVC*HC:X1234:Q1:Q2*85*85**2~DTM*472*{d}~REF*6R*ENAMEL-3~SE*10*0001~"
+    );
+    let item = super::ortho::call(
+        &app,
+        &t,
+        "/api/era/import",
+        json!({"content":raw,"confirm":true}),
+        200,
+    )
+    .await;
+    let path = format!("/api/era/{}/matches", item["id"]);
+    assert_eq!(
+        get(&app, &t, &path).await["rows"][0]["candidates"][0]["certain"],
+        true
+    );
+    let a = ca(&f, "A7:21").replace("Fictional Dental", "Fictional Medical");
+    post(
+        &app,
+        &t,
+        &f,
+        "preview",
+        json!({"content":a.replace("DEMO300","WRONG")}),
+        422,
+    )
+    .await;
+    assert_eq!(
+        apply(&app, &t, &f, &a).await["results"][0]["result"],
+        "rejected"
+    );
+    assert_eq!(
+        get(&app, &t, &path).await["rows"][0]["candidates"],
+        json!([])
+    );
+    let row = pro::row(&app, &t).await;
+    assert_eq!(row["source"]["resubmission_of"], f["id"]);
+    assert_eq!(
+        get(&app, &t, "/api/state").await["ledger"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}

@@ -1,4 +1,4 @@
-//! Claim-level follow-up on the latest submitted dental claim. No online
+//! Claim-level follow-up on the latest submitted claim. No online
 //! endpoint and no mutation of claims, payments or clinical information.
 use super::*;
 use workflow::{on_patient, optional};
@@ -37,9 +37,10 @@ fn selection(
     let id = integer(v, "claim_id")?;
     let pid = integer(v, "patient_id")?;
     let cl = on_patient(c, pid, "claims", id)?;
-    if cl["status"] != "submitted" || cl["plan_snapshot"]["is_medical"] == true {
+    let medical = cl["plan_snapshot"]["is_medical"] == true;
+    if cl["status"] != "submitted" {
         return Err(conflict(
-            "Select a submitted dental claim with no recorded receipt.",
+            "Select a submitted claim with no recorded receipt.",
         ));
     }
     let all = list(c, KIND)?;
@@ -65,8 +66,9 @@ fn selection(
     let profile = latest(&pp, "plan_id", &cl["plan_id"])
         .ok_or_else(|| bad("Set up a test payer profile in Claim files."))?;
     let plan = record(c, "insurance_plans", integer(&cl, "plan_id")?)?;
-    if profile["id"] != v["profile_id"]
-        || plan["is_medical"] == true
+    if (profile["format"] == "837P") != medical
+        || profile["id"] != v["profile_id"]
+        || (plan["is_medical"] == true) != medical
         || ["carrier", "plan_name"]
             .iter()
             .any(|k| profile[*k] != cl["plan_snapshot"][*k] || profile[*k] != plan[*k])
@@ -74,6 +76,18 @@ fn selection(
         return Err(conflict(
             "The payer profile or plan has changed. Review the original submission.",
         ));
+    }
+    if medical {
+        let original = professional::recorded(c, &cl)?;
+        if ["payer_id", "billing_npi", "organization"]
+            .iter()
+            .any(|key| original["values"][*key] != profile["values"][*key])
+            || reserved(c, id)?
+        {
+            return Err(conflict(
+                "Confirm the original payer and billing provider and resolve any prepared correction first.",
+            ));
+        }
     }
     let pt = record(c, "patients", pid)?;
     let cov = &cl["enrollment_snapshot"];
@@ -134,14 +148,19 @@ fn selection(
         .as_array()
         .ok_or_else(|| bad("Review the original claim."))?
     {
-        let code = cl["export_codes"]
+        let entry = cl["export_codes"]
             .as_array()
             .into_iter()
             .flatten()
-            .find(|x| x["procedure_id"] == l["procedure_id"])
-            .map_or(&l["code"], |x| &x["code"]);
-        lines
-            .push(json!({"code":code,"fee_cents":l["fee_cents"],"procedure_id":l["procedure_id"]}));
+            .find(|x| x["procedure_id"] == l["procedure_id"]);
+        let code = entry.map_or(&l["code"], |x| &x["code"]);
+        let mut line =
+            json!({"code":code,"fee_cents":l["fee_cents"],"procedure_id":l["procedure_id"]});
+        if medical {
+            let v = entry.ok_or_else(|| bad("Check the professional billing codes."))?;
+            line["professional"] = json!({"units":v["units"],"modifiers":v["modifiers"]});
+        }
+        lines.push(line);
     }
     let p = &profile["values"];
     let prior = list(c, ACTIVITIES)?;
@@ -150,6 +169,9 @@ fn selection(
         "name":pt["name"],"dob":dob,"member":cov["subscriber_id"],"relationship":cov["relationship"],"subscriber_name":cov["subscriber_name"],
         "route":{"payer_id":p["payer_id"],"organization":p["organization"],"billing_npi":p["billing_npi"],"sender":p["sender"],"receiver":p["receiver"]},
         "profile_id":profile["id"],"details":details,"lines":lines,"prior_id":last.map(|x|&x["id"]),"trace":trace,"open_issue":last.map(|x|&x["open_issue"]),"follow_up":last.map(|x|&x["follow_up"])});
+    if medical {
+        q["format"] = json!("837P");
+    }
     if let Some(stored) = now {
         q["date"] = stored["date"].clone();
         q["time"] = stored["time"].clone();

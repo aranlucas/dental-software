@@ -69,7 +69,11 @@ fn entry(c: &Connection, id: i64) -> ApiResult<Value> {
     let digest = sha256_hex(&source.to_string());
     let profiles = list(c, PROFILE)?;
     let profile = latest(&profiles, "plan_id", &r["plan_id"])
-        .filter(|p| p["carrier"] == r["carrier"] && p["plan_name"] == r["plan_name"])
+        .filter(|p| {
+            p["format"] != "837P"
+                && p["carrier"] == r["carrier"]
+                && p["plan_name"] == r["plan_name"]
+        })
         .ok_or_else(|| bad("Add a current payer profile in Claim files first."))?;
     validation::profile(&profile["values"])?;
     let details = list(c, DETAIL_KIND)?;

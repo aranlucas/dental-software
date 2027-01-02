@@ -29,8 +29,10 @@
   const file = (id) => get("claim_files", id);
   const profileFor = (plan) =>
     rows("exchange_profiles").findLast((v) => v.plan_id === Number(plan));
-  const plans = () => rows("insurance_plans").filter((p) => !p.is_medical);
-  const selectPlan = (p) => `${p.carrier} · ${p.plan_name}`;
+  const professional = window.enamelProfessional;
+  const plans = () => rows("insurance_plans");
+  const planFormat = (p) => (p?.is_medical ? "837P" : "837D");
+  const selectPlan = (p) => `${p.carrier} · ${p.plan_name} · ${planFormat(p)}`;
   let queue = [],
     view = "Validation",
     planFilter = "",
@@ -87,7 +89,7 @@
     const nav = ["Validation", "Payer profiles", "File history", "Responses"]
       .map((s) => b(s, "ex-tab:" + s, "secondary", `aria-pressed="${view === s}"`))
       .join("");
-    return `<div class="ex-page">${toolbar("Dental claim files", "Review and download fictional 837D test files. No payer or clearinghouse is connected.", b("Refresh", "refresh"))}
+    return `<div class="ex-page">${toolbar("Claim files", "Review fictional dental (837D) and professional (837P) test files. No payer or clearinghouse is connected.", b("Refresh", "refresh"))}
    <div class="ex-tabs">${nav}</div>${view === "Validation" ? remote("exchange/queue", validation) : view === "Payer profiles" ? profiles() : view === "Responses" ? window.enamelAcknowledgments.draw() : history()}</div>`;
   }
   section("Claims", "Claim worklist", "Claim files", draw, () =>
@@ -101,7 +103,7 @@
   function profiles() {
     return (
       panel(
-        "Dental plans",
+        "Dental and medical plans",
         plans().length
           ? table(
               ["Plan", "Test endpoint", "Billing organization", "Rendering dentist", "Actions"],
@@ -109,7 +111,7 @@
                 const profile = profileFor(p.id),
                   v = profile?.values;
                 return row([
-                  `<b>${esc(p.carrier)}</b><p>${esc(p.plan_name)}</p>`,
+                  `<b>${esc(p.carrier)}</b><p>${esc(p.plan_name)} · ${planFormat(p)}</p>`,
                   v
                     ? `${esc(v.receiver_name)}<p>${esc(v.receiver)} · Payer ${esc(v.payer_id)}</p>`
                     : badge("Missing"),
@@ -128,7 +130,7 @@
                 ]);
               }),
             )
-          : `<div class="body">${notice("Add a dental plan before configuring the test file.")}</div>`,
+          : `<div class="body">${notice("Add an insurance plan before configuring a test file.")}</div>`,
         b("Payer directory", "pyd-directory"),
       ) +
       notice(
@@ -145,7 +147,7 @@
     dialog(
       `Test profile · ${p.carrier}`,
       note(
-        `${p.plan_name}. Use fictional values only. Enter ID, tax, phone and ZIP digits without spaces or punctuation.`,
+        `${p.plan_name} · ${planFormat(p)}. Use fictional values only. Enter ID, tax, phone and ZIP digits without spaces or punctuation.`,
       ) +
         (directory?.payer_id
           ? note(
@@ -164,6 +166,7 @@
         const values = Object.fromEntries(inputs.map(([k]) => [k, d[k].trim()]));
         await api("exchange/profiles", {
           plan_id: p.id,
+          format: planFormat(p),
           last_id: profile?.id || null,
           values,
           confirm: !!d.confirm,
@@ -199,7 +202,7 @@
     );
     const filter = select(
       "ex_filter",
-      "Dental plan",
+      "Insurance plan",
       [["", "All plans"], ...plans().map((p) => [p.id, selectPlan(p)])],
       planFilter,
     );
@@ -215,13 +218,14 @@
           ? check("ex_claim", `#${c.id}`, `value="${c.id}"`)
           : badge(c.status),
         `<b>${esc(title)}</b><p>${esc(c.service_date)} · ${money(c.total_cents)}</p>`,
-        `${esc(c.plan_snapshot.carrier)}<p>${esc(c.plan_snapshot.plan_name)}</p>`,
+        `${esc(c.plan_snapshot.carrier)}<p>${esc(c.plan_snapshot.plan_name)} · ${planFormat(c.plan_snapshot)}</p>`,
         x.issues.length ? x.issues.map((m) => `<p>${esc(m)}</p>`).join("") : badge("Validated"),
         actions(
           allowed() && x.source && !held ? b("Claim details", `ex-detail:${c.id}`) : "",
-          admin() && !x.profile_id && !c.plan_snapshot.is_medical
-            ? b("Add profile", `ex-profile:${c.plan_id}`)
+          x.source?.packet.professional && !x.issues.length && allowed()
+            ? b("Review worksheet", `ex-pro-worksheet:${c.id}`)
             : "",
+          admin() && !x.profile_id ? b("Add profile", `ex-profile:${c.plan_id}`) : "",
           held ? b("Open files", "ex-tab:File history") : b("Worklist", `ex-work:${c.patient_id}`),
         ),
       ]);
@@ -239,7 +243,7 @@
       ]) +
       panel(
         "Validate claims",
-        `<div class="ex-filters">${filter}${allowed() ? `<span id="ex-selected" aria-live="polite">0 selected</span>${b("Preview 837D", "ex-preview", "", `disabled`)}` : ""}</div>` +
+        `<div class="ex-filters">${filter}${allowed() ? `<span id="ex-selected" aria-live="polite">0 selected</span>${b(list.length && list.every((c) => c.source?.packet?.professional) ? "Preview 837P" : "Preview 837D", "ex-preview", "", `disabled`)}` : ""}</div>` +
           (list.length
             ? table(["Select", "Claim", "Payer", "Checks", "Actions"], grid)
             : `<div class="body">${notice("No open claims for this filter. Create one from a completed, covered service in Unbilled.")}</div>`),
@@ -264,7 +268,11 @@
       const items = selected();
       $("#ex-selected").textContent =
         `${items.length} selected · ${money(items.reduce((n, x) => n + x.source.packet.total_cents, 0))}`;
-      $(".ex-page [data-work=ex-preview]").disabled = !items.length;
+      const preview = $(".ex-page [data-work=ex-preview]");
+      const mixed = new Set(items.map((i) => i.profile_id)).size > 1;
+      preview.disabled = !items.length || mixed;
+      preview.textContent = items[0]?.source.packet.professional ? "Preview 837P" : "Preview 837D";
+      if (mixed) $("#ex-selected").textContent += " · Choose one payer profile";
     }
   });
   function names(name) {
@@ -327,7 +335,8 @@
     `Tooth ${f.tooth} · ${f.code === "M" ? "Missing" : "Planned extraction"} · ${f.observed_date}`;
 
   function codingFields(p, v) {
-    if (!p.lines.some((line) => line.coding)) return "";
+    if (!p.lines.some((line) => line.coding))
+      return p.professional ? professional.diagnosisHint(p) : "";
     const signed = [...new Set(p.lines.flatMap((l) => l.coding?.codes || []))];
     const byLine = p.lines
       .map(
@@ -336,14 +345,18 @@
       )
       .join("");
     const slots = ["A · Principal", "B", "C", "D"];
+    if (p.professional) slots.push(...[..."EFGHIJKL"].slice(0, Math.max(0, signed.length - 4)));
     return `<fieldset class="wide ex-statuses"><legend>Signed diagnosis codes</legend>
-       <p>Leave blank to omit diagnosis coding. To include it, select each service’s first code below and arrange up to four codes in claim order. The service links keep the clinician’s order.</p>
+       ${p.professional ? professional.diagnosisHint(p) : "<p>Leave blank to omit diagnosis coding. To include it, select each service’s first code below and arrange up to four codes in claim order. The service links keep the clinician’s order.</p>"}
        <ul class="ex-code-order">${byLine}</ul>
        <div class="ex-code-slots">${slots.map((slot, i) => select("report_code_" + i, `Claim diagnosis ${slot}`, [["", "Omit"], ...signed], v.diagnoses?.[i])).join("")}</div></fieldset>`;
   }
   function codeSelection(p, d) {
     if (!p.lines.some((line) => line.coding)) return {};
-    const slots = Array.from({ length: 4 }, (_, i) => d["report_code_" + i] || "");
+    const slots = Array.from(
+      { length: p.professional ? 12 : 4 },
+      (_, i) => d["report_code_" + i] || "",
+    );
     const diagnoses = slots.filter(Boolean);
     if (new Set(diagnoses).size !== diagnoses.length || diagnoses.some((v, i) => slots[i] !== v))
       throw Error("Use distinct codes in order, starting with diagnosis A.");
@@ -353,7 +366,7 @@
     const options = p.tooth_statuses || [];
     const selected = new Set(v.tooth_status_ids);
     return (
-      (p.estimate_id
+      (p.estimate_id || p.professional
         ? ""
         : entry("predetermination", "Predetermination reference", v.predetermination, 50, "")) +
       entry("referral", "Referral reference", v.referral, 50, "") +
@@ -381,7 +394,7 @@
       v.predetermination && `Predetermination ${v.predetermination}`,
       v.referral && `Referral ${v.referral}`,
       v.claim_note,
-      ...(v.diagnoses || []).map((code, i) => "Diagnosis " + "ABCD"[i] + " · " + code),
+      ...(v.diagnoses || []).map((code, i) => "Diagnosis " + "ABCDEFGHIJKL"[i] + " · " + code),
       ...(p.tooth_statuses || [])
         .filter((f) => v.tooth_status_ids?.includes(f.finding_id))
         .map(statusLabel),
@@ -527,7 +540,7 @@
     };
     const services = p.lines
       .map((line, i) =>
-        serviceFields(
+        (p.professional ? professional.service : serviceFields)(
           line,
           i,
           v.codes?.find((x) => x.procedure_id === line.procedure_id),
@@ -596,11 +609,14 @@
         v.release,
         "required",
       ) +
+      (p.professional ? professional.context(p, v) : "") +
       sectionTitle(
         "Services and references",
         related.length
           ? "Separate documents · " + related.join(", ")
-          : "Use D plus four digits. No code library or supporting files are embedded.",
+          : p.professional
+            ? "Use reviewed medical cross-codes for this professional test file. No licensed code set is included."
+            : "Use D plus four digits. No code library or supporting files are embedded.",
       ) +
       (estimate ? "" : entry("authorization", "Prior authorization", v.authorization, 30, "")) +
       entry(
@@ -629,7 +645,9 @@
       supplementalFields(p, v) +
       codingFields(p, v) +
       note(
-        "Review the area, Universal tooth IDs and placement for each service. A charted tooth and surfaces are kept as entered. Each service represents one occurrence.",
+        p.professional
+          ? "Keep the total fee per line. Use up to four modifiers. Dental tooth and surface fields stay in the chart."
+          : "Review the area, Universal tooth IDs and placement for each service. A charted tooth and surfaces are kept as entered. Each service represents one occurrence.",
       ) +
       services +
       prior.map((payer, i) => earlier(payer, i, v.prior?.[i], p.total_cents)).join("") +
@@ -644,7 +662,10 @@
       async (d) => {
         const values = Object.fromEntries(detailFields.map((k) => [k, (d[k] || "").trim()]));
         Object.assign(values, supplementalValues(p, d), codeSelection(p, d));
-        values.codes = p.lines.map((l, i) => fileLine(d, l, i));
+        if (p.professional) values.professional = professional.details(d);
+        values.codes = p.lines.map((l, i) =>
+          (p.professional ? professional.line : fileLine)(d, l, i),
+        );
         values.prior = prior.map((q, i) => ({
           enrollment_id: q.enrollment_id,
           payer_id: d["payer_" + i].trim(),
@@ -666,7 +687,8 @@
       estimate ? "Save estimate details" : "Save claim details",
       true,
     );
-    placementFields();
+    if (p.professional) professional.bind();
+    else placementFields();
   }
   window.enamelFileReview = Object.freeze({
     openDetails,
@@ -676,13 +698,13 @@
       go("Claims", "Claim files", id);
     },
   });
-  function fileSummary(batch) {
+  function fileSummary(batch, reviews = []) {
     const p = batch.profile,
       v = p.values;
     return (
       facts({
         Control: String(batch.control).padStart(9, "0"),
-        Plan: `${p.carrier} · ${p.plan_name}`,
+        Plan: `${p.carrier} · ${p.plan_name} · ${professional.label(p)}`,
         Receiver: `${v.receiver_name} · ${v.receiver}`,
         Billing: v.organization,
         Dentist: `${v.dentist_given} ${v.dentist_family}`,
@@ -702,7 +724,14 @@
             `#${q.claim_id ?? q.estimate_id}`,
             esc(q.name),
             esc(q.service_date),
-            item.values.codes.map((o, i) => lineText(o, q.lines[i])).join("") +
+            (q.professional
+              ? professional.summary(
+                  item,
+                  reviews.find(
+                    (review) => review.claim_id === q.claim_id && review.last_id === item.detail_id,
+                  )?.values,
+                )
+              : item.values.codes.map((o, i) => lineText(o, q.lines[i])).join("")) +
               supplementalSummary(q, item.values),
             money(q.total_cents),
           ]);
@@ -711,10 +740,33 @@
       (window.enamel275?.summaryFor(batch) || "")
     );
   }
+
+  action("ex-pro-worksheet", async (id) => {
+    const entry = queue.find((x) => x.claim_id === Number(id));
+    if (!allowed() || !entry?.source?.packet.professional || entry.issues.length)
+      throw Error("Choose a validated professional claim.");
+    const { claim_id, source_digest, last_id, profile_id } = entry;
+    const request = { items: [{ claim_id, source_digest, last_id, profile_id }] };
+    const epoch = window.enamelSessionEpoch,
+      gen = generation;
+    const preview = async () => (await api("exchange/preview", request)).batch;
+    const batch = await preview();
+    if (epoch !== window.enamelSessionEpoch || gen !== generation || !$(".ex-page")) return;
+    window.enamelClaimPaper.professional(batch, async () => {
+      const fresh = await preview();
+      if (
+        fresh.profile.id !== batch.profile.id ||
+        JSON.stringify(fresh.items) !== JSON.stringify(batch.items)
+      ) {
+        throw Error("The professional claim changed. Review the current details before printing.");
+      }
+    });
+  });
   action("ex-preview", async () => {
     const epoch = window.enamelSessionEpoch,
       gen = generation;
-    const items = selected().map(({ claim_id, source_digest, last_id, profile_id }) => ({
+    const reviews = selected();
+    const items = reviews.map(({ claim_id, source_digest, last_id, profile_id }) => ({
       claim_id,
       source_digest,
       last_id,
@@ -725,8 +777,8 @@
     if (epoch !== window.enamelSessionEpoch || generation !== gen || !$(".ex-page")) return;
     const request_id = requestId();
     dialog(
-      "Preview 837D test file",
-      `<div class="wide ex-snapshot">${fileSummary(batch)}<details><summary>Inspect test interchange</summary><pre>${esc(data)}</pre></details></div>` +
+      `Preview ${professional.label(batch.profile)} test file`,
+      `<div class="wide ex-snapshot">${fileSummary(batch, reviews)}<details><summary>Inspect test interchange</summary><pre>${esc(data)}</pre></details></div>` +
         note(
           "Saving holds these claims for review. Download the file from File history. Releasing it is a separate action.",
         ) +
@@ -757,7 +809,7 @@
               files.map((f) =>
                 row([
                   `<b>${String(f.control).padStart(9, "0")}</b><p>${esc(f.date)} · ${esc(f.time.slice(0, 2))}:${esc(f.time.slice(2))}</p>`,
-                  `${esc(f.profile.carrier)}<p>${esc(f.profile.plan_name)}</p>`,
+                  `${esc(f.profile.carrier)}<p>${esc(f.profile.plan_name)} · ${professional.label(f.profile)}</p>`,
                   f.claims.length,
                   money(f.total_cents),
                   badge(f.status),
@@ -768,7 +820,7 @@
                     window.enamel275?.linked(f).length
                       ? b("View 275 files", "jump:Claims:0:Attachment files")
                       : "",
-                    b("Download 837D", `ex-download:${f.id}`),
+                    b(`Download ${professional.label(f.profile)}`, `ex-download:${f.id}`),
                     allowed() && f.status === "prepared"
                       ? b("Record submission", `ex-status:${f.id}:recorded`, "")
                       : "",
@@ -803,17 +855,22 @@
         ),
       );
       paper(
-        "Test dental claim file",
-        `<article class="ex-snapshot"><h2>837D · ${esc(f.status)}</h2>${fileSummary(f)}${manifest.length ? table(["Claim", "Separate document", "Reference"], manifest) : ""}${events(f)}<h3>Test interchange</h3><pre>${esc(data)}</pre></article>`,
+        f.profile.format === "837P" ? "Test professional claim file" : "Test dental claim file",
+        `<article class="ex-snapshot"><h2>${professional.label(f.profile)} · ${esc(f.status)}</h2>${fileSummary(f)}${manifest.length ? table(["Claim", "Separate document", "Reference"], manifest) : ""}${events(f)}<h3>Test interchange</h3><pre>${esc(data)}</pre></article>`,
         b("Export manifest", `ex-manifest:${id}`),
       );
     }),
   );
   action("ex-download", (id) =>
-    read(id, (f, data) => download(`test-837d-${f.control}`, data, "edi")),
+    read(id, (f, data) =>
+      download(`test-${professional.label(f.profile).toLowerCase()}-${f.control}`, data, "edi"),
+    ),
   );
   action("ex-manifest", (id) =>
-    download(`test-837d-${file(id).control}-manifest`, { ...file(id), content: undefined }),
+    download(
+      `test-${professional.label(file(id).profile).toLowerCase()}-${file(id).control}-manifest`,
+      { ...file(id), content: undefined },
+    ),
   );
   action("ex-status", (id, target) => {
     const f = file(id),

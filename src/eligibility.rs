@@ -41,9 +41,9 @@ fn settings(c: &Connection, expected: &Value) -> ApiResult<Value> {
     }
     let profile = list(c, exchange::PROFILE)?
         .into_iter()
-        .rev()
-        .find(|f| {
-            f["plan_id"] == plan["id"]
+        .rfind(|f| f["plan_id"] == plan["id"])
+        .filter(|f| {
+            f["format"] != "837P"
                 && f["carrier"] == plan["carrier"]
                 && f["plan_name"] == plan["plan_name"]
         })

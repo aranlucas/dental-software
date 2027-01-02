@@ -66,7 +66,7 @@
       ${result.payer_control ? `<p>Payer control ${esc(result.payer_control)}</p>` : ""}
       ${result.historical ? notice("Historical reply. The request closed or the claim has changed. Current claim activity stays as recorded.") : ""}
       ${states(result.states)}
-      ${result.lines.map((l) => `<div class="ci-line"><b>${esc(l.code)}</b> · Procedure #${l.procedure_id} · Billed ${money(l.fee_cents)} · Reported ${reported(l.reported_cents)}${states(l.states)}</div>`).join("")}
+      ${result.lines.map((l) => `<div class="ci-line"><b>${esc(window.enamelProfessional.paymentLabel(l))}</b> · Procedure #${l.procedure_id} · Billed ${money(l.fee_cents)} · Reported ${reported(l.reported_cents)}${states(l.states)}</div>`).join("")}
       ${notice("Status only. Verify payment separately in Electronic advice or Remittances. No money will be posted.")}
     </div>`;
   }
@@ -74,6 +74,13 @@
     return facts({
       Claim: `#${q.claim_id} · ${q.name}`,
       "Date of service": q.service_date,
+      ...(q.format === "837P"
+        ? {
+            "Professional services": q.lines
+              .map(window.enamelProfessional.paymentLabel)
+              .join(" / "),
+          }
+        : {}),
       "Submitted fee": money(q.fee_cents),
       Carrier: q.carrier,
       Member: q.member,
@@ -116,7 +123,12 @@
   function start(c) {
     if (!edit() || c.status !== "submitted") return "";
     const p = profile(c);
-    if (!p || p.carrier !== c.plan_snapshot.carrier || p.plan_name !== c.plan_snapshot.plan_name) {
+    if (
+      !p ||
+      (p.format === "837P") !== !!c.plan_snapshot.is_medical ||
+      p.carrier !== c.plan_snapshot.carrier ||
+      p.plan_name !== c.plan_snapshot.plan_name
+    ) {
       return (
         notice("Review the test payer profile before preparing a status file.") +
         (role("admin") ? b("Set up test profile", `ex-profile:${c.plan_id}`) : "")
@@ -130,7 +142,7 @@
     const pending = active(latest),
       focus = opened === c.id || pin === c.id;
     return `<details class="ci-row work-details" ${focus ? "open" : ""}>
-      <summary><span><b>${esc(name(c))}</b><small>#${c.id} · ${esc(c.plan_snapshot.carrier)}</small></span>
+      <summary><span><b>${esc(name(c))}</b><small>#${c.id} · ${esc(c.plan_snapshot.carrier)}${c.plan_snapshot.is_medical ? " · 837P" : ""}</small></span>
       <span>${money(c.total_cents)}<small>Service ${esc(c.service_date)}</small></span>
       <span class="${tone(status)}">${badge(status)}<small>${latest ? esc(latest.request.trace) : "No previous request"}</small></span>
       <span class="${due(latest) ? "rcm-warning" : ""}">${latest?.status === "sent" ? `Review ${esc(latest.follow_up)}` : `${esc(c.status)}`}<small>${esc(a?.open_issue || "")}</small></span></summary>
@@ -142,7 +154,7 @@
     const data = rows("claims")
       .filter(
         (c) =>
-          (c.status === "submitted" && !c.plan_snapshot?.is_medical) ||
+          (c.status === "submitted" && (!c.plan_snapshot?.is_medical || c.exchange_file_id)) ||
           rows(kind).some((q) => q.claim_id === c.id),
       )
       .map((c) => {
@@ -211,7 +223,7 @@
       ${select("ci-carrier", "Carrier", [["", "All carriers"], ...Array.from(new Set(data.map((x) => x.c.plan_snapshot.carrier))).sort()], payer)}
       ${pin ? b("Show all claims", "ci-clear") : ""}</div>` +
           (shown.map(entry).join("") ||
-            `<div class="body">${notice("No claims in this view. Submit a completed-service dental claim to check its status.")}</div>`),
+            `<div class="body">${notice("No claims in this view. Submit a completed-service claim to check its status. Medical claims need a recorded 837P file.")}</div>`),
       ) +
       notice(
         "Use Claim files for 999 and 277CA acknowledgments. Use Electronic advice for 835 payments.",

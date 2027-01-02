@@ -66,7 +66,13 @@
     const filter = select(
       "ack_filter",
       "Outgoing file",
-      [["", "All submissions"], ...all.map((f) => [f.id, `#${f.control} · ${f.profile.carrier}`])],
+      [
+        ["", "All submissions"],
+        ...all.map((f) => [
+          f.id,
+          `#${f.control} · ${f.profile.carrier} · ${window.enamelProfessional.label(f.profile)}`,
+        ]),
+      ],
       scoped,
     );
     const review = pending
@@ -91,7 +97,7 @@
             );
             return row([
               `<b>${String(f.control).padStart(9, "0")}</b><p>${f.claims.length} claim${f.claims.length === 1 ? "" : "s"}</p>`,
-              esc(f.profile.carrier),
+              esc(f.profile.carrier) + ` · ${window.enamelProfessional.label(f.profile)}`,
               !syntax
                 ? "Awaiting 999"
                 : rejected
@@ -145,7 +151,7 @@
     dialog(
       "Import claim response",
       note(
-        `${f.profile.carrier} · file #${f.control}. Choose a fictional 999 or 277CA transaction, up to 1 MB. File controls, totals and claim details will be checked before recording.`,
+        `${f.profile.carrier} · ${window.enamelProfessional.label(f.profile)} file #${f.control}. Choose a fictional 999 or 277CA transaction, up to 1 MB. File controls, totals and claim details will be checked before recording.`,
       ) +
         `<label class="wide">Response file<input id="ack-file" type="file" accept=".edi,.999,.277,.txt"></label>` +
         field("contents", "Or paste response", "textarea", "", "rows=6 maxlength=1000000") +

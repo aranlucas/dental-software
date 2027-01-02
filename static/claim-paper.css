@@ -191,3 +191,146 @@
     break-inside: avoid;
   }
 }
+.cw-dx {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 10px 12px;
+  gap: 5px 12px;
+  list-style: none;
+  background: #eff7f4;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+  break-inside: avoid;
+}
+.cw-dx b {
+  display: inline-block;
+  color: #26695b;
+  min-width: 18px;
+}
+#work-paper .cw-medical table th:nth-child(1) {
+  width: 5%;
+}
+#work-paper .cw-medical table th:nth-child(2) {
+  width: 17%;
+}
+#work-paper .cw-medical table th:nth-child(3) {
+  width: 18%;
+}
+#work-paper .cw-medical table th:nth-child(4) {
+  width: 10%;
+}
+#work-paper .cw-medical table th:nth-child(5) {
+  width: 10%;
+}
+#work-paper .cw-medical table th:nth-child(6) {
+  width: 21%;
+}
+#work-paper .cw-medical table th:nth-child(7) {
+  width: 19%;
+}
+#work-paper .cw-medical table th {
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: bottom;
+}
+#work-paper .cw-medical table td {
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.cw-note {
+  margin: 12px 0 0;
+}
+@media screen and (max-width: 680px) {
+  .cw-dx {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #work-paper .cw-medical table {
+    display: block;
+  }
+  #work-paper .cw-medical thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #work-paper .cw-medical tbody,
+  #work-paper .cw-medical tfoot {
+    display: block;
+  }
+  #work-paper .cw-medical tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 12px;
+    border-top: 1px solid #9db7ad;
+    padding: 6px 0;
+  }
+  #work-paper .cw-medical table td {
+    display: block;
+    width: auto;
+    text-align: left;
+    border: none;
+    font-size: 12px;
+    padding: 4px 0;
+  }
+  #work-paper .cw-medical tbody td:first-child {
+    grid-column: 1/-1;
+    font-weight: 650;
+  }
+  #work-paper .cw-medical tbody td::before {
+    display: block;
+    color: #526b62;
+    font-size: 11px;
+  }
+  #work-paper .cw-medical tbody td:nth-child(1)::before {
+    content: "Line ";
+    display: inline;
+  }
+  #work-paper .cw-medical tbody td:nth-child(2)::before {
+    content: "Date and place";
+  }
+  #work-paper .cw-medical tbody td:nth-child(3)::before {
+    content: "Code and modifiers";
+  }
+  #work-paper .cw-medical tbody td:nth-child(4)::before {
+    content: "Diagnosis pointers";
+  }
+  #work-paper .cw-medical tbody td:nth-child(5)::before {
+    content: "Units";
+  }
+  #work-paper .cw-medical tbody td:nth-child(6)::before {
+    content: "Provider and control";
+  }
+  #work-paper .cw-medical tbody td:nth-child(7)::before {
+    content: "Charge";
+  }
+}
+@media print {
+  #work-paper .cw-medical table tr > * {
+    padding: 4px;
+  }
+  #work-paper .cw-medical table th,
+  .cw-medical td small {
+    font-size: 8pt;
+  }
+  #work-paper .cw-medical .cw-top h2 {
+    font-size: 15pt;
+  }
+  #work-paper .cw-medical .cw-top strong {
+    font-size: 14pt;
+  }
+  .cw-medical .cw-origin,
+  .cw-medical footer {
+    font-size: 8pt;
+  }
+  .cw-medical .cw-dx {
+    padding: 5px 0;
+    gap: 2px 8px;
+  }
+  .cw-medical footer {
+    margin-top: 12px;
+    break-inside: avoid;
+  }
+}

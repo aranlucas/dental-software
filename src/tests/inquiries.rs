@@ -350,3 +350,88 @@ async fn inquiries_require_a_matching_test_envelope_and_bind_information_request
     );
     assert_eq!(state["claim_activities"][1]["status_inquiry_id"], q["id"]);
 }
+#[tokio::test]
+async fn professional_responses_follow_the_recorded_service_and_its_original_units_without_posting()
+{
+    use super::professional as pro;
+    let (a, t, _) = demo_with_admin().await;
+    pro::setup(&a, &t).await;
+    let f = pro::prepared(&a, &t).await;
+    let v = selection(&f, 0);
+    call(&a, &t, PREVIEW, v.clone(), 409).await;
+    pro::record_file(&a, &t, &f).await;
+    let b = demo_staff(&a, &t, "billing").await;
+    let before = super::implants::state(&a, &t).await;
+    let q = sent(&a, &b, &v, "professional").await;
+    assert_eq!(q["request"]["format"], "837P");
+    assert_eq!(
+        q["request"]["lines"][0]["professional"],
+        json!({"units":2,"modifiers":["Q1","Q2"]})
+    );
+    let d = q["request"]["service_date"]
+        .as_str()
+        .unwrap()
+        .replace('-', "");
+    let mut response = body(&q, "F1:65")
+        .replace("Fictional Dental", "Fictional Medical")
+        .replace("**85~", "**85*65~");
+    response.push_str(&format!(
+        "SVC*HC:X1234:Q1:Q2*85*65****2~STC*F1:65*{d}~REF*FJ*ENAMEL-3~DTP*472*D8*{d}~"
+    ));
+    let preview = path(&q, "/reply-preview");
+    for broken in [
+        response.replace("X1234", "Q1234"),
+        response.replace("Q1:Q2", "Q2:Q1"),
+        response.replace("Q1:Q2", "Q1"),
+        response.replace("Q1:Q2", "Q1:Q1"),
+        response.replace("****2~", "****1~"),
+        response.replace("****2~", "~"),
+        response.replace("****2~", "****2*3~"),
+        response.replace("HC:X1234:Q1:Q2*85*65****2", "AD:D0000*85*65****1"),
+        response.replace("ENAMEL-3~", "ENAMEL-4~"),
+    ] {
+        call(&a, &b, &preview, reply(&q, &broken), 422).await;
+    }
+    let v = reply(&q, &response);
+    let p = call(&a, &b, &preview, v.clone(), 200).await;
+    let line = &p["result"]["lines"][0];
+    assert_eq!(line["code"], "X1234");
+    assert_eq!(line["professional"]["units"], 2);
+    assert_eq!(line["professional"]["modifiers"], json!(["Q1", "Q2"]));
+    assert_eq!(line["reported_cents"], 6500);
+    let answer = call(&a, &b, &path(&q, "/reply"), save(&v, &p, "note"), 200).await;
+    assert_eq!(answer["status"], "answered");
+    let after = super::implants::state(&a, &t).await;
+    assert_eq!(after["claims"], before["claims"]);
+    assert_eq!(after["ledger"], before["ledger"]);
+}
+
+#[tokio::test]
+async fn professional_responses_block_changed_payer_routes_and_non_file_claims() {
+    use super::professional as pro;
+    let (a, t, _) = demo_with_admin().await;
+    let (_, _, profile) = pro::setup(&a, &t).await;
+    let f = pro::prepared(&a, &t).await;
+    let mut v = selection(&f, 0);
+    pro::record_file(&a, &t, &f).await;
+    let mut changed = json!({"plan_id":profile["plan_id"],"format":"837P","values":profile["values"],"last_id":profile["id"],"confirm":true});
+    changed["values"]["payer_id"] = json!("OTHER");
+    let updated = call(&a, &t, pro::PROFILE, changed, 200).await;
+    call(&a, &t, PREVIEW, v.clone(), 409).await;
+    v["profile_id"] = updated["id"].clone();
+    call(&a, &t, PREVIEW, v, 409).await;
+
+    let (a, t, _) = demo_with_admin().await;
+    let (claim, _, profile) = pro::setup(&a, &t).await;
+    let (s, _) = authenticated_request(
+        &a,
+        &t,
+        "PUT",
+        &format!("/api/claims/{}/status", claim["id"]),
+        json!({"status":"submitted"}),
+    )
+    .await;
+    assert_eq!(s, 200);
+    let v = json!({"patient_id":1,"profile_id":profile["id"],"claim_id":claim["id"],"details":{"given":"Alex","family":"Rivera","sex":"U"}});
+    call(&a, &t, PREVIEW, v, 422).await;
+}

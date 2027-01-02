@@ -41,8 +41,8 @@
   function evidence(a) {
     return (
       facts({
-        Payer: a.carrier,
-        Payee: a.payee,
+        Payer: [a.carrier, a.payer_id].filter(Boolean).join(" · "),
+        Payee: [a.payee, a.payee_npi].filter(Boolean).join(" · "),
         Trace: a.reference,
         Received: a.received_on,
         Method: a.method,
@@ -55,7 +55,7 @@
               ["Service", "Billed", "Paid", "Adjustments and remarks"],
               q.lines.map((l) =>
                 row([
-                  `${esc(l.code)}<small>${esc(l.control)}</small>`,
+                  `${esc(window.enamelProfessional.paymentLabel(l))}<small>${esc(l.control)}</small>`,
                   money(l.fee_cents),
                   money(l.payment_cents),
                   reason(l),
@@ -137,7 +137,7 @@
      filterKey,
    ),
  )}
- ${notice("One test-mode 5010 transaction with itemized dental services per file. Use manual review for reversals, provider adjustments, multi-day claims and other unsupported formats.")}</div>`;
+ ${notice("One test-mode 5010 transaction per file. For professional services, include the original payer ID, billing NPI, claim and service controls, modifiers and units. Use manual review for reversals, provider adjustments, multi-day claims and other unsupported formats.")}</div>`;
   }
   section("Claims", "Claim worklist", "Electronic advice", draw, () =>
     role("admin", "billing", "read_only"),
@@ -216,7 +216,7 @@
           initial,
           "required",
         );
-        return `<div class="era-line"><div><b>${esc(l.code)} · ${money(l.fee_cents)}</b><p>Paid ${money(l.payment_cents)}</p><small>${reason(l)}</small></div>${selectService}</div>`;
+        return `<div class="era-line"><div><b>${esc(window.enamelProfessional.paymentLabel(l))} · ${money(l.fee_cents)}</b><p>Paid ${money(l.payment_cents)}</p><small>${reason(l)}</small></div>${selectService}</div>`;
       })
       .join("");
     return (
@@ -261,7 +261,7 @@
               "required",
             ) + `<div id="era-lines-${i}">${serviceChoices(q, choice, i, prior)}</div>`
           : notice(
-              "No eligible submitted claim. Check payer, control, member, date, codes and fees. Review the file manually.",
+              "No eligible submitted claim. Check payer, billing provider, control, member, date, codes, units, modifiers and fees. Review the file manually.",
             );
         return `<section class="wide era-claim"><b>${esc(q.patient || "Patient not listed")} · ${esc(q.control)} · ${money(q.fee_cents)}</b>
  <p>${esc(q.member_id || "No member ID")} · ${esc(q.service_date)} · ${q.status === "4" ? "Denial" : `Paid ${money(q.payment_cents)}`}</p>${picker}</section>`;

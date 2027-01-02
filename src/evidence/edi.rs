@@ -72,7 +72,8 @@ async fn pair(State(db): State<Db>, h: HeaderMap, Json(v): Json<Value>) -> ApiRe
         .into_iter()
         .rfind(|p| p["plan_id"] == r["plan_id"])
         .ok_or_else(|| bad("Create a payer profile under Claim files first."))?;
-    if profile["id"] != v["profile_id"]
+    if profile["format"] == "837P"
+        || profile["id"] != v["profile_id"]
         || profile["carrier"] != r["carrier"]
         || profile["plan_name"] != r["plan"]
     {
