@@ -3,7 +3,7 @@ use super::*;
 fn same_batch(l: &Value, item: i64, number: &str) -> bool {
     l["item_id"] == item && matches_key(l, "batch", number)
 }
-fn last_hold(c: &Connection, item: i64, batch: &str) -> ApiResult<Option<Value>> {
+pub(super) fn last_hold(c: &Connection, item: i64, batch: &str) -> ApiResult<Option<Value>> {
     Ok(list(c, "supply_holds")?
         .into_iter()
         .rfind(|h| same_batch(h, item, batch)))
@@ -47,14 +47,14 @@ pub(super) fn add_lot(
         "receipt_id":receipt,"transferred_from":source}),
     )
 }
-fn movement(lot: &Value, kind: &str, prior: i64, quantity: i64) -> Value {
+pub(super) fn movement(lot: &Value, kind: &str, prior: i64, quantity: i64) -> Value {
     json!({"item_id":lot["item_id"],"lot_id":lot["id"],"batch":lot["batch"],"name":lot["name"],"unit":lot["unit"],
         "kind":kind,"location":lot["location"],"quantity_before":prior,"quantity_after":quantity,"change":quantity-prior,"unit_cents":lot["unit_cents"]})
 }
 pub(super) fn receive(c: &Connection, lot: &Value) -> ApiResult<()> {
     let mut moved = movement(lot, "receipt", 0, integer(lot, "quantity")?);
     moved["receipt_id"] = lot["receipt_id"].clone();
-    workflow::create(c, "supply_moves", moved)?;
+    sites::movement(c, moved)?;
     Ok(())
 }
 pub(super) async fn opening(
@@ -87,7 +87,7 @@ pub(super) async fn opening(
     let mut moved = movement(&lot, "opening", 0, integer(&lot, "quantity")?);
     moved["note"] = json!(text(&v, "note")?);
     moved["request"] = v;
-    let out = workflow::create(&tx, "supply_moves", moved)?;
+    let out = sites::movement(&tx, moved)?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(out)))
 }
@@ -156,7 +156,7 @@ pub(crate) fn issue_device(tx: &Connection, v: Value) -> ApiResult<Value> {
     }
     move_stock(tx, v)
 }
-fn move_stock(tx: &Connection, v: Value) -> ApiResult<Value> {
+pub(super) fn move_stock(tx: &Connection, v: Value) -> ApiResult<Value> {
     let lot_id = integer(&v, "lot_id")?;
     let mut lot = record(tx, "supply_lots", lot_id)?;
     check_revision(&lot, &v)?;
@@ -181,6 +181,9 @@ fn move_stock(tx: &Connection, v: Value) -> ApiResult<Value> {
     } else {
         text(&v, "note")?
     });
+    if kind == "count" && v["count_id"].is_i64() {
+        moved["count_id"] = v["count_id"].clone();
+    }
     moved["request"] = v.clone();
     if kind == "use" {
         let expiry = optional(&lot, "expiry")?;
@@ -205,10 +208,22 @@ fn move_stock(tx: &Connection, v: Value) -> ApiResult<Value> {
             }
         }
         moved["patient_id"] = v["patient_id"].clone();
+    } else if kind == "dispatch" {
+        moved["destination"] = v["destination"].clone();
+        moved["transfer_id"] = v["transfer_id"].clone();
     } else if kind == "transfer" {
         let dest = short(&v, "location")?;
         if matches_key(&lot, "location", dest) {
             return Err(bad("Choose a different destination"));
+        }
+        if let (Some(from), Some(to)) = (
+            sites::location(tx, text(&lot, "location")?)?,
+            sites::location(tx, dest)?,
+        ) && from["site_id"] != to["site_id"]
+        {
+            return Err(conflict(
+                "Use Office transfers to dispatch stock to a different office.",
+            ));
         }
         let line =
             json!({"quantity":amount,"batch":lot["batch"],"expiry":lot["expiry"],"location":dest});
@@ -227,7 +242,7 @@ fn move_stock(tx: &Connection, v: Value) -> ApiResult<Value> {
     lot["revision"] = json!(integer(&lot, "revision")? + 1);
     save(tx, "supply_lots", lot_id, &lot)?;
     audit(tx, kind, "supply_lots", lot_id)?;
-    workflow::create(tx, "supply_moves", moved)
+    sites::movement(tx, moved)
 }
 
 pub(super) async fn hold(

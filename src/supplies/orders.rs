@@ -22,6 +22,7 @@ pub(super) async fn draft(
             "items",
             "note",
             "destination",
+            "site_restock",
         ],
     )?;
     let mut c = lock(&db)?;
@@ -29,6 +30,7 @@ pub(super) async fn draft(
     if let Some(prior) = cashier::previous(&tx, "supply_orders", &v)? {
         return Ok((StatusCode::OK, Json(prior)));
     }
+    let restock = sites::check_order(&tx, &v)?;
     let supplier_id = integer(&v, "supplier_id")?;
     let supplier = active_record(&tx, "suppliers", supplier_id)?;
     let reference = short(&v, "reference")?;
@@ -79,7 +81,7 @@ pub(super) async fn draft(
     let out = workflow::create(
         &tx,
         "supply_orders",
-        json!({"request":v,"supplier_id":supplier_id,
+        json!({"request":v,"supplier_id":supplier_id,"site_restock":restock,
         "supplier":{"name":supplier["name"],"account":supplier["account"],"address":supplier["address"],"contact":supplier["contact"],"email":supplier["email"],"phone":supplier["phone"]},
         "destination":short(&v,"destination")?,"expected":expected,"reference":reference,"lines":lines,"total_cents":total,
         "status":"draft","events":[],"note":optional(&v,"note")?}),
@@ -170,6 +172,7 @@ pub(super) async fn receive(
         "reference":reference,"received_on":Local::now().date_naive(),"note":optional(&v,"note")?}),
     )?;
     let receipt_id = integer(&receipt, "id")?;
+    let office = order["site_restock"]["site_id"].as_i64();
     let pending = order["lines"]
         .as_array_mut()
         .ok_or_else(|| bad("Order has no items"))?;
@@ -180,6 +183,13 @@ pub(super) async fn receive(
             body,
             &["item_id", "quantity", "batch", "expiry", "location"],
         )?;
+        if let Some(id) = office
+            && sites::location(&tx, short(body, "location")?)?.is_none_or(|p| p["site_id"] != id)
+        {
+            return Err(conflict(
+                "Choose a storage location assigned to the office on this order.",
+            ));
+        }
         let item_id = integer(body, "item_id")?;
         let item = active_record(&tx, "supply_items", item_id)?;
         let line = pending

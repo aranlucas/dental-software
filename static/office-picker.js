@@ -180,6 +180,7 @@
     });
   }
   window.enamelOfficePicker = {
+    selected: () => currentOffice,
     directoryView,
     display,
     registration,

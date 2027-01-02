@@ -4,13 +4,22 @@ use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, object, optional, past_day};
 
+mod counts;
 mod laboratory;
 mod orders;
 pub(super) use laboratory::require_unmatched;
 mod payables;
+pub(crate) mod sites;
 mod stock;
+mod transfers;
 pub(super) use stock::issue_device;
 pub(super) const RECORDS: &[&str] = &[
+    transfers::TRANSFER,
+    transfers::ACTION,
+    counts::COUNT,
+    counts::STEP,
+    sites::BIN,
+    sites::TARGET,
     "suppliers",
     "supply_items",
     "supply_orders",
@@ -24,6 +33,9 @@ pub(super) const RECORDS: &[&str] = &[
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(sites::routes())
+        .merge(counts::routes())
+        .merge(transfers::routes())
         .route(
             "/supplies.js",
             asset("text/javascript", include_str!("../static/supplies.js")),
@@ -209,6 +221,7 @@ async fn item(State(db): State<Db>, headers: HeaderMap, Json(v): Json<Value>) ->
             ));
         }
         if v["active"] == false {
+            transfers::check_item(&tx, item_id)?;
             let stock = list(&tx, "supply_lots")?
                 .iter()
                 .any(|l| l["item_id"] == item_id && l["quantity"].as_i64().unwrap_or_default() > 0);

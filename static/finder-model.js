@@ -202,6 +202,9 @@ window.enamelSearchModel = (() => {
     "Pack trace": "equipment autoclave hold failure exposure trace affected visits locate pack review removed recall",
     "Instrument loads": "sterilization sterilisation instrument scan record autoclave pack load review test hold barcode",
     "Instrument setup": "machine directory equipment instrument kit pack type serial cycle type",
+    "Physical counts": "cycle count physical counts audit variance inventory stock shelf lot barcode count sheet supplies",
+    "Office transfers": "transfer supplies dispatch request stock receive return shipment lot inventory location office shelf courier",
+    "Office stock": "stock levels restock shelves targets reorder purchasing inventory location branch transfer",
     "Product notices": "recall stock hold serial lot recall affected patients manufacturer trace",
     "Checkout report":
       "workflow compliance visit routing duration waiting time operations check out tasks exceptions",

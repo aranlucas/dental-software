@@ -92,6 +92,7 @@ pub(crate) fn home_tag(c: &Connection, pid: &Value, day: NaiveDate) -> ApiResult
     Ok(None)
 }
 pub(super) fn can_close(c: &Connection, id: i64) -> ApiResult<()> {
+    supplies::sites::can_close(c, id)?;
     if list(c, "office_profiles")?
         .last()
         .is_some_and(|p| p["primary_site_id"] == id)
