@@ -514,6 +514,21 @@ fn restrict(group: &Value, right: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub(crate) fn clinical_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
+    if role == "admin" {
+        return Ok(true);
+    }
+    if role != "clinician" {
+        return Ok(false);
+    }
+    let staff = Actor {
+        id,
+        role: role.into(),
+        name: String::new(),
+        station: String::new(),
+    };
+    Ok(assigned(c, &staff)?.is_none_or(|g| restrict(&g, "clinical").is_ok()))
+}
 pub(crate) fn pack_reviewer(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
     if role == "admin" {
         return Ok(true);
@@ -812,6 +827,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
             || ortho::RECORDS.contains(&k)
             || endo::RECORDS.contains(&k)
             || surgery::RECORDS.contains(&k)
+            || callbacks::RECORDS.contains(&k)
             || chairside::RECORDS.contains(&k) =>
         {
             "clinical"

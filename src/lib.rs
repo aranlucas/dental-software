@@ -13,6 +13,7 @@ mod billed_fees;
 mod booking;
 mod books;
 mod calendar;
+mod callbacks;
 mod campaigns;
 mod care;
 mod case_estimates;
@@ -24,6 +25,7 @@ mod claim_outcomes;
 mod claim_receipts;
 mod clinical;
 mod clinical_history;
+mod clinical_links;
 mod cob;
 mod code_rules;
 mod confirmations;
@@ -1593,6 +1595,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(callbacks::routes())
         .merge(surgery::routes())
         .merge(endo::routes())
         .merge(summaries::routes())

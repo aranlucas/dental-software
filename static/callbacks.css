@@ -1,0 +1,49 @@
+.callback-board,
+.callback-history {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.callback-board td {
+  vertical-align: top;
+}
+.callback-board .work-check {
+  margin: 0;
+  font-weight: 600;
+  color: #17463c;
+}
+.callback-history {
+  margin: 9px 0;
+}
+.callback-history summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #146254;
+}
+.callback-history p {
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  padding: 10px;
+  background: #f3f8f6;
+  border-left: 3px solid #b9d4cc;
+}
+.callback-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.callback-fields[hidden],
+#callback-resolve[hidden] {
+  display: none;
+}
+#callback-selection {
+  color: #38554e;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+@media (max-width: 650px) {
+  .callback-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
