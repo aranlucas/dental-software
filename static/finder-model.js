@@ -66,6 +66,7 @@ window.enamelSearchModel = (() => {
     "Prior care": "history historical completed procedures",
     Implants: "implant register lot abutment fixture device passport graft UDI",
     "Endodontic reviews":"root canal recall review priority schedule overdue visit outcome",
+    Surgery:"surgical procedure oral surgeon OMS anesthesia sedation preop anesthetic consent clearance monitoring record",
     Endodontics: "endo root canal pulp tests heat cold apical percussion endodontist",
     "Incoming summaries":"FHIR CCD C-CDA transfer receive reconcile documents",
     "Summary reviews":"FHIR CCD reconcile outside medical lists",

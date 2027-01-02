@@ -2412,6 +2412,8 @@ mod statement_messages;
 mod summaries;
 mod summary_pass;
 mod supplies;
+mod surgery;
+mod surgery_time;
 mod survey_review;
 mod team;
 mod tracking;

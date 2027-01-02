@@ -113,6 +113,7 @@ mod statements;
 mod storage;
 mod summaries;
 mod supplies;
+mod surgery;
 mod team;
 mod teeth;
 mod tooth_positions;
@@ -793,6 +794,7 @@ fn persist_record(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> 
         let before = record(c, k, id)?;
         if before.get("id").is_some() {
             instruments::visits::guard(c, id, &before, v)?;
+            surgery::timeline::guard(c, id, &before, v)?;
         }
         appointment_history::record_change(c, id, &before, v)?;
     }
@@ -1590,6 +1592,7 @@ fn app(db: Db) -> Router {
         .merge(series::routes())
         .merge(overlays::routes())
         .merge(calendar::routes())
+        .merge(surgery::routes())
         .merge(endo::routes())
         .merge(summaries::routes())
         .merge(instruments::routes())

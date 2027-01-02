@@ -71,6 +71,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         consults::REVIEW,
         "specialty_records",
         instruments::visits::EVENT,
+        surgery::EVENT,
         endo::EVENT,
         "implant_events",
         "prosthetic_events",
@@ -120,7 +121,10 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             })
             .filter_map(|r| Some((r["prior_id"].as_i64()?, r["id"].clone())))
             .collect();
-        let signed_events = matches!(kind, "prosthetic_events" | "implant_events" | endo::EVENT);
+        let signed_events = matches!(
+            kind,
+            "prosthetic_events" | "implant_events" | endo::EVENT | surgery::EVENT
+        );
         let changes = items
             .iter()
             .filter(|i| signed_events && i["patient_id"] == id)
@@ -175,6 +179,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                     | aftercare::LETTER
                     | "ortho_plans"
                     | "ortho_visits"
+                    | surgery::EVENT
                     | endo::EVENT
                     | "implant_events"
                     | "prosthetic_events"
@@ -253,6 +258,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 | "rx_history"
                 | "vital_signs"
                 | instruments::visits::EVENT
+                | surgery::EVENT
                 | endo::EVENT
                 | "implant_events"
                 | "prosthetic_events"
@@ -279,6 +285,9 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "title",
                 "canal_summary",
                 "test_summary",
+                "surgery_summary",
+                "service_summary",
+                "form_summary",
                 "endo_details",
                 "selected",
                 "reaction",
@@ -662,6 +671,34 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "code",
                 "document_id",
                 "document_name",
+                "recorded_by",
+            ],
+            surgery::EVENT => &[
+                "at",
+                "until",
+                "evaluation_id",
+                "case_id",
+                "title",
+                "action",
+                "provider",
+                "stage",
+                "description",
+                "surgery_summary",
+                "service_summary",
+                "form_summary",
+                "medical_snapshot",
+                "health_review_id",
+                "vital_id",
+                "vital_reading",
+                "appointment_start",
+                "appointment_id",
+                "procedure_ids",
+                "form_ids",
+                "referral_id",
+                "supersedes_id",
+                "replacement_id",
+                "status",
+                "reason",
                 "recorded_by",
             ],
             endo::EVENT => &[
