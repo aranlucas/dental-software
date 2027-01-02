@@ -2319,6 +2319,8 @@ mod dicom;
 mod discounts;
 mod eligibility;
 mod endo;
+mod endo_handoff;
+mod endo_review;
 mod era;
 mod estimate_files;
 mod evidence;

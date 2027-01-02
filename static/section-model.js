@@ -114,6 +114,8 @@ const sectionDirectory = (() => {
           "Claim requests",
           "Aftercare review",
           "Rx review",
+          "Endodontic reviews",
+          "Summary reviews",
           "Referral intake",
           "Referral follow-up",
           "Referred services",

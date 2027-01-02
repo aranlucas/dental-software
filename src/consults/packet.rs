@@ -116,6 +116,7 @@ fn build(c: &Connection, q: &Value, signer: &str, day: NaiveDate) -> ApiResult<V
             "files",
             "through",
             "include_phone",
+            "endodontics",
         ],
     )?;
     let pid = integer(q, "patient_id")?;
@@ -143,7 +144,7 @@ fn build(c: &Connection, q: &Value, signer: &str, day: NaiveDate) -> ApiResult<V
     let files = material(c, pid, &q["files"])?;
     let public=files.iter().map(|f|json!({"title":f["title"],"media_type":f["media_type"],"byte_count":f["byte_count"]})).collect::<Vec<_>>();
     let sheet = json!({"patient":patient,"recipient":target["name"],"organization":target["organization"],"specialty":r["specialty"],"direction":r["direction"],
-   "sender":label(q,"sender")?,"callback":label(q,"callback")?,"subject":label(q,"subject")?,"message":text(q,"message")?,
+   "sender":label(q,"sender")?,"callback":label(q,"callback")?,"subject":label(q,"subject")?,"message":endo::handoff::message(c,&r,q)?,
    "services":services(c,&r,&q["service_ids"])?,"files":public,"reviewer":signer,"dated":day});
     let digest = sha256_hex(&json!([q, sheet, files, target]).to_string());
     Ok(json!({"letter":sheet,"files":files,"digest":digest}))

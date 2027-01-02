@@ -8,12 +8,19 @@ use workflow::{
 };
 mod assessment;
 mod canals;
+pub(crate) mod handoff;
 mod links;
+mod review;
 pub(crate) const CASE: &str = "endo_cases";
 pub(crate) const EVENT: &str = "endo_events";
-pub(super) const RECORDS: &[&str] = &[CASE, EVENT];
+pub(super) const RECORDS: &[&str] = &[CASE, EVENT, review::TRACK];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(review::routes())
+        .route(
+            "/endo-handoff.js",
+            asset("text/javascript", include_str!("../static/endo-handoff.js")),
+        )
         .route("/api/endo/record", post(sign))
         .route(
             "/canals.js",
@@ -64,6 +71,7 @@ fn summarize(
     let mut first = None;
     let mut seen = BTreeSet::new();
     let mut canals = BTreeMap::new();
+    let mut priority = json!("routine");
     for e in all.values().filter(|e| e["void"] != true) {
         let day = date(e, "service_date")?;
         if let Some(prior) = latest {
@@ -88,8 +96,12 @@ fn summarize(
         if e["action"] == "treatment" {
             canals::apply(e, &mut canals, pending)?;
         }
+        if e["action"] == "review" {
+            priority = e["review"]["priority"].clone();
+        }
         latest = Some(e);
     }
+    case["priority"] = priority;
     case["canals"] = json!(canals.into_values().collect::<Vec<_>>());
     case["started_on"] = json!(first);
     case["sequence"] = json!(all.keys().next_back().copied().unwrap_or(0));
@@ -143,9 +155,16 @@ fn fields(c: &Connection, v: &Value, entry: &mut Value) -> ApiResult<()> {
     entry["notes"] = json!(bounded(v, "notes", 4000, false)?);
     links::evidence(c, v, day, entry)?;
     let tooth = text(v, "tooth")?;
-    match text(v, "action")? {
+    let action = text(v, "action")?;
+    if ["assessment", "treatment", "review"]
+        .iter()
+        .any(|k| *k != action && v.get(*k).is_some())
+    {
+        return Err(bad("Enter one clinical record type at a time."));
+    }
+    match action {
         "assessment" => {
-            if v.get("treatment").is_some() || stage == "treating" {
+            if stage == "treating" {
                 return Err(bad(
                     "Use a treatment entry for canal details and the treating stage.",
                 ));
@@ -154,11 +173,18 @@ fn fields(c: &Connection, v: &Value, entry: &mut Value) -> ApiResult<()> {
             entry["title"] = json!(format!("Endodontic assessment · Tooth #{tooth}"));
         }
         "treatment" => {
-            if v.get("assessment").is_some() || stage == "assessment" {
+            if stage == "assessment" {
                 return Err(bad("Use an assessment entry for diagnostic findings."));
             }
             canals::capture(c, &v["treatment"], entry)?;
             entry["title"] = json!(format!("Endodontic treatment · Tooth #{tooth}"));
+        }
+        "review" => {
+            if matches!(stage, "treating" | "assessment") {
+                return Err(bad("Choose a review disposition."));
+            }
+            review::capture(&v["review"], entry)?;
+            entry["title"] = json!(format!("Endodontic review · Tooth #{tooth}"));
         }
         _ => return Err(bad("Choose a supported endodontic entry type.")),
     }
@@ -214,6 +240,7 @@ async fn sign(
                 "medical_snapshot",
                 "assessment",
                 "treatment",
+                "review",
             ],
         )?;
     }
