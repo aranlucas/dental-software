@@ -502,7 +502,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         return matches!(role, "billing" | "read_only");
     }
     if path.starts_with("/api/packets/") {
-        return (role == "clinician" && path == "/api/packets/prepare" && method == "POST")
+        return (role == "clinician"
+            && matches!(
+                path,
+                "/api/packets/prepare" | "/api/packets/batch-preview" | "/api/packets/batch"
+            )
+            && method == "POST")
             || (matches!(role, "clinician" | "read_only")
                 && path == "/api/packets/due"
                 && method == "GET");
@@ -611,7 +616,10 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             || path == "/api/scheduling/calendar"
             || (path.starts_with("/api/appointment-queue/") && path.ends_with("/slots"));
     }
-    if path == "/api/consents/document"
+    if path == "/api/consents/requirements" {
+        return false;
+    }
+    if matches!(path, "/api/consents/document" | "/api/consents/requests")
         || path == "/api/care/images/sheet"
         || path.starts_with("/api/care/cases/") && path.ends_with("/handout")
         || path.starts_with("/api/care/decisions/") && path.ends_with("/evidence")

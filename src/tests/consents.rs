@@ -589,3 +589,170 @@ async fn the_latest_correction_controls_the_step_and_history_displays_guardian_r
             .contains("visit changed")
     );
 }
+const POLICY: &str = "/api/consents/requirements";
+const REQUESTS: &str = "/api/consents/requests";
+fn rule(f: &Value) -> Value {
+    json!({"template_id":f["id"],"template_version_id":f["current_version_id"],"status":"active","codes":["demo-exam","EX-2"],
+    "visit_type_ids":[],"witness_required":true,"latest_required":true,"visit_required":true,"reason":"Fictional clinical review","confirm":true,"request_id":"consent-requirement-publish"})
+}
+async fn suggestions(a: &Router, t: &str) -> Value {
+    call(a, t, REQUESTS, json!({"patient_id":1}), 200).await["rows"].clone()
+}
+fn proposed(r: &Value) -> Value {
+    json!({"patient_id":1,"appointment_id":r["appointment_id"],"template_id":r["template_id"],"procedure_ids":r["missing"],"witness_required":r["witness_required"],"sign_by":date_at(5),"requirement":{"id":r["rule_id"],"digest":r["digest"]}})
+}
+#[tokio::test]
+async fn the_schedule_flags_a_missing_consent_and_rechecks_suggested_services_when_preparing() {
+    use super::preparation::step;
+    let (a, t, _) = demo_with_admin().await;
+    let doc = demo_staff(&a, &t, "clinician").await;
+    let read = demo_staff(&a, &t, "read_only").await;
+    let front = demo_staff(&a, &t, "receptionist").await;
+    let form = super::packets::template(&a, &t, "Exam authorisation").await;
+    let input = rule(&form);
+    for token in [&doc, &front, &read] {
+        call(&a, token, POLICY, input.clone(), 403).await;
+    }
+    call(&a, &front, REQUESTS, json!({"patient_id":1}), 403).await;
+    let policy = call(&a, &t, POLICY, input.clone(), 200).await;
+    assert_eq!(call(&a, &t, POLICY, input, 200).await, policy);
+    assert_eq!(policy["definition"]["codes"], json!(["DEMO-EXAM", "EX-2"]));
+    assert_eq!(suggestions(&a, &doc).await, json!([]));
+    attach(&a, &t).await;
+    let step1 = step(&a, &doc, "consents").await;
+    assert_eq!(step1["warning"], true);
+    assert!(
+        step1["observation"]
+            .as_str()
+            .unwrap()
+            .contains("request missing")
+    );
+    assert!(
+        !super::preparation::day_board(&a, &front)
+            .await
+            .to_string()
+            .contains("Exam authorisation")
+    );
+    assert_eq!(state(&a, &front).await["consent_requirements"], json!([]));
+    let rows = suggestions(&a, &read).await;
+    assert_eq!(rows[0]["missing"], json!([3]));
+    let v = proposed(&rows[0]);
+    let mut invalid = v.clone();
+    invalid["witness_required"] = json!(false);
+    call(&a, &doc, PREVIEW, invalid, 409).await;
+    let review = review(&a, &doc, v).await;
+    let mut other = review.clone();
+    other["request_id"] = json!("another-suggestion-test");
+    let draft = call(&a, &doc, PREPARE, review.clone(), 200).await;
+    assert_eq!(draft["consent"]["visit"]["id"], 2);
+    assert_eq!(draft["consent"]["witness_required"], true);
+    assert_eq!(call(&a, &doc, PREPARE, review, 200).await, draft);
+    call(&a, &doc, PREPARE, other, 409).await;
+    let after = suggestions(&a, &t).await;
+    assert_eq!(after[0]["missing"], json!([]));
+    assert_eq!(after[0]["lines"][0]["status"], "patient signature due");
+    let f = sign(&a, &t, &draft, 200).await;
+    let signed = signature(
+        &document(&a, &t, &f["id"]).await,
+        "provider",
+        "requirements-review",
+    );
+    call(&a, &t, SIGN, signed, 200).await;
+    let next = suggestions(&a, &t).await;
+    assert_eq!(next[0]["lines"][0]["status"], "witness due");
+    let mut stop = signature(
+        &document(&a, &t, &f["id"]).await,
+        "withdrawn",
+        "requirements-stop",
+    );
+    stop["person"] = json!("Alex Rivera");
+    stop["reason"] = json!("Private request");
+    call(&a, &t, SIGN, stop, 200).await;
+    let final_rows = suggestions(&a, &t).await;
+    assert_eq!(final_rows[0]["missing"], json!([]));
+    assert_eq!(final_rows[0]["lines"][0]["status"], "withdrawn");
+    assert!(!final_rows.to_string().contains("Private request"));
+    assert_eq!(state(&a, &t).await["ledger"], json!([]));
+}
+#[tokio::test]
+async fn previous_signed_wording_can_be_grandfathered_without_mutating_the_signature() {
+    use super::preparation::step;
+    let (a, t, _) = demo_with_admin().await;
+    attach(&a, &t).await;
+    let v = selection(&a, &t).await;
+    let tpl = state(&a, &t).await["form_templates"][0].clone();
+    let mut manual = v;
+    manual["witness_required"] = json!(false);
+    let f = call(&a, &t, PREPARE, review(&a, &t, manual).await, 200).await;
+    let f = sign(&a, &t, &f, 200).await;
+    let s = signature(&document(&a, &t, &f["id"]).await, "provider", "old-rule");
+    call(&a, &t, SIGN, s, 200).await;
+    assert_eq!(step(&a, &t, "consents").await["warning"], false);
+    let mut def = rule(&tpl);
+    let mut last = call(&a, &t, POLICY, def.clone(), 200).await;
+    assert_eq!(step(&a, &t, "consents").await["warning"], true);
+    assert_eq!(
+        suggestions(&a, &t).await[0]["lines"][0]["status"],
+        "visit link required"
+    );
+    for (i, field) in ["visit_required", "witness_required"].iter().enumerate() {
+        def[*field] = json!(false);
+        def["previous_id"] = last["id"].clone();
+        def["request_id"] = json!(format!("adjust-requirements-{i}-01"));
+        last = call(&a, &t, POLICY, def.clone(), 200).await;
+        assert_eq!(step(&a, &t, "consents").await["warning"], i == 0);
+    }
+    let revised=call(&a,&t,&format!("/api/form-templates/{}/versions",tpl["id"]),json!({"title":"Current version","kind":"consent","body":"Changed wording","fields":[],"revision":1}),200).await;
+    assert_eq!(
+        suggestions(&a, &t).await[0]["lines"][0]["status"],
+        "template revised"
+    );
+    def["request_id"] = json!("adjust-requirements-latest-001");
+    def["previous_id"] = last["id"].clone();
+    def["latest_required"] = json!(false);
+    call(&a, &t, POLICY, def.clone(), 409).await;
+    def["template_version_id"] = revised["current_version_id"].clone();
+    call(&a, &t, POLICY, def, 200).await;
+    assert_eq!(step(&a, &t, "consents").await["warning"], false);
+    assert_eq!(state(&a, &t).await["patient_forms"][0], f);
+}
+#[tokio::test]
+async fn consent_requirements_respect_visit_type_and_retirement_and_cannot_race_with_a_draft() {
+    let (a, t, db) = demo_with_admin().await;
+    attach(&a, &t).await;
+    let typ=call(&a,&t,"/api/office/types",json!({"name":"Check","active":true,"reason":"New patient","minutes":45,"color":"teal","priority":"normal"}),201).await;
+    let tpl = super::packets::template(&a, &t, "Check in").await;
+    let mut cfg = rule(&tpl);
+    for (key, value) in [
+        ("codes", json!([])),
+        ("codes", json!(["D1", "d1"])),
+        ("visit_type_ids", json!([typ["id"], typ["id"]])),
+        ("latest_required", json!(1)),
+        ("witness_required", json!(null)),
+        ("visit_required", json!("true")),
+        ("status", json!("changed")),
+        ("reason", json!("")),
+    ] {
+        let mut bad = cfg.clone();
+        bad[key] = value;
+        call(&a, &t, POLICY, bad, 422).await;
+    }
+    cfg["visit_type_ids"] = json!([typ["id"]]);
+    let first = call(&a, &t, POLICY, cfg.clone(), 200).await;
+    assert_eq!(suggestions(&a, &t).await, json!([]));
+    db.lock().unwrap().execute("UPDATE records SET data=json_set(data,'$.visit_type_id',?1) WHERE kind='appointments' AND id=2",[typ["id"].as_i64().unwrap()]).unwrap();
+    let original = suggestions(&a, &t).await;
+    let candidate = review(&a, &t, proposed(&original[0])).await;
+    let stop = json!({"template_id":tpl["id"],"previous_id":first["id"],"status":"retired","reason":"Different visit process","confirm":true,"request_id":"end-visit-requirement-01"});
+    let second = call(&a, &t, POLICY, stop, 200).await;
+    assert_eq!(suggestions(&a, &t).await, json!([]));
+    call(&a, &t, PREPARE, candidate.clone(), 409).await;
+    cfg["previous_id"] = first["id"].clone();
+    cfg["request_id"] = json!("start-rule-again-01");
+    call(&a, &t, POLICY, cfg.clone(), 409).await;
+    cfg["previous_id"] = second["id"].clone();
+    let third = call(&a, &t, POLICY, cfg, 200).await;
+    assert_eq!(third["version"], 3);
+    call(&a, &t, PREPARE, candidate, 409).await;
+    assert_eq!(state(&a, &t).await["patient_forms"], json!([]));
+}
