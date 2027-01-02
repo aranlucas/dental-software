@@ -181,6 +181,7 @@ async fn issue(
             "decision_id",
             "share_id",
             "allow_uploads",
+            "collect_insurance",
             "allow_form_print",
             "contact_review",
             "collect_health",
@@ -312,12 +313,13 @@ async fn issue(
     let handouts = aftercare::release(&tx, pid, instructions)?;
     let decision = cases::decisions::release(&tx, &patient, &v)?;
     let share = sharing::release(&tx, &patient, &v)?;
-    let scope = json!({"form_languages":languages,"intake_prefills":prefills,"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
+    let insurance = coverage_intake::grant(&tx, &patient, &v)?;
+    let scope = json!({"insurance":insurance,"form_languages":languages,"intake_prefills":prefills,"signed_forms":{},"allow_form_print":allow_form_print,"summary":summary,"surveys":feedback::invitations::release(&tx,pid)?,"upload":uploads::grant(&patient,allow_uploads),"share_id":share,"opened":[],"case_identity":cases::decisions::identity(&patient),"decision_id":decision,"membership":membership,"payment_request":request,"financing":financing,"instructions":handouts,"walkout":walkout,"booking":booking,"intake":intake,"forms":forms,"finances":finances,"locations":locations,"offers":slots,"case_id":v["case_id"],"case_revision":v["case_revision"]});
     let (code, expiry) = store_pass(&tx, pid, &scope)?;
     audit(&tx, "portal_pass_issued", "patients", pid)?;
     tx.commit()?;
     Ok(Json(
-        json!({"pass":code,"summary_id":v["summary"]["id"],"allow_uploads":allow_uploads,"share_id":share,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"prefill_count":prefills.as_object().map_or(0,|m|m.len()),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
+        json!({"pass":code,"summary_id":v["summary"]["id"],"allow_uploads":allow_uploads,"collect_insurance":!insurance.is_null(),"share_id":share,"decision_id":decision,"membership_id":membership["id"],"payment_request_id":request["id"],"payment_plan_id":finances["plan"]["id"],"show_payments":finances["history"]==true,"financing_id":financing["id"],"instruction_count":instructions.len(),"walkout_id":walkout["id"],"expires_at":expiry.to_rfc3339(),"patient_id":pid,"form_count":ids.len(),"prefill_count":prefills.as_object().map_or(0,|m|m.len()),"case_id":v["case_id"],"offer_count":slots.len()+count,"show_balance":balance,"contact_review":intake["contact"].is_object(),"collect_health":intake["health"]}),
     ))
 }
 
@@ -472,7 +474,7 @@ impl Session {
         let finances = billing::view(c, &self.patient, &self.scope["finances"], now.date())?;
         Ok(
             json!({"summary":summaries::passes::info(c,pid,&self.scope["summary"])?,"campaigns":campaigns::portal_view(c,pid)?,"surveys":feedback::invitations::view(c,pid,&self.scope)?,"uploads":uploads::view(c,&self.patient,&self.scope["upload"])?,"shared":sharing::view(c,&self.patient,&self.scope)?,"financing":financing::agreements::view(c,pid,&self.scope["financing"])?,"instructions":aftercare::view(c,pid,&self.scope["instructions"])?,"walkout":cashier::walkouts::view(c,pid,&self.scope["walkout"])?,"practice":office::portal_contact(c)?,"name":self.patient["name"],"today":now.date(),"expires":self.expires,
-          "intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"signed_forms":form_receipts::available(c,self)?,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
+          "insurance_request":coverage_intake::view(&self.patient,&self.scope["insurance"]),"intake":intake::view(&self.scope["intake"],&self.patient),"visits":visits,"offers":available,"reservations":openings::patient_view(c,pid)?,"booking":booking::patient_view(c,pid,&self.scope["booking"])?,"reminders":reminders::portal_view(c,pid)?,"forms":forms,"signed_forms":form_receipts::available(c,self)?,"messages":messages,"billing":finances["billing"],"payment_request":payment_requests::view(c,pid,&self.scope["payment_request"])?,"membership":memberships::agreements::view(c,pid,&self.scope["membership"])?,"payment_history":finances["payments"],"payment_plan":finances["plan"],"decision_receipts":cases::decisions::portal(c,&self.patient,&self.scope)?,"treatment":self.released_case(c)?}),
         )
     }
 }
@@ -589,6 +591,13 @@ async fn action(
                 return Ok(Json(json!({"ended":true})).into_response());
             }
             "refresh" => object(&v, &["action"])?,
+            "coverage_submission" => {
+                coverage_intake::receive(&tx, &session.patient, &mut session.scope, &v)?;
+                tx.execute(
+                    "UPDATE temp.patient_access SET scope=? WHERE patient_id=?",
+                    params![session.scope.to_string(), pid],
+                )?;
+            }
             "upload_file" => {
                 uploads::submit(&tx, &session.patient, &mut session.scope["upload"], &v)?;
                 tx.execute(

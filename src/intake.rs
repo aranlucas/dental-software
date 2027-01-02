@@ -89,7 +89,7 @@ pub(super) fn view(scope: &Value, p: &Value) -> Value {
     json!({"contact":if stale{Value::Null}else{scope["contact"].clone()},"outdated":stale,
         "health":scope["health"]==true,"contact_sent":scope["contact_sent"]==true,"health_sent":scope["health_sent"]==true})
 }
-fn signer(v: &Value) -> ApiResult<Value> {
+pub(crate) fn signer(v: &Value) -> ApiResult<Value> {
     let name = text(v, "signer")?;
     let role = text(v, "signer_role")?;
     let relationship = optional(v, "relationship")?;

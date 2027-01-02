@@ -1,0 +1,143 @@
+.ic-grid {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.ic-item {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  padding: 18px 20px;
+  border: 1px solid #dbe6e0;
+  border-radius: 15px;
+  background: white;
+}
+.ic-info {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.ic-info h3 {
+  margin: 8px 0 6px;
+}
+.ic-info p {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 6px 0;
+  color: #57716b;
+}
+.ic-kicker {
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 1.1px;
+  color: #275d51;
+}
+.ic-info .ic-state {
+  font-weight: 600;
+  color: #805219;
+}
+.ic-info .ic-state.is-active {
+  color: #126858;
+}
+.ic-item .actions {
+  flex-wrap: wrap;
+}
+.ic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ic-controls span {
+  font-size: 12px;
+  color: #49635d;
+}
+#ic-viewer {
+  min-width: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ic-scroll {
+  position: relative;
+  width: 100%;
+  overflow: auto;
+  max-height: 50vh;
+  background: #e9f0ed;
+  border-radius: 10px;
+  padding: 8px;
+}
+.ic-frame {
+  position: relative;
+  margin: auto;
+}
+.ic-frame img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  max-height: none;
+  transform-origin: center;
+}
+#ic-source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+#ic-source label,
+#ic-source select,
+#ic-source input {
+  min-width: 0;
+  max-width: 100%;
+}
+.ic-source {
+  margin-top: 6px;
+}
+.ic-source a {
+  color: #066653;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 620px) {
+  .ic-item .actions {
+    width: 100%;
+  }
+  .ic-item button {
+    flex: auto;
+    min-height: 42px;
+  }
+  .ic-controls button {
+    padding-inline: 11px;
+  }
+  .ic-item {
+    padding: 15px;
+  }
+}
+.ic-context {
+  display: grid;
+  overflow-wrap: anywhere;
+  gap: 4px;
+  font-size: 13px;
+}
+.ic-context span,
+.ic-context small {
+  color: #49635d;
+  line-height: 1.45;
+}
+.ic-context small {
+  font-size: 12px;
+}
+.ic-controls .ic-caption {
+  font-weight: 600;
+  font-size: 13px;
+  color: #16463c;
+  margin-right: auto;
+}
+@media (max-width: 540px) {
+  .ic-controls .ic-caption {
+    flex: 1 1 100%;
+  }
+}

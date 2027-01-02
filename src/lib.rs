@@ -34,6 +34,7 @@ mod consents;
 mod consults;
 mod coordination;
 mod copies;
+mod coverage_intake;
 mod cycles;
 mod dentition;
 mod departures;
@@ -62,6 +63,7 @@ mod installments;
 mod instruments;
 mod insurance;
 mod insurance_benefits;
+mod insurance_cards;
 mod insurance_exclusions;
 mod insurance_verification;
 mod intake;
@@ -1679,6 +1681,8 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(insurance_cards::routes())
+        .merge(coverage_intake::routes())
         .merge(translations::routes())
         .merge(consents::routes())
         .merge(screenings::routes())

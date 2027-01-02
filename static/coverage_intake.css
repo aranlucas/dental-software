@@ -1,0 +1,107 @@
+#coverage-intake .coverage-filter {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: end;
+  padding: 12px 0 8px;
+}
+#coverage-intake .coverage-filter label,
+#coverage-draft label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #425b53;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#coverage-intake .coverage-filter input,
+#coverage-intake .coverage-filter select,
+#coverage-draft input,
+#coverage-draft select,
+#coverage-draft textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbdcd6;
+  border-radius: 8px;
+  background: white;
+  color: #1e3b36;
+  font-size: 14px;
+}
+#coverage-results small {
+  display: block;
+  color: #546d65;
+  font-size: 12px;
+  margin-top: 4px;
+}
+#coverage-results td,
+.coverage-preview {
+  overflow-wrap: anywhere;
+}
+#coverage-results td .actions {
+  flex-wrap: wrap;
+}
+#coverage-draft,
+#coverage-draft > div:not([hidden], .actions),
+.coverage-preview,
+#coverage-preview-result:not(:empty) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#coverage-draft [hidden] {
+  display: none;
+}
+#coverage-draft .coverage-period {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+#coverage-draft textarea {
+  resize: vertical;
+}
+.coverage-preview {
+  padding: 15px;
+  border: 1px solid #d9e7e3;
+  background: #f7fbf9;
+  border-radius: 12px;
+}
+.coverage-preview h3,
+.coverage-preview p {
+  margin: 0;
+}
+.coverage-preview .work-facts,
+.coverage-preview .work-note {
+  margin: 0;
+}
+.coverage-preview details summary {
+  cursor: pointer;
+  color: #126254;
+  font-weight: 600;
+}
+.coverage-preview details p {
+  margin-top: 9px;
+  font-size: 13px;
+}
+#coverage-preview-result:empty {
+  display: none;
+}
+@media (max-width: 620px) {
+  #coverage-intake .coverage-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #coverage-results td .actions button,
+  #coverage-intake .toolbar button {
+    flex: auto;
+  }
+  .coverage-preview {
+    padding: 12px;
+  }
+  #coverage-draft select,
+  #coverage-draft input,
+  #coverage-draft textarea {
+    font-size: 16px;
+  }
+}

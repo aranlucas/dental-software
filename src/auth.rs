@@ -178,6 +178,12 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
     {
         return role == "admin";
     }
+    if insurance_cards::RECORDS.contains(&k) {
+        return role == "admin";
+    }
+    if coverage_intake::RECORDS.contains(&k) {
+        return matches!(role, "admin" | "billing");
+    }
     if role == "admin" || role == "read_only" {
         return true;
     }
@@ -956,6 +962,17 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     }
     if path.starts_with("/api/translations/") {
         return method == "POST" && role == "clinician" && path.ends_with("/use");
+    }
+    if path.starts_with("/api/coverage-intake/") {
+        return method == "POST" && role == "billing";
+    }
+    if path.starts_with("/api/insurance-cards/") {
+        return method == "POST"
+            && role == "billing"
+            && matches!(
+                path,
+                "/api/insurance-cards/board" | "/api/insurance-cards/open"
+            );
     }
     if path.starts_with("/api/calendar/") {
         return !path.starts_with("/api/calendar/views")
