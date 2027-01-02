@@ -178,7 +178,7 @@
       .map(([k, v]) => `<span><b>${v}</b> ${names[k]}</span>`)
       .join("");
     const extended = [...map.keys(), ...selected].some((t) => supernumeraryTeeth.includes(t));
-    const selectedControls = `<div class="dt-selection" role="group" aria-label="Selected teeth"><strong id="dt-count" aria-live="polite">${selected.size} selected</strong>${actions(b("Clear", "dt-clear"), write() ? b("Review statuses", "dt-sign", "", selected.size ? "" : "disabled") : "")}</div>`;
+    const selectedControls = `<div class="dt-selection" role="group" aria-label="Selected teeth"><strong id="dt-count" aria-live="polite">${selected.size} selected</strong>${actions(b("Clear", "dt-clear"), b("Find notes", "dt-notes", "secondary", selected.size ? "" : "disabled"), b("View history", "dt-history", "secondary", selected.size ? "" : "disabled"), write() ? b("Note on selection", "dt-note", "secondary", selected.size ? "" : "disabled") : "", write() ? b("Review statuses", "dt-sign", "", selected.size ? "" : "disabled") : "")}</div>`;
     return `<div class="dt-area">${toolbar("Dentition", esc(`${current().name} · Universal numbering`), actions(b("Print review", "dt-print"), b("Open tooth chart", "dt-chart"), write() ? b("Start perio exam", "dt-exam") : ""))}
     ${summary([
       ["Recorded", map.size, "All tooth identities"],
@@ -195,12 +195,23 @@
     const count = $("#dt-count");
     if (!count) return;
     count.textContent = `${selected.size} selected`;
+    for (const key of ["dt-notes", "dt-note", "dt-history"]) {
+      const button = document.querySelector('[data-work="' + key + '"]');
+      if (button) button.disabled = !selected.size;
+    }
     const submit = $('[data-work="dt-sign"]');
     if (submit) submit.disabled = !selected.size;
     document
       .querySelectorAll("[data-dt]")
       .forEach((btn) => btn.setAttribute("aria-pressed", String(selected.has(btn.dataset.dt))));
   }
+  action("dt-history", () =>
+    window.enamelChartHistory.open(owner === patientId ? [...selected] : []),
+  );
+  action("dt-notes", () => window.enamelNotes.openTeeth(owner === patientId ? [...selected] : []));
+  action("dt-note", () =>
+    window.enamelNotes.openTeeth(owner === patientId ? [...selected] : [], true),
+  );
   function toggle(list) {
     const remove = list.every((t) => selected.has(t));
     list.forEach((t) => (remove ? selected.delete(t) : selected.add(t)));

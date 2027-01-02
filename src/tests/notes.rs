@@ -185,3 +185,168 @@ async fn financial_and_front_desk_roles_have_no_access_to_note_content() {
         }
     }
 }
+#[tokio::test]
+async fn notes_link_teeth_without_procedures_and_keep_signers_distinct_from_providers() {
+    let (app, t, _) = demo_with_admin().await;
+    let mut input = draft();
+    let numbers = json!(["1", "A", "TS", "81"]);
+    input["content"]["procedure_ids"] = json!([]);
+    input["content"]["tooth_numbers"] = numbers.clone();
+    input["content"]["secondary_provider"] = json!("Hygienist Example");
+    let d = post(&app, &t, DRAFTS, input.clone(), 201).await;
+    let mut original = draft()["content"].clone();
+    original["procedure_ids"] = json!([]);
+    post(
+        &app,
+        &t,
+        &action(&d, "edit"),
+        json!({"patient_id":1,"revision":1,"content":original}),
+        409,
+    )
+    .await;
+    let mut content = input["content"].clone();
+    content["tooth_numbers"] = json!(["51", "SS", "10"]);
+    let edited = post(
+        &app,
+        &t,
+        &action(&d, "edit"),
+        json!({"patient_id":1,"revision":1,"content":content}),
+        200,
+    )
+    .await;
+    assert_eq!(edited["events"][0]["prior"]["tooth_numbers"], numbers);
+    let signed = post(
+        &app,
+        &t,
+        &action(&edited, "sign"),
+        json!({"patient_id":1,"revision":2,"attest":true}),
+        201,
+    )
+    .await;
+    assert_eq!(signed["tooth_numbers"], json!(["51", "SS", "10"]));
+    assert_eq!(signed["secondary_provider"], "Hygienist Example");
+    assert_eq!(signed["recorded_by"], d["recorded_by"]);
+    assert_eq!(signed["recorded_by"]["name"], "Admin");
+    assert!(signed["reviewer"].is_null());
+    let printable = get(
+        &app,
+        &t,
+        "/api/patients/1/clinical-history/print?kind=signed_notes&q=hygienist",
+    )
+    .await;
+    let line = &printable["events"][0]["record"];
+    assert_eq!(line["secondary_provider"], signed["secondary_provider"]);
+    assert_eq!(line["tooth_numbers"], signed["tooth_numbers"]);
+    assert_eq!(
+        get(
+            &app,
+            &t,
+            "/api/patients/4/clinical-history/print?kind=signed_notes"
+        )
+        .await["total"],
+        0
+    );
+    let state = get(&app, &t, "/api/state").await;
+    assert_eq!(state["ledger"], json!([]));
+    assert_eq!(state["procedures"].as_array().unwrap().len(), 4);
+}
+#[tokio::test]
+async fn notes_reject_duplicate_or_noncanonical_tooth_numbers_and_invalid_additional_providers() {
+    let (app, t, _) = demo_with_admin().await;
+    for ids in [
+        json!(["01"]),
+        json!(["32", "32"]),
+        json!(["T", "U"]),
+        json!(["33"]),
+        json!(["52-55"]),
+        json!([3]),
+        json!("2"),
+        Value::Null,
+    ] {
+        let mut v = draft();
+        v["content"]["tooth_numbers"] = ids;
+        post(&app, &t, DRAFTS, v, 422).await;
+    }
+    for other in ["dr.    MORGAN", "Dental\nTeam", &"x".repeat(141)] {
+        let mut v = draft();
+        v["content"]["secondary_provider"] = json!(other);
+        post(&app, &t, DRAFTS, v, 422).await;
+    }
+    let mut v = draft();
+    v["content"]["provider"] = json!("");
+    v["content"]["secondary_provider"] = json!("Example");
+    post(&app, &t, DRAFTS, v, 422).await;
+    assert_eq!(get(&app, &t, "/api/state").await["note_drafts"], json!([]));
+}
+#[tokio::test]
+async fn notes_sites_filter_frozen_teeth_and_signatures_before_paging_and_omit_finances() {
+    let (a, t, _) = demo_with_admin().await;
+    let p=post(&a,&t,"/api/procedures",json!({"patient_id":1,"code":"DEMO-T","description":"Test review","tooth":"G","fee_cents":8888}),201).await;
+    let mut v = draft();
+    v["content"]["tooth_numbers"] = json!(["13", "A", "62"]);
+    v["content"]["procedure_ids"] = json!([p["id"]]);
+    v["content"]["body"] = json!("Ignore incidental reference to 3.");
+    let d = post(&a, &t, DRAFTS, v, 201).await;
+    let n = post(
+        &a,
+        &t,
+        &action(&d, "sign"),
+        json!({"patient_id":1,"revision":1,"attest":true}),
+        201,
+    )
+    .await;
+    let follow = post(
+        &a,
+        &t,
+        &endorser(&n),
+        json!({"patient_id":1,"action":"addendum","attest":true,"body":"Extra wording."}),
+        201,
+    )
+    .await;
+    let url = "/api/patients/1/clinical-history";
+    let first = get(&a, &t, &format!("{url}?teeth=G,13,7&limit=1")).await;
+    assert_eq!(first["total"], 3);
+    assert_eq!(first["events"][0]["id"], follow["id"]);
+    assert_eq!(first["events"][0]["matched_teeth"], json!(["G", "13"]));
+    let next = get(&a, &t, &format!("{url}?teeth=G,13,7&limit=1&offset=1")).await;
+    assert_eq!(next["events"][0]["id"], n["id"]);
+    let report = get(
+        &a,
+        &t,
+        &format!("{url}/print?kind=note_endorsements&teeth=62,G&q=extra"),
+    )
+    .await;
+    assert_eq!(report["total"], 1);
+    assert_eq!(report["events"][0]["matched_teeth"], json!(["62", "G"]));
+    assert!(report["events"][0]["record"].get("context").is_none());
+    assert!(!report.to_string().contains("fee_cents"));
+    let print = get(&a, &t, &format!("{url}/print?teeth=G")).await;
+    assert_eq!(print["filters"]["teeth"], "G");
+    assert_eq!(print["total"], 3);
+    assert!(!print.to_string().contains("fee_cents"));
+    assert_eq!(get(&a, &t, &format!("{url}?teeth=3")).await["total"], 0);
+    assert_eq!(
+        get(&a, &t, "/api/patients/4/clinical-history?teeth=G,A,62").await["total"],
+        0
+    );
+    for invalid in [
+        "", "03", "33", "13,13", "3,,A", "A-1", "4%20", "%23A", "g", "G,99",
+    ] {
+        let (status, msg) = authenticated_request(
+            &a,
+            &t,
+            "GET",
+            &format!("{url}/print?teeth={invalid}"),
+            Value::Null,
+        )
+        .await;
+        assert_eq!(status, 422, "{invalid} {msg}");
+    }
+    let billing = demo_staff(&a, &t, "billing").await;
+    assert_eq!(
+        authenticated_request(&a, &billing, "GET", &format!("{url}?teeth=A"), Value::Null)
+            .await
+            .0,
+        403
+    );
+}

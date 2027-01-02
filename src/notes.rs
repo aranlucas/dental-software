@@ -20,6 +20,32 @@ pub(super) fn routes() -> Router<Db> {
     Router::new()
         .merge(documentation::routes())
         .route(
+            "/note-sites-model.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/note-sites-model.js"),
+            ),
+        )
+        .route(
+            "/note-sites.js",
+            asset("text/javascript", include_str!("../static/note-sites.js")),
+        )
+        .route(
+            "/note-sites.css",
+            asset("text/css", include_str!("../static/note-sites.css")),
+        )
+        .route(
+            "/chart-history.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/chart-history.js"),
+            ),
+        )
+        .route(
+            "/chart-history.css",
+            asset("text/css", include_str!("../static/chart-history.css")),
+        )
+        .route(
             "/progress.js",
             asset("text/javascript", include_str!("../static/progress.js")),
         )
@@ -74,6 +100,9 @@ fn context(c: &Connection, pid: i64, v: &Value) -> ApiResult<Value> {
             return Err(bad("Link an active or completed visit on the service date"));
         }
         appt = json!({"id":a["id"],"start":a["start"],"provider":a["provider"],"operatory":a["operatory"],"reason":a["reason"]});
+        if let Some(other) = a["secondary_provider"].as_str().filter(|s| !s.is_empty()) {
+            appt["secondary_provider"] = json!(other);
+        }
     }
     let mut lines = vec![];
     let mut ids = BTreeSet::new();
@@ -91,6 +120,26 @@ fn context(c: &Connection, pid: i64, v: &Value) -> ApiResult<Value> {
     }
     Ok(json!({"patient_name":p["name"],"dob":p["dob"],"visit":appt,"services":lines}))
 }
+// Explicit note associations survive even without a linked procedure.
+// Preserve the clinician's order. The UI expands any ranges before review.
+fn tooth_numbers(v: &Value) -> ApiResult<Vec<&str>> {
+    let Some(raw) = v.get("tooth_numbers") else {
+        return Ok(Vec::new());
+    };
+    let items = raw
+        .as_array()
+        .filter(|a| a.len() <= 104)
+        .ok_or_else(|| bad("Select up to 104 Universal tooth numbers"))?;
+    let mut seen = BTreeSet::new();
+    items
+        .iter()
+        .map(|item| {
+            item.as_str()
+                .filter(|n| teeth::universal(n) && seen.insert(*n))
+                .ok_or_else(|| bad("Select each valid Universal tooth identifier only once"))
+        })
+        .collect()
+}
 fn content(c: &Connection, pid: i64, v: &Value, new: bool) -> ApiResult<Value> {
     object(
         v,
@@ -98,6 +147,8 @@ fn content(c: &Connection, pid: i64, v: &Value, new: bool) -> ApiResult<Value> {
             "title",
             "body",
             "provider",
+            "secondary_provider",
+            "tooth_numbers",
             "template_id",
             "service_date",
             "appointment_id",
@@ -110,10 +161,26 @@ fn content(c: &Connection, pid: i64, v: &Value, new: bool) -> ApiResult<Value> {
     if title.len() > 160 || provider.len() > 140 {
         return Err(bad("Use a brief title and provider name"));
     }
+    let secondary = optional(v, "secondary_provider")?;
+    let key = |name: &str| {
+        name.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    if secondary.len() > 140
+        || secondary.chars().any(char::is_control)
+        || (!secondary.is_empty() && (provider.is_empty() || key(secondary) == key(provider)))
+    {
+        return Err(bad(
+            "Supply a primary provider and a distinct additional provider of up to 140 bytes",
+        ));
+    }
+    let teeth = tooth_numbers(v)?;
     let snapshot = context(c, pid, v)?;
     let (rendered, missing) = templates::render(c, v, new)?;
     Ok(
-        json!({"title":title,"body":optional(v,"body")?,"provider":provider,"template_id":v["template_id"],
+        json!({"title":title,"body":optional(v,"body")?,"provider":provider,"secondary_provider":secondary,"tooth_numbers":teeth,"template_id":v["template_id"],
         "service_date":text(v,"service_date")?,"appointment_id":v["appointment_id"],"procedure_ids":v["procedure_ids"],
         "answers":v["answers"],"rendered":rendered,"missing":missing,"context":snapshot}),
     )
@@ -154,6 +221,19 @@ async fn edit(
     if d["content"]["template_id"] != v["content"]["template_id"] {
         return Err(conflict(
             "A draft retains its original template. Start a new note to use another template.",
+        ));
+    }
+    if (d["content"]["tooth_numbers"]
+        .as_array()
+        .is_some_and(|ids| !ids.is_empty())
+        && v["content"].get("tooth_numbers").is_none())
+        || (d["content"]["secondary_provider"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty())
+            && v["content"].get("secondary_provider").is_none())
+    {
+        return Err(conflict(
+            "Refresh the draft to review the current tooth and provider links",
         ));
     }
     let latest = content(&tx, integer(&d, "patient_id")?, &v["content"], false)?;
@@ -248,7 +328,7 @@ async fn sign(
         &tx,
         "signed_notes",
         json!({"patient_id":pid,"service_date":line["service_date"],"title":line["title"],
-        "body":line["rendered"],"provider":line["provider"],"appointment_id":line["appointment_id"],"procedure_ids":line["procedure_ids"],
+        "body":line["rendered"],"provider":line["provider"],"secondary_provider":line["secondary_provider"].as_str().unwrap_or_default(),"tooth_numbers":tooth_numbers(line)?,"appointment_id":line["appointment_id"],"procedure_ids":line["procedure_ids"],
         "template_id":line["template_id"],"context":line["context"],"draft_id":id,"prepared_by":d["recorded_by"],"reviewer":review}),
     )?;
     d["signed_note_id"] = signed["id"].clone();

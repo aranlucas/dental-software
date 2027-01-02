@@ -2,12 +2,14 @@
 use super::*;
 use axum::extract::Query;
 use serde::Deserialize;
+mod sites;
 
 #[derive(Deserialize)]
 pub(super) struct HistoryQuery {
     date_from: Option<String>,
     date_to: Option<String>,
     kind: Option<String>,
+    teeth: Option<String>,
     q: Option<String>,
     offset: Option<usize>,
     limit: Option<usize>,
@@ -95,6 +97,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     if !(1..=200).contains(&limit) {
         return Err(bad("History limit must be 1–200"));
     }
+    let mut scope = sites::Filter::parse(q.teeth.as_deref())?;
     let needle = q.q.as_deref().unwrap_or_default().trim().to_lowercase();
     if needle.len() > 500 {
         return Err(bad("History search must be at most 500 bytes"));
@@ -113,7 +116,8 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         .filter_map(|r| Some((r["previous_id"].as_i64()?, r["id"].clone())))
         .collect::<std::collections::BTreeMap<_, _>>();
     for kind in kinds {
-        if q.kind.as_ref().is_some_and(|k| k != kind) {
+        let requested = q.kind.as_deref().is_none_or(|k| k == kind);
+        if !requested && !scope.parent(kind, q.kind.as_deref()) {
             continue;
         }
         let items = patient_records(c, kind, id)?;
@@ -148,6 +152,10 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             .collect::<std::collections::BTreeMap<_, _>>();
         for mut item in items {
             if item["patient_id"] != id || kind == "image_series" && item["status"] != "final" {
+                continue;
+            }
+            let matched = scope.index(kind, &item);
+            if !requested || (scope.enabled() && matched.is_empty()) {
                 continue;
             }
             if kind == summaries::COPY {
@@ -370,6 +378,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
                 "note",
                 "notes",
                 "provider",
+                "secondary_provider",
                 "tooth",
                 "finding",
                 "code",
@@ -382,7 +391,11 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
             if !needle.is_empty() && !search.contains(&needle) {
                 continue;
             }
-            events.push(json!({"kind":kind,"id":item["id"],"date":day.to_string(),"recorded_at":item["created_at"],"record":item}));
+            let mut event = json!({"kind":kind,"id":item["id"],"date":day.to_string(),"recorded_at":item["created_at"],"record":item});
+            if scope.enabled() {
+                event["matched_teeth"] = json!(matched);
+            }
+            events.push(event);
         }
     }
     events.sort_by(|a, b| {
@@ -410,7 +423,7 @@ pub(super) async fn print_snapshot(
     Ok(Json(json!({
         "patient":{"id":id,"name":patient["name"],"dob":patient["dob"]},
         "generated_at":Utc::now().to_rfc3339(),
-        "filters":{"date_from":q.date_from,"date_to":q.date_to,"kind":q.kind,"q":q.q},
+        "filters":{"date_from":q.date_from,"date_to":q.date_to,"kind":q.kind,"q":q.q,"teeth":q.teeth},
         "total":events.len(),"events":events
     })))
 }
@@ -523,6 +536,8 @@ fn projected(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>>
                 "recorded_by",
             ],
             "signed_notes" => &[
+                "tooth_numbers",
+                "secondary_provider",
                 "title",
                 "body",
                 "procedure_ids",
@@ -979,6 +994,7 @@ pub(super) fn copy_events(
             date_from: from,
             date_to: to,
             kind: None,
+            teeth: None,
             q: None,
             offset: None,
             limit: None,
@@ -1020,6 +1036,7 @@ mod tests {
                     date_from: Some(day.clone()),
                     date_to: Some(day.clone()),
                     kind: None,
+                    teeth: None,
                     q: None,
                     offset: None,
                     limit: None,

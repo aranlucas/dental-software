@@ -19,6 +19,8 @@
     actions,
     summary,
   } = workspace;
+  const links = window.enamelNoteSites,
+    model = noteSitesModel;
   const clinical = () => role("admin", "clinician", "read_only"),
     canWrite = () => role("admin", "clinician");
   const own = (d) => canWrite() && d.assignee.id === window.enamelStaff.id;
@@ -57,10 +59,10 @@
       : "");
   const unsaved = (d, header = true) => {
     const s = d.content;
-    return `<div class="pn-note">${header ? `<h4>${esc(s.title)}</h4>` : ""}<div class="pn-meta">${esc(s.service_date)} · ${esc(s.provider || "Provider unassigned")} · ${esc(templateName(s.template_id))}</div>${itemContext(s.context)}${line(s.rendered || "No text yet")}${s.missing.length ? `<span class="pn-missing">Still required · ${esc(s.missing.join(", "))}</span>` : ""}</div>`;
+    return `<div class="pn-note">${header ? `<h4>${esc(s.title)}</h4>` : ""}<div class="pn-meta">${esc(s.service_date)} · ${esc(s.provider || "Provider unassigned")} · ${esc(templateName(s.template_id))}</div>${links.describe(s)}${itemContext(s.context)}${line(s.rendered || "No text yet")}${s.missing.length ? `<span class="pn-missing">Still required · ${esc(s.missing.join(", "))}</span>` : ""}</div>`;
   };
   function history(d) {
-    return `<details class="work-details"><summary>Draft history · revision ${d.revision}</summary><div class="work-event">Created by ${by(d)}</div>${d.events.map((e) => `<div class="work-event"><b>${esc(e.action)}</b> · ${by(e)}${e.to ? ` · ${esc(e.from.name)} → ${esc(e.to.name)}` : ""}${e.note ? line(e.note) : ""}${e.prior ? `<details><summary>Previous text</summary>${line(e.prior.rendered)}</details>` : ""}</div>`).join("")}</details>`;
+    return `<details class="work-details"><summary>Draft history · revision ${d.revision}</summary><div class="work-event">Created by ${by(d)}</div>${d.events.map((e) => `<div class="work-event"><b>${esc(e.action)}</b> · ${by(e)}${e.to ? ` · ${esc(e.from.name)} → ${esc(e.to.name)}` : ""}${e.note ? line(e.note) : ""}${e.prior ? `<details><summary>Previous text</summary>${links.describe(e.prior)}${line(e.prior.rendered)}</details>` : ""}</div>`).join("")}</details>`;
   }
   function draftCard(d) {
     const ready = d.content.rendered && !d.content.missing.length;
@@ -69,7 +71,7 @@
   const what = { addendum: "Addendum", cosign: "Co-signed", reassign: "Review reassigned" };
   function original(n) {
     const extra = entries(n.id);
-    return `<div class="pn-note"><div class="pn-tools"><h4>${esc(n.title)}</h4>${badge("Signed")}</div><div class="pn-meta">Note #${n.id} · ${esc(n.service_date)} · ${esc(n.provider || "Provider unassigned")} · ${esc(templateName(n.template_id))}</div>${itemContext(n.context)}${line(n.body)}<div class="pn-meta">Prepared by ${esc(n.prepared_by.name)} · Signed by ${by(n)}${n.reviewer ? " · Review requested from " + esc(n.reviewer.name) : ""}</div>${extra.map((e) => `<div class="work-event"><b>${esc(what[e.action])}</b> · ${by(e)}${e.reviewer ? ` · Assigned to ${esc(e.reviewer.name)}` : ""}${e.body ? line(e.body) : ""}</div>`).join("")}</div>`;
+    return `<div class="pn-note"><div class="pn-tools"><h4>${esc(n.title)}</h4>${badge("Signed")}</div><div class="pn-meta">Note #${n.id} · ${esc(n.service_date)} · ${esc(n.provider || "Provider unassigned")} · ${esc(templateName(n.template_id))}</div>${links.describe(n)}${itemContext(n.context)}${line(n.body)}<div class="pn-meta">Prepared by ${esc(n.prepared_by.name)} · Signed by ${by(n)}${n.reviewer ? " · Review requested from " + esc(n.reviewer.name) : ""}</div>${extra.map((e) => `<div class="work-event"><b>${esc(what[e.action])}</b> · ${by(e)}${e.reviewer ? ` · Assigned to ${esc(e.reviewer.name)}` : ""}${e.body ? line(e.body) : ""}</div>`).join("")}</div>`;
   }
   function record(n) {
     const reviewer = pending(n),
@@ -77,25 +79,30 @@
     return `<div class="pn-item" data-progress="${n.id}">${original(n)}<div class="pn-tools"><span>${reviewer ? `Waiting for ${esc(reviewer.name)}` : ""}</span>${actions(b("Print note", "pn-paper:" + n.id), canWrite() ? b("Add addendum", "pn-follow:" + n.id + ":addendum") : "", reviewer && role("admin") ? b("Change reviewer", `pn-follow:${n.id}:reassign`) : "", reviewer?.id === window.enamelStaff.id && canWrite() ? b("Co-sign", `pn-follow:${n.id}:cosign`, "") : "")}</div>${draft ? history(draft) : ""}</div>`;
   }
   let q = "",
+    filter = links.initial(),
     searchPid = null,
     filterOwner = false;
   const notePage = () => {
     if (!current()) return notice("Choose a patient to review progress notes.");
     if (patientId !== searchPid) {
       q = "";
+      filter = links.initial();
       searchPid = patientId;
     }
-    const drafts = related("note_drafts")
+    const allDrafts = related("note_drafts").filter((d) => d.status === "draft");
+    const allSigned = related("signed_notes");
+    const drafts = allDrafts.toReversed().filter((d) => model.matches(d.content, filter));
+    const previous = allSigned
       .toReversed()
-      .filter((d) => d.status === "draft");
-    const previous = related("signed_notes")
-      .toReversed()
+      .filter((s) => model.matches(s, filter))
       .filter((s) =>
         [
           s.title,
           s.body,
           s.recorded_by.name,
           s.provider,
+          s.secondary_provider,
+          ...(s.tooth_numbers || []).map((t) => "Tooth " + t),
           ...s.context.services.map(itemLabel),
           ...entries(s.id).map((e) => e.body),
         ]
@@ -114,6 +121,20 @@
           canWrite() ? b("New progress note", "pn-new", "") : "",
         ),
       ) +
+      links.filters(filter, [...allDrafts.map((d) => d.content), ...allSigned]) +
+      (drafts.length !== allDrafts.length || previous.length !== allSigned.length
+        ? note(
+            "Filters show " +
+              drafts.length +
+              " of " +
+              allDrafts.length +
+              " open drafts and " +
+              previous.length +
+              " of " +
+              allSigned.length +
+              " signed notes. Reset filters to see all entries.",
+          )
+        : "") +
       (drafts.length
         ? panel(`Open drafts · ${drafts.length}`, drafts.map(draftCard).join(""))
         : "") +
@@ -140,6 +161,19 @@
     );
   };
   section("Chart", "Chart & history", "Progress notes", notePage, clinical);
+  action("pn-filter", () => {
+    filter = links.read();
+    render();
+  });
+  action("pn-no-filter", () => {
+    filter = links.initial();
+    q = "";
+    render();
+  });
+  action("pn-today", () => {
+    filter = { ...links.read(), date: localDate() };
+    render();
+  });
   action("pn-search", () => {
     q = $("#pn-search").value.trim();
     render();
@@ -190,7 +224,7 @@
   }
   const selections = () =>
     [...document.querySelectorAll("#fields [data-pn-service]:checked")].map((c) => Number(c.value));
-  function form(d, ids = [], visit = null) {
+  function form(d, ids = [], visit = null, teeth = []) {
     const content = d?.content || {},
       tid = content.template_id,
       preset = visit || get("appointments", content.appointment_id),
@@ -241,7 +275,7 @@
           "pn_provider",
           "Provider",
           "text",
-          content.provider ?? preset?.provider ?? "",
+          content.provider ?? preset?.provider ?? current().primary_provider ?? "",
           'maxlength="140"',
         ) +
         select(
@@ -254,7 +288,15 @@
         (services
           ? `<details class="wide pn-link" ${selection.length ? "open" : ""}><summary>Linked procedures</summary>${services}</details>`
           : "") +
-        `<div class="wide pn-prompts" id="pn-prompts" data-template="${tid||""}">${promptInputs(template, content.answers)}</div>` +
+        `<div class="wide pn-prompts" id="pn-prompts" data-template="${tid || ""}">${promptInputs(template, content.answers)}</div>` +
+        field(
+          "pn_other",
+          "Additional provider",
+          "text",
+          content.secondary_provider ?? preset?.secondary_provider ?? "",
+          'maxlength="140"',
+        ) +
+        links.controls() +
         window.enamelDictation.button("progress") +
         field("pn_body", "Note text", "textarea", content.body, 'maxlength="20000"'),
       (data) => {
@@ -264,6 +306,8 @@
           title: data.pn_title,
           body: data.pn_body,
           provider: data.pn_provider,
+          secondary_provider: data.pn_other,
+          tooth_numbers: model.parse(data.pn_teeth),
           service_date: data.pn_date,
           appointment_id: +data.pn_visit || null,
           template_id: id,
@@ -281,6 +325,7 @@
       "Save draft",
       true,
     );
+    links.update(content.tooth_numbers || teeth);
     const cache = new Map();
     let previous = null;
     $("#pn-template")?.addEventListener("change", (event) => {
@@ -300,6 +345,7 @@
       if (!a) return;
       $("#fields [name=pn_date]").value = a.start.slice(0, 10);
       $("#fields [name=pn_provider]").value = a.provider;
+      $("#fields [name=pn_other]").value = a.secondary_provider || "";
     });
   }
   action("pn-new", () => form(null));
@@ -307,13 +353,50 @@
   action("pn-from", (id) => {
     const s = related("chart_sessions").find((v) => v.id === +id);
     if (!s) return;
+    q = "";
+    filter = links.initial();
     go("Chart", "Progress notes");
     form(
       null,
       s.entries.filter((e) => e.kind === "procedures").map((e) => e.id),
     );
   });
+  function openTeeth(teeth, create = false) {
+    if (!clinical() || !teeth.length || !current())
+      throw Error("Select a patient and at least one tooth.");
+    if (create && !canWrite()) throw Error("This account can review notes only.");
+    const own = model.parse(teeth.join(", "));
+    searchPid = patientId;
+    q = "";
+    filter = { ...links.initial(), text: own.join(", "), teeth: own };
+    go("Chart", "Progress notes");
+    if (create) form(null, [], null, own);
+  }
+  action("pn-open-tooth", (tooth, create) => openTeeth([tooth], create === "new"));
   window.enamelNotes = {
+    openTeeth,
+    teeth: () =>
+      clinical()
+        ? [
+            ...related("signed_notes"),
+            ...related("note_drafts")
+              .filter((d) => d.status === "draft")
+              .map((d) => d.content),
+          ].flatMap((n) => (n.tooth_numbers || []).map((tooth) => ({ tooth })))
+        : [],
+    inspector: (t) => {
+      if (!clinical()) return "";
+      const count = related("signed_notes").filter((n) => model.associated(n).includes(t)).length;
+      return (
+        "<h4>Progress notes · " +
+        count +
+        " signed</h4>" +
+        actions(
+          b("Notes for " + t, "pn-open-tooth:" + t),
+          canWrite() ? b("Note on " + t, "pn-open-tooth:" + t + ":new") : "",
+        )
+      );
+    },
     groupButton: (s) => (canWrite() ? b("Group note", "pn-from:" + s.id) : ""),
   };
   action("pn-assign", (id) => {
@@ -552,10 +635,13 @@
   });
   action("pn-open", (pid, number) => {
     q = "";
+    filter = links.initial();
     go("Chart", "Progress notes", +pid);
     document.querySelector(`[data-progress="${+number}"]`)?.scrollIntoView({ block: "start" });
   });
   action("pn-visit", (id) => {
+    q = "";
+    filter = links.initial();
     const a = get("appointments", id);
     go("Chart", "Progress notes", a.patient_id);
     form(null, a.procedure_ids || [], a);
@@ -709,5 +795,7 @@
   window.addEventListener("enamel-logout", () => {
     q = "";
     filterOwner = false;
+    filter = links.initial();
+    searchPid = null;
   });
 })();
