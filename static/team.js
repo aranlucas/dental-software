@@ -10,8 +10,9 @@
     ...rows("team").map((s) => [s.id, `${s.name} · ${s.role.replace("_", " ")}`]),
   ];
   const taskById = (id) => rows("tasks").find((t) => t.id === Number(id));
-  const patientList = (id, optional = false) =>
-    select(
+  const patientList = (id, optional = false) => window.enamelChartPicker.large()
+    ? window.enamelChartPicker.field({selected:id,empty:optional?"Practice task":""})
+    : select(
       "patient_id",
       "Patient",
       [

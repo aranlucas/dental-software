@@ -1581,6 +1581,18 @@ fn app(db: Db) -> Router {
             asset("text/javascript", include_str!("../static/finder.js")),
         )
         .route(
+            "/directory.js",
+            asset("text/javascript", include_str!("../static/directory.js")),
+        )
+        .route(
+            "/chart-picker.js",
+            asset("text/javascript", include_str!("../static/chart-picker.js")),
+        )
+        .route(
+            "/directory.css",
+            asset("text/css", include_str!("../static/directory.css")),
+        )
+        .route(
             "/finder.css",
             asset("text/css", include_str!("../static/finder.css")),
         )

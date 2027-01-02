@@ -197,7 +197,7 @@
           "The first member pays the standard rate. Add people from the same household. The responsible person pays the total. Check for overlapping insurance before offering a self-pay plan.",
         ) +
         `<div class="wide member-offer-fields" id="mbo-fields">
-      ${select(
+      ${!prior && tab !== "Account" && window.enamelChartPicker.large() ? window.enamelChartPicker.field({scope:"active",title:"First member"}) : select(
         "patient_id",
         "First member",
         who.map((p) => [p.id, display(p)]),
@@ -235,8 +235,9 @@
       review = $("#mbo-check"),
       head = (p) => p.guarantor_id || p.id;
     function relatedHousehold() {
-      const lead = patient(+form.elements.patient_id.value),
-        signer = patient(head(lead)),
+      const lead = patient(+form.elements.patient_id.value);
+      if(!lead){members.replaceChildren();return;}
+      const signer = patient(head(lead)),
         others = active.filter((x) => x.id !== lead.id && head(x) === head(lead));
       members.innerHTML =
         notice("Responsible person · " + signer.name) +

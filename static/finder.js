@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const { go, destinations } = workspace,
-    { patientIndex, routeIndex, search } = window.enamelSearchModel;
+    { routeIndex, search } = window.enamelSearchModel;
   const card = $("#patient-card"),
     trigger = $("#finder-open"),
     box = document.createElement("dialog");
@@ -31,6 +31,7 @@
     selected = 0,
     epoch = 0;
   function remember(id) {
+    window.enamelDirectory.refresh();
     if (window.enamelStaff && patient(id))
       recent = [id, ...recent.filter((i) => i !== id)].slice(0, 10);
   }
@@ -81,7 +82,14 @@
   function choose(i) {
     const item = items[i];
     if (!item || epoch !== window.enamelSessionEpoch || !window.enamelStaff) return;
-    if (item.kind === "patient" && !patient(item.person.id)) return;
+    if (
+      item.kind === "patient" &&
+      (patient(item.person.id) !== item.person || state.duplicate_charts?.[item.person.id])
+    ) {
+      box.close();
+      notify("The patient list changed. Search again.");
+      return;
+    }
     if (item.kind === "route" && !destinations().some((r) => r.key === item.key)) return;
     box.close();
     $("#menu-toggle").setAttribute("aria-expanded", "false");
@@ -179,7 +187,7 @@
     )
       return;
     epoch = window.enamelSessionEpoch;
-    index = [...(state.patients || []).filter(p=>!state.duplicate_charts?.[p.id]).map(patientIndex), ...destinations().map(routeIndex)];
+    index = [...window.enamelDirectory.patients().index, ...destinations().map(routeIndex)];
     try {
       const list = JSON.parse(localStorage.getItem(storage()) || "[]");
       favorites = Array.isArray(list)

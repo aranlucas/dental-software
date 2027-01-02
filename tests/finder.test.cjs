@@ -38,3 +38,26 @@ test("workflow search uses available routes only, supports synonyms and bounds r
   assert.equal(search(index, "fictional", 1).length, 1);
   assert.equal(index[0], p);
 });
+test("directory matches the same chart identities by alternate phone, street, or exact number across the full list", () => {
+  const { matches } = sandbox.window.enamelSearchModel;
+  const patients = [
+    p,
+    other,
+    patientIndex({
+      id: 11,
+      name: "Pat Demo",
+      address: "22 Demo Road",
+      region: "West",
+      work_phone: "+1 (202) 555-1984",
+    }),
+  ];
+  const selected = (value) => patients.filter(matches(value)).map((r) => r.key);
+  assert.deepEqual(selected(""), ["#3", "#33", "#11"]);
+  assert.deepEqual(selected("#3"), ["#3"]);
+  assert.deepEqual(selected("#"), []);
+  assert.deepEqual(selected("2025550144"), ["#3", "#33"]);
+  assert.deepEqual(selected("0144 555"), ["#3", "#33"]);
+  assert.deepEqual(selected("05/12/1989"), ["#3"]);
+  assert.deepEqual(selected("WEST demo road"), ["#11"]);
+  assert.deepEqual(selected("202-555-1984"), ["#11"]);
+});
