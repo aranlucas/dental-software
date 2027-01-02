@@ -46,6 +46,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
                 record(c, "insurance_plans", id)?,
                 &list(c, benefits::POLICY)?,
                 &list(c, benefits::categories::VERSION)?,
+                &list(c, benefits::substitutions::VERSION)?,
             ),
             "plan",
             &versions,
@@ -65,6 +66,7 @@ pub(super) fn snapshot(c: &Connection, scope: &str, id: i64) -> ApiResult<Value>
                     record(c, "insurance_plans", integer(&e, "plan_id")?)?,
                     &list(c, benefits::POLICY)?,
                     &list(c, benefits::categories::VERSION)?,
+                    &list(c, benefits::substitutions::VERSION)?,
                 ),
                 "plan",
                 &versions,
@@ -259,6 +261,7 @@ impl ScheduleIndex {
         let exclusions = list(c, "insurance_exclusion_versions")?;
         let calendars = list(c, benefits::POLICY)?;
         let categories = list(c, benefits::categories::VERSION)?;
+        let substitutions = list(c, benefits::substitutions::VERSION)?;
         let limits = list(c, benefits::limits::EDITION)?;
         let plans: HashMap<i64, Value> = list(c, "insurance_plans")?
             .into_iter()
@@ -266,7 +269,7 @@ impl ScheduleIndex {
                 (
                     p["id"].as_i64().unwrap(),
                     with_revisions(
-                        benefits::stamp(p, &calendars, &categories),
+                        benefits::stamp(p, &calendars, &categories, &substitutions),
                         "plan",
                         &benefit_versions,
                         &exclusions,

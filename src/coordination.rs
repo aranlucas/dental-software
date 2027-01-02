@@ -58,7 +58,6 @@ pub(super) struct Request {
     coverages: Vec<Coverage>,
 }
 pub(super) struct Line {
-    pub allowed_cents: i64,
     pub fee_selection: Value,
     pub prior_payment_cents: i64,
     pub prior_writeoff_cents: i64,
@@ -71,7 +70,7 @@ pub(super) struct Context {
     pub lines: HashMap<i64, Line>,
 }
 impl Context {
-    pub fn apply(&self, id: i64, fee: i64, base: i64) -> ApiResult<(i64, Value)> {
+    pub fn apply(&self, id: i64, fee: i64, base: i64, allowed: i64) -> ApiResult<(i64, Value)> {
         let line = self
             .lines
             .get(&id)
@@ -80,14 +79,12 @@ impl Context {
             base
         } else {
             match self.rule {
-                Rule::Basic => line.allowed_cents - line.prior_payment_cents,
+                Rule::Basic => allowed - line.prior_payment_cents,
                 Rule::Standard => {
                     base.min(fee - line.prior_payment_cents - line.prior_writeoff_cents)
                 }
                 Rule::CarveOut => base - line.prior_payment_cents,
-                Rule::SecondaryMedicaid if self.ordinal == 2 => {
-                    line.allowed_cents - line.prior_payment_cents
-                }
+                Rule::SecondaryMedicaid if self.ordinal == 2 => allowed - line.prior_payment_cents,
                 Rule::SecondaryMedicaid => {
                     base.min(fee - line.prior_payment_cents - line.prior_writeoff_cents)
                 }
@@ -97,7 +94,7 @@ impl Context {
         let amount = base.min(ceiling);
         Ok((
             amount,
-            json!({"rule":self.rule,"ordinal":self.ordinal,"allowed_cents":line.allowed_cents,"prior_payment_cents":line.prior_payment_cents,"prior_writeoff_cents":line.prior_writeoff_cents,"prior_sources":line.sources,"base_estimate_cents":base,"ceiling_cents":ceiling,"before_annual_limit_cents":amount}),
+            json!({"rule":self.rule,"ordinal":self.ordinal,"allowed_cents":allowed,"prior_payment_cents":line.prior_payment_cents,"prior_writeoff_cents":line.prior_writeoff_cents,"prior_sources":line.sources,"base_estimate_cents":base,"ceiling_cents":ceiling,"before_annual_limit_cents":amount}),
         ))
     }
 }
@@ -294,7 +291,6 @@ fn calculate(c: &Connection, q: Request) -> ApiResult<Value> {
                     (
                         *id,
                         Line {
-                            allowed_cents: fee_selections[id]["allowed_cents"].as_i64().unwrap(),
                             fee_selection: fee_selections[id].clone(),
                             prior_payment_cents: totals[id].0,
                             prior_writeoff_cents: totals[id].1,
@@ -365,7 +361,7 @@ fn calculate(c: &Connection, q: Request) -> ApiResult<Value> {
         .map(|l| l["excess_cents"].as_i64().unwrap())
         .sum();
     Ok(
-        json!({"patient_id":q.patient_id,"service_date":q.service_date,"coverage_results":results,"lines":lines,"totals":{"fee_cents":total_fee,"remaining_cents":remaining,"excess_cents":excess},"notice":"Nonposting coordinated planning estimate. Coverage order uses current enrollments active on the service date. All usage, selected rules, allowed fees and supplied payer outcomes are unverified. Usage must exclude the selected procedures; their supplied payment/deductible amounts or calculated estimates consume remaining benefits in selection order. Billed fee is used when no allowed fee is entered; zero write-off is assumed when no outcome is entered. Claim receipts are not allocated automatically. Family/lifetime limits, waiting periods and fee-schedule contracts are not evaluated. This is not a payer response or payment guarantee."}),
+        json!({"patient_id":q.patient_id,"service_date":q.service_date,"coverage_results":results,"lines":lines,"totals":{"fee_cents":total_fee,"remaining_cents":remaining,"excess_cents":excess},"notice":"Nonposting coordinated planning estimate. Coverage order uses current enrollments active on the service date. All usage, selected rules, allowed fees and supplied payer outcomes are unverified. Usage must exclude the selected procedures; their supplied payment/deductible amounts or calculated estimates consume remaining benefits in selection order. Manual allowances take priority over the plan schedule and substitutions. Missing dated fees use the original or billed allowance as shown. A write-off is zero unless entered with a payer outcome. Claim receipts are not allocated automatically. Family and lifetime limits, waiting periods and contractual write-offs are outside this calculation. This is not a payer response or payment guarantee."}),
     )
 }
 pub(super) async fn estimate(

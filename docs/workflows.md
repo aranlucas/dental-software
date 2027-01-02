@@ -1167,9 +1167,11 @@ Compare [Dentrix Ascend’s dependent enrollment](https://hsps.pro/DentrixAscend
 
 ### Compare and publish shared terms
 
-In **Manage → Payer directory**, choose **Compare plans** for up to three plans. Select an optional procedure code, billed fee, date and tooth to see the matching fee, rate, exclusion, limits and category. The printable comparison uses only shared plan settings. It omits the roster, personal overrides, usage, eligibility findings and claim details. To calculate remaining benefits for a particular member, use Account → Benefit balances.
+In **Manage → Payer directory**, choose **Compare plans** for up to three plans. Select an optional procedure code, billed fee, date and tooth to see the matching fee, any alternate benefit, rate, exclusion, limits and category. The printable comparison uses only shared plan settings. It omits the roster, personal overrides, usage, eligibility findings and claim details. To calculate remaining benefits for a particular member, use Account → Benefit balances.
 
 Open a plan and choose **Edit default benefits** for its default percentage, annual maximum or deductible. **Copy plan terms** replaces only the sections you check. Both plans must be dental or both medical. The allowed fee section assigns an existing, published version. Review current and proposed values, the affected patient count, enrollment count and existing claims. Copying an empty table onto a populated one or unpinning an allowed fee schedule requires an additional confirmation. Review again if the source, target, enrollments or claims have changed.
+
+Copy **Alternate benefits** and **Allowed fee schedule** separately or together. The preview evaluates the proposed rules against the fee table the receiving plan will actually use. A warning shows the first day in each rule without a dated substitute price. Adjacent fee periods and an explicit price of zero count as coverage. A gap on a particular date prevents releasing an office quote that needs the missing price.
 
 Publishing records a change receipt and saves each changed table as a new target revision. The two plans remain independent. **Term history** lists default edits and copies, including the source versions, reviewer and reason. The existing detailed editors retain the table revisions. Recheck affected estimates, calendar usage and benefits. Historical claims, patient overrides, directory links, payment entries, test file routing and earlier signed decisions stay in place. Administrator and permitted billing staff may publish. The read-only role can compare and print.
 
@@ -1182,6 +1184,20 @@ In Account → Plan coverage rules or Patient overrides, a dated rule can specif
 On a covered service the estimate first applies the remaining deductible to the allowed fee unless waived. The copayment then uses up to the remaining allowed amount. A blocked service consumes neither. The estimate retains both scheduled and applicable copayment amounts and passes the remaining calculated coverage through the existing coordination and benefit limits. Patient share can exceed the copayment, for example after a maximum is exhausted. Estimating alone changes no charges, payments or claims. These are fictional modeling choices for comparing plans. The practice must interpret the actual plan terms independently.
 
 [The Dentrix Ascend coverage table guide](https://hsps.pro/DentrixAscend/Help/Replacing_coverage_tables.htm) describes dollar copayments, percentage coverage and deductible exceptions. The estimate and policy tests use fictional amounts and procedure codes.
+
+## Alternate benefits and substitution codes
+
+In **Manage → Benefit years → Substitutions**, review the assigned allowed fee schedule and test an example procedure, date, billed fee and optional tooth. Staff with insurance editing access can publish up to 200 dated rules per plan. Include a source, review the entire proposed table and confirm it. Removing all rules and publishing a reason retires that edition. Earlier rules remain in history.
+
+[Open Dental’s estimate downgrade guide](https://www.opendental.com/Manual/downgrades.html) describes estimating an alternate benefit for a procedure while still billing the charted code. Enamel uses one matching rule on the service date, inclusive of both endpoints. Second molar takes priority over molar, then posterior, then all sites. An explicit **Keep original allowance** at a narrower site overrides a broader rule. Ranges for the same code and group cannot overlap. A substitute never triggers a second substitution.
+
+Tooth groups follow the [Universal tooth codes](https://www.columbia.edu/itc/hs/dental/d7710/files/tooth_codes.html). Posterior includes premolars and molars. Primary molars participate in molar and posterior rules. Teeth A, J, K and T also qualify as second molars. Missing sites and [supernumerary identifiers](https://www.ada.org/-/media/project/ada-organization/ada/ada-org/files/publications/cdt/ada_utds_value_set_v1_2022_aug.pdf) use only an all-site rule.
+
+**Shared substitutions** maintains a practice table for up to 500 explicitly selected dental plans. Search and check plans, review the list of additions, revisions and removals, and supply the source. Staff can review how many shared rules have a missing price per plan and see the first example. New and medical plans remain outside this list. The copy-plan workflow keeps each plan’s own participation in the shared table.
+
+A matching plan rule always takes priority over a practice default for that procedure, site and date. For example, a plan rule to keep the original allowance for all sites suppresses even a shared second-molar substitution. Removing the plan rule restores the applicable shared default. Unchecking a plan stops its shared rules while preserving local exceptions. Membership changes alone leave the other plans’ estimates current. **Shared history** shows each edition’s source, reviewer, rules and impact.
+
+The lower of the original allowance and the dated substitute fee becomes the basis for the estimate. A scheduled zero counts. A missing price keeps the original allowance for review and prevents releasing an office projection. Manual allowances entered for coordination take precedence. Deductibles, copayments, percentages, exclusions and limits still use the original procedure’s terms. The basic coordination ceiling uses the revised allowance. Changing a rule invalidates earlier coverage checks and office projections, including patient copies and open treatment offers. This action leaves completed services, claims, payment outcomes and ledger entries untouched.
 
 ## Insurance benefit years and balances
 

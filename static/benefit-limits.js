@@ -116,12 +116,18 @@
           write() ? b("Add rule", `bl-edit:${id}`, "") : "",
           b("Close rules", "bl-close:" + id),
         ),
-      ) + (d.personal ? outside(d.target, key) : window.enamelCategories.rules(d.target))
+      ) + (d.personal ? outside(d.target, key) : window.enamelSubstitutions.manage(d.target) + window.enamelCategories.rules(d.target))
     );
   }
   function manage() {
     return `<div id="bl-plan">${expandedPlan && byId("insurance_plans", expandedPlan) ? display("p" + expandedPlan) : ""}</div>`;
   }
+  action("bl-substitutions", (id) => {
+    expandedPlan = +id;
+    const root = $("#bl-plan");
+    root.innerHTML = display("p" + id);
+    root.querySelector(".bs-sheet")?.scrollIntoView({ block: "start" });
+  });
   action("bl-show", (id) => {
     expandedPlan = +id;
     const root = $("#bl-plan");

@@ -7,6 +7,7 @@ pub(crate) mod balance;
 pub(crate) mod categories;
 pub(crate) mod limits;
 pub(crate) mod projections;
+pub(crate) mod substitutions;
 pub(crate) mod visits;
 pub(crate) const POLICY: &str = "benefit_calendars";
 pub(crate) const OUTSIDE: &str = "benefit_usage";
@@ -15,6 +16,7 @@ pub(crate) const RECORDS: &[&str] = &[
     POLICY,
     OUTSIDE,
     PENDING,
+    substitutions::VERSION,
     projections::QUOTE,
     projections::WITHDRAW,
     limits::EDITION,
@@ -26,6 +28,7 @@ pub(crate) const RECORDS: &[&str] = &[
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(substitutions::routes())
         .merge(projections::routes())
         .merge(limits::routes())
         .merge(categories::routes())
@@ -68,7 +71,18 @@ fn source(v: &Value) -> ApiResult<&str> {
 pub(crate) fn latest<'a>(rows: &'a [Value], plan: &Value) -> Option<&'a Value> {
     rows.iter().rev().find(|r| r["plan_id"] == plan["id"])
 }
-pub(crate) fn stamp(mut plan: Value, periods: &[Value], groups: &[Value]) -> Value {
+pub(crate) fn stamp(
+    mut plan: Value,
+    periods: &[Value],
+    groups: &[Value],
+    substitutions: &[Value],
+) -> Value {
+    if let Some(entry) = substitutions::practice::change(substitutions, &plan) {
+        plan["shared_substitution_id"] = entry["id"].clone();
+    }
+    if let Some(entry) = latest(substitutions, &plan) {
+        plan["substitution_version_id"] = entry["id"].clone();
+    }
     if let Some(category) = latest(groups, &plan) {
         plan["category_version_id"] = category["id"].clone();
     }

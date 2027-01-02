@@ -1393,7 +1393,7 @@ act=async function(action){try{
  document.querySelector('#payer-return-payment')?.addEventListener('change',e=>{const c=credits.find(c=>c.id===Number(e.target.value));if(c)document.querySelector('#fields [name=amount]').max=Math.min(c.unallocated_cents,claim.paid_cents)/100});
 }catch(error){notify(error)}};
 
-function feeSelectionLabel(s){if(!s)return 'Billed fee';const label=s.source==='manual_allowed_fee'?'Manual override':s.source==='fee_schedule'?`${s.name} · revision ${s.revision}`:s.source==='billed_fee_missing_schedule_entry'?`${s.name} · revision ${s.revision} · no dated entry; billed fallback`:'Billed fee';return `${money(s.allowed_cents)} · ${esc(label)}${s.capped_to_billed?' · capped at billed fee':''}`}
+function feeSelectionLabel(s){if(!s)return 'Billed fee';const label=s.source==='manual_allowed_fee'?'Manual override':s.source==='fee_schedule'?`${s.name} · revision ${s.revision}`:s.source==='billed_fee_missing_schedule_entry'?`${s.name} · revision ${s.revision} · no dated entry; billed fallback`:'Billed fee';return `${money(s.allowed_cents)} · ${esc(label)}${s.capped_to_billed?' · capped at billed fee':''}${s.substitution?window.enamelSubstitutions.reason(s):''}`}
 let feeScheduleView=null;
 function feeScheduleValid(s){return s&&s===feeScheduleView&&s.epoch===window.enamelSessionEpoch&&tab==='Manage'}
 async function loadFeeSchedules(s){const r=await fetch('/api/insurance/fee-schedules');if(!r.ok)throw await responseError(r);const d=await r.json();if(feeScheduleValid(s)){s.data=d;render()}}

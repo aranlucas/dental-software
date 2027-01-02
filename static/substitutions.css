@@ -1,0 +1,174 @@
+#bs-editor,
+#bs-lines,
+#bs-proof {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#bs-lines {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+#bs-editor fieldset.bs-rule {
+  min-width: 0;
+  border: 1px solid #ccdcd4;
+  background: #f7faf9;
+  border-radius: 12px;
+  padding: 14px;
+}
+#bs-editor .bs-rule:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#bs-editor .bs-rule[hidden] {
+  display: none;
+}
+#bs-editor #bs-sample:not([hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bs-rule legend {
+  font-weight: 650;
+  font-size: 14px;
+}
+#bs-editor label {
+  margin: 0;
+  min-width: 0;
+}
+#bs-editor .work-check {
+  margin: 13px 0;
+}
+.bs-rule [data-bs-remove] {
+  justify-self: start;
+}
+.bs-add {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 0;
+}
+.bs-add button {
+  flex-shrink: 0;
+}
+.bs-outcome,
+.bs-add small,
+.bs-amounts small {
+  display: block;
+  font-size: 12px;
+  color: #4e675e;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.bs-outcome.warning {
+  color: #924100;
+}
+#bs-proof h4 {
+  margin: 17px 0 10px;
+}
+.bs-amounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  background: #ecf5f1;
+  border-radius: 10px;
+  padding: 16px;
+  gap: 16px;
+}
+.bs-amounts strong {
+  display: block;
+  font-size: 21px;
+  margin: 5px 0;
+}
+@media (max-width: 690px) {
+  #bs-editor .bs-rule:not([hidden]),
+  #bs-editor #bs-sample:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bs-add {
+    align-items: start;
+    flex-wrap: wrap;
+  }
+}
+.bs-gaps {
+  border-inline-start: 3px solid #cb7a27;
+  background: #fff7e8;
+  padding: 12px;
+  border-radius: 4px;
+  margin: 12px 0;
+  color: #804919;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.bs-gaps ul {
+  margin: 4px 0;
+  padding-inline-start: 18px;
+}
+.bs-gaps p {
+  margin: 6px 0;
+}
+.bs-shared {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.bs-shared span {
+  margin-inline-end: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: #40564f;
+}
+.bs-plan-select {
+  border-radius: 10px;
+  border: 1px solid #d5dfd9;
+  padding: 16px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.bs-plan-select legend {
+  font-size: 14px;
+  font-weight: 650;
+}
+.bs-plan-select p {
+  margin-top: 0;
+}
+.bs-options {
+  display: grid;
+  margin: 12px 0;
+  gap: 5px;
+  overflow: auto;
+  max-height: 230px;
+}
+#fields .bs-options label:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: #f4f7f5;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#fields .bs-options label:has(:checked) {
+  background: #e3f2ea;
+}
+#fields .bs-options input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+}
+#fields .bs-options label[hidden] {
+  display: none;
+}
+#fields .bs-options small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  color: #45615a;
+  font-size: 12px;
+}

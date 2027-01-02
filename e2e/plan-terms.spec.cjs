@@ -167,3 +167,79 @@ test("a blank source coverage table requires separate confirmation before cleari
   await p.save("Publish terms");
   expect((await p.api("state")).plan_term_changes[0].clears).toEqual(["rates"]);
 });
+test("compare a dated alternate, check the receiving plan for price gaps and copy just the necessary tables", async ({
+  page,
+  practice: p,
+}) => {
+  const { a, b } = await loadPlans(p, page);
+  const fees = await p.api("insurance/fee-schedules", {
+    purpose: "allowed",
+    name: "Covered table",
+    reason: "Practice",
+    fees: [
+      { code: "DEMO-EXAM", cents: 8000, effective_from: "2020-01-01", effective_through: "" },
+      { code: "ALT", cents: 4900, effective_from: "2020-01-01", effective_through: "" },
+    ],
+  });
+  const { after } = await p.api("insurance/fee-schedules/assign", {
+    plan_id: a.id,
+    expected: a,
+    version_id: fees.id,
+    reason: "Handbook",
+  });
+  const selection = {
+    plan_id: a.id,
+    expected_plan: after,
+    previous_id: null,
+    rules: [
+      {
+        code: "DEMO-EXAM",
+        area: "posterior",
+        substitute: "ALT",
+        effective_from: "2020-01-01",
+        effective_through: null,
+      },
+    ],
+  };
+  const { digest } = await p.api("benefits/substitutions/check", selection);
+  await p.api("benefits/substitutions/save", {
+    selection,
+    digest,
+    confirm: true,
+    source: "Staff handbook",
+    request_id: "alternate-price-setup-rules",
+  });
+  await page.evaluate(() => load());
+  await p.click("Compare plans");
+  await p.modal.getByLabel("First plan").selectOption(String(a.id));
+  await p.modal.getByLabel("Second plan").selectOption(String(b.id));
+  await p.fill("Procedure code", "DEMO-EXAM");
+  await p.fill("Tooth (optional)", "4");
+  await p.fill("Billed fee ($)", "85");
+  await p.click("View comparison");
+  const paper = page.locator("#work-paper");
+  await expect(paper).toContainText("$49.00");
+  await expect(paper).toContainText("ALT reduces the estimate basis by $31.00");
+  await expect(paper).toContainText("Alternate benefits");
+  await expect(paper).not.toContainText("Staff handbook");
+  await p.shot("substitutions-terms");
+  await p.click("Close preview");
+  await detail(page, "Spring Grove");
+  await p.click("Copy plan terms");
+  await p.modal.getByLabel("Copy from").selectOption(String(a.id));
+  await p.modal.getByLabel("Alternate benefits", { exact: true }).check();
+  await review(p);
+  await expect(p.modal.locator(".bs-gaps")).toContainText("ALT on 2020-01-01");
+  await p.shot("substitutions-gaps");
+  await p.modal.getByLabel("Allowed fee schedule", { exact: true }).check();
+  await expect(p.modal.locator(".bs-gaps")).toHaveCount(0);
+  await review(p);
+  await expect(p.modal.locator(".pt-summary")).toContainText("Covered table");
+  await expect(p.modal.locator(".bs-gaps")).toHaveCount(0);
+  await p.save("Publish terms");
+  const s = await p.api("state");
+  expect(s.plan_term_changes[0].sections).toEqual(["fees", "substitutions"]);
+  expect(s.benefit_substitution_versions[1].plan_id).toBe(b.id);
+  expect(s.benefit_substitution_versions[1].schedule_version_id).toBe(fees.id);
+  expect(s.ledger).toEqual([]);
+});

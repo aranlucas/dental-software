@@ -7,12 +7,14 @@ const EXCLUSION: &str = "insurance_exclusion_versions";
 const YEAR: &str = benefits::POLICY;
 const CATEGORY: &str = benefits::categories::VERSION;
 const LIMIT: &str = benefits::limits::EDITION;
-const SOURCES: [(&str, &str, &str); 5] = [
+const SUBSTITUTION: &str = benefits::substitutions::VERSION;
+const SOURCES: [(&str, &str, &str); 6] = [
     ("rates", BENEFIT, "rules"),
     ("exclusions", EXCLUSION, "rules"),
     ("calendar", YEAR, "terms"),
     ("limits", LIMIT, "rules"),
     ("categories", CATEGORY, "groups"),
+    ("substitutions", SUBSTITUTION, "rules"),
 ];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
@@ -61,15 +63,24 @@ fn current(c: &Connection, id: i64) -> ApiResult<Value> {
             };
         }
     }
+    let shared = benefits::substitutions::practice::active(&list(c, SUBSTITUTION)?, &p)
+        .map(|x| json!({"id":x["id"],"rules":x["rules"]}));
     let group = latest_group(c, id)?
         .map(|g| json!({"status":g["status"],"revision":g["revision"],"values":g["values"]}));
-    Ok(json!({"plan":p,"terms":terms,"versions":versions,"group":group}))
+    let gaps = benefits::substitutions::gaps(
+        c,
+        p["fee_schedule_version_id"].as_i64(),
+        &terms["substitutions"],
+    )?;
+    Ok(
+        json!({"plan":p,"terms":terms,"versions":versions,"group":group,"fee_gaps":gaps,"shared_substitutions":shared}),
+    )
 }
 fn sample(c: &Connection, view: &Value, q: &Value) -> ApiResult<Value> {
     object(q, &["code", "service_date", "tooth", "billed_cents"])?;
     let date = canonical_day(text(q, "service_date")?)?;
     let code = required(q, "code", 60)?.to_ascii_uppercase();
-    let tooth = field(q, "tooth", 8)?;
+    let tooth = field(q, "tooth", 8)?.to_ascii_uppercase();
     if !tooth.is_empty() && !teeth::universal(&tooth) {
         return Err(bad("Choose a valid Universal tooth number."));
     }
@@ -88,6 +99,13 @@ fn sample(c: &Connection, view: &Value, q: &Value) -> ApiResult<Value> {
         date,
     )?;
     let schedule = fee_schedules::select(c, p, &code, date, fee)?;
+    let schedule = benefits::substitutions::Table::load(c, p)?.allowance(
+        c,
+        p,
+        &json!({"code":code,"tooth":tooth,"fee_cents":fee}),
+        date,
+        schedule,
+    )?;
     let allowed = integer(&schedule, "allowed_cents")?;
     // Show a rule lookup, not a patient estimate. No assumptions about
     // prior claims, remaining deductible, usage or maximums.
@@ -113,7 +131,7 @@ fn sample(c: &Connection, view: &Value, q: &Value) -> ApiResult<Value> {
     }
     Ok(
         json!({"code":code,"date":date,"tooth":tooth,"billed_cents":fee,"allowed_cents":allowed,"fee":schedule["source"],
-        "rate":rate,"exclusion":exclusion,"limits":restrictions,"categories":caps}),
+        "substitution":schedule["substitution"],"rate":rate,"exclusion":exclusion,"limits":restrictions,"categories":caps}),
     )
 }
 async fn compare(
@@ -174,7 +192,7 @@ fn prepare(c: &Connection, v: &Value) -> ApiResult<Value> {
         }
         let parts = v["sections"]
             .as_array()
-            .filter(|a| (1..=7).contains(&a.len()))
+            .filter(|a| (1..=SOURCES.len() + 2).contains(&a.len()))
             .ok_or_else(|| bad("Choose at least one table to copy."))?;
         let mut seen = BTreeSet::new();
         for value in parts {
@@ -204,6 +222,26 @@ fn prepare(c: &Connection, v: &Value) -> ApiResult<Value> {
     if changed.is_empty() {
         return Err(bad("The selected plan terms are already the same."));
     }
+    let gaps = if changed.contains_key("fees") || changed.contains_key("substitutions") {
+        let schedule = changed.get("fees").unwrap_or(&target["terms"]["fees"]);
+        let rules = changed
+            .get("substitutions")
+            .unwrap_or(&target["terms"]["substitutions"]);
+        benefits::substitutions::gaps(c, schedule["id"].as_i64(), rules)?
+    } else {
+        Vec::new()
+    };
+    let shared_gaps = if changed.contains_key("fees") && target["shared_substitutions"].is_object()
+    {
+        let schedule = changed.get("fees").unwrap_or(&target["terms"]["fees"]);
+        benefits::substitutions::gaps(
+            c,
+            schedule["id"].as_i64(),
+            &target["shared_substitutions"]["rules"],
+        )?
+    } else {
+        Vec::new()
+    };
     let mut preview = Vec::new();
     for (key, values) in changed {
         preview.push(json!({"key":key,"old":target["terms"][key],"new":values,"previous":target["versions"][key],"source_version":source["versions"][key]}));
@@ -222,6 +260,8 @@ fn prepare(c: &Connection, v: &Value) -> ApiResult<Value> {
         .collect();
     let mut view = json!({"target":target["plan"],"source":source["plan"],"reason":reason,"changes":preview,"clears":deleting,
      "enrollments":members.len(),"patients":people.len(),"claims":claims.len(),"context":digest(&json!([target,source,members,claims]))});
+    view["fee_gaps"] = json!(gaps);
+    view["shared_gaps"] = json!(shared_gaps);
     view["stamp"] = json!(digest(&view));
     Ok(view)
 }
@@ -274,6 +314,9 @@ fn publish(
         event["target_id"] = plan["id"].clone();
         event["plan_edition_id"] = previous["id"].clone();
         event["inherit"] = json!(false);
+    }
+    if kind == SUBSTITUTION {
+        event["schedule_version_id"] = plan["fee_schedule_version_id"].clone();
     }
     if kind == YEAR {
         event["plan_snapshot"] = plan.clone();
