@@ -56,6 +56,12 @@ const RIGHTS: &[(&str, &str, &str, &[&str])] = &[
         ROLES,
     ),
     (
+        "messaging",
+        "Send office messages",
+        "Send staff chat messages and request help in the office.",
+        ROLES,
+    ),
+    (
         "tasks",
         "Change team tasks",
         "Create, assign or update tasks, including batch follow-ups.",
@@ -514,6 +520,12 @@ fn restrict(group: &Value, right: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub(crate) fn office_message(c: &Connection, a: &Actor) -> ApiResult<()> {
+    if let Some(group) = assigned(c, a)? {
+        restrict(&group, "messaging")?;
+    }
+    Ok(())
+}
 pub(crate) fn task_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
     if !matches!(role, "admin" | "clinician" | "billing" | "receptionist") {
         return Ok(false);
@@ -707,6 +719,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "opening_offers" => "book",
         "attendance_events" => "attendance",
         "communications" | unbooked::outreach::ACTION => "outreach",
+        _ if office_calls::PRIVATE.contains(&k) && id.is_none() => "messaging",
         _ if letters::RECORDS.contains(&k) => "outreach",
         departures::EVENT if v["action"] == "complete" => "complete",
         departures::EVENT => "attendance",

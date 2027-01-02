@@ -3,7 +3,7 @@ const { test, expect } = require("./practice.cjs");
 
 test("clearing either schedule date keeps the selected visits and week navigation", async ({
   page,
-  practiceURL,
+  practice,
 }) => {
   const visit = (id, day) => ({
     id,
@@ -17,17 +17,15 @@ test("clearing either schedule date keeps the selected visits and week navigatio
     is_mirrored: true,
     reason: "Visit " + id,
   });
-  await page.route("**/api/auth/status", (route) =>
-    route.fulfill({ json: { bootstrap_required: false } }),
-  );
-  await page.route("**/api/auth/login", (route) =>
-    route.fulfill({
-      json: {
-        token: "fictional",
-        staff: { role: "receptionist", display_name: "Demo staff" },
-      },
-    }),
-  );
+  // Keep the signed-in session valid for background checks while supplying
+  // a fixed leap-day calendar independent of the machine's current date.
+  await practice.api("staff", {
+    username: "front-desk",
+    password: "Fictional-only-passphrase",
+    display_name: "Demo staff",
+    role: "receptionist",
+  });
+  await practice.click("Sign out");
   await page.route("**/api/state", (route) =>
     route.fulfill({
       json: {
@@ -43,7 +41,6 @@ test("clearing either schedule date keeps the selected visits and week navigatio
   await page.route("**/api/scheduling/calendar?*", (route) =>
     route.fulfill({ json: { entries: [] } }),
   );
-  await page.goto(practiceURL);
   await page.getByLabel("Username").fill("front-desk");
   await page.getByLabel("Password").fill("Fictional-only-passphrase");
   await page.getByRole("button", { name: "Sign in" }).click();

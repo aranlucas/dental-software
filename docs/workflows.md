@@ -598,6 +598,25 @@ The [Dentrix Ascend Clinical Note Tasks report](https://hsps.pro/DentrixAscend/H
 - Completing a task releases the next occurrence on the original schedule. Reassigning or editing the current task passes its owner, priority, list, title and details forward. An unavailable owner leaves the next task unassigned. A changed due date, handoff notes and appointment links stay with one task. Reopening old work never creates a second series.
 - **Stop routine** requires the current owner, creator or administrator and a reason. It stops future tasks and leaves any open work in place. **History** compares each original date with the current due date and status.
 
+### Room requests
+
+[Open Dental’s office messaging](https://opendental.com/Manual/messaging.html) and [message buttons](https://opendental.com/manual/messagingbuttons.html) inform the bell beside the practice logo. Use this local board for routine coordination only. A signed-in staff member needs a visible app window to receive alerts. Use a separate process for emergencies.
+
+1. Open **Room requests** or choose **Request help** on a current visit in Chair view or the huddle. The visit shortcut chooses the room. Neither the visit identifier nor any chart data goes on the request. A button sends immediately. Choose a desk or treatment room and check the recipient shown under the button.
+2. Everyone with office access can see the board, including requests directed at one person. The banner and optional tone alert eligible responders only. Administrators can also respond to group requests. A read-only account has no access. A group with **Send office messages** restricted can respond to requests.
+3. Choose **On my way** to accept, **Release** to return a request or **Complete** to finish it. The sender or an administrator can cancel. An open request blocks a duplicate for that room and button. Requests expire after an hour. The **Recent history** tab shows closed requests among the last 100, including who responded. Attendance, treatment records and room schedules are unchanged.
+4. Administrators can open **Buttons** to add, edit, hide or reactivate buttons. Choose a default team and color for each of up to 24 active buttons. Use general labels without patient information. A revision preserves the wording on earlier requests.
+
+### Staff chat
+
+[Dentally’s internal chat](https://help.dentally.com/en/articles/3548826-how-to-use-the-internal-practice-chat) describes direct messages and availability. In Enamel, use the **Staff chat** button beside the practice logo. It works inside this local fictional practice only. Keep patient details in the chart and use a separate process for urgent situations.
+
+1. Select **New chat** and one colleague for a direct conversation. Choose several people and enter a group name to start a group with up to 30 other staff. Each participant is listed. The green dot indicates session activity in the past two minutes when the list was loaded. It does not guarantee availability.
+2. Select **Reply** to quote a short excerpt, or send a standalone message with **Send** or Ctrl/Cmd+Enter. Closing the panel keeps unsent text in this signed-in window. Signing out clears it. The app checks for personal updates about every eight seconds while visible. Those checks do not keep an unattended session signed in.
+3. **Mark read** records a personal receipt through the latest displayed message. **Archive** marks through that message and removes the conversation from your inbox. An incoming message returns it. Use **Archived** to restore it yourself. Sent messages remain in history, with 50 entries per page.
+4. Staff with read-only accounts cannot use chat. An administrator can restrict sending in a permission group while retaining access to existing conversations. Deactivation or a change of role retires that participant and closes the thread to new messages. Start a new one with the current team.
+5. Staff can read only conversations they joined, including administrators. The staff workspace and passive alerts omit message bodies. Schema 10 stores the conversation, participant and receipt history in separate local tables. The SQLite file and administrator backup contain that history in clear text. Protect them accordingly.
+
 ### Daily work
 
 Open **Inbox → My work** or choose **Daily work** from Team tasks. [CareStack’s front office dashboards](https://carestack.com/en-GB/dental-software/features/front-office-dashboards) bring staff work and patient flow together. Enamel uses the same chart and staff permissions in this view as in the original lists.

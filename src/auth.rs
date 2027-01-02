@@ -329,6 +329,28 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if role == "admin" {
         return true;
     }
+    if path.starts_with("/api/office-calls/") {
+        return matches!(role, "clinician" | "billing" | "receptionist")
+            && match method {
+                "GET" => matches!(path, "/api/office-calls/signal" | "/api/office-calls/board"),
+                "POST" => matches!(
+                    path,
+                    "/api/office-calls/request" | "/api/office-calls/respond"
+                ),
+                _ => false,
+            };
+    }
+    if path.starts_with("/api/staff-chat/") {
+        return matches!(role, "clinician" | "billing" | "receptionist")
+            && match method {
+                "GET" => {
+                    matches!(path, "/api/staff-chat/signal" | "/api/staff-chat/list")
+                        || path.starts_with("/api/staff-chat/history/")
+                }
+                "POST" => matches!(path, "/api/staff-chat/mark" | "/api/staff-chat/send"),
+                _ => false,
+            };
+    }
     if path.starts_with("/api/representatives/") {
         return false;
     }
@@ -918,7 +940,11 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
             Ok(c) => c,
             Err(e) => return e.into_response(),
         };
-        match access::identify(&c, request.headers(), path != "/api/access/activity") {
+        let passive = path == "/api/access/activity"
+            || (request.method() == "GET"
+                && (path.starts_with("/api/staff-chat/")
+                    || path.starts_with("/api/office-calls/")));
+        match access::identify(&c, request.headers(), !passive) {
             Ok(a) => a,
             Err(e) => return e.into_response(),
         }

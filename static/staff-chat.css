@@ -1,0 +1,446 @@
+.office-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  min-width: 0;
+}
+.office-tools .brand {
+  margin-right: auto;
+}
+.office-tools button.office-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  border-radius: 10px;
+  background: #19463c;
+  border: 1px solid #386558;
+  color: #e0f0e9;
+  box-shadow: none;
+}
+.office-tools button[hidden],
+#sc-chat [hidden],
+.office-tools span[hidden] {
+  display: none !important;
+}
+.office-button svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.office-tools button.office-button:hover,
+.office-tools button.office-button.sc-pending {
+  background: #2b6051;
+  color: white;
+}
+.office-tools button.office-button span {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  min-width: 17px;
+  padding: 1px 3px;
+  background: #f6ce7a;
+  color: #3d310f;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+}
+#sc-chat {
+  width: min(824px, calc(100vw - 24px));
+  height: min(650px, calc(100dvh - 36px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border-radius: 17px;
+  overflow: hidden;
+  color: #153631;
+}
+#sc-chat[open] {
+  display: flex;
+  flex-direction: column;
+}
+#sc-chat .sc-head,
+#sc-chat .sc-room-head,
+#sc-chat .sc-compose > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.sc-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+#sc-chat h2,
+#sc-chat h3 {
+  margin: 0;
+}
+.sc-columns {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.sc-sidebar {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f7f9f8;
+  border-right: 1px solid var(--line);
+  padding: 15px 12px;
+  gap: 12px;
+}
+#sc-list,
+.sc-history,
+.sc-picker {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#sc-groups {
+  display: flex;
+  gap: 6px;
+}
+#sc-groups button {
+  flex: 1;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+#sc-groups button[aria-pressed="true"] {
+  background: #e1f2ec;
+  color: #10594a;
+  border-color: #95c5b9;
+}
+#sc-list .sc-thread {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+  white-space: normal;
+  font-size: 14px;
+  border: 1px solid transparent;
+  text-align: left;
+  padding: 12px;
+  background: transparent;
+  color: #1f4038;
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+#sc-list .sc-thread[aria-pressed="true"] {
+  background: white;
+  border-color: #bccfc8;
+  box-shadow: 0 2px 4px #16352408;
+}
+#sc-list .sc-thread:hover {
+  background: #ecf3ef;
+}
+#sc-chat small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #536f68;
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+}
+#sc-chat .sc-new {
+  font-size: 11px;
+  padding: 3px 7px;
+  background: #0d6d58;
+  color: #fff;
+  border-radius: 14px;
+}
+.sc-dot {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+  width: 8px;
+  height: 8px;
+  background: #b3beb8;
+  border-radius: 50%;
+}
+.sc-dot.sc-present {
+  background: #159369;
+  box-shadow: 0 0 0 2px #dbeee6;
+}
+#sc-room {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: white;
+  overflow: auto;
+}
+.sc-empty {
+  padding: 24px;
+  color: #526b65;
+  max-width: 45ch;
+}
+.sc-room-head {
+  padding: 14px 18px 6px;
+}
+.sc-members {
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.sc-members summary {
+  cursor: pointer;
+  color: #48635c;
+}
+.sc-members > div {
+  display: grid;
+  gap: 4px;
+  max-height: 90px;
+  overflow: auto;
+  padding-top: 6px;
+}
+#sc-chat .sc-compose {
+  padding: 10px 16px 16px;
+  border-top: 1px solid var(--line);
+  flex: none;
+}
+#sc-chat .sc-compose textarea {
+  min-height: 53px;
+  max-height: 116px;
+  resize: vertical;
+  display: block;
+  width: 100%;
+  margin: 4px 0 7px;
+}
+#sc-chat .sc-compose > div:last-child small {
+  max-width: 37ch;
+}
+.sc-compose [data-sc="send"] {
+  min-width: 82px;
+}
+#sc-chat .sc-back {
+  display: none;
+}
+#sc-quote:not(:empty),
+#sc-selected:not(:empty) {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: #eef6f4;
+  border-radius: 7px;
+  padding: 5px 7px;
+  font-size: 12px;
+  max-height: 76px;
+  overflow: auto;
+}
+#sc-quote:not(:empty) {
+  justify-content: space-between;
+  margin: 2px 0 6px;
+}
+#sc-selected button {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+#sc-chat .sc-history {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px 18px;
+  min-height: 106px;
+}
+#sc-chat .sc-history > * {
+  flex: none;
+}
+#sc-chat .sc-bubble {
+  background: #f2f4f4;
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 13px 13px 13px 3px;
+  align-self: flex-start;
+}
+#sc-chat .sc-bubble.sc-mine {
+  background: #dff2eb;
+  align-self: flex-end;
+  border-radius: 13px 13px 3px 13px;
+}
+.sc-bubble > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+}
+.sc-bubble time {
+  font-size: 11px;
+  color: #526861;
+}
+.sc-bubble p,
+.sc-bubble blockquote {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.52;
+  font-size: 14px;
+}
+.sc-bubble blockquote {
+  border-left: 3px solid #328575;
+  padding: 1px 7px;
+  background: #ffffff8c;
+  font-size: 12px;
+}
+#sc-chat .sc-reply {
+  background: transparent;
+  border: none;
+  padding: 3px 5px;
+  color: #156753;
+  text-decoration: underline;
+  font-size: 12px;
+}
+#sc-chat .sc-unread {
+  text-align: center;
+  color: #176956;
+  font-size: 12px;
+  font-weight: 650;
+}
+#sc-read {
+  text-align: center;
+}
+#sc-read:not(:empty) {
+  padding-bottom: 6px;
+}
+.sc-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 5px 16px 10px;
+  flex: 1;
+  min-height: 175px;
+}
+.sc-person {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 4px;
+  border-bottom: 1px solid #e6ece9;
+  cursor: pointer;
+}
+#sc-chat .sc-person input {
+  width: 17px;
+  flex: none;
+  margin: 0;
+}
+#sc-chat label {
+  font-size: 13px;
+}
+#sc-chat [data-sc="older"] {
+  align-self: center;
+}
+#sc-chat * {
+  overflow-wrap: anywhere;
+}
+#sc-chat button {
+  white-space: normal;
+}
+#sc-warning {
+  padding: 10px 18px;
+  margin: 0;
+  background: #fdf0e7;
+  color: #863b27;
+}
+#sc-warning:empty {
+  display: none;
+}
+@media screen and (max-width: 700px) {
+  #sc-chat {
+    width: calc(100vw - 10px);
+    height: calc(100dvh - 12px);
+    border-radius: 13px;
+  }
+  #sc-chat .sc-head {
+    padding: 9px 10px;
+    gap: 3px;
+  }
+  #sc-chat .sc-head h2 {
+    font-size: 17px;
+  }
+  #sc-chat .sc-head button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  #sc-chat .sc-head .actions {
+    gap: 4px;
+  }
+  #sc-chat .sc-back {
+    display: inline-flex;
+  }
+  .sc-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #sc-chat:not(.sc-view) #sc-room,
+  #sc-chat.sc-view .sc-sidebar {
+    display: none;
+  }
+  .sc-room-head {
+    padding: 10px;
+    gap: 5px;
+  }
+  #sc-chat .sc-room-head button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  #sc-chat .sc-bubble {
+    max-width: 95%;
+  }
+}
+@media (max-width: 380px) {
+  .office-tools {
+    gap: 4px;
+  }
+  .office-tools button.office-button {
+    min-width: 32px;
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+  }
+}
+@media print {
+  #sc-chat[open],
+  .office-tools {
+    display: none !important;
+  }
+}
+#sc-chat .sc-setup > label:not([hidden]),
+#sc-chat .sc-sidebar > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 500;
+  align-items: stretch;
+}
+#sc-chat .sc-setup > label > input,
+#sc-chat .sc-sidebar > label > input {
+  min-width: 0;
+  width: 100%;
+}
+#sc-chat .sc-room-head > div {
+  flex: 1;
+  text-align: left;
+}
+#sc-chat .sc-picker {
+  flex: 1;
+}
+@media (max-height: 520px) {
+  #sc-chat .sc-setup {
+    min-height: 252px;
+  }
+}
