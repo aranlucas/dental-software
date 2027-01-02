@@ -1,8 +1,9 @@
 .recovery-area .button {
   display: inline-flex;
-  background: #136557;
+  background: white;
+  border: 1px solid #bed1cb;
   border-radius: 9px;
-  color: white;
+  color: #154c40;
   text-decoration: none;
   font-weight: 600;
   padding: 11px 15px;
@@ -10,7 +11,7 @@
   font-size: 13px;
 }
 .recovery-area .button:hover {
-  background: #0f554a;
+  background: #f0f8f4;
 }
 .recovery-area details summary {
   cursor: pointer;
@@ -46,4 +47,155 @@
 .recovery-details .rcm-summary {
   border: 0;
   margin: -8px -10px 14px;
+}
+.recovery-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
+}
+.recovery-types > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid #d4e3dd;
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+.recovery-types > div:first-child {
+  background: #eef7f4;
+}
+.recovery-types p {
+  flex: 1;
+  margin: 7px 0 14px;
+}
+dialog.protected-dialog {
+  width: min(510px, calc(100vw - 32px));
+  max-height: calc(100dvh - 36px);
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  color: #203632;
+}
+.protected-dialog form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px;
+}
+.protected-dialog form h2,
+.protected-dialog form p {
+  margin: 0;
+}
+.protected-dialog form p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.protected-dialog form [role="status"]:empty {
+  display: none;
+}
+.protected-dialog form .recovery-error {
+  color: #993630;
+}
+.protected-dialog form label:not(.work-check) {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.protected-dialog input[type="password"] {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+.protected-dialog .work-check {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.45;
+  gap: 10px;
+}
+.protected-dialog .work-check input {
+  margin: 2px 0 0;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.protected-dialog .actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.protected-dialog::backdrop {
+  background: #102f2ca3;
+  backdrop-filter: blur(4px);
+}
+@media (max-width: 460px) {
+  .protected-dialog form {
+    padding: 18px;
+  }
+  .protected-dialog .actions > button {
+    flex: auto;
+    min-height: 44px;
+  }
+}
+.recovery-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+.recovery-when {
+  display: grid;
+  gap: 6px;
+  border: 1px solid #d6e3df;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #f9fbfa;
+}
+.recovery-when b {
+  color: #415f57;
+  font-size: 13px;
+}
+.recovery-when strong {
+  font-size: 18px;
+  color: #115c50;
+}
+.recovery-when span {
+  font-size: 12px;
+  color: #546d68;
+}
+.recovery-when.due {
+  background: #fff9ed;
+  border-color: #efd6a8;
+}
+.recovery-when.due strong {
+  color: #895119;
+}
+.recovery-banner {
+  padding: 15px 20px;
+}
+.recovery-banner p {
+  margin-bottom: 0;
+}
+.recovery-policy-log {
+  padding: 0 20px;
+}
+.recovery-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 18px;
+  font-size: 13px;
+}
+#recovery-log .actions {
+  flex-wrap: wrap;
+}
+#recovery-log:focus {
+  outline: none;
+}
+.recovery-drill-list {
+  display: grid;
+  gap: 8px;
+}
+#fields .recovery-command {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

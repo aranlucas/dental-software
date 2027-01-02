@@ -6,6 +6,7 @@ use super::*;
 pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
     // Keep the iterator type flat as additional workflows join the state projection.
     const GROUPS: &[&[&str]] = &[
+        recovery::planning::RECORDS,
         care::RECORDS,
         team::RECORDS,
         revenue::RECORDS,
@@ -92,7 +93,8 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
     GROUPS.iter().flat_map(|kinds| kinds.iter())
 }
 pub(super) fn global(kind: &str) -> bool {
-    revenue::GLOBAL.contains(&kind)
+    recovery::planning::RECORDS.contains(&kind)
+        || revenue::GLOBAL.contains(&kind)
         || cashier::GLOBAL.contains(&kind)
         || kind == surgery::PANEL
         || kind == surgery::QUESTIONS

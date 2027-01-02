@@ -842,6 +842,9 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     v["vital_measures"] = vitals::catalog();
     v["operative_measures"] = vitals::operative_catalog();
     if let Some(a) = actor.as_ref() {
+        if a.role == "admin" {
+            v["recovery_epoch"] = json!(recovery::planning::epoch(&c)?);
+        }
         v["my_permissions"] = auth::permissions::personal(&c, a)?;
         v["my_office"] = office::picker::mine(&c, a)?;
         if matches!(a.role.as_str(), "admin" | "clinician") {
