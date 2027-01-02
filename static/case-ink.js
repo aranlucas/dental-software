@@ -1,12 +1,12 @@
 "use strict";
 (() => {
-  function fields(office = false) {
-    return `<div class="case-ink wide">
+  function fields(office = false, form = false) {
+    return `<div class="case-ink wide" ${form ? "data-portal-form" : ""}>
    <div class="ci-select">
    <label>Signature method<select data-method>${office ? '<option value="reported">Record verbal or paper choice</option>' : ""}<option value="typed">Type name</option><option value="drawn">Draw on screen</option></select></label>
-   <label data-role-label>Signing as<select data-role><option value="patient">Patient</option><option value="guardian">Guardian</option></select></label>
+   <label data-role-label>Signing as<select data-role ${form ? 'name="signer_role"' : ""}><option value="patient">Patient</option><option value="guardian">Guardian</option></select></label>
    </div>
-   <label data-relation hidden>Relationship to patient<input maxlength="200" autocomplete="off"></label>
+   <label data-relation hidden>Relationship to patient<input ${form ? 'name="guardian_relationship"' : ""} maxlength="200" autocomplete="off"></label>
    <div data-drawing hidden>
     <div class="ci-hint"><strong>Draw a fictional signature</strong><button type="button" class="secondary" data-clear>Clear drawing</button></div>
     <canvas aria-label="Draw a fictional signature or choose Type name above" width="880" height="240"></canvas>
@@ -16,6 +16,7 @@
   }
   function bind(parent) {
     const el = parent.querySelector(".case-ink");
+    const form = el.hasAttribute("data-portal-form");
     const get = (k) => el.querySelector(`[data-${k}]`);
     const method = get("method"),
       role = get("role"),
@@ -26,7 +27,11 @@
       pointer = null,
       points = 0,
       full = false;
+    function resetAcknowledgement() {
+      if (form) parent.querySelector('[name="acknowledged"]').checked = false;
+    }
     function clear() {
+      resetAcknowledgement();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       strokes = [];
       pointer = null;
@@ -47,16 +52,23 @@
       get("role-label").hidden = reported;
       get("relation").hidden = reported || role.value !== "guardian";
       relation.required = !get("relation").hidden;
-      get("info").textContent = reported
-        ? "Staff record of a reported decision. No patient signature will be stored."
-        : "The signer declares this choice using their name" +
-          (draw ? " and the drawing above." : ".") +
-          " This is separate from consent to a procedure.";
+      get("info").textContent = form
+        ? draw
+          ? "Sign above with a finger, stylus or mouse. Editing your answers clears the drawing."
+          : "Your typed name will serve as your signature."
+        : reported
+          ? "Staff record of a reported decision. No patient signature will be stored."
+          : "The signer declares this choice using their name" +
+            (draw ? " and the drawing above." : ".") +
+            " This is separate from consent to a procedure.";
     }
     method.addEventListener("change", update);
     role.addEventListener("change", update);
     get("clear").addEventListener("click", update);
-    const signer = parent.querySelector('[name="signer"]');
+    const signer = parent.querySelector(form ? '[name="signer_name"]' : '[name="signer"]');
+    if (form)
+      for (const answer of parent.querySelectorAll('[name^="answer-"]'))
+        answer.addEventListener("input", clear);
     for (const input of [signer, relation]) input.addEventListener("input", clear);
     function point(e) {
       const r = canvas.getBoundingClientRect(),
@@ -80,6 +92,7 @@
       if (e.button !== 0 || pointer !== null || full) return;
       if (strokes.length >= 100 || points >= 9999) return limit();
       clearWarning();
+      resetAcknowledgement();
       canvas.setPointerCapture(e.pointerId);
       pointer = e.pointerId;
       strokes.push([point(e)]);
@@ -92,6 +105,7 @@
         z = point(e);
       if (a.x === z.x && a.y === z.y) return;
       if (line.length >= 1000 || points >= 10000) return limit();
+      resetAcknowledgement();
       line.push(z);
       points++;
       ctx.beginPath();

@@ -1536,6 +1536,21 @@ fn app(db: Db) -> Router {
     Router::new()
         .merge(web_assets::routes())
         .route(
+            "/form-conditions.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/form-conditions.js"),
+            ),
+        )
+        .route(
+            "/form-editor.js",
+            asset("text/javascript", include_str!("../static/form-editor.js")),
+        )
+        .route(
+            "/form-editor.css",
+            asset("text/css", include_str!("../static/form-editor.css")),
+        )
+        .route(
             "/app.js",
             asset("text/javascript", include_str!("../static/app.js")),
         )
