@@ -2390,6 +2390,7 @@ mod pathology_results;
 mod patient_lists;
 mod payment_requests;
 mod permissions;
+mod photos;
 mod pivot;
 mod portal;
 mod portal_accounts;

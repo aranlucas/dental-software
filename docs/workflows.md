@@ -89,6 +89,16 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 - The selected patient number and recently visited charts stay in memory for the staff session. Signing out or reloading the page clears the selection. Section preferences contain workspace names only.
 - Open a patient search result, select the name card in the header or use **Patients → Overview**. View the next appointment, reminders, contacts, office notes and the clinical or financial details available to your role. Open a visit directly in the chair schedule, print a visit summary, launch a contact or jump to a record. Use the arrows on a long row of section tabs to see more. See [Dentrix Ascend patient overview](https://hsps.pro/DentrixAscend/Help/Using_the_patient_overview.htm).
 
+## Patient identification pictures
+
+Compare [Open Dental’s patient pictures](https://opendental.com/Manual/patientpictures.html) and [Dentrix Ascend’s picture workflow](https://hsps.pro/DentrixAscend/Help/Changing_a_patient_s_picture.htm).
+
+- Open **Patients → Overview → Add picture** on the intended fictional chart. Administrators, clinicians and receptionists with patient editing access can choose a PNG, JPEG or GIF. Images must fit within 10 MiB, 24 megapixels and 32 to 9,000 pixels on each side. A GIF contributes one frame. A clinician or administrator can also choose a PNG or JPEG filed on that chart as **Patient photo** or **Patient picture**.
+- In a supported browser, **Start camera** asks for video access. **Take picture** captures one frame and stops the camera. No microphone access is requested. Stop, cancel, leaving the page or putting the browser tab in the background also ends capture. Use a file on the desktop app.
+- Rotate, drag or use the position and zoom sliders. Check the name, chart number, birth date, permission and final crop before saving. A crop change resets the confirmation. The app checks the identity, document revision and previous picture again on save.
+- Signed-in staff see a small picture on the selected patient header and a larger view on Overview. The app retrieves just that chart’s picture when needed and records each request. Switching patients or signing out clears the displayed picture. Always confirm identity separately.
+- **Replace picture** or **Remove picture** retires the previous version. **Picture history** retains reasons, sources, staff names and dates. This store keeps only the current 256 × 256 RGB crop, without the chosen file name, camera stream or embedded file metadata. The crop stays out of patient passes, ordinary record copies, workspace JSON and transfer files. An original chart document keeps its own access and release rules. Backup copies include current crops. Removal does not erase originals, prior backups or previously saved copies and does not guarantee secure erasure of storage.
+
 ## Household registration
 
 [Open Dental family entry](https://www.opendental.com/manual/familyadd.html) and [Dentrix Ascend households](https://hsps.pro/DentrixAscend/Help/Adding_new_households.htm) show how one registration can cover several people. [Dentally family accounts](https://help.dentally.com/en/articles/9691192-how-to-create-and-manage-family-accounts) describe shared account workflows.
