@@ -94,6 +94,7 @@ fn calculate(c: &Connection, h: &balance::History, q: &Value) -> ApiResult<Value
         || lines.iter().any(|l| {
             l["limits"]["review_needed"] == true
                 || l["allowed_fee"]["substitution"]["outcome"] == "missing"
+                || l["contract"]["review_needed"] == true
         });
     let verified = insurance_verification::snapshot(c, "eligibility", integer(&e, "id")?)?;
     let mut report = json!({"patient_id":pid,"patient_name":b["patient_name"],"enrollment_id":q["enrollment_id"],"service_date":date,
@@ -142,7 +143,7 @@ async fn release(
     }
     if r["review_needed"] == true {
         return Err(conflict(
-            "Review missing or conflicting benefit history and substitute fees before offering this projection.",
+            "Review benefit history, alternate prices and the contract fee schedule before offering this projection.",
         ));
     }
     let expires = date(&v, "expires")?;
@@ -232,13 +233,13 @@ fn clean(item: &Value) -> Value {
     let r = &item["report"];
     let lines=r["lines"].as_array().into_iter().flatten().map(|l|json!({
         "procedure_id":l["procedure_id"],"code":l["code"],"fee_cents":l["fee_cents"],"description":l["description"],
-        "tooth":l["tooth"],"surfaces":l["surfaces"],"benefit_cents":l["insurance_cents"],"reduction_cents":0,
+        "tooth":l["tooth"],"surfaces":l["surfaces"],"benefit_cents":l["insurance_cents"],"reduction_cents":l["contract"]["reduction_cents"].as_i64().unwrap_or(0),
         "patient_cents":l["patient_cents"],"deductible_cents":l["deductible_cents"],"decision":"projected"
     })).collect::<Vec<_>>();
     let t = &r["totals"];
     json!({"id":item["id"],"revision":item["revision"],"patient_id":item["patient_id"],"source":"office","carrier":r["carrier"],
         "plan_name":r["plan_name"],"received_on":item["issued_on"],"expires":item["expires"],"service_date":r["service_date"],"include_pending":r["include_pending"],
-        "lines":lines,"benefit_cents":t["insurance_cents"],"reduction_cents":0,"patient_cents":t["patient_cents"],"deductible_cents":t["deductible_cents"]})
+        "lines":lines,"benefit_cents":t["insurance_cents"],"reduction_cents":t["reduction_cents"].as_i64().unwrap_or(0),"patient_cents":t["patient_cents"],"deductible_cents":t["deductible_cents"]})
 }
 fn fresh(c: &Connection, h: &balance::History, r: &Value) -> ApiResult<bool> {
     if date(r, "expires")? < Local::now().date_naive() {

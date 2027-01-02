@@ -69,6 +69,7 @@
           write() ? b("Edit terms", `by-edit:${p.id}`) : "",
           b("Plan rules", `bl-show:${p.id}`),
           b("Substitutions", `bl-substitutions:${p.id}`),
+          window.enamelContracts.button(p),
         ),
       ]);
     });
@@ -78,7 +79,9 @@
         "Review annual limits and the start of each shared plan year.",
         b("Patient balances", "by-patient"),
       ) +
-      window.enamelSubstitutions.tools()+window.enamelBenefitLimits.manage() +
+      window.enamelSubstitutions.tools() +
+      window.enamelContracts.view() +
+      window.enamelBenefitLimits.manage() +
       panel(
         "Insurance plans",
         `<div class="body">${notice("Individual amounts come from the insurance plan. A dash means no family limit is configured. Zero is an explicit limit. Shared amounts use matching subscriber details on the same plan.")}</div>` +

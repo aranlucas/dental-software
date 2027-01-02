@@ -643,6 +643,7 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             | "/api/benefits/estimate"
             | "/api/benefits/copy"
             | "/api/benefits/substitutions/check"
+            | "/api/benefits/contracts/check"
     ) {
         return method == "POST" && matches!(role, "billing" | "read_only");
     }

@@ -89,6 +89,12 @@ fn calculation(
     let benefit_versions = list(c, "insurance_benefit_versions")?;
     let exclusion_versions = list(c, "insurance_exclusion_versions")?;
     let substitutions = benefits::substitutions::Table::load(c, &plan)?;
+    let contract = if coordination.is_none() {
+        benefits::contracts::Contract::load(c, &plan, service)?
+    } else {
+        None
+    };
+    let mut reduction_total = 0i64;
     let mut seen = HashSet::new();
     let mut lines = Vec::new();
     let (mut fee_total, mut deductible_total, mut insurance_total, mut patient_total) =
@@ -196,7 +202,6 @@ fn calculation(
         let patient = fee - insurance;
         deductible_total += applied;
         insurance_total += insurance;
-        patient_total += patient;
         let mut line = json!({"procedure_id":id,"code":p["code"],"description":p["description"],"tooth":p["tooth"],"fee_cents":fee,"allowed_fee":fee_selection,"deductible_cents":applied,"coinsurance":selection,"exclusion":exclusion,"coordination":provenance,"calculated_insurance_cents":calculated_insurance,"supplied_outcome":outcome.is_some(),"supplied_outcome_exceeds_remaining_benefits":exceeds_remaining,"insurance_cents":insurance,"patient_cents":patient});
         if let Some(fixed) = share {
             line["copayment"] = json!({"scheduled_cents":copay,"applied_cents":fixed,"waived_deductible":waived,"blocked":blocked});
@@ -207,6 +212,10 @@ fn calculation(
         if !checks.is_null() {
             line["limits"] = checks;
         }
+        if let Some(policy) = &contract {
+            reduction_total += policy.apply(&mut line)?;
+        }
+        patient_total += integer(&line, "patient_cents")?;
         if insurance > 0
             && let Some(ctx) = &mut limits
         {
@@ -216,12 +225,16 @@ fn calculation(
     }
     let notice = if coordination.is_some() {
         "Coordinated nonposting estimate. This coverage result uses staff-selected rules and prior-payer inputs; see the enclosing coordination summary for assumptions and combined remaining amounts."
+    } else if contract.is_some() {
+        "Planning estimate only. Estimated contractual reductions use the original service fee schedule. Check any flagged prices and coverage terms before sharing. Payer decisions can change these amounts. No write-off, charge or payment has been posted."
     } else {
         "Planning estimate only. Individual benefit usage and coinsurance rules are staff supplied. Shared family limits and local usage are not automatically applied here. Eligibility is unverified. Remaining billed amounts are before contractual adjustments; the billed-versus-allowed difference is not treated as a write-off. Explicit exclusion rules are applied when recorded. No contractual write-offs, waiting periods, frequency limits, or coordination of benefits are assumed. Annual maximum zero means no benefit. No billing records are posted."
     };
-    Ok(
-        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"service_date":service.to_string(),"benefit_year":period.0.year(),"benefit_from":period.0,"benefit_through":period.1,"usage_source":"user_supplied_unverified","eligibility_verified":false,"plan_snapshot":plan,"enrollment_snapshot":enrollment,"inputs":{"annual_used_cents":annual_used,"deductible_met_cents":deductible_met},"lines":lines,"totals":{"fee_cents":fee_total,"deductible_cents":deductible_total,"insurance_cents":insurance_total,"patient_cents":patient_total},"remaining_annual_cents":annual_remaining,"remaining_deductible_cents":deductible_remaining,"notice":notice}),
-    )
+    let mut result = json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"service_date":service.to_string(),"benefit_year":period.0.year(),"benefit_from":period.0,"benefit_through":period.1,"usage_source":"user_supplied_unverified","eligibility_verified":false,"plan_snapshot":plan,"enrollment_snapshot":enrollment,"inputs":{"annual_used_cents":annual_used,"deductible_met_cents":deductible_met},"lines":lines,"totals":{"fee_cents":fee_total,"deductible_cents":deductible_total,"insurance_cents":insurance_total,"patient_cents":patient_total},"remaining_annual_cents":annual_remaining,"remaining_deductible_cents":deductible_remaining,"notice":notice});
+    if contract.is_some() {
+        result["totals"]["reduction_cents"] = json!(reduction_total);
+    }
+    Ok(result)
 }
 pub(super) async fn estimate(
     State(db): State<Db>,
