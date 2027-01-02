@@ -332,6 +332,13 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/duplicates/timeline" {
         return method == "POST" && matches!(role, "clinician" | "read_only");
     }
+    if path.starts_with("/api/photos/") {
+        return (method == "GET"
+            && matches!(role, "billing" | "clinician" | "receptionist" | "read_only"))
+            || (method == "POST"
+                && path == "/api/photos/change"
+                && matches!(role, "clinician" | "receptionist"));
+    }
     if path.starts_with("/api/households/") {
         return method == "POST"
             && match path {

@@ -1,7 +1,7 @@
 //! Transactional, versioned upgrades for local practice databases.
 use super::*;
 
-pub(super) const SCHEMA_VERSION: i64 = 11;
+pub(super) const SCHEMA_VERSION: i64 = 12;
 
 pub(super) fn initialize(c: &Connection) -> ApiResult<()> {
     c.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;")?;
@@ -143,6 +143,16 @@ fn migrate(c: &Connection, target: i64) -> ApiResult<()> {
             params![
                 Utc::now().to_rfc3339(),
                 "Indexed patient histories and request identifiers"
+            ],
+        )?;
+    }
+    if version < 12 && target >= 12 {
+        photos::migrate(&tx)?;
+        tx.execute(
+            "INSERT INTO schema_migrations VALUES(12,?,?)",
+            params![
+                Utc::now().to_rfc3339(),
+                "Current patient identification pictures"
             ],
         )?;
     }

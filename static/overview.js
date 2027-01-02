@@ -191,7 +191,7 @@
      </section>` +
       `<div class="ov-grid"><div>
        <section class="ov-next"><div><small>${a ? "Next visit" : "Schedule"}</small><h3>${a ? esc(when(a)) : "No upcoming visit"}</h3>${a ? `<p>${esc(a.reason)}</p><p>${esc(a.provider)} · ${esc(a.operatory)} · ${esc(a.status)}</p>` : "<p>Check upcoming care and recall dates.</p>"}</div>${a ? b("Open visit", `ov-day:${a.id}`) : b("See schedule", launch("Schedule"))}</section>
-       ${followUp()}${panel("Patient details", `<div class="body">${detail(p)}</div>`, b("Family and contacts", launch("Patients", "Family & contacts")))}
+       ${window.enamelPhotos?.overview(p) || ""}${followUp()}${panel("Patient details", `<div class="body">${detail(p)}</div>`, b("Family and contacts", launch("Patients", "Family & contacts")))}
        ${recent()}</div><div>
        ${clinical() ? care() : ""}${finances() ? account() : ""}${panel("Visits", list.length ? visits([...upcoming, ...prior].slice(0, 6)) : notice("No visits on file."), list.length > 6 ? b("All visits", "overview-visits") : "")}</div></div>`
     );

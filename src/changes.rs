@@ -42,7 +42,7 @@ pub(super) fn marker(c: &Connection, a: &auth::Actor) -> ApiResult<String> {
     while let Some(row) = rows.next()? {
         let kind: String = row.get(0)?;
         let owner: i64 = row.get(1)?;
-        if (owner == 0 && visible.contains(kind.as_str()))
+        if (owner == 0 && (visible.contains(kind.as_str()) || kind == photos::CHANGE))
             || (owner == a.id && kind == tasklists::PRIVATE)
         {
             data.push(json!([kind, row.get::<_, i64>(2)?]));

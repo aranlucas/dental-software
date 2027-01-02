@@ -90,6 +90,7 @@ mod patient_matches;
 mod patients;
 mod payment_plans;
 mod payment_requests;
+mod photos;
 mod pivot;
 mod portal;
 mod predet;
@@ -405,6 +406,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             || households::PRIVATE.contains(&k)
             || duplicates::PRIVATE.contains(&k)
             || office_calls::PRIVATE.contains(&k)
+            || k == photos::CHANGE
             || k == tasklists::PRIVATE
             || matches!(k, "report_views" | "analysis_views")
             || workflow::kinds().any(|kind| *kind == k) =>
@@ -806,6 +808,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    v["photo_directory"] = photos::directory(&c)?;
     v["duplicate_charts"] = json!(duplicates::consolidation::links(&c)?);
     v["first_visit_times"] = json!(prospects::holds::reservations(&c)?);
     if actor
@@ -1611,6 +1614,7 @@ fn app(db: Db) -> Router {
         .merge(households::routes())
         .merge(duplicates::routes())
         .merge(office_calls::routes())
+        .merge(photos::routes())
         .merge(staff_chat::routes())
         .merge(tasklists::routes())
         .merge(tissue::routes())
