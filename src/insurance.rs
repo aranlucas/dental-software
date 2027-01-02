@@ -134,15 +134,13 @@ fn calculation(
             Some(r) => r.assess(&p)?,
             None => Value::Null,
         };
-        let percent = if exclusion["excluded"] == true
+        let blocked = exclusion["excluded"] == true
             || checks["blocked"] == true
-            || checks["review_needed"] == true
-        {
-            Some(0)
-        } else {
-            selection["percent"].as_i64()
-        };
-        if percent.is_none() && outcome.is_none() {
+            || checks["review_needed"] == true;
+        let percent = selection["percent"].as_i64();
+        let copay = selection["rule"]["copay_cents"].as_i64();
+        let known = blocked || percent.is_some() || copay.is_some();
+        if !known && outcome.is_none() {
             return Err(bad(&format!(
                 "Coinsurance is unknown for procedure #{} ({}); review benefit rules before estimating",
                 id, p["code"]
@@ -153,13 +151,21 @@ fn calculation(
             None => fee_schedules::select(c, &plan, text(&p, "code")?, service, fee)?,
         };
         let basis = integer(&fee_selection, "allowed_cents")?;
-        let applied = if percent.unwrap_or(0) == 0 || checks["waived"] == true {
+        let waived = checks["waived"] == true || selection["rule"]["waive_deductible"] == true;
+        let applied = if blocked || waived || !known || percent == Some(0) {
             0
         } else {
             basis.min(deductible_remaining)
         };
-
-        let base = (basis - applied) * percent.unwrap_or(0) / 100;
+        let remaining = basis - applied;
+        let share = copay.map(|n| if blocked { 0 } else { n.min(remaining) });
+        let base = if blocked {
+            0
+        } else if let Some(fixed) = share {
+            remaining - fixed
+        } else {
+            remaining * percent.unwrap_or(0) / 100
+        };
         let (coordinated, mut provenance) = match coordination {
             Some(context) => context.apply(id, fee, base)?,
             None => (base, Value::Null),
@@ -168,8 +174,8 @@ fn calculation(
         let ceiling = category
             .as_ref()
             .map_or(annual_remaining, |cap| cap.ceiling(annual_remaining));
-        let calculated_insurance = percent.map(|_| coordinated.min(ceiling));
-        if let Some(object) = provenance.as_object_mut().filter(|_| percent.is_none()) {
+        let calculated_insurance = known.then(|| coordinated.min(ceiling));
+        if let Some(object) = provenance.as_object_mut().filter(|_| !known) {
             for key in [
                 "base_estimate_cents",
                 "ceiling_cents",
@@ -190,6 +196,9 @@ fn calculation(
         insurance_total += insurance;
         patient_total += patient;
         let mut line = json!({"procedure_id":id,"code":p["code"],"description":p["description"],"tooth":p["tooth"],"fee_cents":fee,"allowed_fee":fee_selection,"deductible_cents":applied,"coinsurance":selection,"exclusion":exclusion,"coordination":provenance,"calculated_insurance_cents":calculated_insurance,"supplied_outcome":outcome.is_some(),"supplied_outcome_exceeds_remaining_benefits":exceeds_remaining,"insurance_cents":insurance,"patient_cents":patient});
+        if let Some(fixed) = share {
+            line["copayment"] = json!({"scheduled_cents":copay,"applied_cents":fixed,"waived_deductible":waived,"blocked":blocked});
+        }
         if let Some(detail) = bucket {
             line["category"] = detail;
         }

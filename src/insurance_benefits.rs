@@ -9,6 +9,10 @@ pub(super) struct Rule {
     label: String,
     matcher: Matcher,
     percent: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    copay_cents: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    waive_deductible: Option<bool>,
     priority: i64,
     effective_from: String,
     effective_through: String,
@@ -49,6 +53,23 @@ fn normalize_rules(rules: &mut [Rule]) -> ApiResult<()> {
         {
             return Err(bad(
                 "Rules need a label up to 200 bytes, positive priority and percentage 0–100 or unknown",
+            ));
+        }
+        if rule
+            .copay_cents
+            .is_some_and(|v| !(0..=100_000_000).contains(&v))
+            || rule.copay_cents.is_some() && rule.percent.is_some()
+        {
+            return Err(bad(
+                "Choose a percentage or a fixed patient copayment of 0–100,000,000 cents, never both.",
+            ));
+        }
+        if rule.waive_deductible == Some(false) {
+            rule.waive_deductible = None;
+        }
+        if rule.percent.is_none() && rule.copay_cents.is_none() && rule.waive_deductible.is_some() {
+            return Err(bad(
+                "Enter a percentage or copayment before waiving the deductible.",
             ));
         }
         let from = canonical_day(&rule.effective_from)?;
@@ -195,6 +216,8 @@ mod tests {
             label: "Fixture rule".into(),
             matcher,
             percent,
+            copay_cents: None,
+            waive_deductible: None,
             priority,
             effective_from: "2020-01-01".into(),
             effective_through: "".into(),

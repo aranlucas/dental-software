@@ -204,37 +204,47 @@ pub(super) async fn assign(
     Json(q): Json<Assign>,
 ) -> ApiResult<Json<Value>> {
     origin(&headers)?;
-    reason(&q.reason)?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let before = record(&tx, "insurance_plans", q.plan_id)?;
     if before != q.expected {
         return Err(conflict("Plan changed; reopen fee assignment"));
     }
-    if let Some(id) = q.version_id {
-        let version = record(&tx, "fee_schedule_versions", id)?;
+    let result = assign_checked(&tx, &before, q.version_id, &q.reason)?;
+    tx.commit()?;
+    Ok(Json(result))
+}
+pub(crate) fn assign_checked(
+    c: &Connection,
+    before: &Value,
+    version_id: Option<i64>,
+    source: &str,
+) -> ApiResult<Value> {
+    reason(source)?;
+    let plan_id = integer(before, "id")?;
+    if let Some(id) = version_id {
+        let version = record(c, "fee_schedule_versions", id)?;
         if version["purpose"].as_str().unwrap_or("allowed") != "allowed" {
             return Err(bad(
                 "Insurance allowed-fee assignments require an allowed schedule",
             ));
         }
     }
-    if before["fee_schedule_version_id"].as_i64() == q.version_id {
+    if before["fee_schedule_version_id"].as_i64() == version_id {
         return Err(conflict("This fee version is already assigned"));
     }
     let mut after = before.clone();
-    after["fee_schedule_version_id"] = json!(q.version_id);
+    after["fee_schedule_version_id"] = json!(version_id);
     after["updated_at"] = json!(Utc::now().to_rfc3339());
     let actor = auth::actor_snapshot();
     let result = insert(
-        &tx,
+        c,
         "fee_schedule_assignments",
-        json!({"plan_id":q.plan_id,"version_id":q.version_id,"before":before,"after":after,"reason":q.reason.trim(),"actor":actor}),
+        json!({"plan_id":plan_id,"version_id":version_id,"before":before,"after":after,"reason":source.trim(),"actor":actor}),
     )?;
-    save(&tx, "insurance_plans", q.plan_id, &after)?;
-    audit(&tx, "fee_schedule_assigned", "insurance_plans", q.plan_id)?;
-    tx.commit()?;
-    Ok(Json(result))
+    save(c, "insurance_plans", plan_id, &after)?;
+    audit(c, "fee_schedule_assigned", "insurance_plans", plan_id)?;
+    Ok(result)
 }
 pub(super) fn select(
     c: &Connection,

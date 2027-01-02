@@ -5,11 +5,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{check_revision, create, object, optional, signed_attempt, transition};
 mod review;
 mod subscribers;
+mod terms;
 
 pub(crate) const ORG: &str = "payer_organizations";
 pub(crate) const GROUP: &str = "payer_groups";
 const ACTION: &str = "payer_directory_changes";
-pub(crate) const RECORDS: &[&str] = &[ORG, GROUP, ACTION, subscribers::RUN];
+pub(crate) const RECORDS: &[&str] = &[ORG, GROUP, ACTION, subscribers::RUN, terms::CHANGE];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
@@ -22,6 +23,7 @@ pub(super) fn routes() -> Router<Db> {
             asset("text/css", include_str!("../static/payers.css")),
         )
         .merge(subscribers::routes())
+        .merge(terms::routes())
         .route("/api/payers/preview", post(preview))
         .route("/api/payers/save", post(save_review))
 }
