@@ -205,12 +205,14 @@
         ) +
         listMenu("list", "Task list") +
         select("priority", "Priority", ["normal", "urgent"], "normal") +
-        select("patient_id", "Task for", [
+        (window.enamelChartPicker.large()
+          ? window.enamelChartPicker.field({selected:"",title:"Task for",scope:"active",empty:"Practice"})
+          : select("patient_id", "Task for", [
           ["", "Practice"],
           ...rows("patients")
             .filter((p) => p.status === "active")
             .map((p) => [p.id, p.name + " · #" + p.id]),
-        ]) +
+        ])) +
         field("details", "Task details", "textarea", "", "maxlength=2000") +
         note(
           "Future tasks use the latest title, details, owner, list and priority. All team members can see them. Keep clinical information in the chart.",

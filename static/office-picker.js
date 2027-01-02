@@ -140,6 +140,7 @@
     const labels = new Map(sites().map((s) => [s.id, s.name]));
     return {
       filter: filter(),
+      choice: directory,
       matches: (p) => !directory || String(homes.get(p.id) || "none") === directory,
       badge: (p) =>
         labels.has(homes.get(p.id)) ? `<small>${esc(labels.get(homes.get(p.id)))}</small>` : "",
@@ -182,6 +183,9 @@
   window.enamelOfficePicker = {
     selected: () => currentOffice,
     directoryView,
+    clearDirectory: () => {
+      directory = "";
+    },
     display,
     registration,
     register,

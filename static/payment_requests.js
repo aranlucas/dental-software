@@ -272,13 +272,15 @@
       intro:
         "A balance request excludes active installment plans. A visit deposit is held as unapplied credit. Share the prepared amount through a separate patient pass.",
       fields:
-        select(
-          "patient_id",
-          "Patient",
-          who.map((p) => [p.id, personLabel(p)]),
-          patientId,
-          "required",
-        ) +
+        (tab !== "Account" && window.enamelChartPicker.large()
+          ? window.enamelChartPicker.field({scope:"responsible"})
+          : select(
+              "patient_id",
+              "Patient",
+              who.map((p) => [p.id, personLabel(p)]),
+              patientId,
+              "required",
+            )) +
         select("purpose", "Request for", [
           ["balance", "Account payment"],
           ["deposit", "Visit deposit"],

@@ -240,12 +240,16 @@ window.enamelSearchModel = (() => {
       person.work_phone,
       person.city,
       person.postal_code,
+      person.address,
+      person.address2,
+      person.region,
     ];
     return {
       kind: "patient",
       key: `#${person.id}`,
       person,
       heading: person.name,
+      normalized: flatten(person.name),
       haystack: flatten(fields.filter(Boolean).join(" ")),
       numbers: [...fields.slice(6, 10), person.dob, d.length === 3 ? d[1] + d[2] + d[0] : ""]
         .map(digits)
@@ -256,31 +260,40 @@ window.enamelSearchModel = (() => {
     ...route,
     kind: "route",
     heading: route.primary ? route.tab : route.label,
+    normalized: flatten(route.primary ? route.tab : route.label),
     haystack: flatten(
       [route.tab, route.label, terms[route.tab], terms[route.label]].filter(Boolean).join(" "),
     ),
   });
-  function rank(item, tokens, q, raw) {
+  function rank(item, tokens, q, raw, num) {
     if (raw.startsWith("#")) return item.kind === "patient" && item.key === raw ? 0 : Infinity;
-    const name = flatten(item.heading);
+    const name = item.normalized ?? flatten(item.heading);
     if (name === q) return 0;
     if (item.kind === "patient" && String(item.person.id) === q) return 1;
     if (name.startsWith(q)) return 2;
-    if (item.kind === "patient" && /^[\d\s./()+-]+$/.test(raw)) {
-      const n = digits(raw);
-      if (n.length >= 3 && item.numbers.some((v) => v.includes(n))) return 3;
-    }
+    if (item.kind === "patient" && num.length >= 3 && item.numbers.some((v) => v.includes(num)))
+      return 3;
     if (!tokens.every((t) => item.haystack.includes(t))) return Infinity;
     if (tokens.every((t) => name.includes(t))) return 3;
     return item.kind === "patient" ? 5 : 6;
+  }
+  const numberQuery = (raw) => (/^[\d\s./()+-]+$/.test(raw) ? digits(raw) : "");
+  function matches(value) {
+    const raw = value.trim();
+    if (!raw) return () => true;
+    const q = flatten(raw),
+      tokens = q.split(" "),
+      num = numberQuery(raw);
+    return (item) => !!q && Number.isFinite(rank(item, tokens, q, raw, num));
   }
   const search = (index, value, limit = 40) => {
     const raw = value.trim(),
       q = flatten(raw);
     if (!q) return [];
-    const tokens = q.split(" ");
+    const tokens = q.split(" "),
+      num = numberQuery(raw);
     return index
-      .map((item) => [item, rank(item, tokens, q, raw)])
+      .map((item) => [item, rank(item, tokens, q, raw, num)])
       .filter(([, score]) => Number.isFinite(score))
       .sort(
         ([a, ai], [b, bi]) =>
@@ -289,5 +302,5 @@ window.enamelSearchModel = (() => {
       .slice(0, limit)
       .map(([item]) => item);
   };
-  return { patientIndex, routeIndex, search };
+  return { patientIndex, routeIndex, search, matches };
 })();

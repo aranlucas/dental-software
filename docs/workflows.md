@@ -89,6 +89,16 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 - The selected patient number and recently visited charts stay in memory for the staff session. Signing out or reloading the page clears the selection. Section preferences contain workspace names only.
 - Open a patient search result, select the name card in the header or use **Patients → Overview**. View the next appointment, reminders, contacts, office notes and the clinical or financial details available to your role. Open a visit directly in the chair schedule, print a visit summary, launch a contact or jump to a record. Use the arrows on a long row of section tabs to see more. See [Dentrix Ascend patient overview](https://hsps.pro/DentrixAscend/Help/Using_the_patient_overview.htm).
 
+## Finding a chart in a large practice
+
+[Open Dental’s patient selector](https://www.opendental.com/manual/patientselect.html) and [Dentrix Ascend’s patient search](https://hsps.pro/DentrixAscend/Help/Accessing_patient_records.htm) informed the search fields, family links and recent patient shortcuts.
+
+- **Patients → Directory** searches across the current staff member’s roster. Try a name in either order, preferred name, street, email, phone, date of birth or exact internal number such as #4. Separate words can match different fields. Check the birth date and chart number before opening a record, especially when relatives share a phone or name.
+- Combine patient status, home office, assigned provider, exact birth date and the current patient’s household. Clear filters resets this directory only. Choose 25, 50 or 100 results at a time, jump to a page and sort by record number, name, birth date or newest record.
+- With over 250 charts, the header lists the current chart, up to 20 other household members and recent selections. **Search all patients** and Cmd/Ctrl+K use the full eligible roster. Search also finds permitted workspaces. Archived duplicates stay off the list and remain available through linked history.
+- At the same threshold, the new visit, visit queue, availability, recall, task, routine, linked contact, guarantor, membership and payment request forms offer a search within their permitted charts. Search in the form to replace the selection, then explicitly choose the matching name, chart number and date of birth. Typing removes the previous selection and tied procedure or household choices. The first 40 results are shown. Narrow the search to find a specific record. Account-only offers and renewals remain scoped to that account.
+- The browser indexes the already loaded role-filtered state for the signed-in session. Changing that state invalidates the old index and selecting a stale result prompts a new search. Recent charts are kept in memory and cleared on sign-out. Paging reduces the rows painted in the browser. It does not reduce the initial state download or offer a live search across another workstation’s pending changes.
+
 ## Patient identification pictures
 
 Compare [Open Dental’s patient pictures](https://opendental.com/Manual/patientpictures.html) and [Dentrix Ascend’s picture workflow](https://hsps.pro/DentrixAscend/Help/Changing_a_patient_s_picture.htm).

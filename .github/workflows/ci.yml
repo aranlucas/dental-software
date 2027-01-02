@@ -36,6 +36,12 @@ jobs:
           opt-level = 0
           [profile.dev.package."*"]
           opt-level = 0
+          # Each isolated browser practice creates a real staff account.
+          # Use the usual development optimization for these hot dependencies.
+          [profile.dev.package.argon2]
+          opt-level = 3
+          [profile.dev.package.blake2]
+          opt-level = 3
           TOML
       # Reuse compiled dependencies; only main saves them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3

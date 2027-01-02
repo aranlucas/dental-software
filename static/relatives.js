@@ -212,7 +212,9 @@
       note(
         `${current().name} · Visible to all staff. Keep medical and account information in the appropriate chart or account.`,
       ) +
-        select(
+        (window.enamelChartPicker.large()
+          ? window.enamelChartPicker.field({name:"relative",title:"Link to another patient",scope:"contact",except:patientId,selected:link||"",empty:"Independent contact"})
+          : select(
           "relative",
           "Link to another patient",
           [
@@ -220,7 +222,7 @@
             ...existing(patientId).map((p) => [p.id, `${p.name} · #${p.id}`]),
           ],
           link || "",
-        ) +
+        )) +
         field(
           "name",
           "Contact name",

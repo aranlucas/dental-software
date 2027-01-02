@@ -1,0 +1,123 @@
+#directory :is(label, select, input) {
+  min-width: 0;
+  max-width: 100%;
+}
+#directory-options,
+.dir-advanced .rcm-filters {
+  padding: 16px;
+  flex-wrap: wrap;
+}
+#directory-options label {
+  flex: 1 1 130px;
+  max-width: 230px;
+}
+#directory-options label:first-child {
+  flex: 2 1 270px;
+  max-width: none;
+}
+#directory-options #search {
+  width: 100%;
+  padding-left: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.dir-advanced summary {
+  cursor: pointer;
+  padding: 10px 16px;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 13px;
+}
+.dir-advanced .work-check {
+  width: fit-content;
+  flex-grow: 0;
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-height: 36px;
+}
+.dir-advanced .work-check input {
+  width: 16px;
+  flex: 0 0 16px;
+  height: 16px;
+}
+.dir-pages,
+.dir-range,
+.dir-pages .actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dir-pages label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.dir-pages select,
+.dir-pages input {
+  width: 74px;
+  min-height: 32px;
+  padding: 5px 8px;
+}
+.dir-range {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 16px;
+  font-size: 13px;
+  justify-content: space-between;
+}
+#directory-results :is(td, small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#directory-results {
+  scroll-margin-top: 8rem;
+}
+#directory-results td:first-child {
+  min-width: 132px;
+}
+@media (max-width: 700px) {
+  #directory-options label {
+    max-width: none;
+  }
+  .dir-range,
+  .dir-pages,
+  .dir-pages .actions {
+    gap: 8px;
+  }
+  .dir-pages button {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+  #directory-results td:first-child {
+    min-width: 0;
+  }
+}
+.chart-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 8px 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  background: #f6faf8;
+  border-radius: 10px;
+}
+.chart-picker :is(input, select, label) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.chart-picker small {
+  display: block;
+  grid-column: 1/-1;
+  color: #516761;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 680px) {
+  .chart-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
