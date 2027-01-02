@@ -2319,6 +2319,7 @@ mod departures;
 mod diagnosis;
 mod dicom;
 mod discounts;
+mod documentation;
 mod eligibility;
 mod endo;
 mod endo_handoff;

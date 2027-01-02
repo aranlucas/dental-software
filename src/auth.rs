@@ -358,6 +358,14 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/auth/me" || path == "/api/auth/logout" {
         return true;
     }
+    if path.starts_with("/api/care/documentation/") {
+        return method == "POST"
+            && match path {
+                "/api/care/documentation/report" => matches!(role, "read_only" | "clinician"),
+                "/api/care/documentation/assign" => role == "clinician",
+                _ => false,
+            };
+    }
     if (path.starts_with("/api/surgery/report/") || path.starts_with("/api/pathology/requisition/"))
         && method == "GET"
     {

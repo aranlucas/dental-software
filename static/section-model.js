@@ -172,6 +172,7 @@ const sectionDirectory = (() => {
         [
           "Chair capacity",
           "Checkout report",
+          "Clinical notes",
           "Treatment follow-up",
           "Treatment finder",
           "Treatment results",

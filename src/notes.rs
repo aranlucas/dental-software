@@ -3,16 +3,22 @@
 use super::*;
 use std::collections::BTreeSet;
 use workflow::{check_revision, create, object, on_patient, optional, past_day, transition};
+mod documentation;
 mod templates;
+pub(super) const RULES: &str = "documentation_policies";
+pub(super) const ASSIGNMENTS: &str = "documentation_assignments";
 pub(super) const RECORDS: &[&str] = &[
     "progress_templates",
     "note_drafts",
     "signed_notes",
     "note_endorsements",
+    RULES,
+    ASSIGNMENTS,
 ];
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(documentation::routes())
         .route(
             "/progress.js",
             asset("text/javascript", include_str!("../static/progress.js")),

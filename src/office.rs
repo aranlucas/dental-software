@@ -6,7 +6,7 @@ use workflow::{check_revision, object, optional};
 mod links;
 mod setup;
 pub(super) const SETUP: &str = "practice_setups";
-pub(super) use links::{home_tag, public_site, tag, tag_ledger, visit_site};
+pub(super) use links::{home_tag, placement, public_site, tag, tag_ledger, visit_site};
 
 pub(super) const GLOBAL: &[&str] = &[
     "office_profiles",

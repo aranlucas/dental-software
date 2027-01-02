@@ -539,6 +539,17 @@ Use **Account → Ortho billing** for a case started by a clinician. The workflo
 
 Use fictional exercises only. No clinical recommendations, automated translations, email, SMS or outside delivery are supplied.
 
+## Clinical documentation review
+
+The [Dentrix Ascend Clinical Note Tasks report](https://hsps.pro/DentrixAscend/Help/Clinical_Note_Tasks_Report.htm) organizes outstanding notes by provider and office. The [Open Dental incomplete procedure notes report](https://opendental.com/Manual/reportincompleteprocnote.html) also identifies missing procedure notes, skipped prompts and excluded codes.
+
+1. **Reports → Clinical notes** or **Inbox → Note review → Documentation report** opens the last seven days. Choose up to 366 days and filter by provider, office, assignment or search. The upper table includes every status. Select a count to inspect the matching patients. Use **All notes** or **Unlinked notes** to find individual notes including unsigned drafts, pending co-signatures and notes without a matching completed visit or service.
+2. **Completed care** counts visits and procedures separately. One signed progress note can cover both. A visit needs a direct same-chart and same-day link to a signed exam or progress note. A service needs a direct link to the completed procedure in a progress note on the local completion day. Planned services mentioned earlier appear as references. Visits use the room assignment on the visit date and completed procedures retain the recorded office.
+3. Blank drafts, required answers left open and drafts linked to a newly completed service appear as **Incomplete**. Signed evidence takes precedence, followed by a pending co-signature, incomplete draft and unsigned draft. Check **All notes** for additional open drafts. These checks do not evaluate the clinical substance of a note.
+4. Administrators can change **Excluded codes**. The current preference applies to every date and reclassifies only missing procedure documentation. Existing drafts and signature requests stay visible. The practice keeps the reason and history of every change.
+5. An administrator or clinician can select up to 50 missing entries and **Assign drafts**. Review the patients, clinician and optional template. Grouping uses a matching patient, provider, day and original completed visit. Standalone services stay separate. The server rechecks every selection before creating any draft. The assigned clinician reviews the work, supplies the wording and signs. The operation leaves completed care and charges intact.
+6. **Export counts** gives the complete filtered matrix without patient names. **Print records** lists the selected detail rows with names and references. Both recheck current documentation. Read-only staff can review, print and export.
+
 ## Clinical notes and sign-off
 
 - Publish templates from **Manage → Note templates**. Prompts can use short text, paragraphs, single choices or yes/no. No answer is selected automatically. Required questions block signing while allowing a partial draft. Revising or retiring a template preserves the exact version used in existing notes. Compare [Open Dental Auto Notes](https://www.opendental.com/manual/autonotes.html).

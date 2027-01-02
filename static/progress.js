@@ -460,6 +460,7 @@
         "Note review",
         "Drafts and co-signatures across the practice. Visits without a linked examination or progress note are listed separately.",
         actions(
+          b("Documentation report", "jump:Reports:0:Clinical notes"),
           b(filterOwner ? "Show all assignments" : "My assignments", "pn-owner"),
           b("Refresh", "refresh"),
         ),
