@@ -219,6 +219,7 @@ pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
         || chairside::RECORDS.contains(&k)
         || notes::RECORDS.contains(&k)
         || k == arch_model::presentation::RECORD
+        || k == virtual_visits::EVENT
         || series::RECORDS.contains(&k)
         || overlays::RECORDS.contains(&k)
         || medical::RECORDS.contains(&k)
@@ -967,6 +968,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path.starts_with("/api/coverage-intake/") {
         return method == "POST" && role == "billing";
     }
+    if path.starts_with("/api/virtual/") {
+        return method == "POST" && role == "clinician";
+    }
     if path.starts_with("/api/arch-model/") {
         return method == "POST" && role == "clinician";
     }
@@ -1072,6 +1076,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
     let path = request.uri().path();
     if !path.starts_with("/api/")
         || portal::PATIENT_ROUTES.contains(&path)
+        || virtual_visits::PUBLIC.contains(&path)
         || prospects::welcome::ROUTES.contains(&path)
         || consults::specialist::PUBLIC.contains(&path)
         || feedback::access::PUBLIC.contains(&path)
@@ -1084,7 +1089,8 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
             Ok(c) => c,
             Err(e) => return e.into_response(),
         };
-        let passive = matches!(path, "/api/access/activity" | "/api/access/dictation")
+        let passive = path == virtual_visits::PASSIVE
+            || matches!(path, "/api/access/activity" | "/api/access/dictation")
             || (request.method() == "GET"
                 && (path.starts_with("/api/staff-chat/")
                     || path.starts_with("/api/office-calls/")));

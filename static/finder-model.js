@@ -108,6 +108,7 @@ window.enamelSearchModel = (() => {
     "Vital signs":
       "vitals blood pressure bp weight height glucose heart rate pulse temperature oxygen bmi trends",
     "Specialty records": "implant orthodontic prescription vitals prosthesis",
+    "Virtual visits": "patient video teledentistry remote visit room appointment consultation telehealth",
     "Daily huddle": "morning meetings schedule summary",
     Outreach: "recalls reminders confirmations followup short notice",
     "Time rules": "staff overtime wages weekend hours payroll rate hourly time card differential approval",

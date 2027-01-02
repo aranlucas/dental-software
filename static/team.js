@@ -553,7 +553,7 @@
                   `${esc(a.provider)}<small>${esc(a.operatory)}</small>`,
                   `${badge(a.status === "completed" ? "completed" : attendanceState(a))}<small>${esc(a.confirmation || "unconfirmed")}</small>`,
                   patientFlags(a),
-                  `<div class="actions">${href("Chart", a.patient_id)}${window.enamelCalls?.button(a) || ""}${pending(a) ? b("Prepare", "vp-view:" + a.id) : ""}${a.seated_at || a.status === "completed" ? b("Check out", "dp-view:" + a.id) : ""}${staffCanBook() && pending(a) && !a.dismissed_at ? btn(label, `attendance-${action}:${a.id}`, "secondary") : ""}${writable() && pending(a) ? b("Contact", `contact:${a.patient_id}:${a.id}`) : ""}</div>`,
+                  `<div class="actions">${href("Chart", a.patient_id)}${window.enamelCalls?.button(a) || ""}${window.enamelVirtualVisits?.button(a)||""}${pending(a) ? b("Prepare", "vp-view:" + a.id) : ""}${a.seated_at || a.status === "completed" ? b("Check out", "dp-view:" + a.id) : ""}${staffCanBook() && pending(a) && !a.dismissed_at ? btn(label, `attendance-${action}:${a.id}`, "secondary") : ""}${writable() && pending(a) ? b("Contact", `contact:${a.patient_id}:${a.id}`) : ""}</div>`,
                 ]);
               }),
             )
