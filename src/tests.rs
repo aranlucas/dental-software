@@ -2489,6 +2489,7 @@ mod treatment_outreach;
 mod treatment_results;
 mod unbooked;
 mod uploads;
+mod virtual_visits;
 mod visit_checklists;
 mod vitals;
 mod walkouts;

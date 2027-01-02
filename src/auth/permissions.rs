@@ -797,6 +797,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | "tooth_visibility"
         | "chart_annotations"
         | arch_model::presentation::RECORD
+        | virtual_visits::EVENT
         | "perio_exams"
         | perio_paths::KIND
         | "dentition_reviews"

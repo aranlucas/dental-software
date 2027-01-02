@@ -144,6 +144,7 @@ mod tooth_visibility;
 mod transfer;
 mod unbooked;
 mod uploads;
+mod virtual_visits;
 mod vitals;
 mod web_assets;
 mod workflow;
@@ -1660,6 +1661,7 @@ fn app(db: Db) -> Router {
         .merge(perio_paths::routes())
         .merge(notation::routes())
         .merge(arch_model::routes())
+        .merge(virtual_visits::routes())
         .merge(office::routes())
         .merge(scheduling::compare::routes())
         .merge(scheduling::travel::routes())

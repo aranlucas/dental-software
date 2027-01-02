@@ -98,7 +98,7 @@ pub(super) fn identify(c: &Connection, headers: &HeaderMap, touch: bool) -> ApiR
     }
     Ok(a)
 }
-fn current(c: &Connection, h: &HeaderMap) -> ApiResult<(String, i64, i64)> {
+pub(crate) fn current(c: &Connection, h: &HeaderMap) -> ApiResult<(String, i64, i64)> {
     c.query_row(
         "SELECT session_id,last_active,expires_at FROM sessions WHERE token_hash=?",
         [digest(token(h)?)],

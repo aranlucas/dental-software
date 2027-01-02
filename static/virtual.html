@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Join a virtual visit · enamel</title>
+    <link rel="stylesheet" href="/virtual-room.css" />
+  </head>
+  <body class="vv-guest">
+    <main id="vv-patient">
+      <section class="vv-gate">
+        <div class="vv-wordmark">enamel</div>
+        <span class="vv-overline">VIRTUAL VISIT</span>
+        <h1>Join your visit</h1>
+        <p>
+          This local demo uses fictional information. Only enter a one-time visit pass you received
+          from the practice.
+        </p>
+        <form autocomplete="off">
+          <label
+            >Visit pass<input
+              name="pass"
+              required
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="128"
+              autocapitalize="none"
+          /></label>
+          <label
+            >Your display name<input
+              name="visitor"
+              required
+              autocomplete="off"
+              maxlength="100"
+              placeholder="Fictional name for the practice"
+          /></label>
+          <label class="vv-consent"
+            ><input type="checkbox" name="agree" required /> I agree to a local virtual visit. My
+            display name and agreement will be saved in the practice record. The room does not
+            record the call. Messages are temporary. Camera and microphone access are
+            optional.</label
+          >
+          <p role="alert" class="vv-result"></p>
+          <button>Enter waiting room</button>
+        </form>
+      </section>
+      <div id="vv-container"></div>
+    </main>
+    <script src="/virtual-media.js"></script><script src="/virtual-room.js"></script>
+    <script src="/virtual-guest.js"></script>
+  </body>
+</html>

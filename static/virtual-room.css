@@ -1,0 +1,483 @@
+.vv-guest {
+  background: #eff4f0;
+  color: #153a33;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+}
+.vv-guest *,
+.vv-live * {
+  box-sizing: border-box;
+}
+.vv-guest [hidden],
+.vv-live [hidden] {
+  display: none !important;
+}
+#vv-patient {
+  min-width: 0;
+  width: min(1110px, 100%);
+  margin: 0 auto;
+  padding: 24px;
+}
+.vv-gate {
+  max-width: 460px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 14px 55px #183b3211;
+  padding: 32px;
+}
+.vv-wordmark {
+  font-size: 24px;
+  font-weight: 780;
+  letter-spacing: -1px;
+  margin-bottom: 30px;
+}
+.vv-overline {
+  display: block;
+  font-weight: 700;
+  color: #14705d;
+  letter-spacing: 1.7px;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.vv-gate h1,
+.vv-title h2,
+.vv-stage h3,
+.vv-side h3 {
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.vv-gate h1 {
+  font-size: 30px;
+}
+.vv-gate p,
+.vv-live p,
+.vv-picker p {
+  line-height: 1.55;
+  color: #51675e;
+  margin: 7px 0 12px;
+  font-size: 14px;
+}
+.vv-gate label,
+.vv-live label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px 0;
+  color: #29433c;
+}
+.vv-gate input:not([type="checkbox"]),
+.vv-live input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  color: #10312b;
+  border: 1px solid #c8d9d1;
+  border-radius: 9px;
+  background: white;
+  font: inherit;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.vv-gate label.vv-consent,
+.vv-admission label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1.5;
+  font-size: 13px;
+  font-weight: 450;
+}
+.vv-gate input[type="checkbox"],
+.vv-live input[type="checkbox"] {
+  accent-color: #14745e;
+  flex: 0 0 17px;
+  height: 17px;
+  width: 17px;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.vv-gate button,
+.vv-live button,
+.vv-live a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  color: #fff;
+  background: #096952;
+  border: 1px solid #096952;
+  font:
+    600 14px/1.3 system-ui,
+    sans-serif;
+  border-radius: 9px;
+  min-height: 40px;
+  padding: 10px 13px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.vv-live a {
+  background: #fff;
+  color: #096952;
+  border-color: #d2e3dc;
+}
+.vv-live button:hover,
+.vv-gate button:hover {
+  background: #085542;
+}
+.vv-live button[disabled] {
+  opacity: 0.48;
+  cursor: default;
+}
+.vv-gate button {
+  width: 100%;
+  margin-top: 9px;
+}
+.vv-gate .vv-result,
+.vv-live .vv-error {
+  color: #9b332b;
+  font-size: 13px;
+}
+.vv-guest button:focus-visible,
+.vv-live button:focus-visible,
+.vv-gate input:focus-visible,
+.vv-live input:focus-visible {
+  outline: 3px solid #46c5aa;
+  outline-offset: 2px;
+}
+#vv-room {
+  margin: auto;
+  padding: 0;
+  width: min(1040px, 95vw);
+  max-width: none;
+  border: none;
+  border-radius: 21px;
+  background: #fff;
+  overflow: auto;
+  max-height: 94svh;
+}
+#vv-room::backdrop {
+  background: #09251fbf;
+  backdrop-filter: blur(5px);
+}
+.vv-live {
+  background: #fff;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 20px;
+  color: #173934;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.vv-title,
+.vv-private,
+.vv-buttons,
+.vv-compose,
+.vv-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.vv-title h2 {
+  font-size: 23px;
+}
+.vv-title p {
+  margin-bottom: 4px;
+}
+.vv-live button.vv-leave {
+  color: #a62d25;
+  border-color: #e7beb6;
+  background: #fef4ef;
+}
+.vv-live button.vv-leave:hover {
+  background: #fbe3dd;
+}
+.vv-private {
+  font-size: 12px;
+  color: #557267;
+  font-weight: 550;
+  margin: 13px 0;
+}
+.vv-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.vv-status:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #157560;
+  box-shadow: 0 0 0 4px #e8f6ef;
+}
+.vv-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(295px, 34%);
+  gap: 16px;
+}
+.vv-stage {
+  min-height: 350px;
+  background: radial-gradient(ellipse at center, #245853, #112f30);
+  border-radius: 16px;
+  color: white;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  overflow: hidden;
+  position: relative;
+  text-align: center;
+}
+.vv-splash {
+  width: min(360px, 90%);
+  padding: 16px;
+}
+.vv-splash p {
+  color: #d4e3dd;
+  margin-top: 9px;
+}
+.vv-splash h3 {
+  color: white;
+  font-size: 22px;
+}
+.vv-icon {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 78px;
+  height: 78px;
+  color: #b8f1da;
+  background: #ffffff17;
+  margin: 0 auto 22px;
+}
+.vv-icon svg {
+  width: 39px;
+}
+.vv-side {
+  border: 1px solid #dce7df;
+  border-radius: 14px;
+  min-width: 0;
+  padding: 19px;
+}
+.vv-side h3 {
+  font-size: 17px;
+}
+.vv-invite code {
+  background: #f2f7f5;
+  padding: 12px;
+  border-radius: 9px;
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 16px;
+  margin: 14px 0;
+}
+.vv-compose {
+  align-items: end;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+.vv-compose label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.vv-log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  overflow: auto;
+  height: 185px;
+  overflow-wrap: anywhere;
+  margin-bottom: 11px;
+}
+.vv-log > div {
+  background: #eef3ef;
+  border-radius: 11px;
+  padding: 8px 11px;
+  max-width: 93%;
+  white-space: pre-wrap;
+}
+.vv-log > .vv-mine {
+  align-self: flex-end;
+  background: #dcf3ec;
+}
+.vv-log small {
+  display: block;
+  color: #4c665c;
+  font-size: 11px;
+}
+.vv-foot {
+  font-size: 12px;
+  color: #567268;
+  margin: 12px 0 0;
+}
+.vv-picker {
+  justify-content: start;
+  gap: 22px;
+  margin-bottom: 14px;
+}
+.vv-picker p {
+  flex: 1 1 245px;
+  margin: 0;
+}
+@media (max-width: 740px) {
+  #vv-patient {
+    padding: 11px;
+  }
+  .vv-gate {
+    padding: 23px;
+  }
+  .vv-live {
+    padding: 15px;
+  }
+  .vv-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .vv-stage {
+    min-height: 190px;
+  }
+  .vv-side {
+    padding: 13px;
+  }
+  .vv-title h2 {
+    font-size: 20px;
+  }
+  .vv-title p,
+  .vv-live p {
+    font-size: 13px;
+  }
+  .vv-icon {
+    width: 54px;
+    height: 54px;
+    margin-bottom: 9px;
+  }
+  .vv-icon svg {
+    width: 30px;
+  }
+  .vv-log {
+    height: 126px;
+  }
+  .vv-splash h3 {
+    font-size: 18px;
+  }
+  .vv-splash {
+    padding: 9px;
+  }
+  .vv-title {
+    align-items: start;
+  }
+  .vv-title > div {
+    flex: 1;
+  }
+  .vv-live button.vv-leave {
+    padding: 7px 10px;
+    min-height: 36px;
+  }
+}
+.vv-tools {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  z-index: 1;
+  max-width: 100%;
+  padding: 0 12px 11px;
+}
+.vv-av-info {
+  font-size: 13px;
+  line-height: 1.3;
+  color: #defff4;
+  max-width: 98%;
+}
+.vv-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.vv-controls button {
+  font-size: 12px;
+  color: #f5fffc;
+  min-height: 37px;
+  padding: 7px 10px;
+  background: #173d39;
+  border: 1px solid #8eb8aa;
+}
+.vv-controls button[aria-pressed="true"],
+.vv-controls .vv-connect {
+  color: #093c2d;
+  background: #c1f2df;
+  border-color: #d6fbed;
+}
+.vv-controls button[aria-pressed="true"]:hover,
+.vv-controls .vv-connect:hover {
+  background: #ebfff7;
+}
+.vv-controls .vv-disconnect {
+  background: #662c2a;
+  border-color: #bb8682;
+}
+.vv-stage.vv-video-on {
+  align-content: end;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  justify-content: space-between;
+}
+.vv-stage .vv-remote {
+  display: block;
+  background: #102a2c;
+  width: 100%;
+  height: clamp(225px, 43vh, 455px);
+  object-fit: contain;
+  min-width: 0;
+}
+.vv-stage .vv-self {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 21%;
+  min-width: 62px;
+  max-width: 160px;
+  max-height: 140px;
+  object-fit: contain;
+  transform: scaleX(-1);
+  border: 1px solid #fff9;
+  border-radius: 9px;
+  box-shadow: 0 5px 22px #0004;
+  background: #1e393a;
+}
+.vv-stage:has(.vv-self:not([hidden])):not(.vv-video-on) {
+  padding-top: 58px;
+}
+@media (max-width: 740px) {
+  .vv-stage .vv-remote {
+    height: clamp(164px, 53vw, 279px);
+  }
+  .vv-tools {
+    gap: 7px;
+    padding: 0 7px 10px;
+  }
+  .vv-controls button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .vv-av-info {
+    font-size: 12px;
+  }
+  .vv-stage:has(.vv-self:not([hidden])):not(.vv-video-on) {
+    padding-top: 28px;
+  }
+}
