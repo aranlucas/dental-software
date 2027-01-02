@@ -94,6 +94,26 @@ pub(super) async fn search(State(db): State<Db>, Json(q): Json<Search>) -> ApiRe
 }
 
 fn ranked(c: &Connection, q: &Search) -> ApiResult<Vec<(usize, Value)>> {
+    Ok(ranked_from(&list(c, "patients")?, q))
+}
+pub(crate) fn for_registration(people: &[Value], p: &Value) -> Vec<Value> {
+    let s = |k: &str| p[k].as_str().unwrap_or("").to_owned();
+    let q = Search {
+        name: s("name"),
+        first_name: s("first_name"),
+        last_name: s("last_name"),
+        preferred_name: s("preferred_name"),
+        dob: s("dob"),
+        email: s("email"),
+        phone: s("phone"),
+        ..Default::default()
+    };
+    ranked_from(people, &q)
+        .into_iter()
+        .map(|(_, r)| r)
+        .collect()
+}
+fn ranked_from(people: &[Value], q: &Search) -> Vec<(usize, Value)> {
     let keys = names(&q.name, &q.first_name, &q.last_name, &q.preferred_name);
     let email = q.email.trim().to_lowercase();
     let phones: Vec<String> = [&q.phone, &q.home_phone, &q.work_phone, &q.mobile_phone]
@@ -101,27 +121,27 @@ fn ranked(c: &Connection, q: &Search) -> ApiResult<Vec<(usize, Value)>> {
         .filter_map(|v| phone_key(v))
         .collect();
     let mut candidates = Vec::new();
-    for p in list(c, "patients")? {
+    for p in people {
         if p["id"].as_i64() == q.exclude_id {
             continue;
         }
         let pn = names(
-            s(&p, "name"),
-            s(&p, "first_name"),
-            s(&p, "last_name"),
-            s(&p, "preferred_name"),
+            s(p, "name"),
+            s(p, "first_name"),
+            s(p, "last_name"),
+            s(p, "preferred_name"),
         );
         let same_name = keys.iter().any(|n| pn.contains(n));
-        let same_email = !email.is_empty() && email == s(&p, "email").trim().to_lowercase();
+        let same_email = !email.is_empty() && email == s(p, "email").trim().to_lowercase();
         let same_phone = ["phone", "home_phone", "work_phone", "mobile_phone"]
             .iter()
-            .filter_map(|k| phone_key(s(&p, k)))
+            .filter_map(|k| phone_key(s(p, k)))
             .any(|n| phones.contains(&n));
         if !same_name && !same_email && !same_phone {
             continue;
         }
-        let same_dob = !q.dob.is_empty() && q.dob == s(&p, "dob");
-        let conflict_dob = !q.dob.is_empty() && !s(&p, "dob").is_empty() && !same_dob;
+        let same_dob = !q.dob.is_empty() && q.dob == s(p, "dob");
+        let conflict_dob = !q.dob.is_empty() && !s(p, "dob").is_empty() && !same_dob;
         let mut reasons = Vec::new();
         if same_name {
             reasons.push("name");
@@ -148,7 +168,7 @@ fn ranked(c: &Connection, q: &Search) -> ApiResult<Vec<(usize, Value)>> {
         candidates.push((rank,json!({"id":p["id"],"name":p["name"],"dob":p["dob"],"status":p["status"],"reasons":reasons,"contact_only":!same_name})));
     }
     candidates.sort_by_key(|(rank, p)| (*rank, p["id"].as_i64().unwrap_or(0)));
-    Ok(candidates)
+    candidates
 }
 pub(super) fn for_inquiry(c: &Connection, contact: &Value) -> ApiResult<Vec<Value>> {
     let search = Search {

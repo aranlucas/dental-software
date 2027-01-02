@@ -62,7 +62,9 @@ const workspace = (() => {
     if (!canSee(name)) return '<div class="empty">Access unavailable.</div>';
     const items = (sections.get(name) || []).filter((s) => s.allowed());
     const banners =
-      (window.enamelConsolidation?.banner(name) || "") + (window.enamelMedical?.banner(name) || "") + (window.enamelPeople?.banner(name) || "");
+      (window.enamelConsolidation?.banner(name) || "") +
+      (window.enamelMedical?.banner(name) || "") +
+      (window.enamelPeople?.banner(name) || "");
     if (!items.length) return banners + views[name]();
     const active = items.find((s) => s.label === selected) || items[0];
     const links = items
@@ -361,7 +363,9 @@ window.enamelWorkspace = workspace;
     if (!phone.matches) return;
     // Give simple data tables an explicit cell label on narrow displays.
     // Measurement grids and printable documents keep their original structure.
-    for (const t of document.querySelectorAll("#content .table-wrap > table:not(.phone-rows)")) {
+    for (const t of document.querySelectorAll(
+      ":is(#content, #fields [data-phone-rows]) .table-wrap > table:not(.phone-rows)",
+    )) {
       const header = t.tHead?.rows[0];
       if (
         !header ||
@@ -382,5 +386,8 @@ window.enamelWorkspace = workspace;
     }
   }
   phone.addEventListener("change", labelRows);
-  new MutationObserver(labelRows).observe($("#content"), { childList: true, subtree: true });
+  const tables = new MutationObserver(labelRows);
+  for (const host of [$("#content"), $("#fields")]) {
+    if (host) tables.observe(host, { childList: true, subtree: true });
+  }
 })();

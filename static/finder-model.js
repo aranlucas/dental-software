@@ -45,6 +45,7 @@ window.enamelSearchModel = (() => {
     Correspondence: "batch printing delivery letters envelopes labels",
     "Patient campaigns": "announcements bulk mail SMS email patient lists newsletters segment audience handoff",
     "Campaign preferences": "subscription permissions marketing announcements consent opt out unsubscribe text email portal pause",
+    Households: "family accounts members household registration guarantor guarantors address",
     "Duplicate review": "match merge records duplicates contact comparison compare identity patients",
     "Patient lists": "cohorts contacts filters outreach",
     "Return list": "recalls reactivation lapsed overdue",

@@ -332,6 +332,22 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/duplicates/timeline" {
         return method == "POST" && matches!(role, "clinician" | "read_only");
     }
+    if path.starts_with("/api/households/") {
+        return method == "POST"
+            && match path {
+                "/api/households/preview" | "/api/households/register" => role == "receptionist",
+                "/api/households/move/preview"
+                | "/api/households/move"
+                | "/api/households/contact/preview"
+                | "/api/households/contact" => {
+                    matches!(role, "billing" | "receptionist")
+                }
+                "/api/households/history" | "/api/households/contact/log" => {
+                    matches!(role, "billing" | "receptionist" | "read_only")
+                }
+                _ => false,
+            };
+    }
     if path.starts_with("/api/duplicates/") {
         return role == "receptionist"
             && method == "POST"

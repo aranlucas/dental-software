@@ -1,0 +1,67 @@
+.hh-apply {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 13px;
+}
+.hh-apply small {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 3px 0 0 23px;
+  color: #4b685e;
+}
+#fields .hh-apply .work-check {
+  margin: 0;
+  width: max-content;
+  max-width: 100%;
+  font-weight: 600;
+}
+.hh-new-entry input:disabled {
+  background: #f2f6f3;
+  color: #32584a;
+  opacity: 1;
+}
+.hh-shared {
+  overflow-wrap: anywhere;
+}
+.hh-diff {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--line);
+}
+.hh-diff div {
+  display: grid;
+  grid-template-columns: minmax(110px, 28%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.hh-diff dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.hh-diff dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  margin: 0;
+}
+.hh-diff i {
+  font-style: normal;
+  color: #5a776b;
+}
+.hh-diff strong {
+  color: #145b48;
+}
+@media (max-width: 600px) {
+  .hh-diff div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .hh-diff dd {
+    gap: 8px;
+  }
+  .hh-apply {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
