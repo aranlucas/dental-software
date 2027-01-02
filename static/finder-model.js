@@ -136,6 +136,7 @@ window.enamelSearchModel = (() => {
       "share patient portal releases documents files download PDF attachment access image",
     Documents: "attachments upload pdf imaging images",
     Periodontal: "perio probing depths bleeding",
+    Screenings: "periodontal screening sextant PSR BPE BEWE tooth wear",
     "Practice setup":
       "settings providers operatories backup security staff fees hours insurance templates",
     Directory: "patients demographics names address new registration",

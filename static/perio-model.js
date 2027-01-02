@@ -84,6 +84,39 @@ const perioModel = (() => {
       available: (32 - missing - skipped) * 6,
     };
   }
+
+  // Organize the actual recorded values by Universal tooth ranges.
+  // These descriptive rows are independent from all screening scores.
+  function sextants(exam) {
+    return [
+      ["Upper right", 1, 5],
+      ["Upper anterior", 6, 11],
+      ["Upper left", 12, 16],
+      ["Lower right", 28, 32],
+      ["Lower anterior", 22, 27],
+      ["Lower left", 17, 21],
+    ].map(([label, first, last]) => {
+      const teeth = numbers
+        .slice(first - 1, last)
+        .map((n) => find(exam, n))
+        .filter((t) => !inactive(t));
+      const sites = teeth.flatMap((t) => t?.sites || []);
+      const recorded = sites.map((s) => s.probing_depth_mm).filter(number);
+      const flags = sites.filter((s) => typeof s.bleeding === "boolean");
+      return {
+        label,
+        first,
+        last,
+        eligible: 6 * teeth.length,
+        count: recorded.length,
+        low: recorded.length ? Math.min(...recorded) : null,
+        high: recorded.length ? Math.max(...recorded) : null,
+        mean: recorded.length ? recorded.reduce((sum, x) => sum + x, 0) / recorded.length : null,
+        flags: flags.length,
+        bleeding: flags.filter((s) => s.bleeding).length,
+      };
+    });
+  }
   function series(exam, base) {
     if (!exam?.patient_id || (base && exam.patient_id !== base.patient_id))
       throw Error("Compare exams for one patient.");
@@ -227,6 +260,7 @@ const perioModel = (() => {
     delta,
     name,
     summary,
+    sextants,
     series,
     order,
     step,

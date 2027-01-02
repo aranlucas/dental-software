@@ -90,6 +90,7 @@ impl Filter {
     pub(super) fn parent(&self, k: &str, only: Option<&str>) -> bool {
         self.enabled()
             && match only {
+                Some(screenings::EXAM) => k == "perio_exams",
                 Some("exam_addenda") => matches!(k, "examinations" | "tooth_findings"),
                 Some("examinations") => k == "tooth_findings",
                 Some("note_endorsements") => k == "signed_notes",
@@ -130,6 +131,10 @@ impl Filter {
             }
             "exam_addenda" => m.inherit("examinations", &v["exam_id"]),
             "image_series" => m.list(&v["slots"]),
+            screenings::EXAM => {
+                m.inherit("perio_exams", &v["chart"]["id"]);
+                m.inherit(screenings::EXAM, &v["supersedes_id"]);
+            }
             "perio_exams" => {
                 for t in values(&v["teeth"]).filter(|t| measured(t)) {
                     m.add(&t["tooth"]);

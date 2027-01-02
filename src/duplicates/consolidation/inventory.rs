@@ -149,6 +149,13 @@ pub(super) fn read(
             out.block(key);
         }
     }
+    if out.counts.contains_key(screenings::EXAM) {
+        let records = patient_records(c, screenings::EXAM, pid)?;
+        let reviews = screenings::open_reviews(&records);
+        if reviews > 0 {
+            out.blockers.insert("Screening follow-up", reviews);
+        }
+    }
     let outstanding = out.files.difference(&out.reviewed).count();
     if outstanding > 0 {
         out.blockers

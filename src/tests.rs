@@ -2429,6 +2429,7 @@ mod route_slips;
 mod routing;
 mod rx;
 mod schedule_copy;
+mod screenings;
 mod sequence_revision;
 mod sequences;
 mod series;
