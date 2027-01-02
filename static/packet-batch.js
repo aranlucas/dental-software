@@ -2,15 +2,16 @@
 (() => {
   const { notice, confirm, check, dialog, requestId, byId: get, button: b, summary } = workspace;
   const due = (q) => q.lines.filter((l) => l.status === "due");
+  function title(x) {
+    return `${x.title} · v${x.version}${x.translation ? ` · ${x.translation.title} · ${window.enamelTranslations.tag(x.translation)}` : ""}`;
+  }
   function choices(data) {
     return data
       .map((q, i) => {
         const p = patient(q.patient_id);
         return `<div class="fp-pick">${check(`pick_${i}`, `${p.name} · Visit #${q.appointment_id} · ${q.start.slice(11, 16)} · ${get("form_packets", q.packet_id).name}`, `data-packet-index="${i}"`)}
        <small>Patient #${p.id} · ${esc(p.dob || "Birth date unavailable")}</small><p>${esc(
-         due(q)
-           .map((x) => `${x.title} · v${x.version}`)
-           .join(", "),
+         due(q).map(title).join(", "),
        )}</p></div>`;
       })
       .join("");
@@ -21,7 +22,7 @@
         (v) => `<section class="fp-review">
     <h4>${esc(v.person.name)} · Visit #${v.appointment_id} · ${esc(v.start.slice(11, 16))}</h4>
     <small>Patient #${v.patient_id} · ${esc(v.person.dob || "Birth date unavailable")}</small>
-    ${v.forms.map((f) => `<p><strong>${esc(f.title)}</strong> · v${f.version}<small>${f.sources.map((s) => `${esc(s.name)} · #${s.appointment_id}`).join(" / ")}</small></p>`).join("")}
+    ${v.forms.map((f) => `<p><strong>${esc(title(f))}</strong><small>${f.sources.map((s) => `${esc(s.name)} · #${s.appointment_id}`).join(" / ")}</small></p>`).join("")}
     </section>`,
       )
       .join("");

@@ -56,7 +56,12 @@ pub(super) fn available(c: &Connection, s: &Session) -> ApiResult<Vec<Value>> {
             && !corrected(c, s.id(), id)?
             && forms::verify(&f).is_ok()
         {
-            result.push(json!({"id":id,"title":f["template_snapshot"]["title"],"signed_at":f["finalized_at"]}));
+            let mut entry = json!({"id":id,"title":f["template_snapshot"]["title"],"signed_at":f["finalized_at"]});
+            if let Some(t) = f.get("translation") {
+                entry["language"] = t["language"].clone();
+                entry["title"] = t["content"]["title"].clone();
+            }
+            result.push(entry);
         }
     }
     Ok(result)
@@ -93,17 +98,27 @@ pub(super) fn open(c: &Connection, s: &Session, v: &Value) -> ApiResult<Value> {
     )?;
     let t = &f["template_snapshot"];
     let visible = forms::conditions::visible(t, &f["answers"])?;
-    let answers = t["fields"]
+    let doc = wording::document(&f)?;
+    let answers = doc["fields"]
         .as_array()
         .ok_or_else(|| bad("Check the form version."))?
         .iter()
         .filter(|field| field["key"].as_str().is_some_and(|k| visible.contains(k)))
         .map(|field| {
             let key = field["key"].as_str().unwrap_or_default();
-            json!({"label":field["label"],"value":f["answers"][key]})
+            let stored = &f["answers"][key];
+            let display = field["options"]
+                .as_array()
+                .and_then(|values| values.iter().position(|value| value == stored))
+                .and_then(|index| field["option_labels"].get(index))
+                .unwrap_or(stored);
+            json!({"label":field["label"],"value":display})
         })
         .collect::<Vec<_>>();
-    Ok(
-        json!({"id":id,"consent":consents::patient_copy(&f),"patient":f["patient_snapshot"]["name"],"title":t["title"],"body":t["body"],"version":t["version"],"answers":answers,"signature":f["signature"],"signed_at":f["finalized_at"],"allow_print":s.scope["allow_form_print"]==true}),
-    )
+    let mut result = json!({"id":id,"consent":consents::patient_copy(&f),"patient":f["patient_snapshot"]["name"],"title":doc["title"],"body":doc["body"],"version":t["version"],"answers":answers,"signature":f["signature"],"signed_at":f["finalized_at"],"allow_print":s.scope["allow_form_print"]==true});
+    if let Some(copy) = f.get("translation") {
+        result["language"] = copy["language"].clone();
+        result["language_name"] = copy["name"].clone();
+    }
+    Ok(result)
 }

@@ -305,10 +305,28 @@
       cases.length && role("admin", "clinician")
         ? `<div class="wide">${workspace.select("case_id", "Treatment decision (optional)", [["", "No case shared"], ...cases.map((c) => [c.id, `${c.name} · #${c.id}`])])}<small>Releases the selected options, procedure descriptions and cost estimates for the patient’s decision. Staff notes stay private.</small></div>`
         : "";
+    const languages = new Map(
+      drafts.map((d) => [
+        d.id,
+        window.enamelTranslations
+          .active(d.template_snapshot.id)
+          .sort((a, b) => (a.language < b.language ? -1 : a.language > b.language ? 1 : 0)),
+      ]),
+    );
     const choices = drafts
       .map(
         (d) =>
-          `<label><input type="checkbox" name="release_${d.id}" ${selected.includes(d.id) ? "checked" : ""}>${esc(d.template_snapshot.title)} · #${d.id}${d.consent ? " · " + esc(d.consent.services.map((p) => window.enamelConsentDocument.line(p)).join(", ")) : ""}</label>`,
+          `<label><input type="checkbox" name="release_${d.id}" ${selected.includes(d.id) ? "checked" : ""}>${esc(d.template_snapshot.title)} · #${d.id}${
+            languages.get(d.id).length
+              ? " · Original + " +
+                esc(
+                  languages
+                    .get(d.id)
+                    .map((x) => window.enamelTranslations.tag(x))
+                    .join(", "),
+                )
+              : ""
+          }${d.consent ? " · " + esc(d.consent.services.map((p) => window.enamelConsentDocument.line(p)).join(", ")) : ""}</label>`,
       )
       .join("");
     let grants;
@@ -332,10 +350,14 @@
         `<div class="procedure-checks">${choices}${choices ? `<label><input type="checkbox" name="allow_form_print" disabled>Offer printing of forms signed on this pass · private device only</label>` : ""}${offerHistory}${role("admin") ? '<label><input type="checkbox" name="balance">Include current balance, recent activity and three latest statements</label>' : ""}<label><input type="checkbox" name="booking">Offer appointment times</label></div>` +
         `<div class="patient-field-grid wide" id="offer-details" hidden>${field("start", "First opening", "datetime-local", dayOffset(localDate(), 1) + "T09:00", "required")}${field("reason", "Visit label", "text", "Dental visit", "required maxlength=140")}${place("provider", "Provider", providers, prev?.provider, "Dr. Morgan")}${place("operatory", "Operatory", rooms, prev?.operatory, "Room 1")}${field("duration", "Minutes per visit", "number", 30, "required min=15 max=180 step=5")}${field("count", "Consecutive openings", "number", 2, "required min=1 max=12")}<p class="wide muted">Offer up to 12 consecutive times on one day. All times must be available. The patient may book one of them. Offering a time does not reserve it.</p></div>`,
       async (d) => {
+        const formIds = drafts.filter((f) => d[`release_${f.id}`]).map((f) => f.id);
         const issued = await api("portal/issue", {
           patient_id: p.id,
           intake_prefills: grants(),
-          form_ids: drafts.filter((f) => d[`release_${f.id}`]).map((f) => f.id),
+          form_ids: formIds,
+          form_languages: Object.fromEntries(
+            formIds.map((id) => [id, languages.get(id).map((x) => x.id)]),
+          ),
           allow_form_print: !!d.allow_form_print,
           show_balance: !!d.balance,
           show_payments: !!d.payments,

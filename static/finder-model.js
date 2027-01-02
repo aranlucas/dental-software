@@ -92,6 +92,7 @@ window.enamelSearchModel = (() => {
     "Feedback review": "survey results follow up portal reply comment customer service inbox requests",
     "Survey invitations": "patient feedback requests opt in decline timing checkout satisfaction survey automation",
     "Survey results": "patient experience NPS recommendation CSAT satisfaction feedback comments",
+    "Form languages": "translations Spanish bilingual wording intake consent questionnaire language interpreter",
     "Instruction templates": "post-op language procedure handouts aftercare",
     "Aftercare review": "post-op instructions callback follow up handout",
     "Clinical notes": "missing documentation incomplete clinical note task unsigned progress notes co-signatures providers unlinked",

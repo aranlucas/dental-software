@@ -161,9 +161,9 @@ fn build(c: &Connection, v: &Value) -> ApiResult<Value> {
     {
         return Err(conflict("Choose an active consent template."));
     }
-    Ok(
-        json!({"patient_snapshot":{"name":p["name"],"dob":p["dob"],"id":p["id"]},"template_snapshot":version,"consent":scope(c,v)?}),
-    )
+    let mut form = json!({"patient_snapshot":{"name":p["name"],"dob":p["dob"],"id":p["id"]},"template_snapshot":version,"consent":scope(c,v)?});
+    translations::preferred(c, &p, &mut form)?;
+    Ok(form)
 }
 
 pub(crate) fn check(c: &Connection, form: &Value) -> ApiResult<()> {

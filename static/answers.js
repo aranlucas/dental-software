@@ -264,7 +264,7 @@
             row([
               esc(fieldLabel(v, key)),
               ...(earlier ? [compare.previous(doc, key)] : []),
-              `<span class="ik-value">${esc(answer || "Blank · ignored")}</span>`,
+              `<span class="ik-value">${esc(answer || "Blank · ignored")}</span>${window.enamelTranslations.captured(f, key)}`,
               esc(links[name]),
             ]),
           ),
@@ -282,6 +282,9 @@
       note(
         `${patient(f.patient_id).name} · ${v.title} · Form #${f.id} · Signed by ${f.signature.signer_name} on ${date(f.finalized_at)}`,
       ) +
+        (f.translation
+          ? `<div class="wide">${window.enamelTranslations.context(doc.current.translation)}${notice("The chart receives the original option value. Check the wording the patient signed beside it.")}</div>`
+          : "") +
         compare.routeIntro(doc) +
         groups.map(section).join("") +
         confirm("I checked this patient’s signed answers and selected the appropriate reviewers."),

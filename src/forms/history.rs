@@ -45,6 +45,7 @@ impl Series {
                 return Ok(None);
             }
             if replacement["correction"]["source_sha256"] != source["sha256"]
+                || replacement.get("translation") != source.get("translation")
                 || replacement["template_snapshot"] != source["template_snapshot"]
                 || replacement["patient_snapshot"] != source["patient_snapshot"]
             {

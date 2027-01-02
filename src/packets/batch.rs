@@ -84,10 +84,15 @@ fn group(idx: &Index, day: NaiveDate, inputs: &[Value]) -> ApiResult<Value> {
             if count > 250 {
                 return Err(bad("Reduce the selection to 250 new forms or fewer."));
             }
-            forms.entry((pid, visit)).or_default().push(json!({
+            let mut entry = json!({
                 "template_id":tpl,"version_id":version["id"],"title":version["title"],
                 "version":version["version"],"sources":sources
-            }));
+            });
+            let choice = idx.language(pid, version);
+            if !choice.is_null() {
+                entry["translation"] = choice;
+            }
+            forms.entry((pid, visit)).or_default().push(entry);
         }
     }
     let mut visits = Vec::new();
@@ -150,10 +155,7 @@ pub(super) async fn prepare(
         let mut prepared = vec![];
         let mut form_ids = vec![];
         for line in item["forms"].as_array().ok_or_else(invalid_preview)? {
-            let form = forms::start(&tx, &person, integer(line, "template_id")?)?;
-            if form["template_snapshot"]["id"] != line["version_id"] {
-                return Err(invalid_preview());
-            }
+            let form = create_reviewed(&tx, &person, line)?;
             form_ids.push(form["id"].clone());
             prepared.push(json!({"form_id":form["id"],"template_id":line["template_id"],"sources":line["sources"]}));
         }

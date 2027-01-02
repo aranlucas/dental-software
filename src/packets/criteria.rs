@@ -99,6 +99,7 @@ pub(super) struct Subject {
     born: Option<NaiveDate>,
     identity: String,
     pub(super) preview: Value,
+    pub(super) language: String,
 }
 impl Subject {
     pub(super) fn new(p: &Value) -> Self {
@@ -107,6 +108,7 @@ impl Subject {
         Self {
             born,
             identity,
+            language: p["language"].as_str().unwrap_or("").to_owned(),
             preview: json!({"name":p["name"],"dob":p["dob"]}),
         }
     }

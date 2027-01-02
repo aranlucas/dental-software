@@ -28,8 +28,8 @@
           .map((s) => `<br>${html(s)}`)
           .join("")}</p>`
       : "";
-  const when = (s) =>
-    new Date(s).toLocaleString([], {
+  const when = (s, locale = []) =>
+    new Date(s).toLocaleString(locale, {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -57,6 +57,7 @@
     }
     clearTimeout(fileTimer);
     finish = null;
+    inLanguage({});
     modal.close();
     $("#fields").replaceChildren();
     $("#modal-title").textContent = "";
@@ -905,12 +906,7 @@
     if (view.representatives) return representativeView();
     const { visits, forms, offers, billing, messages } = view;
     const whenEnds = time(new Date(view.expires * 1000));
-    const formsList = forms
-      .map(
-        (f) =>
-          `<div class="line"><div><h3>${html(f.title)}</h3>${f.consent ? `<small>${f.consent.services.length} procedure(s) · Sign by ${html(f.consent.sign_by)}</small>` : ""}</div>${f.prior_available ? actions(button("Review previous answers", `prior:${f.id}`, true), button("Start blank", `form:${f.id}`)) : button("Review form", `form:${f.id}`)}</div>`,
-      )
-      .join("");
+    const formsList = forms.map(releasedCard).join("");
 
     const reservations = (view.reservations || [])
       .map(
@@ -940,14 +936,15 @@
     if (busy) return;
     busy = true;
     const seq = epoch;
-    for (const btn of document.querySelectorAll("button")) btn.disabled = true;
+    for (const btn of document.querySelectorAll("button,[data-form-language]")) btn.disabled = true;
     try {
       await fn();
     } catch (err) {
       if (seq === epoch) error(err);
     } finally {
       if (seq === epoch) busy = false;
-      for (const btn of document.querySelectorAll("button")) btn.disabled = false;
+      for (const btn of document.querySelectorAll("button,[data-form-language]"))
+        btn.disabled = false;
     }
   }
   async function save(data, success) {
@@ -987,9 +984,85 @@
     );
   }
 
+  function spanish(f) {
+    return f?.language?.split("-")[0] === "es";
+  }
+  const tr = (f, en, es) => (spanish(f) ? es : en);
+  function inLanguage(f) {
+    $("#modal-title").lang = f.language || "en";
+    $("#modal-title").dir = "auto";
+    $("#fields").lang = spanish(f) ? "es" : "en";
+    $("#details .actions").lang = spanish(f) ? "es" : "en";
+    $("#details [data-do=cancel]").textContent = tr(f, "Cancel", "Cancelar");
+  }
+  function formActions(f) {
+    return f.prior_available
+      ? actions(
+          button(
+            tr(f, "Review previous answers", "Revisar respuestas anteriores"),
+            `prior:${f.id}`,
+            true,
+          ),
+          button(tr(f, "Start blank", "Empezar en blanco"), `form:${f.id}`),
+        )
+      : button(tr(f, "Review form", "Revisar formulario"), `form:${f.id}`);
+  }
+  function releasedCard(f) {
+    const choices = f.translations || [];
+    const translated = choices.length > 0;
+    return `<div class="line release-form" data-release-id="${f.id}"><div><h3 lang="${html(f.language || "en")}" dir="auto">${html(f.title)}</h3>${f.consent ? `<small>${f.consent.services.length} ${tr(f, "procedure(s) · Sign by", "procedimiento(s) · Firmar a más tardar el")} ${html(f.consent.sign_by)}</small>` : ""}
+      ${translated ? `<label>Language · Idioma<select data-form-language="${f.id}"><option value="">Original</option>${choices.map((t) => `<option value="${t.id}" lang="${html(t.language)}" ${f.translation_id === t.id ? "selected" : ""}>${html(t.name)}</option>`).join("")}</select></label>` : ""}</div><div data-form-actions>${formActions(f)}</div></div>`;
+  }
+  document.addEventListener("change", (event) => {
+    const control = event.target.closest("[data-form-language]");
+    if (!control || !token || !view?.forms) return;
+    const form = view.forms.find((f) => f.id === Number(control.dataset.formLanguage));
+    if (!form) return;
+    const choice = form.translations?.find((c) => c.id === Number(control.value));
+    const item = control.closest("[data-release-id]"),
+      heading = item.querySelector("h3");
+    heading.textContent = choice?.title || form.original_title;
+    heading.lang = choice?.language || "en";
+    item.querySelector("[data-form-actions]").innerHTML = formActions({
+      ...form,
+      language: choice?.language,
+    });
+    const caption = item.querySelector("small");
+    if (caption && form.consent)
+      caption.textContent = `${form.consent.services.length} ${tr(choice, "procedure(s) · Sign by", "procedimiento(s) · Firmar a más tardar el")} ${form.consent.sign_by}`;
+  });
+  async function openReleasedForm(f, prior) {
+    if (!f) return;
+    let entry = f;
+    if (f.translations?.length) {
+      const selector = $(`[data-form-language="${f.id}"]`);
+      if (!selector) return;
+      const selected = selector.value;
+      const reply = await send({
+        action: "form_wording",
+        id: f.id,
+        translation_id: selected ? Number(selected) : null,
+      });
+      if (
+        !reply ||
+        !selector.isConnected ||
+        selector.value !== selected ||
+        reply.id !== f.id ||
+        !view?.forms?.includes(f)
+      )
+        return;
+      entry = { ...reply, consent: f.consent, prior_available: f.prior_available };
+    }
+    return prior ? reviewPrior(entry) : sign(entry);
+  }
+  const displayed = (field, value) => {
+    const i = field?.options?.indexOf(value) ?? -1;
+    return i === -1 ? value : (field.option_labels?.[i] ?? value);
+  };
   function signedForms() {
     if (!view.signed_forms?.length) return "";
-    return `<div class="portal-receipts"><h3>Signed this session</h3><p>These copies close when you sign out. Contact the practice for a later copy or a correction.</p>${view.signed_forms.map((f) => `<div class="line"><div><strong>${html(f.title)}</strong><br><small>${html(when(f.signed_at))}</small></div>${button("View signed form", `receipt:${f.id}`)}</div>`).join("")}</div>`;
+    const es = view.signed_forms.every(spanish);
+    return `<div class="portal-receipts"><h3>${es ? "Formularios firmados en esta sesión" : "Signed this session"}</h3><p>${es ? "Estas copias se cerrarán al salir. Comuníquese con la clínica para solicitar otra copia o una corrección." : "These copies close when you sign out. Contact the practice for a later copy or a correction."}</p>${view.signed_forms.map((f) => `<div class="line"><div><strong>${html(f.title)}</strong><br><small>${html(when(f.signed_at, tr(f, [], "es")))}</small></div>${button(tr(f, "View signed form", "Ver formulario firmado"), `receipt:${f.id}`)}</div>`).join("")}</div>`;
   }
   function formCopy(f) {
     const s = f.signature;
@@ -997,19 +1070,19 @@
       value === false
         ? "No"
         : value === true
-          ? "Yes"
+          ? tr(f, "Yes", "Sí")
           : value == null || value === ""
-            ? "No answer"
+            ? tr(f, "No answer", "Sin respuesta")
             : value;
-    return `<article class="signed-form-copy">
-    <div class="mini">Signed form · #${f.id} · Version ${f.version}</div>
-    <h2>${html(f.title)}</h2><p><strong>${html(f.patient)}</strong> · ${html(new Date(f.signed_at).toLocaleString())}</p>
-    ${window.enamelConsentDocument.contents(f.consent)}<div class="copy">${html(f.body)}</div>
-    ${!f.answers.length ? "" : `<h3>Answers</h3><dl>${f.answers.map((a) => `<div><dt>${html(a.label)}</dt><dd>${html(answer(a.value))}</dd></div>`).join("")}</dl>`}
-    <div class="signed-form-mark"><h3>${s.method === "typed" ? "Typed" : "Drawn"} signature</h3>
-    ${window.enamelCaseInk.drawing(s)}<p><strong>${html(s.signer_name)}</strong> · ${s.signer_role === "guardian" ? `Guardian (${html(s.guardian_relationship)})` : "Patient"}</p>
-    <small>The signer reviewed this form and confirmed the answers.</small></div>
-    <p class="mini">Fictional record · Patient copy</p></article>`;
+    return `<article class="signed-form-copy" lang="${spanish(f) ? "es" : "en"}">
+    <div class="mini">${tr(f, "Signed form", "Formulario firmado")} · #${f.id} · ${tr(f, "Version", "Versión")} ${f.version}${f.language_name ? " · " + html(f.language_name) : ""}</div>
+    <h2 lang="${html(f.language || "en")}" dir="auto">${html(f.title)}</h2><p><strong>${html(f.patient)}</strong> · ${html(new Date(f.signed_at).toLocaleString(tr(f, [], "es"), { dateStyle: "long", timeStyle: "medium" }))}</p>
+    ${window.enamelConsentDocument.contents(f.consent, spanish(f))}<div lang="${html(f.language || "en")}" dir="auto" class="copy">${html(f.body)}</div>
+    ${!f.answers.length ? "" : `<h3>${tr(f, "Answers", "Respuestas")}</h3><dl lang="${html(f.language || "en")}" dir="auto">${f.answers.map((a) => `<div><dt>${html(a.label)}</dt><dd>${html(answer(a.value))}</dd></div>`).join("")}</dl>`}
+    <div class="signed-form-mark"><h3>${s.method === "typed" ? tr(f, "Typed signature", "Firma escrita con teclado") : tr(f, "Drawn signature", "Firma dibujada")}</h3>
+    ${window.enamelCaseInk.drawing(s)}<p><strong>${html(s.signer_name)}</strong> · ${s.signer_role === "guardian" ? `${tr(f, "Guardian", "Tutor")} (${html(s.guardian_relationship)})` : tr(f, "Patient", "Paciente")}</p>
+    <small>${tr(f, "The signer reviewed this form and confirmed the answers.", "La persona firmante revisó este formulario y confirmó las respuestas.")}</small></div>
+    <p class="mini">${tr(f, "Fictional record · Patient copy", "Expediente ficticio · Copia para el paciente")}</p></article>`;
   }
   async function openFormReceipt(id) {
     const session = view;
@@ -1018,14 +1091,15 @@
     if (!copy || view !== session) return;
     shownForm = copy;
     ask(
-      "Your signed form",
+      tr(copy, "Your signed form", "Su formulario firmado"),
       formCopy(copy) +
         (copy.allow_print
-          ? `<div class="hs-print-option"><p>Use a private device and printer. Collect every page.</p>${button("Print signed form", "receipt-print")}</div>`
+          ? `<div class="hs-print-option"><p>${tr(copy, "Use a private device and printer. Collect every page.", "Use un dispositivo y una impresora privados. Recoja todas las páginas.")}</p>${button(tr(copy, "Print signed form", "Imprimir formulario firmado"), "receipt-print")}</div>`
           : ""),
-      "Done",
+      tr(copy, "Done", "Listo"),
       closeModal,
     );
+    inLanguage(copy);
   }
   async function printFormReceipt() {
     const initial = shownForm;
@@ -1054,15 +1128,15 @@
       output.remove();
     }
   }
-  function answerField(f) {
+  function answerField(f, doc) {
     const key = `answer-${html(f.key)}`,
-      caption = html(f.label) + (f.required ? "" : " (optional)"),
+      caption = html(f.label) + (f.required ? "" : tr(doc, " (optional)", " (opcional)")),
       req = f.required ? "required" : "";
     if (f.type === "checkbox")
       return `<label class="check"><input name="${key}" type="checkbox" ${req}>${caption}</label>`;
     let input = `<input name="${key}" type="date" ${req}>`;
     if (f.type === "select")
-      input = `<select name="${key}" ${req}><option value="">Choose an option</option>${f.options.map((o) => `<option value="${html(o)}">${html(o)}</option>`).join("")}</select>`;
+      input = `<select name="${key}" ${req}><option value="">${tr(doc, "Choose an option", "Seleccione una opción")}</option>${f.options.map((o) => `<option value="${html(o)}">${html(displayed(f, o))}</option>`).join("")}</select>`;
     if (f.type === "text")
       input = `<textarea rows="2" name="${key}" maxlength="20000" ${req}></textarea>`;
     return `<label>${caption}${input}</label>`;
@@ -1082,18 +1156,32 @@
       }
       return selected;
     }
-    const value = (v) => (v === true ? "Yes" : v === false ? "No" : v);
+    const field = (q) => f.fields.find((x) => x.key === q.key);
+    const value = (q) =>
+      q.answer === true
+        ? tr(f, "Yes", "Sí")
+        : q.answer === false
+          ? "No"
+          : displayed(field(q), q.answer);
     ask(
-      "Review previous answers",
-      `<h3>${html(f.title)}</h3><p>Signed ${html(when(doc.signed_at))}. Select the answers you want to use as a starting point. You can change them on the next screen. Nothing is filed until you sign.</p>
-         <div class="prior-choices">${doc.items.map((q, i) => `<label class="check"><input id="prior-${i}" type="checkbox"><span>${html(q.label)}<strong>${html(value(q.answer))}</strong>${q.parent ? `<small>Choose “${html(doc.items.find((p) => p.key === q.parent)?.label)}” first.</small>` : ""}</span></label>`).join("")}</div>`,
-      "Use selected answers",
+      tr(f, "Review previous answers", "Revisar respuestas anteriores"),
+      `<h3>${html(f.title)}</h3><p>${tr(f, "Signed", "Firma del")} ${html(when(doc.signed_at, tr(f, [], "es")))}. ${tr(f, "Select the answers you want to use as a starting point. You can change them on the next screen. Nothing is filed until you sign.", "Elija las respuestas que desea usar. Puede cambiarlas en la siguiente pantalla. Nada se guarda hasta que firme.")}</p>
+         <div class="prior-choices">${doc.items.map((q, i) => `<label class="check"><input id="prior-${i}" type="checkbox"><span>${html(field(q)?.label || q.label)}<strong>${html(value(q))}</strong>${q.parent ? `<small>${tr(f, "First choose", "Primero elija")} “${html(f.fields.find((p) => p.key === q.parent)?.label)}”.</small>` : ""}</span></label>`).join("")}</div>`,
+      tr(f, "Use selected answers", "Usar respuestas seleccionadas"),
       () => {
         const data = chosen();
-        if (!data.size) throw Error("Select at least one answer or cancel to start blank.");
+        if (!data.size)
+          throw Error(
+            tr(
+              f,
+              "Select at least one answer or cancel to start blank.",
+              "Seleccione al menos una respuesta o cancele para empezar en blanco.",
+            ),
+          );
         sign(f, data);
       },
     );
+    inLanguage(f);
     $("#fields .prior-choices").addEventListener("change", chosen);
     chosen();
   }
@@ -1101,21 +1189,22 @@
     let signature, readAnswers;
     ask(
       f.title,
-      `${window.enamelConsentDocument.contents(f.consent)}<div class="copy">${html(f.body)}</div>${prior ? `<p class="using-prior">Using ${prior.size} previous ${prior.size === 1 ? "answer" : "answers"}. Check every answer before you sign. To start blank, cancel and choose Start blank.</p>` : ""}${f.fields.map(answerField).join("")}<hr><h3>Review & sign</h3><p>Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.</p><label>Your full name<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true)}<label class="check"><input type="checkbox" name="acknowledged" required>I reviewed the form, confirm my answers and agree to sign.</label>`,
-      "Sign & submit",
+      `${window.enamelConsentDocument.contents(f.consent, spanish(f))}<div class="copy" dir="auto" lang="${html(f.language || "en")}">${html(f.body)}</div>${prior ? `<p class="using-prior">${spanish(f) ? `Respuestas anteriores seleccionadas · ${prior.size}. Revise cada respuesta antes de firmar. Para empezar en blanco, cancele y elija Empezar en blanco.` : `Using ${prior.size} previous ${prior.size === 1 ? "answer" : "answers"}. Check every answer before you sign. To start blank, cancel and choose Start blank.`}</p>` : ""}<div class="released-questions" lang="${html(f.language || "en")}" dir="auto">${f.fields.map((q) => answerField(q, f)).join("")}</div><hr><h3>${tr(f, "Review & sign", "Revisar y firmar")}</h3><p>${tr(f, "Review the information above. Once signed it will become part of this fictional record. Contact the office for corrections.", "Revise la información anterior. Una vez firmada, formará parte de este expediente ficticio. Para hacer correcciones, comuníquese con la clínica.")}</p><label>${tr(f, "Your full name", "Su nombre completo")}<input name="signer_name" maxlength="200" required></label>${window.enamelCaseInk.fields(false, true, spanish(f))}<label class="check"><input type="checkbox" name="acknowledged" required>${tr(f, "I reviewed the form, confirm my answers and agree to sign.", "He revisado el formulario, confirmo mis respuestas y acepto firmar.")}</label>`,
+      tr(f, "Sign & submit", "Firmar y enviar"),
       (d) => {
         const answers = readAnswers();
         return save(
           {
             action: "sign",
             id: f.id,
+            ...(Object.hasOwn(f, "translation_id") ? { translation_id: f.translation_id } : {}),
             ...(prior ? { prior_fields: [...prior.keys()] } : {}),
             answers,
             ...signature(),
             signer_name: d.signer_name,
             acknowledged: !!d.acknowledged,
           },
-          `${f.title} signed and filed.`,
+          tr(f, `${f.title} signed and filed.`, `${f.title} · Formulario firmado y guardado.`),
         );
       },
     );
@@ -1127,6 +1216,7 @@
         else control.value = value;
       }
     }
+    inLanguage(f);
     signature = window.enamelCaseInk.bind(modal);
     readAnswers = window.enamelFormConditions.bind($("#fields"), f.fields, "answer-");
   }
@@ -1169,8 +1259,8 @@
     if (key === "share-question") return compose("Files from the practice");
     if (key === "receipt") return run(() => openFormReceipt(+id));
     if (key === "receipt-print") return run(printFormReceipt);
-    if (key === "prior") return run(() => reviewPrior(item(view.forms)));
-    if (key === "form") return sign(item(view.forms));
+    if (key === "prior" || key === "form")
+      return run(() => openReleasedForm(item(view.forms), key === "prior"));
     if (key === "membership") return membershipDecision(id);
     if (key === "ask-membership" && view.membership)
       return compose(`Membership offer #${view.membership.id}`);

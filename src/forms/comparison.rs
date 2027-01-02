@@ -21,8 +21,12 @@ pub(crate) async fn get_comparison(
     Ok(Json(out))
 }
 fn meta(f: &Value) -> Value {
-    json!({"id":f["id"],"title":f["template_snapshot"]["title"],"version":f["template_snapshot"]["version"],
-         "signed_at":f["finalized_at"],"corrects":f["correction"]["source_id"]})
+    let mut out = json!({"id":f["id"],"title":f["template_snapshot"]["title"],"version":f["template_snapshot"]["version"],
+         "signed_at":f["finalized_at"],"corrects":f["correction"]["source_id"]});
+    if let Some(t) = f.get("translation") {
+        out["translation"] = translations::summary(t);
+    }
+    out
 }
 fn answer(f: &Value, key: &str, shown: &HashSet<String>) -> Value {
     if !shown.contains(key) {
@@ -44,8 +48,8 @@ fn rows(old: &Value, current: &Value) -> ApiResult<Vec<Value>> {
         if !previous.contains(k) && !visible.contains(k) {
             continue;
         }
-        let before = answer(old, k, &previous);
-        let now = answer(current, k, &visible);
+        let mut before = answer(old, k, &previous);
+        let mut now = answer(current, k, &visible);
         let change = if before == now {
             "same"
         } else if before["state"] == "hidden" {
@@ -59,6 +63,14 @@ fn rows(old: &Value, current: &Value) -> ApiResult<Vec<Value>> {
         } else {
             "changed"
         };
+        // A language change alone is not a change in the answer.
+        for (side, signed) in [(&mut before, old), (&mut now, current)] {
+            if side["state"] != "hidden"
+                && let Some(printed) = translations::wording(signed, &f)
+            {
+                side["wording"] = printed;
+            }
+        }
         let copied = current["prefill"]["source_id"] == old["id"]
             && current["prefill"]["fields"]
                 .as_array()

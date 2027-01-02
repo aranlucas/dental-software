@@ -1,0 +1,147 @@
+.form-lang-template,
+.form-lang-banner {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 16px 0;
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+}
+.form-lang-template header,
+.form-lang-row,
+.form-lang-banner,
+.form-lang-template .actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.form-lang-row {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.form-lang-template h3,
+.form-lang-head h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.form-lang-page small,
+.form-lang-page p,
+.form-lang-head p,
+.form-lang-banner p {
+  color: #506861;
+  font-size: 13px;
+  margin: 5px 0 0;
+}
+.form-lang-row small,
+.form-lang-pair small {
+  display: block;
+}
+.form-lang-banner {
+  background: #f2f8f6;
+}
+.form-lang-banner strong {
+  font-size: 14px;
+}
+.form-lang-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding: 10px 0;
+  line-height: 1.5;
+}
+.form-lang-pair span,
+.form-lang-copy p {
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.form-lang-pair small {
+  font-size: 12px;
+  color: #516d64;
+  margin-bottom: 4px;
+}
+.form-lang-pairs fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 12px 0 0;
+  padding: 4px 14px 10px;
+}
+.form-lang-pairs legend {
+  max-width: 100%;
+  font-size: 13px;
+  color: #36544b;
+  font-weight: 650;
+}
+.form-lang-details {
+  margin-bottom: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f1f7f5;
+}
+.form-lang-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #0c5d50;
+  font-size: 14px;
+}
+.form-lang-copy {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.form-lang-copy li {
+  margin-bottom: 5px;
+}
+#dialog:has(.form-lang-pairs) #form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90dvh - 54px);
+}
+#dialog:has(.form-lang-pairs) #fields {
+  overflow: auto;
+  min-height: 0;
+  padding: 4px;
+}
+#dialog:has(.form-lang-pairs) .dialog-actions {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 660px) {
+  .form-lang-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .form-lang-template,
+  .form-lang-banner {
+    padding: 14px;
+  }
+  .form-lang-page .actions {
+    gap: 6px;
+    justify-content: flex-start;
+  }
+}
+@media print {
+  .form-lang-banner button {
+    display: none !important;
+  }
+  .form-lang-banner {
+    break-inside: avoid;
+  }
+}
+.form-lang-context,
+.form-lang-signed {
+  display: block;
+  margin: 4px 0;
+  color: #4b665f;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ip-answers > .form-lang-context {
+  grid-column: 1/-1;
+  margin: 0;
+}

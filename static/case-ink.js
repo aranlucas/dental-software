@@ -1,15 +1,16 @@
 "use strict";
 (() => {
-  function fields(office = false, form = false) {
-    return `<div class="case-ink wide" ${form ? "data-portal-form" : ""}>
+  function fields(office = false, form = false, spanish = false) {
+    const tr = (original, es) => (spanish ? es : original);
+    return `<div class="case-ink wide" ${form ? "data-portal-form" : ""} ${spanish ? "data-ink-es" : ""}>
    <div class="ci-select">
-   <label>Signature method<select data-method>${office ? '<option value="reported">Record verbal or paper choice</option>' : ""}<option value="typed">Type name</option><option value="drawn">Draw on screen</option></select></label>
-   <label data-role-label>Signing as<select data-role ${form ? 'name="signer_role"' : ""}><option value="patient">Patient</option><option value="guardian">Guardian</option></select></label>
+   <label>${tr("Signature method", "Método de firma")}<select data-method>${office ? '<option value="reported">Record verbal or paper choice</option>' : ""}<option value="typed">${tr("Type name", "Escribir nombre")}</option><option value="drawn">${tr("Draw on screen", "Dibujar en pantalla")}</option></select></label>
+   <label data-role-label>${tr("Signing as", "Firmo como")}<select data-role ${form ? 'name="signer_role"' : ""}><option value="patient">${tr("Patient", "Paciente")}</option><option value="guardian">${tr("Guardian", "Tutor")}</option></select></label>
    </div>
-   <label data-relation hidden>Relationship to patient<input ${form ? 'name="guardian_relationship"' : ""} maxlength="200" autocomplete="off"></label>
+   <label data-relation hidden>${tr("Relationship to patient", "Parentesco con el paciente")}<input ${form ? 'name="guardian_relationship"' : ""} maxlength="200" autocomplete="off"></label>
    <div data-drawing hidden>
-    <div class="ci-hint"><strong>Draw a fictional signature</strong><button type="button" class="secondary" data-clear>Clear drawing</button></div>
-    <canvas aria-label="Draw a fictional signature or choose Type name above" width="880" height="240"></canvas>
+    <div class="ci-hint"><strong>${tr("Draw a fictional signature", "Dibuje una firma ficticia")}</strong><button type="button" class="secondary" data-clear>${tr("Clear drawing", "Borrar firma")}</button></div>
+    <canvas aria-label="${tr("Draw a fictional signature or choose Type name above", "Dibuje una firma ficticia o elija Escribir nombre")}" width="880" height="240"></canvas>
    </div>
    <small data-info></small>
    </div>`;
@@ -17,6 +18,7 @@
   function bind(parent) {
     const el = parent.querySelector(".case-ink");
     const form = el.hasAttribute("data-portal-form");
+    const tr = (english, es) => (el.hasAttribute("data-ink-es") ? es : english);
     const get = (k) => el.querySelector(`[data-${k}]`);
     const method = get("method"),
       role = get("role"),
@@ -38,7 +40,10 @@
       points = 0;
       full = false;
     }
-    const warning = "Finish the signature or choose Type name.";
+    const warning = tr(
+      "Finish the signature or choose Type name.",
+      "Termine de firmar o elija Escribir nombre.",
+    );
     function clearWarning() {
       const box = parent.querySelector("#form-error, #problem");
       if (box?.textContent === warning) box.textContent = "";
@@ -54,8 +59,14 @@
       relation.required = !get("relation").hidden;
       get("info").textContent = form
         ? draw
-          ? "Sign above with a finger, stylus or mouse. Editing your answers clears the drawing."
-          : "Your typed name will serve as your signature."
+          ? tr(
+              "Sign above with a finger, stylus or mouse. Editing your answers clears the drawing.",
+              "Firme arriba con el dedo, un lápiz digital o el ratón. Si cambia sus respuestas, se borrará la firma.",
+            )
+          : tr(
+              "Your typed name will serve as your signature.",
+              "El nombre que escriba será su firma.",
+            )
         : reported
           ? "Staff record of a reported decision. No patient signature will be stored."
           : "The signer declares this choice using their name" +
@@ -86,7 +97,10 @@
     function limit() {
       full = true;
       pointer = null;
-      get("info").textContent = "Drawing limit reached. Clear and sign again or choose Type name.";
+      get("info").textContent = tr(
+        "Drawing limit reached. Clear and sign again or choose Type name.",
+        "Se alcanzó el límite del dibujo. Borre la firma y vuelva a firmar o elija Escribir nombre.",
+      );
     }
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || pointer !== null || full) return;
