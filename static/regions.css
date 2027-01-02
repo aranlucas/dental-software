@@ -1,0 +1,136 @@
+#region-options .rcm-filters {
+  padding: 14px;
+  align-items: end;
+}
+#region-options label {
+  min-width: 0;
+  max-width: 240px;
+}
+#region-work :is(select, input) {
+  min-width: 0;
+  max-width: 100%;
+}
+.rg-offices {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+  max-height: 50vh;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 10px;
+}
+.rg-offices legend {
+  padding: 0 6px;
+}
+.rg-offices label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.rg-item {
+  display: grid;
+  grid-template-columns: minmax(110px, 23%) 1fr minmax(128px, 23%);
+  gap: 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rg-item:last-child {
+  border-bottom: none;
+}
+.rg-item button {
+  justify-self: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  max-width: 100%;
+}
+.rg-legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rg-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rg-legend span:before {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  background: #08735e;
+  border-radius: 4px;
+}
+.rg-legend span:nth-child(2):before {
+  background: #9aaeb9;
+}
+.rg-bars {
+  display: grid;
+  gap: 4px;
+}
+.rg-line {
+  display: block;
+  height: 11px;
+  background: #edf3f2;
+  border-radius: 3px;
+}
+.rg-line span {
+  display: block;
+  border-radius: 3px;
+  background: #08735e;
+  height: 100%;
+}
+.rg-line.previous span {
+  background: #9aaeb9;
+}
+.rg-line span.negative {
+  background: #b04c46;
+}
+.rg-line.previous span.negative {
+  background: #d19992;
+}
+.rg-amount {
+  display: grid;
+  text-align: right;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rg-amount small {
+  color: var(--muted);
+  font-size: 12px;
+}
+#rg-detail {
+  scroll-margin-top: 6rem;
+}
+#region-work :is(td, th, small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#region-work .actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  #region-options label {
+    max-width: none;
+  }
+  .rg-item {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .rg-bars {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .rg-item > * {
+    min-width: 0;
+  }
+  #rg-detail .work-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
