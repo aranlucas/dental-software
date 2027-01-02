@@ -59,6 +59,14 @@ pub(crate) fn issued(c: &Connection) -> ApiResult<Vec<Value>> {
     Ok(stmt.query_map([],|r|Ok(json!({"packet_id":r.get::<_,i64>(0)?,"patient_id":r.get::<_,i64>(1)?,
    "reference":r.get::<_,String>(2)?,"issued_by":r.get::<_,i64>(3)?,"active":r.get::<_,bool>(4)?,"expires":r.get::<_,i64>(5)?,"allow_reply":r.get::<_,bool>(6)?,"allow_file":r.get::<_,bool>(7)?})))?.collect::<Result<_,_>>()?)
 }
+pub(crate) fn expire_patient(c: &Connection, pid: i64) -> ApiResult<()> {
+    storage(c)?;
+    c.execute(
+        "DELETE FROM temp.specialist_access WHERE patient_id=?",
+        [pid],
+    )?;
+    Ok(())
+}
 pub(super) fn terminate(c: &Connection, id: i64) -> ApiResult<()> {
     storage(c)?;
     c.execute("DELETE FROM temp.specialist_access WHERE packet_id=?", [id])?;

@@ -89,6 +89,24 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 - The selected patient number and recently visited charts stay in memory for the staff session. Signing out or reloading the page clears the selection. Section preferences contain workspace names only.
 - Open a patient search result, select the name card in the header or use **Patients → Overview**. View the next appointment, reminders, contacts, office notes and the clinical or financial details available to your role. Open a visit directly in the chair schedule, print a visit summary, launch a contact or jump to a record. Use the arrows on a long row of section tabs to see more. See [Dentrix Ascend patient overview](https://hsps.pro/DentrixAscend/Help/Using_the_patient_overview.htm).
 
+## Duplicate review
+
+[Open Dental’s post-conversion queries](https://www.opendental.com/manual/convduplicates.html) and [Dentrix Ascend’s duplicate handling](https://hsps.pro/DentrixAscend/Help/Handling_duplicate_patients.htm) describe ways to find and resolve duplicate charts.
+
+1. Administrators and reception staff can open **Patients → Duplicate review**. The queue uses full and preferred names, email addresses and comparable phone numbers across the roster. It flags conflicting birthdates and family relationships. Sharing contact details often has a legitimate explanation.
+2. Filter on evidence, a search term or the selected chart. **Choose two charts** can compare a pair without shared identifiers. Only the contact and registration fields are compared. Previously reviewed pairs remain available even when the fields no longer match. Large contact groups show a partial-results warning beyond 50,000 new pairs. Narrow the search to one chart.
+3. Verify identity independently before choosing **Record decision**. Record different people, a follow-up date or the same person with a preferred chart. Matching birthdates are required for the latter. This step does not move records. Omit clinical and financial details from the verification note. Patient update restrictions also apply to these decisions.
+4. **Needs review or due** includes unreviewed matches, scheduled reviews due today or earlier, reopened decisions and changed profiles. A change to either profile or a new decision during review requires fresh comparison. Earlier dates, authors and decisions stay in the pair history.
+
+### Archive a confirmed duplicate
+
+[Open Dental](https://opendental.com/manual/mergepatients.html) describes combining records. Enamel uses a reversible link similar to [Dentrix Ascend’s duplicate status](https://hsps.pro/DentrixAscend/Help/Handling_duplicate_patients.htm). It preserves the identity on every prior treatment and account entry.
+
+1. After a **Same person** decision, an administrator chooses **Review archival**. Check the preferred chart, the duplicate and the record counts. Resolve outstanding appointments, treatment, claims, balances, unallocated items, active coverage and family responsibilities before proceeding. The checks cover the listed work and selected follow-up queues. Review other clinical concerns, medical alerts, permissions and imported records separately.
+2. Confirm the duplicate chart number and enter an explanation. A fresh check protects against changed profiles, care or accounting activity. The duplicate leaves the directory and quick search. Direct writes to the archived chart are blocked. Scoped patient, representative, specialist and survey access ends on the duplicate. Nothing moves to the other chart automatically.
+3. On the preferred chart choose **Open archived** for the original record. Clinical users can choose **Compare history** for a read-only timeline labeled with both chart numbers. Filter by date or text and expand an entry. Copies, printouts and portal handoffs keep their single-chart scope.
+4. For a mistake, choose **Manage link → Review restoration**, or find the pair using the **Archived duplicates** filter. Restore the previous patient status with a signed explanation. This ends the shared timeline. Old passes stay closed and a new review is required before linking again.
+
 ## Clinical care
 
 | Public reference | What to try in Enamel | Boundary |

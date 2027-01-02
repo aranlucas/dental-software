@@ -283,6 +283,10 @@ async fn issue(
     ))
 }
 
+pub(crate) fn expire_patient(c: &Connection, pid: i64) -> ApiResult<()> {
+    prepare(c)?;
+    representatives::expire(c, pid)
+}
 async fn revoke(
     State(db): State<Db>,
     headers: HeaderMap,

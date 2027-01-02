@@ -39,6 +39,7 @@ mod departures;
 mod diagnosis;
 mod dicom;
 mod discounts;
+mod duplicates;
 mod eligibility;
 mod endo;
 mod enrollments;
@@ -422,6 +423,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
+            || duplicates::PRIVATE.contains(&k)
             || office_calls::PRIVATE.contains(&k)
             || k == tasklists::PRIVATE
             || matches!(k, "report_views" | "analysis_views")
@@ -778,6 +780,7 @@ fn insert(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
 /// Only for validated records, including recurring hours checked as one set.
 fn persist_new(c: &Connection, k: &str, mut v: Value) -> ApiResult<Value> {
     v["created_at"] = json!(Utc::now().to_rfc3339());
+    duplicates::consolidation::guard(c, k, None, &v)?;
     auth::permissions::guard(c, k, None, &v)?;
     c.execute(
         "INSERT INTO records(kind,data) VALUES(?,?)",
@@ -793,6 +796,7 @@ fn save(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> {
     if k == "procedures" {
         discounts::guard_service(c, id, v)?;
     }
+    duplicates::consolidation::guard(c, k, Some(id), v)?;
     auth::permissions::guard(c, k, Some(id), v)?;
     if k == "patients" {
         campaigns::on_change(c, id, v)?;
@@ -822,6 +826,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
+    v["duplicate_charts"] = json!(duplicates::consolidation::links(&c)?);
     v["first_visit_times"] = json!(prospects::holds::reservations(&c)?);
     if actor
         .as_ref()
@@ -1626,6 +1631,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(duplicates::routes())
         .merge(office_calls::routes())
         .merge(staff_chat::routes())
         .merge(tasklists::routes())
