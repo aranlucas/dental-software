@@ -124,3 +124,87 @@
 .rem-date {
   white-space: nowrap;
 }
+#rem-languages {
+  min-width: 0;
+}
+#rem-languages .work-check {
+  align-items: flex-start;
+}
+#rem-languages fieldset {
+  min-width: 0;
+  margin: 14px 0 0;
+  border: 1px solid #d1dfd9;
+  border-radius: 12px;
+  padding: 14px;
+}
+#rem-languages fieldset:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+#rem-languages legend,
+#rem-languages b {
+  font-size: 14px;
+  font-weight: 650;
+}
+#rem-languages .rem-default b {
+  display: block;
+  margin-bottom: 6px;
+}
+#rem-languages .rem-language-identity {
+  display: grid;
+  grid-template-columns: 1fr 2fr 2fr;
+  gap: 10px;
+}
+#rem-languages .rem-language-identity label {
+  min-width: 0;
+}
+#rem-languages .rem-language-copy {
+  background: #f5f9f6;
+}
+#rem-languages [data-remove-lang] {
+  justify-self: end;
+}
+#rem-languages [hidden] {
+  display: none;
+}
+#rem-languages .rem-language-set > p {
+  margin: 0;
+  line-height: 1.45;
+  color: #47645b;
+}
+#rem-languages .rem-language-disable {
+  margin-top: 13px;
+}
+#rem-languages small,
+.rem-language-review small,
+.rem-language-note {
+  display: block;
+  color: #46675c;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  margin-bottom: 5px;
+}
+.rem-language-review summary {
+  cursor: pointer;
+  color: #126d60;
+  font-weight: 600;
+  margin: 6px 0;
+}
+.rem-language-review > div {
+  padding-top: 12px;
+  border-top: 1px solid #d9e6de;
+}
+.rem-language-note.fallback {
+  color: #994800;
+  background: #fff3dc;
+  padding: 4px 8px;
+  border-radius: 5px;
+}
+@media (max-width: 650px) {
+  #rem-languages .rem-language-identity {
+    grid-template-columns: 1fr;
+  }
+  #rem-languages fieldset {
+    padding: 10px;
+  }
+}

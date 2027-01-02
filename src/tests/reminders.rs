@@ -298,3 +298,190 @@ async fn followups_use_visit_end_and_are_suppressed_by_a_pause_or_changed_destin
     post(&app, &t, PROCESS, outcome(&pending, "no_answer"), 409).await;
     assert_eq!(state(&app, &t).await["communications"], json!([]));
 }
+fn multilingual(policy: &str) -> Value {
+    let mut r = rule("portal");
+    r["language_profile"] = json!({"primary":{"language":"en","name":"English","alias":"English"},
+         "alternatives":[
+         {"language":"es","name":"Español","alias":"Spanish","subject":"Su cita en {practice}","body":"Hola {first}, el {date} a las {time}."},
+         {"language":"fr-CA","name":"Français","alias":"French","subject":"Votre rendez-vous","body":"Bonjour {first}, le {date} à {time}."}
+         ],"unmatched":policy,"confirm":true});
+    r
+}
+async fn preference(a: &Router, t: &str, pid: i64, language: &str) {
+    let (s, out) = authenticated_request(
+        a,
+        t,
+        "PUT",
+        &format!("/api/patients/{pid}"),
+        json!({"language":language}),
+    )
+    .await;
+    assert_eq!(s, 200, "{out}");
+}
+#[tokio::test]
+async fn reminder_languages_choose_each_person_even_if_they_share_an_address_and_publish_only_their_message()
+ {
+    let (a, t, _) = demo_with_admin().await;
+    two_visits(&a, &t).await;
+    for (pid, lang) in [(1, "Spanish"), (4, "fr-CA")] {
+        let (s, _) = authenticated_request(
+            &a,
+            &t,
+            "PUT",
+            &format!("/api/patients/{pid}"),
+            json!({"language":lang,"email":"shared@example.invalid"}),
+        )
+        .await;
+        assert_eq!(s, 200);
+    }
+    let rule = multilingual("hold");
+    let published = post(&a, &t, RULE, rule.clone(), 200).await;
+    assert_eq!(post(&a, &t, RULE, rule.clone(), 200).await, published);
+    let result = post(&a, &t, PREVIEW, json!({}), 200).await;
+    let drafts = result["matched"].as_array().unwrap();
+    assert_eq!(drafts.len(), 2);
+    assert_eq!(
+        drafts[0]["language"],
+        json!({"code":"es","name":"Español","mode":"translation","requested":"Spanish"})
+    );
+    assert_eq!(drafts[1]["language"]["code"], "fr-CA");
+    let spanish = text(&drafts[0], "body").unwrap_or_default();
+    let french = text(&drafts[1], "body").unwrap_or_default();
+    assert!(
+        spanish.contains("Hola Alex, el ")
+            && spanish.contains(" de ")
+            && spanish.contains(" a las ")
+    );
+    assert!(spanish.contains(&drafts[0]["source_date"].as_str().unwrap()[11..]));
+    assert!(
+        french.contains("Bonjour Jamie")
+            && french.contains(&drafts[1]["source_date"].as_str().unwrap()[0..10])
+    );
+    for d in drafts {
+        assert!(!d.to_string().contains("alternatives"));
+    }
+    let desk = demo_staff(&a, &t, "receptionist").await;
+    let mut forged = batch(&result);
+    forged["drafts"][1]["language"] = drafts[0]["language"].clone();
+    post(&a, &desk, PREPARE, forged, 409).await;
+    post(&a, &desk, PREPARE, batch(&result), 200).await;
+    let pending = post(&a, &desk, REVIEW, json!({}), 200).await;
+    post(&a, &desk, PROCESS, outcome(&pending, "portal"), 200).await;
+    let (_, view) = portal(&a, &t).await;
+    assert!(view.to_string().contains("Hola Alex"));
+    for hidden in [
+        "Bonjour",
+        "Jamie",
+        "Spanish",
+        "language_profile",
+        "Internal outcome",
+    ] {
+        assert!(!view.to_string().contains(hidden), "{hidden}");
+    }
+    let mut v = rule;
+    v["previous_id"] = published["id"].clone();
+    v["revision"] = published["revision"].clone();
+    v["request_id"] = json!("reminder-language-new-002");
+    post(&a, &t, RULE, v, 200).await;
+    let repeated = post(&a, &t, PREVIEW, json!({}), 200).await;
+    assert_eq!(repeated["matched"], json!([]));
+    assert_eq!(repeated["excluded"].as_array().unwrap().len(), 2);
+}
+#[tokio::test]
+async fn reminder_languages_distinguish_empty_unknown_and_matched_preferences_and_block_stale_batches()
+ {
+    let (a, t, _) = demo_with_admin().await;
+    two_visits(&a, &t).await;
+    preference(&a, &t, 1, "de").await;
+    preference(&a, &t, 4, "").await;
+    let original = post(&a, &t, RULE, multilingual("hold"), 200).await;
+    let held = post(&a, &t, PREVIEW, json!({}), 200).await;
+    assert_eq!(held["matched"].as_array().unwrap().len(), 1);
+    assert_eq!(held["matched"][0]["language"]["mode"], "unspecified");
+    assert_eq!(held["excluded"][0]["patient_id"], 1);
+    assert!(
+        held["excluded"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("language")
+    );
+    let mut changed = multilingual("default");
+    changed["request_id"] = json!("reminders-another-language-choice");
+    changed["previous_id"] = original["id"].clone();
+    changed["revision"] = original["revision"].clone();
+    post(&a, &t, RULE, changed, 200).await;
+    let fallback = post(&a, &t, PREVIEW, json!({}), 200).await;
+    assert_eq!(fallback["matched"].as_array().unwrap().len(), 2);
+    assert_eq!(fallback["matched"][0]["language"]["mode"], "fallback");
+    assert_eq!(fallback["matched"][0]["language"]["code"], "en");
+    preference(&a, &t, 1, "ENGLISH").await;
+    post(&a, &t, PREPARE, batch(&fallback), 409).await;
+    let fresh = post(&a, &t, PREVIEW, json!({}), 200).await;
+    assert_eq!(fresh["matched"][0]["language"]["mode"], "primary");
+    post(&a, &t, PREPARE, batch(&fresh), 200).await;
+    let pending = post(&a, &t, REVIEW, json!({}), 200).await;
+    preference(&a, &t, 4, "eSPAÑOL").await;
+    post(&a, &t, PROCESS, outcome(&pending, "portal"), 409).await;
+    assert_eq!(state(&a, &t).await["communications"], json!([]));
+    let changed = post(&a, &t, REVIEW, json!({}), 200).await;
+    assert_eq!(
+        changed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|i| !i["blocked"].is_null())
+            .count(),
+        1
+    );
+    post(&a, &t, PROCESS, outcome(&pending, "discarded"), 200).await;
+    let next = post(&a, &t, PREVIEW, json!({}), 200).await;
+    assert_eq!(next["matched"][1]["language"]["code"], "es");
+}
+
+#[tokio::test]
+async fn reminder_languages_validate_every_language_including_unsent_alternatives() {
+    let (a, t, _) = demo_with_admin().await;
+    let cfg = multilingual("hold");
+    let desk = demo_staff(&a, &t, "receptionist").await;
+    post(&a, &desk, RULE, cfg.clone(), 403).await;
+    for pointer in [
+        "/primary/language",
+        "/alternatives/0/alias",
+        "/alternatives/1/body",
+        "/alternatives/1/subject",
+    ] {
+        let mut v = cfg.clone();
+        *v["language_profile"].pointer_mut(pointer).unwrap() = json!("");
+        post(&a, &t, RULE, v, 422).await;
+    }
+    for (key, value) in [
+        ("/confirm", json!(false)),
+        ("/unmatched", json!("translate")),
+        ("/unmatched", json!(" hold ")),
+        ("/primary/language", json!("en-us")),
+        ("/alternatives/0/language", json!("en")),
+        ("/alternatives/0/name", json!("english")),
+        ("/alternatives/1/alias", json!("SPANISH")),
+        ("/alternatives/1/subject", json!("Line\nbreak")),
+        ("/alternatives/1/body", json!("{unknown}")),
+        ("/alternatives/0/alias", json!("a\nb")),
+        ("/alternatives/0/language", json!(" es")),
+        ("/alternatives/1/body", json!("x".repeat(2401))),
+    ] {
+        let mut v = cfg.clone();
+        *v["language_profile"].pointer_mut(key).unwrap() = value;
+        post(&a, &t, RULE, v, 422).await;
+    }
+    let mut v = cfg.clone();
+    v["event"] = json!("recall");
+    v["body"] = json!("Please contact us.");
+    post(&a, &t, RULE, v, 422).await;
+    let mut v = cfg.clone();
+    v["channel"] = json!("text");
+    v["language_profile"]["alternatives"][0]["body"] = json!("x".repeat(481));
+    post(&a, &t, RULE, v, 422).await;
+    let mut v = cfg;
+    v["language_profile"]["primary"]["patient_id"] = json!(1);
+    post(&a, &t, RULE, v, 422).await;
+    assert_eq!(state(&a, &t).await["reminder_rules"], json!([]));
+}

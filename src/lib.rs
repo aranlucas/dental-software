@@ -68,6 +68,7 @@ mod intake;
 mod interchange;
 mod labs;
 mod labwork;
+mod languages;
 mod letters;
 mod lookups;
 mod mailbox;

@@ -19,6 +19,7 @@
     events,
     download,
   } = workspace;
+  const languages = window.enamelReminderLanguages;
   const channels = {
     portal: "Patient portal",
     phone: "Phone",
@@ -114,7 +115,7 @@
             `<strong>${esc(r.name)}</strong><p>${esc(types[r.event])}</p>${badge(r.status)}`,
             channels[r.channel],
             esc(dueTime(r)),
-            `<b>${esc(r.subject)}</b><p>${esc(r.body)}</p>`,
+            `<b>${esc(r.subject)}</b><p>${esc(r.body)}</p>${languages.review(r)}`,
             r.status === "active"
               ? actions(
                   b("Check due", `rem-due:${r.id}`),
@@ -156,7 +157,7 @@
  </div>`;
   }
   function message(d) {
-    return `<div class="rem-message"><b>${esc(d.subject)}</b><p>${esc(d.body)}</p></div>`;
+    return `<div class="rem-message">${languages.label(d.language)}<b lang="${esc(d.language?.code || "en")}" dir="auto">${esc(d.subject)}</b><p lang="${esc(d.language?.code || "en")}" dir="auto">${esc(d.body)}</p></div>`;
   }
   function historyPage() {
     const items = rows("reminder_items")
@@ -425,9 +426,15 @@
       drafts
         .map(
           (d) =>
-            `<article><p>${esc(d.name)}</p><p>${esc(d.destination)}</p><h2>${esc(d.subject)}</h2><p class="rem-letter">${esc(d.body)}</p></article>`,
+            `<article lang="${esc(d.language?.code || "en")}"><p>${esc(d.name)}</p><p>${esc(d.destination)}</p><h2 dir="auto">${esc(d.subject)}</h2><p class="rem-letter" dir="auto">${esc(d.body)}</p></article>`,
         )
         .join(""),
+      "",
+      async () => {
+        const current = await verified();
+        if (!current || JSON.stringify(current) !== JSON.stringify(drafts))
+          throw Error("The reminder selection changed. Review the messages again.");
+      },
     );
   });
   action("rem-export", async () => {
@@ -436,7 +443,17 @@
     await download(
       "reminder-drafts",
       [
-        ["Name", "Channel", "Destination", "Subject", "Message", "Event", "Date"],
+        [
+          "Name",
+          "Channel",
+          "Destination",
+          "Subject",
+          "Message",
+          "Event",
+          "Date",
+          "Language",
+          "Language match",
+        ],
         ...drafts.map((d) => [
           d.name,
           d.channel,
@@ -445,6 +462,8 @@
           d.body,
           d.event,
           d.source_date,
+          d.language?.code || "",
+          d.language?.mode || "",
         ]),
       ],
       "csv",
@@ -454,6 +473,7 @@
     const rule = get("reminder_rules", id),
       key = requestId();
     const event = rule?.event || "confirmation";
+    let readLanguages;
     const [subject, body, offset, length] = presets[event];
     dialog(
       rule ? "Revise reminder rule" : "New reminder rule",
@@ -492,10 +512,16 @@
         ) +
         note(
           "Use {first}, {name}, {date}, {practice}, {location}, {phone}, {address} and for appointments {provider} and {time}. Missing values exclude the draft. Text messages are limited to 480 characters.",
-        ),
+        ) +
+        '<div class="wide" id="rem-languages"></div>',
       async (d) => {
         const result = await api("reminders/rules", {
-          ...d,
+          name: d.name,
+          event: d.event,
+          channel: d.channel,
+          subject: d.subject,
+          body: d.body,
+          language_profile: readLanguages(),
           offset_hours: +d.offset_hours,
           window_hours: +d.window_hours,
           skip_confirmed: !!d.skip_confirmed,
@@ -510,6 +536,7 @@
       "Save rule",
       true,
     );
+    readLanguages = languages.attach(rule?.language_profile);
   });
   action("rem-preset", () => {
     const form = $("#form").elements;
@@ -518,6 +545,7 @@
     form.body.value = body;
     form.offset_hours.value = offset;
     form.window_hours.value = length;
+    form.subject.dispatchEvent(new Event("input"));
   });
   action("rem-archive", (id) => {
     const rule = get("reminder_rules", id);

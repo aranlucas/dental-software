@@ -78,11 +78,7 @@ fn validate_copy(version: &Value, v: &Value) -> ApiResult<()> {
     Ok(())
 }
 
-fn labels(v: &Value) -> impl Iterator<Item = String> + '_ {
-    ["language", "name", "alias"]
-        .into_iter()
-        .filter_map(|k| v[k].as_str().map(str::to_lowercase))
-}
+use languages::labels;
 fn same_language(a: &Value, b: &Value) -> bool {
     a["version_id"] == b["version_id"] && a["language"] == b["language"]
 }
@@ -119,20 +115,8 @@ async fn publish(
             "confirm",
         ],
     )?;
-    let tag = term(&v["language"], 7, "a language code")?;
-    let (base, region) = tag
-        .split_once('-')
-        .map_or((tag, None), |(b, r)| (b, Some(r)));
-    if !(2..=3).contains(&base.len())
-        || !base.bytes().all(|c| c.is_ascii_lowercase())
-        || region.is_some_and(|r| r.len() != 2 || !r.bytes().all(|c| c.is_ascii_uppercase()))
-    {
-        return Err(bad(
-            "Use two or three lowercase language letters and an optional region, such as es or pt-BR.",
-        ));
-    }
-    term(&v["name"], 60, "the name shown to patients")?;
-    term(&v["alias"], 60, "the language name used by staff")?;
+    languages::validate(&v)?;
+    let tag = text(&v, "language")?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     let (fp, repeat) = workflow::signed_attempt(&tx, KIND, &v)?;
