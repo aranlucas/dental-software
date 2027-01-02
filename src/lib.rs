@@ -52,6 +52,7 @@ mod finance;
 mod financing;
 mod forms;
 mod groups;
+mod households;
 mod imaging;
 mod implants;
 mod income;
@@ -423,6 +424,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
+            || households::PRIVATE.contains(&k)
             || duplicates::PRIVATE.contains(&k)
             || office_calls::PRIVATE.contains(&k)
             || k == tasklists::PRIVATE
@@ -1631,6 +1633,7 @@ fn app(db: Db) -> Router {
             asset("text/css", include_str!("../static/workday.css")),
         )
         .merge(calendar::routes())
+        .merge(households::routes())
         .merge(duplicates::routes())
         .merge(office_calls::routes())
         .merge(staff_chat::routes())

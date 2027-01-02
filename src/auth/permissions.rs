@@ -706,6 +706,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         prospects::MATCH => "patient",
         prospects::HOLD => "book",
         prospects::INQUIRY | prospects::tracking::EVENT | sources::THANKS => "outreach",
+        households::REGISTRATION => "new_patient",
+        households::MOVE | households::CONTACTS => "patient",
         "patients" if id.is_none() => "new_patient",
         "patients" | "patient_contacts" | "practice_flags" | "patient_sites"
         | "contact_intakes" => "patient",

@@ -94,6 +94,7 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
         || tasklists::RECORDS.contains(&kind)
+        || households::PRIVATE.contains(&kind)
         || duplicates::PRIVATE.contains(&kind)
         || office_calls::PRIVATE.contains(&kind)
         || kind == tasklists::PRIVATE

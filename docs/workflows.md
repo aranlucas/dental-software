@@ -89,6 +89,32 @@ Compare the [Open Dental discount plans report](https://opendental.com/manual/re
 - The selected patient number and recently visited charts stay in memory for the staff session. Signing out or reloading the page clears the selection. Section preferences contain workspace names only.
 - Open a patient search result, select the name card in the header or use **Patients → Overview**. View the next appointment, reminders, contacts, office notes and the clinical or financial details available to your role. Open a visit directly in the chair schedule, print a visit summary, launch a contact or jump to a record. Use the arrows on a long row of section tabs to see more. See [Dentrix Ascend patient overview](https://hsps.pro/DentrixAscend/Help/Using_the_patient_overview.htm).
 
+## Household registration
+
+[Open Dental family entry](https://www.opendental.com/manual/familyadd.html) and [Dentrix Ascend households](https://hsps.pro/DentrixAscend/Help/Adding_new_households.htm) show how one registration can cover several people. [Dentally family accounts](https://help.dentally.com/en/articles/9691192-how-to-create-and-manage-family-accounts) describe shared account workflows.
+
+1. As administrator or receptionist, choose **Patients → Add household** or **Households → Add family members** for an existing family. Enter up to 20 new patients in any order. Choose an active guarantor from the new members or an existing active head of household. Each dependent links directly to that person.
+2. Enter contact details or select the existing guarantor’s saved details. Per member choose whether to use the address, phone and email. Check the resulting values, providers, preferred names, birthdates and status. Chart links grant no contact, treatment or portal permissions. Text consent starts as unknown.
+3. **Review registration** checks the roster and identifies possible matches. Shared contact information can be normal within a family. For each matching name, staff must explain why they need a separate chart. For an existing patient, cancel registration and open the existing chart instead.
+4. **Confirm registration** checks the preview again. It either creates all charts in a single transaction or saves none. The receipt offers each member’s chart and a scheduling shortcut. Existing guarantor details are unchanged.
+
+### Change a family’s guarantor or split a household
+
+[Open Dental’s family workspace](https://www.opendental.com/Manual/family.html) describes how staff change guarantors and move family members. In **Patients → Households** an administrator, receptionist or billing user with permission to edit patients can do the following.
+
+- Use **Change guarantor** to put an active member in charge of the same family. Use **Move members** to separate selected patients into a new household or join another active guarantor. When the head leaves and others stay, select a replacement from those staying.
+- Review all affected patients and their proposed guarantors. Administrators and billing staff also see account balances before and after the change and reminders about holds, payment authority, claims, financing, membership and billing cycles. A net balance is informational. It does not transfer credit, change a payment schedule or calculate what is due today.
+- Record a reason and confirm authority. A competing edit, changed balance or changed family requires a new review. All assignments take effect together. Passes covering reassigned patients expire. No new representative access is issued. History lists these reviewed moves, their authors and the original chart IDs for the affected families.
+- Check existing statements, billing preferences, financing, installment authority and any household membership against the new roster. Keep agreements and ledger entries on the original charts. If a move needs correction, review another change. Previously completed treatment stays on the original patient.
+
+### Update shared addresses and contact details
+
+[Open Dental’s patient editor](https://www.opendental.com/manual/patientedit.html) includes sharing changes with a family. Open **Patients → Households → Update household contacts**, then enter new details or use a current family member as the source. Select the mailing address, primary phone, mobile, home phone or email independently on each receiving chart. Nothing is selected by default. The saved value appears with each choice. Patients who have died or whose charts are archived are excluded.
+
+The preview lists changed fields only. A blank value removes the previous entry and requires a second confirmation. Record a reason without sensitive information about another family member. Review active delivery, billing and communication preferences when contact information changes. Texts use the mobile number first, then the primary number. Changing that destination resets a positive text permission to unknown and leaves opt-outs intact. Campaign grants for a changed destination stop. Neither family relationship nor a matching address grants permission.
+
+The update checks sources, saved values and membership again, then commits all selected charts together. Passes covering changed charts expire. **Shared contact history** shows only the selected chart’s prior and replacement values, author, time and reason. Use a new reviewed update to correct an earlier change.
+
 ## Duplicate review
 
 [Open Dental’s post-conversion queries](https://www.opendental.com/manual/convduplicates.html) and [Dentrix Ascend’s duplicate handling](https://hsps.pro/DentrixAscend/Help/Handling_duplicate_patients.htm) describe ways to find and resolve duplicate charts.
