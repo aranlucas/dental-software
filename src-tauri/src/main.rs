@@ -178,6 +178,85 @@ async fn save_backup(
     save_reply(app, reply, "enamel-backup.sqlite3".into()).await
 }
 
+async fn protected_reply(
+    router: Router,
+    body: Value,
+    token: Option<&str>,
+) -> Result<ApiReply, String> {
+    let reply = dispatch(router, "POST", "/api/recovery/protected", Some(body), token).await?;
+    if reply.status != 200 {
+        let error = serde_json::from_slice::<Value>(&reply.body)
+            .ok()
+            .and_then(|v| v["error"].as_str().map(str::to_owned));
+        return Err(error.unwrap_or_else(|| {
+            "Cannot create this protected backup. Check the administrator session.".into()
+        }));
+    }
+    if !reply.body.starts_with(b"age-encryption.org/v1\n") {
+        return Err("Missing protected file header.".into());
+    }
+    Ok(reply)
+}
+fn persist_protected(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let directory = path.parent().ok_or("Invalid export path.")?;
+    let mut file = tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
+    file.write_all(bytes)
+        .and_then(|_| file.as_file().sync_all())
+        .map_err(|e| e.to_string())?;
+    file.persist_noclobber(path).map_err(|e| {
+        if e.error.kind() == std::io::ErrorKind::AlreadyExists {
+            "Choose a new path for the protected backup. The selected file already exists."
+                .to_string()
+        } else {
+            e.to_string()
+        }
+    })?;
+    Ok(())
+}
+#[tauri::command]
+async fn save_protected_backup(
+    app: tauri::AppHandle,
+    session_token: Option<String>,
+    body: Value,
+    router: State<'_, Router>,
+) -> Result<Option<String>, String> {
+    let router = router.inner().clone();
+    let reply = protected_reply(router.clone(), body, session_token.as_deref()).await?;
+    let selected = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_file_name("enamel-backup.sqlite3.age")
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(selected) = selected else {
+        return Ok(None);
+    };
+    let path = selected.into_path().map_err(|e| e.to_string())?;
+    // A long-running native file picker can outlive the original session.
+    if dispatch(
+        router,
+        "GET",
+        "/api/recovery/history",
+        None,
+        session_token.as_deref(),
+    )
+    .await?
+    .status
+        != 200
+    {
+        return Err("Sign in as administrator and prepare another protected copy.".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        persist_protected(&path, &reply.body)?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 async fn record_copy_reply(
     router: Router,
     id: i64,
@@ -718,6 +797,7 @@ fn main() {
             api_request,
             speech::local_speech,
             save_backup,
+            save_protected_backup,
             save_document,
             save_portal_file,
             save_specialist_file,
@@ -801,6 +881,38 @@ mod tests {
         out
     }
 
+    #[tokio::test]
+    async fn bridge_protected_copy_requires_admin_and_never_overwrites_a_destination() {
+        use serde_json::json;
+        let dir = tempfile::tempdir().unwrap();
+        let router = enamel::open_app(&dir.path().join("source.sqlite3"), true).unwrap();
+        let auth=send(&router,"/api/auth/bootstrap",json!({"username":"recovery","display_name":"Recovery test","password":"Fake example login #247"}),None).await;
+        let token = auth["token"].as_str();
+        let secret = "Demonstration passphrase only";
+        let body = json!({"passphrase":secret,"repeat":secret,"confirm":true});
+        assert!(
+            protected_reply(router.clone(), body.clone(), None)
+                .await
+                .is_err()
+        );
+        assert!(
+            protected_reply(router.clone(), json!({}), token)
+                .await
+                .is_err()
+        );
+        let reply = protected_reply(router, body, token).await.unwrap();
+        assert!(reply.body.starts_with(b"age-encryption.org/v1\n"));
+        assert!(
+            !reply
+                .body
+                .windows(secret.len())
+                .any(|w| w == secret.as_bytes())
+        );
+        let path = dir.path().join("fresh.sqlite3.age");
+        persist_protected(&path, &reply.body).unwrap();
+        assert!(persist_protected(&path, b"other").is_err());
+        assert_eq!(std::fs::read(path).unwrap(), reply.body);
+    }
     #[tokio::test]
     async fn bridge_limits_referral_archive_to_current_approval() {
         use serde_json::json;

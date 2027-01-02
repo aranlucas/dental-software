@@ -39,17 +39,17 @@ On the first launch for a database, create its administrator through the setup s
 
 ## Rehearse a recovery
 
-As administrator, use **Manage → Backup & recovery** to check a snapshot and download a standalone copy. The file is unencrypted and includes staff password hashes, sealed authenticator keys and recovery code hashes. Keep it protected and use fictional data only. Check the saved file against the download fingerprint and save the report separately. New exports omit active sessions.
+As administrator, open **Manage → Backup & recovery** and choose **Protect a backup**. Save a separate passphrase of at least 16 characters. Enamel cannot recover it. The resulting `.sqlite3.age` file contains an encrypted snapshot. **Download practice copy** creates an unencrypted `.sqlite3` instead. Both include staff password hashes, sealed authenticator keys and recovery code hashes and omit active sessions. Keep files protected and use fictional data only. Compare the saved file with the download fingerprint and save the report separately.
 
 For offline verification and a restore to an unused path, this build recognizes Enamel schema versions 4 through 12. Older copies are checked against their original schema. Opening a restored practice upgrades the copy and requires a fresh sign-in. The following example uses a POSIX shell.
 
 ```sh
-cargo run --locked -- --verify-backup enamel-backup.sqlite3
-ENAMEL_DB=rehearsal.sqlite3 cargo run --locked -- --restore-backup enamel-backup.sqlite3
+cargo run --locked -- --verify-backup enamel-backup.sqlite3.age
+ENAMEL_DB=rehearsal.sqlite3 cargo run --locked -- --restore-backup enamel-backup.sqlite3.age
 ENAMEL_DB=rehearsal.sqlite3 ENAMEL_PORT=0 cargo run --locked
 ```
 
-The first two commands exit without serving requests. The third starts only the new copy. Sign in again with the administrator credentials from the backup. See [recovery checks and limitations](docs/workflows.md#backup-and-recovery).
+The first two commands prompt privately for the passphrase and exit without serving requests. To check a plain copy use its actual filename. The restored database is ordinary unencrypted SQLite. The third command starts only the new copy. Sign in again with the administrator credentials from the backup. After comparing a saved file, administrators can sign the check, record a completed rehearsal with the restore report and set [reminders in My work](docs/workflows.md#signed-checks-and-rehearsal-reminders). See [recovery checks and limitations](docs/workflows.md#backup-and-recovery).
 
 ## Checks
 

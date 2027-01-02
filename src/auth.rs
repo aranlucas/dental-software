@@ -25,6 +25,17 @@ pub(super) fn current_actor() -> Option<Actor> {
 pub(super) fn actor_snapshot() -> Option<Value> {
     current_actor().map(|a| json!({"id":a.id,"name":a.name,"role":a.role}))
 }
+/// Long running exports must still have the original administrator session
+/// when the response is ready. The recheck does not extend the idle window.
+pub(super) fn recheck_admin(c: &Connection, headers: &HeaderMap) -> ApiResult<()> {
+    let actor = access::identify(c, headers, false)?;
+    if actor.role != "admin"
+        || !current_actor().is_some_and(|before| before.role == "admin" && before.id == actor.id)
+    {
+        return Err(forbidden());
+    }
+    Ok(())
+}
 pub(crate) fn survey_scope<T>(f: impl FnOnce() -> T) -> T {
     ACTOR.sync_scope(
         Actor {
@@ -145,7 +156,7 @@ fn administrator() -> ApiResult<()> {
 }
 
 pub(super) fn can_read_kind(role: &str, k: &str) -> bool {
-    if campaigns::RECORDS.contains(&k) {
+    if recovery::planning::RECORDS.contains(&k) || campaigns::RECORDS.contains(&k) {
         return role == "admin";
     }
     if feedback::RECORDS.contains(&k) {

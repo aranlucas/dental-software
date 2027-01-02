@@ -2,12 +2,16 @@
 //! A candidate database only runs in a temporary connection. Do not open
 //! external database paths through the live router.
 use super::*;
+pub(crate) mod planning;
+mod protected;
+use age::secrecy::SecretString;
 use rusqlite::config::DbConfig;
 
 use std::{fs, io::Write, path::Path as FilePath};
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(planning::routes())
         .route(
             "/recovery.js",
             asset("text/javascript", include_str!("../static/recovery.js")),
@@ -16,6 +20,7 @@ pub(super) fn routes() -> Router<Db> {
             "/recovery.css",
             asset("text/css", include_str!("../static/recovery.css")),
         )
+        .route("/api/recovery/protected", post(protected::export))
         .route("/api/recovery/trial", post(trial))
         .route("/api/recovery/history", get(history))
 }
@@ -193,10 +198,26 @@ async fn history(State(db): State<Db>) -> ApiResult<Json<Value>> {
     Ok(Json(json!(rows)))
 }
 pub(super) async fn snapshot(db: &Db, trial: bool) -> ApiResult<(Vec<u8>, Value)> {
+    prepare(db, trial, None).await
+}
+async fn prepare(
+    db: &Db,
+    trial: bool,
+    protection: Option<(SecretString, tokio::sync::SemaphorePermit<'static>)>,
+) -> ApiResult<(Vec<u8>, Value)> {
     let (bytes, at) = {
         let mut source = lock(db)?;
         if !trial {
-            audit(&source, "requested", "backup", 0)?;
+            audit(
+                &source,
+                if protection.is_some() {
+                    "protected_requested"
+                } else {
+                    "requested"
+                },
+                "backup",
+                0,
+            )?;
         }
         (source.serialize("main")?.to_vec(), Utc::now().to_rfc3339())
     };
@@ -204,10 +225,15 @@ pub(super) async fn snapshot(db: &Db, trial: bool) -> ApiResult<(Vec<u8>, Value)
         let mut copy = memory(bytes)?;
         let bytes = clean(&mut copy)?;
         drop(copy);
-        let (_, report) = sample(bytes.clone())?;
+        let (_, mut report) = sample(bytes.clone())?;
         if report["sessions"] != 0 {
             return Err(bad("The recovery trial retained staff sessions"));
         }
+        let bytes = if let Some((key, _permit)) = protection {
+            protected::seal(bytes, key, &mut report)?
+        } else {
+            bytes
+        };
         Ok((bytes, report))
     })
     .await
@@ -258,7 +284,10 @@ fn no_sidecars(path: &FilePath) -> Result<(), String> {
     }
     Ok(())
 }
-fn offline(path: &FilePath) -> Result<(Connection, Value), String> {
+pub fn protected_backup(path: &FilePath) -> Result<bool, String> {
+    protected::inspect_header(path)
+}
+fn offline(path: &FilePath, key: Option<SecretString>) -> Result<(Connection, Value), String> {
     no_sidecars(path)?;
     if !fs::symlink_metadata(path)
         .map_err(|e| format!("Cannot read backup: {e}"))?
@@ -268,15 +297,25 @@ fn offline(path: &FilePath) -> Result<(Connection, Value), String> {
     }
     let bytes = fs::read(path).map_err(|e| format!("Cannot read backup: {e}"))?;
     no_sidecars(path)?;
-    sample(bytes).map_err(|e| e.1)
+    protected::read(bytes, key)
 }
 /// Validate a standalone Enamel export without opening a live practice.
 pub fn verify_backup(path: &FilePath) -> Result<Value, String> {
-    offline(path).map(|(_, report)| report)
+    verify_with_key(path, None)
+}
+pub fn verify_with_key(path: &FilePath, key: Option<SecretString>) -> Result<Value, String> {
+    offline(path, key).map(|(_, report)| report)
 }
 /// Publish a verified, session-free database at a new path. Never replace
 /// an existing file, including the backup itself or a running database.
 pub fn restore_backup(source: &FilePath, destination: &FilePath) -> Result<Value, String> {
+    restore_with_key(source, destination, None)
+}
+pub fn restore_with_key(
+    source: &FilePath,
+    destination: &FilePath,
+    key: Option<SecretString>,
+) -> Result<Value, String> {
     if destination.as_os_str().is_empty()
         || destination == FilePath::new(":memory:")
         || destination.file_name().is_none()
@@ -290,11 +329,12 @@ pub fn restore_backup(source: &FilePath, destination: &FilePath) -> Result<Value
         );
     }
     no_sidecars(destination)?;
-    let (mut db, report) = offline(source)?;
+    let (mut db, report) = offline(source, key)?;
+    let restored_at = Utc::now().to_rfc3339();
     // This staging copy may still have an older verified audit schema.
     db.execute(
         "INSERT INTO audit(action,entity,entity_id,created_at) VALUES('restored','backup',0,?)",
-        [Utc::now().to_rfc3339()],
+        [&restored_at],
     )
     .map_err(|e| e.to_string())?;
     let bytes = clean(&mut db).map_err(|e| e.1)?;
@@ -335,6 +375,6 @@ pub fn restore_backup(source: &FilePath, destination: &FilePath) -> Result<Value
         .persist_noclobber(destination)
         .map_err(|e| format!("Could not create new ENAMEL_DB: {}", e.error))?;
     Ok(
-        json!({"verified":true,"source_sha256":report["sha256"],"sessions_removed":report["sessions"],"restored":restored}),
+        json!({"verified":true,"restored_at":restored_at,"source_sha256":report["sha256"],"sessions_removed":report["sessions"],"restored":restored}),
     )
 }

@@ -42,6 +42,11 @@ jobs:
           opt-level = 3
           [profile.dev.package.blake2]
           opt-level = 3
+          # Exercise the same backup passphrase cost as in the installed app.
+          [profile.dev.package.scrypt]
+          opt-level = 3
+          [profile.dev.package.salsa20]
+          opt-level = 3
           TOML
       # Reuse compiled dependencies; only main saves them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -70,6 +75,10 @@ jobs:
           opt-level = 0
           [profile.dev.package."*"]
           opt-level = 0
+          [profile.dev.package.scrypt]
+          opt-level = 3
+          [profile.dev.package.salsa20]
+          opt-level = 3
           TOML
       # Reuse compiled dependencies; only main saves them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
