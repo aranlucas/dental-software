@@ -191,6 +191,7 @@ pub(super) fn save_room(tx: &Connection, v: Value) -> Created {
          "previous_id":v["last_id"],"reason":text(&v,"reason")?}),
     )?;
     scheduling::travel::check_placement(tx)?;
+    scheduling::closures::check_room(tx, &placed)?;
     scheduling::locations::protect(tx, &history, &placed)?;
     Ok((StatusCode::CREATED, Json(placed)))
 }

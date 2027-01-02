@@ -1,5 +1,6 @@
 //! Weekly resource calendars expanded on demand, without materialized database rows.
 use super::*;
+pub(crate) mod copy;
 use axum::extract::Query;
 use chrono::{Datelike, Duration, NaiveTime};
 use serde::Deserialize;
@@ -258,6 +259,27 @@ pub(super) async fn calendar(
         .filter(&filter)
         .collect();
     let mut entries = scheduling::expanded(&dated, &rules, from, to)?;
+    let mut rooms = std::collections::BTreeSet::new();
+    if let Some(room) = &q.operatory {
+        rooms.insert(room.clone());
+    } else {
+        for v in entries.iter().filter(|v| v["kind"] == "working") {
+            rooms.insert(text(v, "operatory")?.to_string());
+        }
+        if q.provider.is_none() {
+            for r in list(&c, "operatories")?
+                .into_iter()
+                .filter(|r| r["active"] == true)
+            {
+                rooms.insert(text(&r, "name")?.to_owned());
+            }
+            for r in list(&c, "appointments")?.into_iter().filter(active) {
+                rooms.insert(text(&r, "operatory")?.to_owned());
+            }
+        }
+    }
+    let closures = scheduling::closures::Closures::load(&c)?;
+    entries.extend(closures.bands(&rooms, from, to)?);
     entries.sort_by_key(|e| {
         (
             e["start"].as_str().unwrap_or("").to_string(),

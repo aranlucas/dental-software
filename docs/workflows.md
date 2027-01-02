@@ -1509,6 +1509,24 @@ Review applies to all the selected charts at once. A competing edit to a preferr
 
 [Open Dental’s clinic list](https://www.opendental.com/manual/clinicsetup.html) documents moving assigned patients between offices. Enamel also previews the visits that will keep their booked locations.
 
+## Provider hours and copying a schedule
+
+Compare [Open Dental’s schedule setup](https://opendental.com/manual/schedule.html) and its [day and week examples](https://opendental.com/manual/scheduleeditdaywindow.html). **Manage → Provider hours** shows a day or seven consecutive days. Filter by provider, office and room. Print or export the filtered calendar. Visits and patient details are omitted. Staff shifts and the time clock have separate records.
+
+1. An administrator can **Add dated hours**, set **New weekly hours** or **Edit pattern**. Choose **Copy hours** to repeat one day or a seven-day period. The selected calendar filters carry into the form. Review the target day, number of copies and spacing. Spacing 2 with a seven-day source starts a new copy every other week. The target period must be separate from the source.
+2. Copy uses the working hours actually present after exceptions. Include blockouts only when appropriate. Only same-day hours in whole minutes can be copied. Source or target closures, a changed office, an overnight target shift or time already started today can prevent copying. Use up to 52 copies, 366 target days, 160 source intervals and 3,000 copied intervals per review.
+3. **Fill empty days** preserves existing matching hours. **Replace matching hours** affects only the listed provider and room on days that have source hours. Existing dated times become inactive and recurring times receive dated exceptions. Unselected providers, other rooms and blank source days are left alone. Copied times are saved as weekly patterns with exclusions. Review all dates, replacements and overlap warnings. A shared provider or room can be intentional. Bookings still check actual provider time, room occupancy and travel.
+4. Record the publication reason and confirm. The full proposed calendar must preserve booked appointments and holds. A change affecting the review requires a fresh check. **Publication history → Undo copy** can restore the prior hours if the first target day has not passed, no copied or replaced entry has changed and existing appointments and holds remain covered. The publication and reversal remain in history.
+
+## Office closures and annual holidays
+
+[Dentrix Enterprise](https://hsps.pro/DentrixEnterprise/Help_11.0.49/mergedProjects/Appointment_Book/Appointment_Book_setup/Setting_up_the_clinic_schedule.htm) describes annual holidays, changed hours and existing appointments that remain on the calendar. [Open Dental](https://opendental.com/manual/scheduleeditdaywindow.html) supports practice-wide and clinic-specific holidays.
+
+- In **Schedule → Closures**, choose **New closure** as an administrator. Select one office or all locations, including unassigned rooms. Choose whole days or one continuous interval from the start on the first day through the end time on the last day. An annual closure repeats on those calendar dates up to five times including the first year. Enter leap-day exceptions separately. Use a short label and explanation without patient information. Staff can see the calendar label, history and explanation.
+- **Review dates** checks up to 500 active visits and held times in one review. Resolve live holds first. A retained appointment requires separate acknowledgment. A competing booking or office change requires another review. Saving the closure leaves existing visits on the calendar. Work through them from **Visits still scheduled** or **Inbox → My work**. Contact patients separately. This action sends no messages and moves no appointments.
+- **Chair view** shows closures in the affected room columns. Select the block for details. The capacity report removes closed time from staffed hours. Direct booking, availability searches, holds and self-service booking respect the closure. An existing visit can be moved outside closed time. A released appointment cannot be restored into the closure.
+- **Reopen** removes one occurrence or the selected and later occurrences. Overlapping closures with different scopes and the original provider, room and travel settings still apply. **Show dates → Past and reopened** and **Details** preserve the original schedule and history. **Print dates** omits visits and staff explanations.
+
 ## Provider travel between offices
 
 [TimeTap’s multi-location scheduling guide](https://blog.timetap.com/blog/posts/multi-location-patient-scheduling) describes leaving travel time when a provider works at more than one location. In this demo the practice chooses fixed intervals on a single local clock. There is no map service, traffic calculation or travel time for patients.

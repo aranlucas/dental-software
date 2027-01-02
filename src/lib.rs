@@ -686,6 +686,7 @@ fn check_occupancy(c: &Connection, v: &Value, id: i64) -> ApiResult<()> {
     openings::check_holds(c, v)?;
     let visits = list(c, "appointments")?;
     scheduling::travel::check(c, v, &visits, id)?;
+    scheduling::closures::check(c, v, &visits, id)?;
     for other in visits {
         if other["id"] == id || !active(&other) {
             continue;
@@ -1614,6 +1615,8 @@ fn app(db: Db) -> Router {
         .merge(office::routes())
         .merge(scheduling::compare::routes())
         .merge(scheduling::travel::routes())
+        .merge(scheduling::closures::routes())
+        .merge(recurring::copy::routes())
         .merge(openings::routes())
         .merge(insights::routes())
         .merge(chairside::routes())

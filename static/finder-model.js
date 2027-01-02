@@ -104,6 +104,8 @@ window.enamelSearchModel = (() => {
     "Specialty records": "implant orthodontic prescription vitals prosthesis",
     "Daily huddle": "morning meetings schedule summary",
     Outreach: "recalls reminders confirmations followup short notice",
+    "Provider hours": "shift scheduler copy paste repeat day week room operatory calendar availability working hours holidays",
+    Closures: "holiday office hours closed whole day partial close reopen exceptions annual practice clinic",
     "Compare openings": "available appointments slot chair times earliest all offices providers multi location room availability",
     Appointments: "calendar booking queue reschedule availability provider room",
     "Family & contacts": "relatives guardian emergency permissions flags alerts caregiver",

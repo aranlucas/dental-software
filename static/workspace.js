@@ -74,7 +74,7 @@ const workspace = (() => {
       (items.length > 1
         ? `<div class="find-strip">${window.enamelSections?.trigger(name) || ""}<button type="button" class="find-shift" data-shift="-1" aria-label="Previous sections" hidden>‹</button><div class="work-sections" role="group" aria-label="${esc(name)} sections">${links}</div><button type="button" class="find-shift" data-shift="1" aria-label="More sections" hidden>›</button></div>`
         : "") +
-      (name === "Schedule" && active.label!=="Compare openings" ? window.enamelOffice?.scheduleBar() || "" : "") +
+      (name === "Schedule" && !["Compare openings","Closures"].includes(active.label) ? window.enamelOffice?.scheduleBar() || "" : "") +
       (name === "Schedule" && active === items[0] ? window.enamelSetup?.invitation() || "" : "") +
       banners +
       active.draw()

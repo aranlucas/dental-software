@@ -3,6 +3,7 @@ use super::*;
 use axum::extract::Query;
 use chrono::{Duration, NaiveTime};
 use serde::Deserialize;
+pub(crate) mod closures;
 pub(crate) mod compare;
 pub(crate) mod locations;
 pub(crate) mod travel;
@@ -630,6 +631,7 @@ pub(super) fn find_slots(c: &Connection, q: SlotQuery) -> ApiResult<Value> {
     )?;
     let links = list(c, "room_placements")?;
     let travel = travel::Plan::load(c)?;
+    let closures = closures::Closures::load(c)?;
     let mut appointments = list(c, "appointments")?;
     appointments.extend(openings::reservations(c)?);
     let search_start = from.and_time(NaiveTime::MIN);
@@ -663,14 +665,15 @@ pub(super) fn find_slots(c: &Connection, q: SlotQuery) -> ApiResult<Value> {
             let mut candidate = resources.clone();
             candidate["start"] = json!(start.format("%Y-%m-%dT%H:%M").to_string());
             candidate["end"] = json!(end.format("%Y-%m-%dT%H:%M").to_string());
-            if available(
-                &candidate,
-                &schedules,
-                true,
-                secondary_configured(&candidate, &dated, &rules),
-                &links,
-            )
-            .is_ok()
+            if !closures.covers(&q.operatory, start, end)?
+                && available(
+                    &candidate,
+                    &schedules,
+                    true,
+                    secondary_configured(&candidate, &dated, &rules),
+                    &links,
+                )
+                .is_ok()
             {
                 let mut occupied = false;
                 for &(appointment, booked_start, booked_end) in &bookings {

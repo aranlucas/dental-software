@@ -1,0 +1,78 @@
+.closure-board,
+.closure-board :is(td, b, small, p),
+.closure-proof,
+#closure-review :is(td, small, b, p) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.closure-filters,
+.closure-edit,
+#closure-times:not([hidden]),
+#closure-review {
+  display: grid;
+  gap: 14px;
+  align-items: end;
+}
+.closure-filters {
+  grid-template-columns: 1fr 1fr auto;
+  margin: 18px 0;
+}
+.closure-edit,
+#closure-times:not([hidden]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.closure-edit .wide,
+#closure-review .wide {
+  grid-column: 1/-1;
+}
+.closure-edit label,
+.closure-filters label,
+#closure-review > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #52665e;
+  font-size: 13px;
+  font-weight: 600;
+}
+.closure-edit :is(select, input),
+#closure-review textarea,
+.closure-filters select {
+  width: 100%;
+  min-width: 0;
+}
+#closure-review {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#closure-review textarea {
+  min-height: 66px;
+}
+.closure-alert {
+  border: 1px solid #f4cb84;
+  background: #fffae9;
+  color: #6b4007;
+  border-radius: 8px;
+  padding: 14px;
+}
+.closure-proof {
+  padding: 12px 14px;
+  border: 1px solid #cadecf;
+  border-radius: 8px;
+  background: #f6faf8;
+}
+.closure-proof p {
+  margin: 5px 0 0;
+}
+.closure-board td small {
+  display: block;
+  margin-top: 5px;
+}
+@media (max-width: 680px) {
+  .closure-filters,
+  .closure-edit,
+  #closure-times:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

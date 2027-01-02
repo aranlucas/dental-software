@@ -12,6 +12,8 @@ pub(super) const SETUP: &str = "practice_setups";
 pub(super) use links::{home_tag, placement, public_site, tag, tag_ledger, visit_site};
 
 pub(super) const GLOBAL: &[&str] = &[
+    scheduling::closures::CLOSURES,
+    scheduling::closures::RELEASES,
     scheduling::travel::RULE,
     MOVE,
     "office_profiles",
@@ -20,6 +22,8 @@ pub(super) const GLOBAL: &[&str] = &[
     "visit_types",
 ];
 pub(super) const RECORDS: &[&str] = &[
+    scheduling::closures::CLOSURES,
+    scheduling::closures::RELEASES,
     scheduling::travel::RULE,
     MOVE,
     "office_profiles",

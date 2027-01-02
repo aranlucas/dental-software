@@ -100,13 +100,14 @@ pub(super) async fn run(State(db): State<Db>, Query(q): Query<Filter>) -> ApiRes
     let (from, to) = range(&q.from, &q.to)?;
     let mut cal = Calendar::new();
     let mut count = 0;
-    let (mut dated, rules, appointments, reservations) = {
+    let (mut dated, rules, appointments, reservations, closures) = {
         let c = lock(&db)?;
         (
             list(&c, "schedules")?,
             list(&c, "recurring_schedules")?,
             list(&c, "appointments")?,
             openings::reservations(&c)?,
+            scheduling::closures::Closures::load(&c)?,
         )
     };
     for r in &mut dated {
@@ -121,6 +122,10 @@ pub(super) async fn run(State(db): State<Db>, Query(q): Query<Filter>) -> ApiRes
             to,
             &mut count,
         )?;
+    }
+    let rooms = cal.keys().map(|(_, name)| name.clone()).collect();
+    for band in closures.bands(&rooms, from, to)? {
+        add(&mut cal, &band, BLOCK, from, to, &mut count)?;
     }
     for reservation in reservations {
         add(&mut cal, &reservation, BLOCK, from, to, &mut count)?;
