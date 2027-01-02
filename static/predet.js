@@ -281,6 +281,36 @@
     if (e.target.name === "pde_payer") carrier = value;
     render();
   });
+  window.enamelWorkday?.source(
+    "predet",
+    title,
+    "Billing",
+    () =>
+      rows(kind)
+        .filter(open)
+        .map((r) => ({
+          id: r.id,
+          pid: r.patient_id,
+          due: r.follow_up,
+          label: "Estimate · " + status(r),
+          detail: r.carrier,
+          action: `wd-predet:${r.id}`,
+        })),
+    () => role("admin", "billing", "read_only"),
+  );
+  action("wd-predet", (id) => {
+    const r = byId(id);
+    if (!r) return;
+    scope = "patient";
+    filter = "all";
+    carrier = "";
+    go("Claims", title, r.patient_id);
+    const node = document.querySelector(`.pde-entry[data-request="${r.id}"]`);
+    if (node) {
+      node.open = true;
+      node.scrollIntoView({ block: "start" });
+    }
+  });
   action("pde-preauth", () => go("Claims", "Preauthorizations"));
   action("pde-account", (id) => go("Account", "", Number(id)));
   action("pde-paper", (id) => window.enamelClaimPaper.proposal(byId(id)));

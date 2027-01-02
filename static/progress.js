@@ -509,6 +509,40 @@
       )
     );
   };
+  window.enamelWorkday?.source(
+    "notes",
+    "Note review",
+    "Clinical",
+    () => {
+      const people = new Map(rows("signed_notes").map((n) => [n.id, n.reviewer]));
+      for (const e of rows("note_endorsements"))
+        if (e.action === "cosign" || e.action === "reassign")
+          people.set(e.signed_note_id, e.action === "cosign" ? null : e.reviewer);
+      return [
+        ...rows("note_drafts")
+          .filter((n) => n.status === "draft")
+          .map((n) => ({
+            id: n.id,
+            pid: n.patient_id,
+            label: "Unsigned progress note",
+            owner: n.assignee,
+            detail: `Service ${n.content.service_date}`,
+            action: `pn-open:${n.patient_id}:${n.id}`,
+          })),
+        ...rows("signed_notes")
+          .filter((n) => people.get(n.id))
+          .map((n) => ({
+            id: n.id,
+            pid: n.patient_id,
+            label: "Co-signature requested",
+            owner: people.get(n.id),
+            detail: `Service ${n.service_date}`,
+            action: `pn-open:${n.patient_id}:${n.id}`,
+          })),
+      ];
+    },
+    clinical,
+  );
   section("Inbox", "Team tasks", "Note review", noteQueue, clinical);
   action("pn-owner", () => {
     filterOwner = !filterOwner;

@@ -59,7 +59,7 @@
   function item(r) {
     const s = r.snapshot,
       result = get("payment_matches", r.result_id);
-    return `<div class="payment-request"><div class="pq-heading"><div>${person(patient(r.patient_id))}<small>Request #${r.id} · ${purpose(s)} · ${esc(r.created_on)}</small></div>${badge(labels[status(r)])}<b>${money(s.amount_cents)}</b></div>
+    return `<div class="payment-request" data-payment-request="${r.id}"><div class="pq-heading"><div>${person(patient(r.patient_id))}<small>Request #${r.id} · ${purpose(s)} · ${esc(r.created_on)}</small></div>${badge(labels[status(r)])}<b>${money(s.amount_cents)}</b></div>
      <div class="pq-info"><span>Through ${esc(s.expires_on)}</span>${s.start ? `<span>Visit ${esc(date(s.start))}</span>` : ""}${r.reported_on ? `<span>Reported payment date ${esc(r.reported_on)}</span>` : ""}${result ? `<span>${result.summary.mode === "link" ? "Matched existing payment" : "New receipt"} · Ledger #${result.payment_id}</span>` : ""}</div>
      ${r.status === "reported" ? notice("The patient reported a payment. Verify the receipt with an independent record before posting or matching.") : ""}
      ${actions(
@@ -135,6 +135,31 @@
         filter.queue,
       )}<button>Apply filters</button></form><div id="pq-list">${results()}</div></div>`;
   }
+  window.enamelWorkday?.source(
+    "payments",
+    title,
+    "Billing",
+    () =>
+      rows(K)
+        .filter(open)
+        .map((r) => ({
+          id: r.id,
+          pid: r.patient_id,
+          label: purpose(r.snapshot),
+          detail: labels[status(r)],
+          due: r.status === "offered" ? r.snapshot.expires_on : "",
+          priority: r.status === "offered" ? "" : "priority",
+          action: `wd-pay:${r.id}`,
+        })),
+    visible,
+  );
+  action("wd-pay", (id) => {
+    const r = get(K, id);
+    if (!r) return;
+    filter = { queue: "open", search: `#${r.id}` };
+    workspace.go("Account", title, r.patient_id);
+    document.querySelector(`[data-payment-request="${r.id}"]`)?.scrollIntoView({ block: "center" });
+  });
   section("Finance", "Checkout", title, draw, visible);
   section("Account", "Ledger & insurance", title, draw, visible);
   document.addEventListener("submit", (e) => {

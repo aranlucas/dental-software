@@ -361,6 +361,25 @@
         ${b("Reset", "ts-clear-filters")}</div><div id="ts-work">${results()}</div>`
     );
   }
+  window.enamelWorkday?.source(
+    "tissue",
+    title,
+    "Clinical",
+    () =>
+      work()
+        .filter((w) => !w.closed)
+        .map((w) => ({
+          id: w.r ? code(w.r) : w.exam,
+          pid: w.pid,
+          label: w.r ? "Tracked observation" : "Exam follow-up",
+          detail: w.state,
+          due: w.next,
+          owner: w.owner,
+          priority: w.priority ? "priority" : "routine",
+          action: `ts-review-open:${w.pid}:${w.exam}:${w.r ? code(w.r) : ""}`,
+        })),
+    read,
+  );
   section("Inbox", "Team tasks", title, draw, read);
   action("ts-clear-filters", () => {
     filters = init();

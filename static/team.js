@@ -62,8 +62,9 @@
       items.map((t) =>
         row([
           `<b>${esc(t.title)}</b><small>${esc(t.patient_id ? nameOf(t.patient_id) : "Practice")}${t.priority === "urgent" ? " · Urgent" : ""}</small>` +
+            (window.enamelTaskLists?.meta(t)||"") +
             (t.details || t.events?.length
-              ? `<details class="team-history"><summary>History</summary><p>${esc(t.details)}</p>${(t.events || []).map((e) => `<div class="work-event"><small>${esc(date(e.recorded_at))} · ${esc(e.recorded_by?.name || "Staff")} · ${esc(e.status)}</small><p>${esc(e.note)}</p>${e.before ? facts(Object.fromEntries(Object.entries(e.before).map(([key, value]) => [`Prior ${key.replace("_", " ")}`, value?.name || value || "—"]))) : ""}</div>`).join("")}</details>`
+              ? `<details class="team-history"><summary>History</summary><p>${esc(t.details)}</p>${(t.events || []).map((e) => `<div class="work-event"><small>${esc(date(e.recorded_at))} · ${esc(e.recorded_by?.name || "Staff")} · ${esc(e.status)}</small><p>${esc(e.note)}</p>${e.before ? facts(Object.fromEntries(Object.entries(e.before).map(([key, value]) => [`Prior ${key.replace("_", " ")}`, value?.name || value?.start || value || "—"]))) : ""}</div>`).join("")}</details>`
               : ""),
           esc(t.assignee?.name || "Unassigned"),
           when(t),
@@ -101,7 +102,7 @@
       toolbar(
         "Team tasks",
         "Assign work, track callbacks and record handoffs.",
-        b("Refresh", "refresh") + (writable() ? b("New task", "task-edit", "") : ""),
+        b("Refresh", "refresh") + b("Daily work","wd-reset") + (window.enamelTaskLists?.jump()||"") + (writable() ? b("New task", "task-edit", "") : ""),
       ) +
       `<div class="team-filters">${select(
         "task_scope",
@@ -123,7 +124,7 @@
     );
   }
   addTab("Inbox", '<path d="M3 14 6 5h12l3 9v5H3zM3 14h6l1.5 2h3l1.5-2h6"/>', taskBoard);
-  action("task-edit", (id, pid) => {
+  action("task-edit", (id, pid, listId) => {
     if (!writable()) return;
     const t = taskById(id) || {};
     const assigned = t.assignee;
@@ -140,6 +141,8 @@
         field("due_date", "Due date", "date", id ? t.due_date : localDate()) +
         select("priority", "Priority", ["normal", "urgent"], t.priority || "normal") +
         select("status", "Task status", ["open", "done"], t.status || "open") +
+        (window.enamelTaskLists?.ext.hint?.(t)||"") +
+        (window.enamelTaskLists?.fields(t,pid,listId)||"") +
         field("details", "Details", "textarea", t.details || "") +
         (id ? field("comment", "Add a handoff note", "textarea") : "") +
         '<p class="wide muted">All staff can see team tasks. Keep clinical information in the chart.</p>',
@@ -147,7 +150,7 @@
         api(
           id ? `tasks/${t.id}` : "tasks",
           {
-            ...d,
+            ...(window.enamelTaskLists?.collect(t,d)||d),
             assignee_id: Number(d.assignee_id) || null,
             ...(id ? { revision: t.revision || 0 } : { patient_id: Number(d.patient_id) || null }),
           },

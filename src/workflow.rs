@@ -21,6 +21,7 @@ pub(super) fn kinds() -> impl Iterator<Item = &'static &'static str> {
         intake::RECORDS,
         medical::RECORDS,
         calendar::RECORDS,
+        tasklists::RECORDS,
         tissue::RECORDS,
         pathology::RECORDS,
         callbacks::RECORDS,
@@ -92,6 +93,8 @@ pub(super) fn global(kind: &str) -> bool {
         || kind == surgery::QUESTIONS
         || kind == preparation::RULE
         || calendar::RECORDS.contains(&kind)
+        || tasklists::RECORDS.contains(&kind)
+        || kind == tasklists::PRIVATE
         || kind == tissue::TERM
         || kind == callbacks::RULE
         || kind == callbacks::RUN

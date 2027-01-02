@@ -20,6 +20,7 @@ mod case_estimates;
 mod cases;
 mod cashier;
 mod chairside;
+mod changes;
 mod chart_annotations;
 mod claim_outcomes;
 mod claim_receipts;
@@ -117,6 +118,7 @@ mod storage;
 mod summaries;
 mod supplies;
 mod surgery;
+mod tasklists;
 mod team;
 mod teeth;
 mod tissue;
@@ -418,6 +420,7 @@ fn validate(c: &Connection, k: &str, v: &Value, id: i64) -> ApiResult<()> {
             || consults::incoming::PRIVATE.contains(&k)
             || workforce::PRIVATE.contains(&k)
             || patient_lists::PRIVATE.contains(&k)
+            || k == tasklists::PRIVATE
             || matches!(k, "report_views" | "analysis_views")
             || workflow::kinds().any(|kind| *kind == k) =>
         {
@@ -811,7 +814,8 @@ fn persist_record(c: &Connection, k: &str, id: i64, v: &Value) -> ApiResult<()> 
 }
 
 async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
-    let c = lock(&db)?;
+    let mut connection = lock(&db)?;
+    let c = connection.transaction()?;
     let mut v = json!({});
     let actor = auth::current_actor();
     v["team"] = json!(team::directory(&c)?);
@@ -837,6 +841,8 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
     v["operative_measures"] = vitals::operative_catalog();
     if let Some(a) = actor.as_ref() {
         v["my_permissions"] = auth::permissions::personal(&c, a)?;
+        v["workspace_token"] = json!(changes::marker(&c, a)?);
+        v["task_inbox"] = tasklists::mine(&c, a)?;
         v["patient_list_views"] = json!(patient_lists::personal(&c, a)?);
         pivot::project(&c, a, &mut v)?;
     }
@@ -919,16 +925,19 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         }
         v[*k] = json!(records);
     }
-    let mut q = c.prepare(
+    {
+        let mut q = c.prepare(
         "SELECT id,action,entity,entity_id,created_at,actor_id,actor_name FROM audit ORDER BY id DESC LIMIT 200",
     )?;
-    let rows=q.query_map([],|r|Ok(json!({"id":r.get::<_,i64>(0)?,"action":r.get::<_,String>(1)?,"entity":r.get::<_,String>(2)?,"entity_id":r.get::<_,i64>(3)?,"created_at":r.get::<_,String>(4)?,"actor_id":r.get::<_,Option<i64>>(5)?,"actor_name":r.get::<_,Option<String>>(6)?})))?;
-    v["schema_version"] = json!(storage::SCHEMA_VERSION);
-    v["audit"] = if actor.as_ref().is_some_and(|a| a.role != "admin") {
-        json!([])
-    } else {
-        json!(rows.collect::<Result<Vec<_>, _>>()?)
-    };
+        let rows=q.query_map([],|r|Ok(json!({"id":r.get::<_,i64>(0)?,"action":r.get::<_,String>(1)?,"entity":r.get::<_,String>(2)?,"entity_id":r.get::<_,i64>(3)?,"created_at":r.get::<_,String>(4)?,"actor_id":r.get::<_,Option<i64>>(5)?,"actor_name":r.get::<_,Option<String>>(6)?})))?;
+        v["schema_version"] = json!(storage::SCHEMA_VERSION);
+        v["audit"] = if actor.as_ref().is_some_and(|a| a.role != "admin") {
+            json!([])
+        } else {
+            json!(rows.collect::<Result<Vec<_>, _>>()?)
+        };
+    }
+    c.commit()?;
     Ok(Json(v))
 }
 /// Port of the browser development server when `ENAMEL_PORT` is not set.
@@ -1598,7 +1607,23 @@ fn app(db: Db) -> Router {
         .merge(notes::routes())
         .merge(series::routes())
         .merge(overlays::routes())
+        .route(
+            "/workday-model.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/workday-model.js"),
+            ),
+        )
+        .route(
+            "/workday.js",
+            asset("text/javascript", include_str!("../static/workday.js")),
+        )
+        .route(
+            "/workday.css",
+            asset("text/css", include_str!("../static/workday.css")),
+        )
         .merge(calendar::routes())
+        .merge(tasklists::routes())
         .merge(tissue::routes())
         .merge(pathology::routes())
         .merge(callbacks::routes())

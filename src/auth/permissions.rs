@@ -514,6 +514,18 @@ fn restrict(group: &Value, right: &str) -> ApiResult<()> {
     }
     Ok(())
 }
+pub(crate) fn task_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
+    if !matches!(role, "admin" | "clinician" | "billing" | "receptionist") {
+        return Ok(false);
+    }
+    let staff = Actor {
+        id,
+        role: role.into(),
+        name: String::new(),
+        station: String::new(),
+    };
+    Ok(assigned(c, &staff)?.is_none_or(|g| restrict(&g, "tasks").is_ok()))
+}
 pub(crate) fn clinical_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
     if role == "admin" {
         return Ok(true);
@@ -731,6 +743,8 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         preparation::EVENT
         | mailbox::routing::ROUTE
         | "tasks"
+        | tasklists::LIST
+        | tasklists::ROUTINE
         | unbooked::BATCH
         | unbooked::LINK => "tasks",
         "recalls" => "recall",

@@ -116,6 +116,8 @@ const sectionDirectory = (() => {
         "Team",
         [
           "Team tasks",
+          "My work",
+          "Task lists",
           "Note review",
           "Claim requests",
           "Aftercare review",

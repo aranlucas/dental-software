@@ -420,6 +420,34 @@
       )
     );
   }
+  window.enamelWorkday?.source(
+    "callbacks",
+    title,
+    "Clinical",
+    () =>
+      list()
+        .filter((r) => r.listed && !r.closed)
+        .map((r) => ({
+          id: r.a.id,
+          pid: r.p.id,
+          label: "Visit callback",
+          detail: r.status,
+          due: r.due,
+          time: !r.ready && r.due === r.a.end.slice(0, 10) ? r.a.end.slice(11, 16) : "",
+          owner: r.owner,
+          priority: r.priority,
+          action: `wd-callback:${r.a.id}`,
+        })),
+    read,
+  );
+  action("wd-callback", (id) => {
+    const a = get("appointments", id);
+    reset();
+    filters.view = "open";
+    filters.q = patient(a.patient_id).name;
+    filters.from = filters.through = a.start.slice(0, 10);
+    go("Inbox", title, a.patient_id);
+  });
   section("Inbox", "Team tasks", title, draw, read);
   action("callbacks-setup", () => go("Manage", setup));
   action("callbacks-home", () => {

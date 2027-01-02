@@ -210,6 +210,24 @@
       panel(`${selected.length} case${selected.length === 1 ? "" : "s"}`, board(selected, false))
     );
   }
+  window.enamelWorkday?.source(
+    "surgery",
+    title,
+    "Clinical",
+    () =>
+      list()
+        .filter((r) => !r.closed || r.unsigned)
+        .map((r) => ({
+          id: r.c.id,
+          pid: r.c.patient_id,
+          label: r.unsigned ? "Unsigned operative report" : r.state,
+          due: r.next,
+          owner: r.staff,
+          priority: r.last?.priority,
+          action: `postop-open:${r.c.id}`,
+        })),
+    read,
+  );
   section("Inbox", "Team tasks", title, draw, read);
   action("postop-filter", (reset) => {
     filters = reset

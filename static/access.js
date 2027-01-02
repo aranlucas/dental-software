@@ -26,7 +26,13 @@
     policy = null,
     records = null,
     pending = null;
+  const updates = $("#work-update");
+  const clearChanges = () => {
+    if (updates) updates.hidden = true;
+  };
+  window.enamelWorkChanged = { reset: clearChanges };
   function stop() {
+    clearChanges();
     clearInterval(timer);
     timer = null;
     policy = null;
@@ -59,9 +65,13 @@
     pending = ticket;
     if (active) ticket.dirty = false;
     try {
-      const next = await api("access/activity", { active });
+      const token = state.workspace_token;
+      const next = await api("access/activity", { active, workspace_token: token });
       if (policy !== ticket) return;
       apply(next, requested);
+      // A response about an old snapshot must not mark newly loaded data stale.
+      if (updates && next.workspace_changed && token && token === state.workspace_token)
+        updates.hidden = false;
       if (active && warning.open) {
         warning.close();
         error.textContent = "";
