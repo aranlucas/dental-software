@@ -553,6 +553,21 @@ pub(crate) fn clinical_owner(c: &Connection, id: i64, role: &str) -> ApiResult<b
     };
     Ok(assigned(c, &staff)?.is_none_or(|g| restrict(&g, "clinical").is_ok()))
 }
+pub(crate) fn inventory_owner(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
+    if role == "admin" {
+        return Ok(true);
+    }
+    if role != "clinician" {
+        return Ok(false);
+    }
+    let staff = Actor {
+        id,
+        role: role.into(),
+        name: String::new(),
+        station: String::new(),
+    };
+    Ok(assigned(c, &staff)?.is_none_or(|g| restrict(&g, "supplies").is_ok()))
+}
 pub(crate) fn pack_reviewer(c: &Connection, id: i64, role: &str) -> ApiResult<bool> {
     if role == "admin" {
         return Ok(true);

@@ -1,0 +1,83 @@
+.sc-wrap :is(.ss-controls, .ss-foot) {
+  padding: 16px 18px;
+}
+.sc-wrap .actions button {
+  white-space: normal;
+}
+.sc-wrap td:last-child {
+  min-width: 140px;
+  max-width: 300px;
+}
+.sc-wrap td:first-child {
+  min-width: 130px;
+}
+.sc-lines {
+  border: 1px solid #d7e3de;
+  max-height: 42vh;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: white;
+}
+.sc-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 28%);
+  gap: 14px;
+  padding: 12px 16px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.sc-line + .sc-line {
+  border-top: 1px solid #d7e3de;
+}
+.sc-line label,
+.sc-line input {
+  width: 100%;
+  min-width: 0;
+}
+.sc-line small {
+  display: block;
+  line-height: 1.5;
+  font-size: 12px;
+  color: #5c736a;
+}
+.sc-line .ss-low {
+  color: #8a410d;
+}
+.sc-line:focus-within,
+.sc-line.sc-match {
+  background: #e7f5ef;
+}
+#sc-picked,
+#sc-total {
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#sc-categories,
+#sc-categories :is(label, select),
+.sc-comparison,
+.sc-entry {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.sc-comparison .table-wrap {
+  border: 1px solid #dae4df;
+  border-radius: 10px;
+}
+@media (max-width: 650px) {
+  .sc-wrap td:last-child {
+    max-width: none;
+  }
+  .sc-wrap .actions {
+    justify-content: flex-start;
+  }
+  .sc-line {
+    grid-template-columns: minmax(0, 1fr) minmax(88px, 34%);
+    gap: 8px;
+    padding: 10px;
+  }
+  .sc-line b {
+    font-size: 13px;
+  }
+}

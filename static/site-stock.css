@@ -1,0 +1,62 @@
+.ss-wrap .ss-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+.ss-controls label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.ss-controls :is(label, input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.ss-wrap .ss-summary {
+  margin: 14px 0 19px;
+}
+.ss-wrap :is(.ss-controls, .panel-head, .actions) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ss-wrap :is(td, summary, dd, .actions, .toolbar h2, .rcm-summary b) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ss-wrap .ss-low {
+  color: #8a410d;
+  font-weight: 600;
+}
+.ss-wrap .ss-more {
+  color: #145f50;
+  font-weight: 600;
+}
+.ss-wrap .ss-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ss-wrap .ss-foot span {
+  font-weight: 600;
+}
+@media (max-width: 1050px) {
+  .ss-wrap .ss-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .ss-wrap .ss-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ss-wrap .panel-head {
+    align-items: flex-start;
+  }
+  .ss-wrap .panel-head > .actions,
+  .ss-wrap .ss-foot .actions {
+    justify-content: flex-start;
+  }
+}

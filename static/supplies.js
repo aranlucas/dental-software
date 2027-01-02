@@ -112,12 +112,19 @@
         const counts = o.status === "draft" ? draft : onOrder;
         counts.set(l.item_id, (counts.get(l.item_id) || 0) + l.quantity - l.received);
       }
+
+    const inbound = new Map();
+    for (const r of rows("supply_transfers")) {
+      if (r.pending && !window.enamelShipments.blocked(r))
+        inbound.set(r.item_id, (inbound.get(r.item_id) || 0) + r.pending);
+    }
     return allItems().map((i) => {
       const batches = lots(i.id),
         available = total(batches.filter(usable), (l) => l.quantity),
         physical = total(batches, (l) => l.quantity);
       const ordered = onOrder.get(i.id) || 0,
         proposed = draft.get(i.id) || 0,
+        transit = inbound.get(i.id) || 0,
         low = i.active && available <= i.reorder;
       return {
         ...i,
@@ -127,7 +134,8 @@
         ordered,
         proposed,
         batches,
-        restock: low ? Math.max(0, i.target - available - ordered - proposed) : 0,
+        transit,
+        restock: low ? Math.max(0, i.target - available - ordered - proposed - transit) : 0,
       };
     });
   }
@@ -165,7 +173,10 @@
           compact(i.name, `${i.sku} · ${i.category} · ${i.unit}`),
           compact(i.available, `${i.physical} on hand`),
           compact(i.reorder, `Target ${i.target}`),
-          compact(i.ordered, `${i.proposed} in draft`),
+          compact(
+            i.ordered,
+            `${i.proposed} in draft${i.transit ? ` · ${i.transit} in transit` : ""}`,
+          ),
           i.restock
             ? `<span class="stock-status watch">Order ${i.restock}</span>`
             : i.low
@@ -447,7 +458,7 @@
       summary([
         ["Available", i.available, `${i.physical} on hand`],
         ["Unit cost", money(i.unit_cents), "Preferred supplier"],
-        ["On order", i.ordered, `${i.proposed} draft units`],
+        ["On order", i.ordered, `${i.proposed} draft units · ${i.transit} in transit`],
         ["Suggested order", i.restock, `Reorder at ${i.reorder} · Target ${i.target}`],
       ]) +
       panel(
@@ -570,7 +581,7 @@
     dialog(
       `Adjust ${l.name} · ${l.batch}`,
       note(
-        `${l.quantity} ${l.unit} on hand at ${l.location}. A count sets the new balance. Other movements remove the entered quantity. Record supplier credits separately.`,
+        `${l.quantity} ${l.unit} on hand at ${l.location}. A count sets the new balance. Other movements remove the entered quantity. Use Office transfers for another office. Record supplier credits separately.`,
       ) +
         select("kind", "Movement", [
           ["count", "Physical count"],
@@ -678,6 +689,10 @@
                 (links
                   ? actions(
                       b("Trace", `stock-trace:${m.lot_id}`),
+                      m.count_id ? b("Count #" + m.count_id, "sc-open:" + m.count_id) : "",
+                      m.transfer_id
+                        ? b("Transfer #" + m.transfer_id, `tx-open:${m.transfer_id}`)
+                        : "",
                       m.patient_id ? b("Patient", `jump:Chart:${m.patient_id}:Materials`) : "",
                     )
                   : ""),
@@ -714,7 +729,7 @@
       ) +
       panel(
         "Activity",
-        `<div class="rcm-filters">${field("move_find", "Search activity", "search", moveSearch)}${select("move_type", "Type", [["", "All movements"], "receipt", "opening", "use", "transfer", "count", "waste", "return"], moveType)}</div><div id="move-list">${movementTable(logRows())}</div>`,
+        `<div class="rcm-filters">${field("move_find", "Search activity", "search", moveSearch)}${select("move_type", "Type", [["", "All movements"], "receipt", "opening", "use", "transfer", ["dispatch", "Office dispatch"], ["transfer_receipt", "Office receipt"], ["transfer_return", "Office return"], "count", "waste", "return"], moveType)}</div><div id="move-list">${movementTable(logRows())}</div>`,
       ) +
       panel(
         "Lot hold history",
@@ -1119,7 +1134,7 @@
       block.innerHTML =
         `<div class="wide work-line">${compact(line.name, `${line.sku} · ${line.quantity - line.received} remaining · ${line.unit}`)}<button type="button" class="secondary">${initial ? "Split lot" : "Remove lot"}</button></div>` +
         number("units_" + n, "Units received", initial ? line.quantity - line.received : "") +
-        lotFields(i, "_" + n, false);
+        lotFields(o.site_restock ? { ...i, location: o.destination } : i, "_" + n, false);
       block.querySelector("button").onclick = () => (initial ? pack(line, false) : block.remove());
       $("#stock-pack").append(block);
     }

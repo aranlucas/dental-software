@@ -1,0 +1,40 @@
+.tx-wrap .ss-controls {
+  padding: 16px 18px;
+}
+.tx-wrap .actions button,
+.ss-wrap .actions button {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tx-wrap td:nth-child(3) small {
+  white-space: nowrap;
+}
+.tx-wrap td:first-child {
+  min-width: 125px;
+}
+.tx-wrap td:last-child {
+  min-width: 140px;
+  max-width: 290px;
+}
+.tx-wrap .ss-foot {
+  padding: 16px 18px;
+}
+#tx-shelves label,
+#tx-shelves select,
+#tx-info {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#tx-info .work-facts {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .tx-wrap td:last-child {
+    max-width: none;
+  }
+  .tx-wrap .actions {
+    justify-content: flex-start;
+  }
+}

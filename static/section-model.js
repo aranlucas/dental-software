@@ -2,7 +2,7 @@
 const sectionDirectory = (() => {
   const groups = {
     Supplies: [
-      ["Inventory", ["Inventory", "Movement log", "Product notices"]],
+      ["Inventory", ["Inventory", "Office stock", "Office transfers", "Physical counts", "Movement log", "Product notices"]],
       ["Purchasing", ["Suppliers", "Orders", "Invoices"]],
       ["Instruments", ["Instrument loads", "Pack trace", "Instrument setup"]],
       ["Laboratory", ["Lab work", "Lab tracking", "Lab services"]],

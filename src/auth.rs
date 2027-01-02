@@ -336,6 +336,9 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
     if path == "/api/payers/terms/compare" {
         return method == "POST" && matches!(role, "billing" | "read_only");
     }
+    if path == "/api/supplies/sites" {
+        return method == "POST" && matches!(role, "clinician" | "read_only");
+    }
     if path.starts_with("/api/photos/") {
         return (method == "GET"
             && matches!(role, "billing" | "clinician" | "receptionist" | "read_only"))
@@ -662,7 +665,12 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
             && method == "POST"
             && matches!(
                 path,
-                "/api/supplies/orders" | "/api/supplies/use" | "/api/supplies/holds"
+                "/api/supplies/orders"
+                    | "/api/supplies/use"
+                    | "/api/supplies/holds"
+                    | "/api/supplies/transfers"
+                    | "/api/supplies/transfers/action"
+                    | "/api/supplies/counts/step"
             );
     }
     if path.starts_with("/api/revenue/") || path.starts_with("/api/cashier/") {
