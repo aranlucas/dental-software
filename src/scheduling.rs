@@ -41,7 +41,7 @@ pub(super) fn shares_provider(a: &Value, b: &Value) -> bool {
         .filter_map(|key| a[*key].as_str())
         .any(|provider| has_provider(b, provider))
 }
-fn treating_provider(v: &Value) -> &str {
+pub(crate) fn treating_provider(v: &Value) -> &str {
     if v["is_hygiene"] == true
         && let Some(provider) = v["secondary_provider"].as_str().filter(|p| !p.is_empty())
     {
@@ -89,7 +89,10 @@ pub(super) fn validate_patterns(v: &Value, duration_minutes: i64) -> ApiResult<(
     }
     Ok(())
 }
-fn provider_segments(v: &Value, provider: &str) -> ApiResult<Vec<(NaiveDateTime, NaiveDateTime)>> {
+pub(crate) fn provider_segments(
+    v: &Value,
+    provider: &str,
+) -> ApiResult<Vec<(NaiveDateTime, NaiveDateTime)>> {
     if !has_provider(v, provider) {
         return Ok(Vec::new());
     }

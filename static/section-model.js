@@ -161,6 +161,7 @@ const sectionDirectory = (() => {
           "Practice reports",
           "Report builder",
           "Performance",
+          "Office comparison",
           "Income allocation",
           "Provider A/R",
           "Provider pay",
@@ -171,6 +172,7 @@ const sectionDirectory = (() => {
         "Patient care",
         [
           "Chair capacity",
+          "Provider workload",
           "Checkout report",
           "Clinical notes",
           "Treatment follow-up",

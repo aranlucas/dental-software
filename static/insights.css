@@ -261,3 +261,27 @@
     break-inside: avoid;
   }
 }
+#provider-load-controls {
+  padding: 16px;
+  align-items: end;
+}
+#provider-load-controls label {
+  min-width: 0;
+  max-width: 260px;
+}
+#provider-load-controls :is(select, input) {
+  min-width: 0;
+  max-width: 100%;
+}
+#provider-report :is(td, th, small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#provider-report .actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  #provider-load-controls label {
+    max-width: none;
+  }
+}

@@ -100,7 +100,7 @@ pub(super) async fn run(State(db): State<Db>, Query(q): Query<Filter>) -> ApiRes
     let (from, to) = range(&q.from, &q.to)?;
     let mut cal = Calendar::new();
     let mut count = 0;
-    let (mut dated, rules, appointments, reservations, closures) = {
+    let (mut dated, rules, appointments, reservations, closures, workspace_token) = {
         let c = lock(&db)?;
         (
             list(&c, "schedules")?,
@@ -108,6 +108,9 @@ pub(super) async fn run(State(db): State<Db>, Query(q): Query<Filter>) -> ApiRes
             list(&c, "appointments")?,
             openings::reservations(&c)?,
             scheduling::closures::Closures::load(&c)?,
+            auth::current_actor()
+                .map(|actor| changes::marker(&c, &actor))
+                .transpose()?,
         )
     };
     for r in &mut dated {
@@ -137,5 +140,7 @@ pub(super) async fn run(State(db): State<Db>, Query(q): Query<Filter>) -> ApiRes
         .into_iter()
         .map(|((d, r), times)| summarize(d, r, times))
         .collect::<Vec<_>>();
-    Ok(Json(json!({"from":from,"to":to,"rows":rows})))
+    Ok(Json(
+        json!({"from":from,"to":to,"rows":rows,"workspace_token":workspace_token}),
+    ))
 }

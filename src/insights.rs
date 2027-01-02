@@ -5,9 +5,13 @@ use super::*;
 use chrono::Datelike;
 use workflow::{create, object, optional};
 mod capacity;
-pub(super) const RECORDS: &[&str] = &["performance_goals"];
+mod provider_load;
+mod regions;
+pub(super) const RECORDS: &[&str] = &["performance_goals", regions::REGION];
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(regions::routes())
+        .merge(provider_load::routes())
         .route(
             "/insights.js",
             asset("text/javascript", include_str!("../static/insights.js")),

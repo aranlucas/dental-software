@@ -106,6 +106,8 @@ window.enamelSearchModel = (() => {
     Outreach: "recalls reminders confirmations followup short notice",
     "Time rules": "staff overtime wages weekend hours payroll rate hourly time card differential approval",
     "Pay periods": "team payroll status calendar weekly monthly check payday time cards submit",
+    "Provider workload": "provider hours utilization unfilled capacity visiting chair minutes production doctor hygiene staffing schedule",
+    "Office comparison": "region locations group multi practice clinics production collections revenue goals new patients chair occupancy",
     "Hours by office": "staff by location time clock shifts planned recorded approved payroll branch clinic leave",
     "Provider hours": "shift scheduler copy paste repeat day week room operatory calendar availability working hours holidays",
     Closures: "holiday office hours closed whole day partial close reopen exceptions annual practice clinic",

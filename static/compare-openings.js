@@ -289,6 +289,39 @@
     if (!results || model.patient_id !== patientId) return;
     return search({ ...model, offset: Math.max(0, model.offset + Number(step) * results.limit) });
   });
+
+  window.enamelOpeningSearch = {
+    async look(provider, date, site, start, finish, minutes) {
+      if (
+        !allowed() ||
+        !current() ||
+        !["active", "prospective"].includes(current().status || "active")
+      )
+        throw Error("Choose an active patient to check a provider’s free time.");
+      if (
+        !choices("providers", "provider", "All working providers").some(
+          ([name]) => name === provider,
+        )
+      )
+        throw Error("Select an active provider with working hours.");
+      if (site && !officeNames().some((o) => o.id === site))
+        throw Error("This office is archived. Review the location first.");
+      reset();
+      model = {
+        ...initial(),
+        date_from: date,
+        date_to: date,
+        provider,
+        site_ids: site === null ? [] : [site],
+        start_after: start,
+        finish_by: finish,
+        duration_minutes: minutes,
+        step_minutes: 5,
+      };
+      go("Schedule", "Compare openings");
+      await search(model);
+    },
+  };
   action("co-pick", async (index) => {
     const selected = byId[Number(index)],
       preset = get("visit_types", model?.preset);

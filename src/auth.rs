@@ -503,7 +503,8 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
                 && method == "GET");
     }
     if path.starts_with("/api/insights/") {
-        return (path == "/api/insights/capacity" && method == "GET")
+        return (matches!(path, "/api/insights/capacity" | "/api/insights/providers")
+            && method == "GET")
             || (role == "billing"
                 && method == "POST"
                 && matches!(path, "/api/insights/views" | "/api/insights/archive"));
