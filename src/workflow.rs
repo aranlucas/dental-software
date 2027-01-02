@@ -256,7 +256,7 @@ pub(super) fn signed_attempt(
         return Err(bad("Missing request identifier"));
     }
     let fingerprint = sha256_hex(&json!([v, auth::actor_snapshot()]).to_string());
-    let prior = list(c, kind)?.into_iter().find(|x| x["request_id"] == id);
+    let prior = lookups::request(c, kind, id)?;
     if prior
         .as_ref()
         .is_some_and(|x| x["fingerprint"] != fingerprint)

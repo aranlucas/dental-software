@@ -101,10 +101,7 @@ fn facts(c: &Connection, pid: i64, mut item: Value) -> ApiResult<Value> {
 }
 pub(super) fn latest(c: &Connection, pid: i64) -> ApiResult<BTreeMap<i64, Value>> {
     let mut map = BTreeMap::new();
-    for r in list(c, REVIEW)?
-        .into_iter()
-        .filter(|r| r["patient_id"] == pid)
-    {
+    for r in patient_records(c, REVIEW, pid)? {
         map.insert(integer(&r, "prior_id")?, r);
     }
     Ok(map)

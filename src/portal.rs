@@ -391,7 +391,7 @@ impl Session {
         let pid = self.id();
         let now = Local::now().naive_local();
         let mut visits = Vec::new();
-        for v in list(c, "appointments")? {
+        for v in patient_records(c, "appointments", pid)? {
             if v["patient_id"] == pid
                 && active(&v)
                 && v["status"] != "completed"

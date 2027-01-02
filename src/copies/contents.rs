@@ -231,7 +231,7 @@ pub(super) fn build(c: &Connection, set: &Value) -> ApiResult<Packet> {
         if !groups.contains(group) {
             continue;
         }
-        for record in list(c, kind)? {
+        for record in patient_records(c, kind, pid)? {
             if record["patient_id"] != pid {
                 continue;
             }

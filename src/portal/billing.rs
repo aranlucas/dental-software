@@ -90,7 +90,7 @@ fn account(c: &Connection, pid: i64, day: NaiveDate) -> ApiResult<Value> {
         .take(25)
         .map(entry)
         .collect::<ApiResult<Vec<_>>>()?;
-    let statements=list(c,"statements")?.into_iter().rev().filter(|s|s["patient_id"]==pid).take(3).map(|s|{
+    let statements=patient_records(c,"statements",pid)?.into_iter().rev().filter(|s|s["patient_id"]==pid).take(3).map(|s|{
     let account=&s["account"];
     let entries=account["ledger"].as_array().ok_or_else(invalid)?.iter().map(entry).collect::<ApiResult<Vec<_>>>()?;
     Ok(json!({"id":s["id"],"as_of":s["as_of"],"balance_cents":account["balance_cents"],"entries":entries}))
@@ -99,7 +99,7 @@ fn account(c: &Connection, pid: i64, day: NaiveDate) -> ApiResult<Value> {
 }
 fn history(c: &Connection, pid: i64, today: NaiveDate) -> ApiResult<Value> {
     let mut items = Vec::new();
-    for row in list(c, "ledger")? {
+    for row in patient_records(c, "ledger", pid)? {
         if row["patient_id"] != pid {
             continue;
         }

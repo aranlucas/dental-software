@@ -102,12 +102,12 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
     record(c, "patients", id)?;
     let mut events = Vec::new();
     let reviewed = prior::latest(c, id)?;
-    let replacements = list(c, "vital_signs")?
+    let replacements = patient_records(c, "vital_signs", id)?
         .into_iter()
         .filter(|v| v["patient_id"] == id)
         .filter_map(|r| Some((r["supersedes_id"].as_i64()?, r["id"].clone())))
         .collect::<std::collections::BTreeMap<_, _>>();
-    let rx_changes = list(c, "rx_history")?
+    let rx_changes = patient_records(c, "rx_history", id)?
         .into_iter()
         .filter(|r| r["patient_id"] == id)
         .filter_map(|r| Some((r["previous_id"].as_i64()?, r["id"].clone())))
@@ -116,7 +116,7 @@ fn collect(c: &Connection, id: i64, q: &HistoryQuery) -> ApiResult<Vec<Value>> {
         if q.kind.as_ref().is_some_and(|k| k != kind) {
             continue;
         }
-        let items = list(c, kind)?;
+        let items = patient_records(c, kind, id)?;
         let retracted: std::collections::BTreeMap<_, _> = items
             .iter()
             .filter(|v| {

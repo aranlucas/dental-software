@@ -26,7 +26,7 @@ Open **Manage → Setup guide** after creating the first administrator. A new pr
 
 ## Browser development
 
-Requires Rust and Cargo.
+Requires Rust and Cargo. The browser build groups adjacent stylesheets and ordinary scripts from `static/index.html`. Keep that file in load order. The desktop uses the same files individually, and a test checks that the browser receives identical content. Only public asset groups can be revalidated from the browser cache. API responses use `no-store`.
 
 ```sh
 cargo run -- --demo
@@ -41,7 +41,7 @@ On the first launch for a database, create its administrator through the setup s
 
 As administrator, use **Manage → Backup & recovery** to check a snapshot and download a standalone copy. The file is unencrypted and includes staff password hashes, sealed authenticator keys and recovery code hashes. Keep it protected and use fictional data only. Check the saved file against the download fingerprint and save the report separately. New exports omit active sessions.
 
-For offline verification and a restore to an unused path, this build recognizes Enamel schema versions 4 through 10. Older copies are checked against their original schema. Opening a restored practice upgrades the copy and requires a fresh sign-in. The following example uses a POSIX shell.
+For offline verification and a restore to an unused path, this build recognizes Enamel schema versions 4 through 11. Older copies are checked against their original schema. Opening a restored practice upgrades the copy and requires a fresh sign-in. The following example uses a POSIX shell.
 
 ```sh
 cargo run --locked -- --verify-backup enamel-backup.sqlite3
