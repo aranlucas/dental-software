@@ -1,22 +1,22 @@
 use super::exchange::profile;
 use super::*;
-async fn post(app: &Router, t: &str, path: &str, v: Value, expected: u16) -> Value {
+pub(super) async fn post(app: &Router, t: &str, path: &str, v: Value, expected: u16) -> Value {
     let (s, r) = authenticated_request(app, t, "POST", path, v).await;
     assert_eq!(s, expected, "{path} {r}");
     r
 }
-async fn get(app: &Router, t: &str, path: &str) -> Value {
+pub(super) async fn get(app: &Router, t: &str, path: &str) -> Value {
     let (s, r) = authenticated_request(app, t, "GET", path, Value::Null).await;
     assert_eq!(s, 200, "{r}");
     r
 }
-fn today() -> NaiveDate {
+pub(super) fn today() -> NaiveDate {
     Local::now().date_naive()
 }
 fn queue(day: NaiveDate, pid: i64) -> String {
     format!("/api/eligibility/queue?date_from={day}&date_to={day}&patient_id={pid}")
 }
-async fn setup(app: &Router, t: &str, pid: i64) -> Value {
+pub(super) async fn setup(app: &Router, t: &str, pid: i64) -> Value {
     let p = post(
         app,
         t,
@@ -46,7 +46,7 @@ fn prepare(data: &Value) -> Value {
     }
     input
 }
-async fn open(app: &Router, t: &str, day: NaiveDate, pid: i64) -> Value {
+pub(super) async fn open(app: &Router, t: &str, day: NaiveDate, pid: i64) -> Value {
     let items = get(app, t, &queue(day, pid)).await;
     let input = prepare(&items[0]);
     let q = post(app, t, "/api/eligibility/prepare", input.clone(), 200).await;
@@ -56,7 +56,7 @@ async fn open(app: &Router, t: &str, day: NaiveDate, pid: i64) -> Value {
     );
     q
 }
-fn reply(q: &Value, benefits: &str) -> String {
+pub(super) fn reply(q: &Value, benefits: &str) -> String {
     let name = if q["patient_id"] == 1 {
         format!(
             "TRN*2*{}~NM1*IL*1*Rivera*Alex****MI*FAMILY1~",
@@ -75,13 +75,13 @@ fn reply(q: &Value, benefits: &str) -> String {
     );
     format!("{tx}SE*{}*0001~", tx.matches('~').count() + 1)
 }
-fn path(q: &Value, op: &str) -> String {
+pub(super) fn path(q: &Value, op: &str) -> String {
     format!("/api/eligibility/{}/{op}", q["id"])
 }
-fn body(raw: &str) -> Value {
+pub(super) fn body(raw: &str) -> Value {
     json!({"content":raw,"confirm":true,"revision":1})
 }
-fn decision(r: &Value, status: &str) -> Value {
+pub(super) fn decision(r: &Value, status: &str) -> Value {
     json!({"response_id":r["id"],"revision":2,"confirm":true,"status":status,"note":"Reviewed test benefit response"})
 }
 #[tokio::test]

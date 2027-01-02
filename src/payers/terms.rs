@@ -384,20 +384,50 @@ async fn save_change(
     if view["clears"] != json!([]) && v["acknowledge_clear"] != true {
         return Err(bad("Check the table removals before publishing."));
     }
-    let (plan, editions) = save_all(&tx, &view)?;
+    let receipt = publish_checked(&tx, &view, Some((&v["request_id"], &fingerprint)))?;
+    tx.commit()?;
+    Ok((StatusCode::CREATED, Json(receipt)))
+}
+
+fn publish_checked(
+    c: &Connection,
+    view: &Value,
+    request: Option<(&Value, &str)>,
+) -> ApiResult<Value> {
+    let (plan, editions) = save_all(c, view)?;
     let keys = view["changes"]
         .as_array()
         .ok_or_else(|| bad("Review the changes to the target plan."))?
         .iter()
         .map(|r| &r["key"])
         .collect::<Vec<_>>();
-    let receipt = create(
-        &tx,
-        CHANGE,
-        json!({"plan_id":plan["id"],"from_id":view["source"]["id"],"source_plan":view["source"]["plan_name"],
+    let mut item = json!({"plan_id":plan["id"],"from_id":view["source"]["id"],"source_plan":view["source"]["plan_name"],
         "before":base(&view["target"]),"after":base(&plan),"sections":keys,"versions":editions,"patients":view["patients"],"claims":view["claims"],"reason":view["reason"],"clears":view["clears"],
-        "request_id":v["request_id"],"fingerprint":fingerprint,"stamp":view["stamp"]}),
+        "stamp":view["stamp"]});
+    if let Some((id, fingerprint)) = request {
+        item["request_id"] = id.clone();
+        item["fingerprint"] = json!(fingerprint);
+    }
+    create(c, CHANGE, item)
+}
+
+pub(crate) fn apply_reviewed_limits(
+    c: &Connection,
+    plan_id: i64,
+    maximum: Option<Value>,
+    deductible: Option<Value>,
+) -> ApiResult<Value> {
+    let mut data = base(&record(c, "insurance_plans", plan_id)?);
+    if let Some(n) = maximum {
+        data["annual_max_cents"] = n
+    }
+    if let Some(n) = deductible {
+        data["deductible_cents"] = n
+    }
+    // A shared plan history entry must never contain the member's identity or staff note.
+    let view = prepare(
+        c,
+        &json!({"target_id":plan_id,"base":data,"reason":"Staff review of calendar-year dental benefits on a test 271"}),
     )?;
-    tx.commit()?;
-    Ok((StatusCode::CREATED, Json(receipt)))
+    Ok(publish_checked(c, &view, None)?["id"].clone())
 }

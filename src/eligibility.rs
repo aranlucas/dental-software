@@ -1,5 +1,5 @@
-//! Date-specific eligibility. The test exchange never changes the shared
-//! insurance plan, patient identity, coverage dates or estimated payments.
+//! Importing a reply or confirming dated eligibility leaves all plan terms
+//! alone. Reconciliation is a separate, signed billing workflow.
 use super::*;
 use axum::extract::Query;
 use insurance_verification as verification;
@@ -7,12 +7,15 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use workflow::{check_revision, create, object, transition};
 mod message;
+pub(crate) mod reconcile;
+mod selection;
 const QUERY: &str = "eligibility_inquiries";
 const REPLY: &str = "eligibility_replies";
 pub(super) const RECORDS: &[&str] = &[QUERY, REPLY];
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(reconcile::routes())
         .route(
             "/eligibility.js",
             asset("text/javascript", include_str!("../static/eligibility.js")),

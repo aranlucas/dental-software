@@ -66,6 +66,7 @@
     const can = write() && !closed(q);
     return actions(
       b("Details", `elig-read:${q.id}`),
+      window.enamelPayerBenefits?.button(q) || "",
       b("Download 270", `elig-file:${q.id}`),
       can && q.status === "prepared" ? b("Import 271", `elig-import:${q.id}`, "") : "",
       can && q.status === "review" ? b("Review response", `elig-review:${q.id}`, "") : "",
@@ -172,6 +173,7 @@
                     ? b("Prepare 270", `elig-new:${i}`, "")
                     : "",
                   profiles ? b("Payer profiles", "elig-profiles") : "",
+                  window.enamelPayerBenefits?.queue(x) || "",
                   b("Patient", `jump:Patients:${x.patient_id}:Overview`),
                 );
             return row([
@@ -305,7 +307,7 @@
     const detail = r.benefits.length
       ? table(
           ["Benefit", "Service codes", "Amount / rate", "Limit or period", "Network"],
-          r.benefits.map((x) => {
+          r.benefits.map((x, i) => {
             const description = Object.hasOwn(names, x.code) ? names[x.code] : `EB ${x.code}`;
             const values = [
               x.amount_cents === null ? "" : money(x.amount_cents),
@@ -313,7 +315,7 @@
               x.quantity ? `${x.quantity} ${x.quantity_kind}` : "",
             ].filter(Boolean);
             return row([
-              `<b>${esc(description)}</b><small>${esc(x.plan)} ${esc(x.level)}</small>${x.notes.map((n) => `<p>${esc(n)}</p>`).join("")}`,
+              `<b>EB ${i + 1} · ${esc(description)}</b><small>${esc(x.insurance_type || "")} ${esc(x.plan)} ${esc(x.level)}</small>${x.qualified ? "<small>Additional qualifier · manual review</small>" : ""}${x.notes.map((n) => `<p>${esc(n)}</p>`).join("")}`,
               esc(
                 x.services
                   .map((code) =>

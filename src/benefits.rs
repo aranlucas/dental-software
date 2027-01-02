@@ -15,6 +15,7 @@ pub(crate) const OUTSIDE: &str = "benefit_usage";
 pub(crate) const PENDING: &str = "benefit_reserves";
 pub(crate) const RECORDS: &[&str] = &[
     POLICY,
+    eligibility::reconcile::REVIEW,
     OUTSIDE,
     PENDING,
     substitutions::VERSION,
@@ -165,15 +166,33 @@ async fn calendar(
     if previous.is_some_and(|p| p["terms"] == terms) {
         return Err(bad("Change a limit or renewal month before saving."));
     }
-    let revision = previous.and_then(|p| p["edition"].as_i64()).unwrap_or(0) + 1;
-    let item = create(
+    let item = publish_calendar(
         &tx,
-        POLICY,
-        json!({"plan_id":id,"edition":revision,"previous_id":v["previous_id"],"plan_snapshot":plan,
-        "terms":terms,"source":source(&v)?,"request_id":v["request_id"],"fingerprint":fingerprint}),
+        &plan,
+        previous,
+        terms,
+        source(&v)?,
+        Some((&v["request_id"], &fingerprint)),
     )?;
     tx.commit()?;
     Ok(Json(item))
+}
+pub(crate) fn publish_calendar(
+    c: &Connection,
+    plan: &Value,
+    previous: Option<&Value>,
+    terms: Value,
+    source: &str,
+    request: Option<(&Value, &str)>,
+) -> ApiResult<Value> {
+    let revision = previous.and_then(|p| p["edition"].as_i64()).unwrap_or(0) + 1;
+    let mut item = json!({"plan_id":plan["id"],"edition":revision,"previous_id":previous.map(|p|&p["id"]),"plan_snapshot":plan,
+        "terms":terms,"source":source});
+    if let Some((id, fp)) = request {
+        item["request_id"] = id.clone();
+        item["fingerprint"] = json!(fp)
+    }
+    create(c, POLICY, item)
 }
 fn review(c: &Connection, v: &Value) -> ApiResult<Value> {
     let pid = integer(v, "patient_id")?;
@@ -261,13 +280,29 @@ async fn record_usage(
     } else {
         snapshot["outside"]["id"].clone()
     };
-    let r = create(
+    let r = publish_usage(
         &tx,
-        kind,
-        json!({"patient_id":v["patient_id"],"enrollment_id":v["enrollment_id"],"plan_id":snapshot["plan_id"],"coverage_key":snapshot["member_key"],
-       "from":snapshot["from"],"through":snapshot["through"],"usage_date":v["service_date"],"previous_id":previous,
-       "claim_id":v["claim_id"],"category_basis":snapshot["category_basis"],"used_cents":n,"deductible_cents":m,"source":source(&v)?,"request_id":v["request_id"],"fingerprint":fingerprint}),
+        &snapshot,
+        &json!({"claim_id":v["claim_id"],"previous_id":previous,
+        "used_cents":n,"deductible_cents":m,"source":source(&v)?,"request_id":v["request_id"],"fingerprint":fingerprint}),
     )?;
     tx.commit()?;
     Ok(Json(r))
+}
+
+pub(crate) fn publish_usage(c: &Connection, snapshot: &Value, v: &Value) -> ApiResult<Value> {
+    let kind = if v["claim_id"].is_null() {
+        OUTSIDE
+    } else {
+        PENDING
+    };
+    let mut item = json!({"patient_id":snapshot["patient_id"],"enrollment_id":snapshot["enrollment_id"],"plan_id":snapshot["plan_id"],"coverage_key":snapshot["member_key"],
+       "from":snapshot["from"],"through":snapshot["through"],"usage_date":snapshot["service_date"],"previous_id":v["previous_id"],
+       "claim_id":v["claim_id"],"category_basis":snapshot["category_basis"],"used_cents":amount(v,"used_cents")?,"deductible_cents":amount(v,"deductible_cents")?,"source":source(v)?});
+    for key in ["request_id", "fingerprint", "response_id"] {
+        if !v[key].is_null() {
+            item[key] = v[key].clone();
+        }
+    }
+    create(c, kind, item)
 }

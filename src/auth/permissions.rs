@@ -843,6 +843,7 @@ pub(crate) fn guard(c: &Connection, k: &str, id: Option<i64>, v: &Value) -> ApiR
         | benefits::categories::VERSION
         | benefits::categories::USAGE
         | benefits::categories::SPLIT
+        | eligibility::reconcile::REVIEW
         | benefits::POLICY
         | benefits::OUTSIDE
         | benefits::PENDING

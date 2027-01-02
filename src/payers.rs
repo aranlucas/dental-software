@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use workflow::{check_revision, create, object, optional, signed_attempt, transition};
 mod review;
 pub(crate) mod subscribers;
-mod terms;
+pub(crate) mod terms;
 
 pub(crate) const ORG: &str = "payer_organizations";
 pub(crate) const GROUP: &str = "payer_groups";

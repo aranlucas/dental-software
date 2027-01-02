@@ -57,7 +57,7 @@ window.enamelSearchModel = (() => {
     "Fill openings": "short notice asap waitlist earlier hold",
     Reminders: "confirmations appointment messages",
     "Insurance cards":"plan enrollment front back copy billing release verified card images and documents",
-    Eligibility: "insurance coverage benefits 270 271 electronic checks",
+    Eligibility: "insurance coverage compare benefits deductibles network import 270 271 electronic checks",
     "Coverage intake": "patient insurance card upload dental carrier subscriber member group enrollment review",
     Predeterminations: "benefits patient share coverage estimate pre treatment exclusions",
     "Status inquiries": "276 277 X212 status check follow up pending denial payer trace",
