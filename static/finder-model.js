@@ -104,6 +104,7 @@ window.enamelSearchModel = (() => {
     "Specialty records": "implant orthodontic prescription vitals prosthesis",
     "Daily huddle": "morning meetings schedule summary",
     Outreach: "recalls reminders confirmations followup short notice",
+    "Compare openings": "available appointments slot chair times earliest all offices providers multi location room availability",
     Appointments: "calendar booking queue reschedule availability provider room",
     "Family & contacts": "relatives guardian emergency permissions flags alerts caregiver",
     Conversations:

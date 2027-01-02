@@ -1,0 +1,40 @@
+.travel-review-button {
+  display: flex;
+  align-items: flex-end;
+}
+#travel-review {
+  min-width: 0;
+  display: grid;
+  gap: 13px;
+}
+#travel-review :is(td, b, label, small, .work-check, .work-note) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#travel-review textarea {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.travel-warning {
+  background: #fff4df;
+  color: #773f0f;
+  border: 1px solid #f1c48b;
+  border-radius: 9px;
+  padding: 13px;
+}
+.travel-info {
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #d7e4df;
+  border-radius: 11px;
+  margin: 12px 0;
+}
+.travel-info summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.travel-info p {
+  margin: 9px 0 0;
+  overflow-wrap: anywhere;
+}

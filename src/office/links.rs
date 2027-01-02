@@ -190,6 +190,8 @@ pub(super) fn save_room(tx: &Connection, v: Value) -> Created {
         json!({"room":room,"site_id":v["site_id"],"site_name":name,"effective":day,
          "previous_id":v["last_id"],"reason":text(&v,"reason")?}),
     )?;
+    scheduling::travel::check_placement(tx)?;
+    scheduling::locations::protect(tx, &history, &placed)?;
     Ok((StatusCode::CREATED, Json(placed)))
 }
 pub(super) async fn home(
