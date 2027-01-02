@@ -73,6 +73,7 @@ pub(super) async fn punch(
             "entry_id",
             "revision",
             "paid",
+            "workplace",
             "note",
         ],
     )?;
@@ -89,7 +90,13 @@ pub(super) async fn punch(
     let active = staff_rows(&tx, "time_entries", person.id)?
         .into_iter()
         .find(running);
+    if kind != "in" && v.get("workplace").is_some() {
+        return Err(bad(
+            "Choose an office at clock-in. Request a correction to change it.",
+        ));
+    }
     let row = if kind == "in" {
+        let workplace = sites::resolve(&tx, &v)?;
         if active.is_some() || !v["entry_id"].is_null() || !v["revision"].is_null() {
             return Err(conflict(
                 "This staff member is already clocked in or the clock changed",
@@ -101,7 +108,7 @@ pub(super) async fn punch(
             &tx,
             "time_entries",
             json!({"staff_id":person.id,"name":person.name,
-            "day":now.date_naive(),"start":now,"end":null,"breaks":[],"note":note,"status":"working","events":[]}),
+            "day":now.date_naive(),"workplace":workplace,"start":now,"end":null,"breaks":[],"note":note,"status":"working","events":[]}),
         )?
     } else {
         let mut row = active.ok_or_else(|| conflict("Clock in before changing shift status"))?;
@@ -162,7 +169,7 @@ pub(super) async fn punch(
         &tx,
         "time_punches",
         json!({"request":v,"action":kind,"entry_id":row["id"],"staff_id":person.id,
-        "time":now,"status":row["status"],"entry_revision":row["revision"],"note":note,"paid":v["paid"]}),
+        "time":now,"status":row["status"],"workplace":row["workplace"],"entry_revision":row["revision"],"note":note,"paid":v["paid"]}),
     )?;
     tx.commit()?;
     Ok((StatusCode::CREATED, Json(out)))
@@ -250,6 +257,7 @@ pub(super) async fn propose(
             "start",
             "end",
             "breaks",
+            "workplace",
             "reason",
         ],
     )?;
@@ -264,12 +272,25 @@ pub(super) async fn propose(
         return Ok((StatusCode::OK, Json(prior)));
     }
     let name = staff_name(&tx, staff, false)?;
-    let new = if v["kind"] == "void" {
+    let mut new = if v["kind"] == "void" {
+        if v.get("workplace").is_some() {
+            return Err(bad("A void cannot change the office."));
+        }
         Value::Null
     } else {
         proposal(&v)?
     };
     let existing = check_change(&tx, staff, &v, &new)?;
+    if !new.is_null() {
+        new["workplace"] = if v.get("workplace").is_some() {
+            sites::resolve(&tx, &v)?
+        } else {
+            existing
+                .as_ref()
+                .map(|e| e["workplace"].clone())
+                .unwrap_or_default()
+        };
+    }
     let day = if let Some(r) = &existing {
         date(r, "day")?
     } else {
@@ -282,7 +303,7 @@ pub(super) async fn propose(
     {
         return Err(conflict("Review the outstanding correction first"));
     }
-    let prior=existing.map(|r|json!({"start":r["start"],"end":r["end"],"breaks":r["breaks"],"paid_seconds":r["paid_seconds"],"day":r["day"],"status":r["status"]}));
+    let prior=existing.map(|r|json!({"start":r["start"],"end":r["end"],"breaks":r["breaks"],"paid_seconds":r["paid_seconds"],"workplace":r["workplace"],"day":r["day"],"status":r["status"]}));
     let item = workflow::create(
         &tx,
         "time_changes",
@@ -315,6 +336,9 @@ pub(super) async fn review(
         let q = &change["request"];
         let new = &change["proposed"];
         let old = check_change(&tx, staff, q, new)?;
+        if !q["workplace"].is_null() && sites::resolve(&tx, q)? != new["workplace"] {
+            return Err(conflict("The office changed. Review the correction again."));
+        }
         let updated = if let Some(mut row) = old {
             let status = if q["kind"] == "void" {
                 "void"

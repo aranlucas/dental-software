@@ -6,9 +6,15 @@ use chrono::{DateTime, Duration, FixedOffset, TimeZone};
 use workflow::{check_revision, object, optional};
 mod cards;
 mod clock;
+mod periods;
 mod roster;
+mod rules;
+mod sites;
 
 pub(super) const PRIVATE: &[&str] = &[
+    rules::RULES,
+    periods::SERIES,
+    periods::REMOVAL,
     "time_entries",
     "time_punches",
     "time_changes",
@@ -21,6 +27,8 @@ type Stamp = DateTime<FixedOffset>;
 type Created = ApiResult<(StatusCode, Json<Value>)>;
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(periods::routes())
+        .merge(rules::routes())
         .route(
             "/workforce.js",
             asset("text/javascript", include_str!("../static/workforce.js")),
@@ -30,6 +38,11 @@ pub(super) fn routes() -> Router<Db> {
             asset("text/css", include_str!("../static/workforce.css")),
         )
         .route("/api/workforce/view", get(view))
+        .route("/api/workforce/offices", post(sites::report))
+        .route(
+            "/work-offices.js",
+            asset("text/javascript", include_str!("../static/work-offices.js")),
+        )
         .route("/api/workforce/clock", post(clock::punch))
         .route("/api/workforce/corrections", post(clock::propose))
         .route(
@@ -143,7 +156,7 @@ async fn view(State(db): State<Db>, Query(filter): Query<Filter>) -> ApiResult<J
     for e in list(&c, "time_entries")? {
         let staff = integer(&e, "staff_id")?;
         if clock::running(&e) {
-            attendance.push(json!({"id":staff,"status":e["status"]}));
+            attendance.push(json!({"id":staff,"status":e["status"],"workplace":e["workplace"]}));
             if staff == a.id {
                 current = Some(e.clone())
             }
@@ -177,6 +190,7 @@ async fn view(State(db): State<Db>, Query(filter): Query<Filter>) -> ApiResult<J
                         | "end"
                         | "day"
                         | "location"
+                        | "workplace"
                         | "job"
                         | "duration_seconds"
                         | "status"
@@ -212,9 +226,10 @@ async fn view(State(db): State<Db>, Query(filter): Query<Filter>) -> ApiResult<J
                "scheduled_seconds":scheduled.get(&staff).copied().unwrap_or(0)})
     }).collect::<Vec<_>>();
     let summary = cards::snapshot(&c, id, from, to)?;
+    let calendar = periods::calendar(&c)?;
     Ok(Json(
         json!({"staff_id":id,"name":name,"from":from,"to":to,"current":current,
         "entries":selected,"people":team,"shifts":shifts,"leave":leave,"changes":changes,"periods":periods,
-        "summary":summary,"attendance":attendance,"totals":totals,"now":Local::now().to_rfc3339()}),
+        "summary":summary,"pay_calendar":calendar,"attendance":attendance,"totals":totals,"now":Local::now().to_rfc3339()}),
     ))
 }

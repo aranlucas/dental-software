@@ -16,7 +16,19 @@ pub(super) fn unlocked(
     Ok(())
 }
 pub(super) fn editable(c: &Connection, staff: i64, day: NaiveDate) -> ApiResult<()> {
-    unlocked(c, staff, day, day)
+    unlocked(c, staff, day, day)?;
+    for p in staff_rows(c, "time_periods", staff)? {
+        if p["status"] == "approved"
+            && !p["estimate"]["workweek_from"].is_null()
+            && (date(&p["estimate"], "workweek_from")?..date(&p, "from")?).contains(&day)
+        {
+            return Err(conflict(&format!(
+                "This day contributes to approved weekly hours. Reopen the card starting {} before changing a shift.",
+                text(&p, "from")?
+            )));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn snapshot(
@@ -41,7 +53,11 @@ pub(super) fn snapshot(
         hours += integer(&e, "paid_seconds")?;
         breaks += integer(&e, "break_seconds")?;
         unpaid += integer(&e, "unpaid_seconds")?;
-        entries.push(json!({"id":e["id"],"revision":e["revision"],"day":e["day"],"start":e["start"],"end":e["end"],"breaks":e["breaks"],"paid_seconds":e["paid_seconds"]}));
+        let mut line = json!({"id":e["id"],"revision":e["revision"],"day":e["day"],"start":e["start"],"end":e["end"],"breaks":e["breaks"],"paid_seconds":e["paid_seconds"]});
+        if !e["workplace"].is_null() {
+            line["workplace"] = e["workplace"].clone();
+        }
+        entries.push(line);
     }
     let mut pending = vec![];
     let mut leave = vec![];
@@ -60,7 +76,11 @@ pub(super) fn snapshot(
         let end = to.min(date(&l, "to")?);
         let seconds = ((end - start).num_days() + 1) * integer(&l, "paid_minutes_per_day")? * 60;
         leave_total += seconds;
-        leave.push(json!({"id":l["id"],"revision":l["revision"],"from":start,"to":end,"category":l["category"],"paid_seconds":seconds}));
+        let mut line = json!({"id":l["id"],"revision":l["revision"],"from":start,"to":end,"category":l["category"],"paid_seconds":seconds});
+        if !l["workplace"].is_null() {
+            line["workplace"] = l["workplace"].clone();
+        }
+        leave.push(line);
     }
     for r in staff_rows(c, "time_changes", staff)? {
         if r["status"] == "requested"
@@ -89,6 +109,7 @@ pub(super) async fn submit(
             "from",
             "to",
             "snapshot",
+            "pay_period",
             "note",
             "confirm",
         ],
@@ -105,6 +126,7 @@ pub(super) async fn submit(
         return Ok((StatusCode::OK, Json(prior)));
     }
     let name = staff_name(&tx, staff, false)?;
+    let pay_period = periods::chosen(&tx, &v)?;
     unlocked(&tx, staff, from, to)?;
     let data = snapshot(&tx, staff, from, to)?;
     if data["open"] != json!([]) || data["pending"] != json!([]) {
@@ -121,7 +143,7 @@ pub(super) async fn submit(
     let out = workflow::create(
         &tx,
         "time_periods",
-        json!({"staff_id":staff,"name":name,"from":from,"to":to,"request":v,"snapshot":data,
+        json!({"staff_id":staff,"name":name,"from":from,"to":to,"request":v,"snapshot":data,"pay_period":pay_period,
         "status":"submitted","note":optional(&v,"note")?,"events":[]}),
     )?;
     tx.commit()?;
@@ -163,6 +185,7 @@ pub(super) async fn review(
             "rate_cents",
             "premium_minutes",
             "premium_rate_cents",
+            "rule_stamp",
             "confirm",
         ],
     )?;
@@ -186,7 +209,11 @@ pub(super) async fn review(
             if live != item["snapshot"] {
                 return Err(conflict("Return this changed time card for review"));
             }
-            item["estimate"] = estimate(&v, &live)?;
+            item["estimate"] = if v.get("rule_stamp").is_some() {
+                rules::reviewed(&tx, &item, &v)?
+            } else {
+                estimate(&v, &live)?
+            };
         }
         ("submitted", "returned") | ("approved", "reopened") => {}
         _ => return Err(conflict("Choose a valid time card action")),

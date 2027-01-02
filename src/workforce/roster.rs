@@ -27,6 +27,7 @@ pub(super) async fn schedule(
             "end",
             "job",
             "location",
+            "workplace",
             "repeats",
         ],
     )?;
@@ -41,6 +42,7 @@ pub(super) async fn schedule(
     let last = timestamp(&v, "end")?;
     let job = text(&v, "job")?;
     let location = text(&v, "location")?;
+    let workplace = sites::resolve(&tx, &v)?;
     let repeats = integer(&v, "repeats")?;
     if !(1..=26).contains(&repeats)
         || job.len() > 120
@@ -79,7 +81,7 @@ pub(super) async fn schedule(
             &tx,
             "staff_shifts",
             json!({"staff_id":staff,"name":name,
-            "job":job,"location":location,"start":a,"end":b,"day":day,"duration_seconds":(b-a).num_seconds(),
+            "job":job,"location":location,"workplace":workplace,"start":a,"end":b,"day":day,"duration_seconds":(b-a).num_seconds(),
             "status":"scheduled","events":[],"series_key":v["request_id"]}),
         )?;
         ids.push(scheduled["id"].clone());
@@ -148,6 +150,7 @@ pub(super) async fn leave(
             "reason",
             "category",
             "paid_minutes_per_day",
+            "workplace",
         ],
     )?;
     let staff = integer(&v, "staff_id")?;
@@ -159,6 +162,7 @@ pub(super) async fn leave(
     }
     let name = staff_name(&tx, staff, true)?;
     let (from, to) = period(text(&v, "from")?, text(&v, "to")?)?;
+    let workplace = sites::resolve(&tx, &v)?;
     let minutes = integer(&v, "paid_minutes_per_day")?;
     if !(0..=1440).contains(&minutes) {
         return Err(bad("Use 0–1440 minutes per selected day"));
@@ -184,7 +188,7 @@ pub(super) async fn leave(
     let item = workflow::create(
         &tx,
         "staff_leave",
-        json!({"staff_id":staff,"name":name,"request":v,"from":from,"to":to,
+        json!({"staff_id":staff,"name":name,"request":v,"from":from,"to":to,"workplace":workplace,
        "category":text(&v,"category")?,"reason":text(&v,"reason")?,"paid_minutes_per_day":minutes,"status":"requested","events":[]}),
     )?;
     tx.commit()?;
@@ -208,6 +212,7 @@ pub(super) async fn decide(
     let target = text(&v, "status")?;
     match (text(&item, "status")?, target) {
         ("requested", "approved") => {
+            sites::resolve(&tx, &item["request"])?;
             cards::unlocked(&tx, staff, from, to)?;
             for s in staff_rows(&tx, "staff_shifts", staff)?
                 .iter()

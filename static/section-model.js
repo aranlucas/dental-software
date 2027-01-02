@@ -12,7 +12,7 @@ const sectionDirectory = (() => {
         "Offices & appointments",
         ["Practice setup", "Setup guide", "Offices", "Visit types", "Visit checklists", "Inquiry routing"],
       ],
-      ["Team & hours", ["Provider hours", "Staff schedule", "Time clock", "Time cards", "Pay profiles"]],
+      ["Team & hours", ["Provider hours", "Staff schedule", "Time clock", "Time cards", "Hours by office", "Pay periods", "Time rules", "Pay profiles"]],
       ["Security", ["Sign-in & sessions", "Permission groups", "Audit trail"]],
       [
         "Clinical setup",
