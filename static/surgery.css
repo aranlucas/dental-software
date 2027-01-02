@@ -385,3 +385,174 @@
   display: grid;
   gap: 6px;
 }
+.surgery-score {
+  border: 1px solid #cfdfd9;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f7fbfa;
+}
+.surgery-score .work-check {
+  margin: 0;
+}
+.surgery-score p,
+#recovery-reading {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #425d57;
+  overflow-wrap: anywhere;
+}
+.surgery-domains {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 9px;
+}
+#surgery-total {
+  display: block;
+  margin-top: 14px;
+  font-weight: 600;
+  color: #196255;
+}
+.surgery-measurement {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.surgery-measurement label {
+  min-width: 0;
+}
+.recovery-trend {
+  margin: 16px 0;
+  border: 1px solid #d5e4dd;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.recovery-trend h4 {
+  padding: 12px 16px;
+  margin: 0;
+}
+.surgery-prompts {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.surgery-disposition {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.surgery-disposition .work-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+.operative-editor {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.operative-signature,
+.operative-report {
+  font-size: 14px;
+  line-height: 1.5;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.operative-signature {
+  margin: 0 20px 16px;
+  padding: 18px;
+  background: #f6faf7;
+  border-left: 3px solid #186052;
+}
+#operative-document {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#operative-document:empty {
+  display: none;
+}
+#operative-document .operative-report {
+  border: 1px solid #d5e4dd;
+  border-radius: 10px;
+  padding: 16px;
+}
+.operative-report header {
+  border-bottom: 2px solid #1a6457;
+  padding-bottom: 6px;
+}
+.operative-report h2,
+.operative-report h3,
+.operative-report h4 {
+  margin: 8px 0;
+  color: #183c35;
+  break-after: avoid;
+}
+.operative-report h3 {
+  margin-top: 18px;
+}
+.operative-report small,
+.operative-report footer {
+  color: #48625c;
+}
+.operative-report footer {
+  border-top: 2px solid #d5e4dd;
+  padding-top: 12px;
+}
+.operative-line {
+  border-top: 1px solid #d5e4dd;
+  margin-top: 12px;
+  padding: 8px 0;
+}
+.operative-amendments {
+  border: 1px solid #ccdbc4;
+  padding: 12px;
+  margin: 12px 0;
+}
+@media (max-width: 650px) {
+  .operative-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operative-signature {
+    margin: 0 12px 12px;
+    padding: 12px;
+  }
+  #operative-document .operative-report {
+    padding: 10px;
+  }
+}
+@media print {
+  .operative-report {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 10pt;
+    line-height: 1.35;
+    color: #162e28;
+  }
+  .operative-report > header {
+    display: table-header-group;
+  }
+  .operative-report > .operative-body {
+    display: table-row-group;
+  }
+  .operative-report > header > div,
+  .operative-report > .operative-body > div {
+    display: table-cell;
+  }
+  .operative-report > header > div {
+    border-bottom: 1px solid #254d42;
+    padding-bottom: 4px;
+  }
+  .operative-report > header p {
+    margin: 4px 0;
+  }
+  .operative-report header,
+  .operative-line,
+  .operative-report .work-facts {
+    break-inside: avoid;
+  }
+  .operative-report small {
+    break-after: avoid;
+  }
+  .operative-report p {
+    orphans: 3;
+    widows: 3;
+  }
+}

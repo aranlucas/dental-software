@@ -92,5 +92,7 @@ pub(super) fn build(items: &BTreeMap<i64, Value>) -> ApiResult<Value> {
     marks["surgery_minutes"] = pair(&marks, "surgery_start", "surgery_end")?;
     marks["anesthesia_minutes"] = pair(&marks, "anesthesia_start", "anesthesia_end")?;
     marks["agents"] = administration::totals(items)?;
+    recovery::validate(items, marks["recovery"].as_str())?;
+    marks["departure"] = disposition::validate(items, &marks)?;
     Ok(marks)
 }

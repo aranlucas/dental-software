@@ -304,6 +304,33 @@ These controls follow [Sensei Cloud's team review and surgery log](https://help.
 
 Choose **Chart → Surgery → Choose from panel** after team review. **Use details** fills in identifying information only. Verify the agent, then document the actual administration and sign. The server checks the current version, position and fields again. Replacing or retiring a panel blocks a stale selection. Earlier signed records retain their panel reference, and a previously started gas entry can still be closed.
 
+### Recovery reviews
+
+[Sensei Cloud's post-op evaluation](https://help.carestreamdental.com/rh/web/server/Sensei_Cloud/projects_responsive/CM300_SCWorkbook/Recording_the_Post-Op_Evaluation.htm) and [WinOMS discharge documentation](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Verifying_Discharge_Criteria.htm) informed this workflow.
+
+1. Record **Transfer to recovery** on the timeline, then choose **Recovery review**. Enter the time, observer, findings, status and next steps. Document any interventions and the response. Repeat for subsequent assessments.
+2. Optionally select an existing measurement set between transfer and the review. Correct the review first to remove a link if the source needs correction. A transfer time change must still account for every linked reading.
+3. To transcribe an assessment using the [modified Aldrete components](https://www.ncbi.nlm.nih.gov/sites/books/NBK594237/?report=reader), select the observer's five recorded values. The app adds these numbers without inferring points from readings or determining discharge readiness. The score is optional. No value defaults to zero.
+4. Compare signed reviews on the timeline. Corrections replace the displayed entry and preserve the original, reason and signer in staff history.
+
+### Documenting departure
+
+[WinOMS](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Verifying_Discharge_Criteria.htm) supports practice-specific discharge questions. In **Manage → Surgical panels → Set questions**, an administrator can publish up to 15 questions, one per line. A later version with no questions disables the prompts. Every signed response keeps its original wording and version.
+
+1. In **Chart → Surgery**, choose **Record disposition**. Check the latest recovery review. Document the local time, clinician's decision and basis, condition at departure, destination, escort or transportation, any handoff, instructions and follow-up plan. Answer any practice questions. If information is unknown, record that explicitly.
+2. Optionally link a signed instruction sheet for this patient and service date. Confirm the intended copy, including when multiple services took place that day. No delivery, handout change, appointment or payment happens here.
+3. A disposition must account for earlier entries and intervals. Missing recovery data and intervals without ends require an explanation. These exceptions remain visible in the current timeline. The clinician's assessment is independent of any score.
+4. Use **Correct disposition** to replace details. To revise the referenced review or record a later assessment, retract the disposition with a reason, correct the timeline, then sign a fresh disposition. Revisions preserve the earlier record.
+
+### Operative reports and addenda
+
+The [WinOMS lock](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Saving_and_Locking_Anesthesia_Records.htm) and [print workflow](https://help.carestreamdental.com/rh/web/server/WinOMS/projects_responsive/WinOMS_CS_OnlineHelp/Anesthesia_Records_Module/Printing_Anesthesia_Records.htm) informed the final report.
+
+1. After documenting disposition, choose **Finalize report**. Enter the procedure actually performed, findings, course, materials, complications and plan. **Preview report** shows the proposed document with the evaluation and effective timeline. Any change to your wording clears the preview.
+2. Review any documentation gaps. Sign and lock after checking the entire record. The server checks the author, patient, version, selected instructions and document contents again. The lock covers the case and timeline, including later imports. Signed reports use an application-level staff attestation and a consistency check. They are stored in the local database.
+3. **View signed report** retrieves the original content with any subsequent addenda. **Print** checks for additional changes before opening the print dialog. The separate **Print surgical record** includes superseded entries and retractions.
+4. Use **Add report addendum** for a clarification, correction or late entry. Record a reason and choose the whole report, an entry or an earlier addendum as a reference. A dated addendum leaves the original report, treatment completion and ledger unchanged.
+
 ## Endodontic cases
 
 **Chart → Endodontics** follows the tooth and visit organization in [DentoD's endodontic chart](https://dentod.com/solutions/endodontic-charting). The [American Association of Endodontists' diagnostic overview](https://www.aae.org/specialty/wp-content/uploads/sites/2/2017/07/endodonticdiagnosisfall2013.pdf) describes clinical examination categories. Enamel records the clinician's own findings and impressions. It makes no diagnostic or treatment recommendations.
