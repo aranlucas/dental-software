@@ -951,6 +951,24 @@ fn allowed(role: &str, method: &str, path: &str) -> bool {
         _ => false,
     }
 }
+// Only a response projected in memory by this module may skip the second
+// JSON pass. Other routes, including errors, retain the boundary projection.
+#[derive(Clone)]
+struct ProjectedState;
+pub(super) async fn workspace(db: State<Db>) -> ApiResult<Response> {
+    // authenticate_inner checks access before calling the state handler.
+    // A direct call to the inner router has no staff projection to certify.
+    let Json(mut view) = super::state(db).await?;
+    let Some(actor) = current_actor() else {
+        return Ok(Json(view).into_response());
+    };
+    if !can_read_kind(&actor.role, "billed_fee_refreshes") {
+        strip_billed_provenance(&mut view);
+    }
+    let mut response = Json(view).into_response();
+    response.extensions_mut().insert(ProjectedState);
+    Ok(response)
+}
 async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) -> Response {
     let path = request.uri().path();
     if !path.starts_with("/api/")
@@ -1004,6 +1022,7 @@ async fn authenticate_inner(State(db): State<Db>, request: Request, next: Next) 
         let _ = ACTOR.sync_scope(actor, || audit(&c, "denied_operation", "access_denied", id));
     }
     if financial
+        || response.extensions().get::<ProjectedState>().is_some()
         || !response
             .headers()
             .get(header::CONTENT_TYPE)

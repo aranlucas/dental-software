@@ -164,3 +164,40 @@ async fn recovery_rejects_truncation_wrong_schema_stale_links_and_corrupt_record
         assert!(!target.exists());
     }
 }
+#[test]
+fn recovery_verifies_v10_before_indexing_and_preserves_ordered_matches_on_reopen() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("before-indexes.sqlite3");
+    let target = dir.path().join("after-indexes.sqlite3");
+    let mut old = storage::reference(10).unwrap_or_else(|e| panic!("{}", e.1));
+    old.execute_batch(
+        "INSERT INTO records(kind,data) VALUES
+       ('patients','{\"id\":1,\"name\":\"Recorded Person\"}'),
+       ('signed_entries','{\"id\":2,\"patient_id\":1,\"request_id\":\"historical-request-a\"}'),
+       ('signed_entries','{\"id\":3,\"patient_id\":1,\"request_id\":\"historical-request-b\"}');",
+    )
+    .unwrap();
+    let original = old.serialize("main").unwrap().to_vec();
+    fs::write(&source, &original).unwrap();
+    drop(old);
+    assert_eq!(verify_backup(&source).unwrap()["schema"], 10);
+    assert_eq!(
+        restore_backup(&source, &target).unwrap()["restored"]["schema"],
+        10
+    );
+    for _ in 0..2 {
+        let c = Connection::open(&target).unwrap();
+        init(&c).unwrap_or_else(|e| panic!("{}", e.1));
+        let rows = patient_records(&c, "signed_entries", 1).unwrap_or_else(|e| panic!("{}", e.1));
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["id"], 2);
+        assert_eq!(rows[1]["id"], 3);
+        let prior = lookups::request(&c, "signed_entries", "historical-request-a")
+            .unwrap_or_else(|e| panic!("{}", e.1));
+        assert_eq!(prior.as_ref(), Some(&rows[0]));
+    }
+    let current = verify_backup(&target).unwrap();
+    assert_eq!(current["schema"], storage::SCHEMA_VERSION);
+    assert_eq!(current["records"], 3);
+    assert_eq!(fs::read(source).unwrap(), original);
+}

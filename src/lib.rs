@@ -68,8 +68,10 @@ mod interchange;
 mod labs;
 mod labwork;
 mod letters;
+mod lookups;
 mod mailbox;
 mod medical;
+use lookups::{list, patient_records, record};
 mod memberships;
 mod migration;
 mod notes;
@@ -132,6 +134,7 @@ mod transfer;
 mod unbooked;
 mod uploads;
 mod vitals;
+mod web_assets;
 mod workflow;
 mod workforce;
 use axum::{
@@ -281,31 +284,6 @@ fn timestamp(v: &Value, k: &str) -> ApiResult<NaiveDateTime> {
     NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M")
         .or_else(|_| NaiveDateTime::parse_from_str(s, "%Y-%m-%dT%H:%M:%S"))
         .map_err(|_| bad(&format!("{k} must be a local ISO date and time")))
-}
-fn record(c: &Connection, k: &str, id: i64) -> ApiResult<Value> {
-    let raw: Option<String> = c
-        .query_row(
-            "SELECT data FROM records WHERE kind=? AND id=?",
-            params![k, id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    raw.map(|s| serde_json::from_str(&s).map_err(|_| bad("Stored record is invalid")))
-        .unwrap_or_else(|| {
-            Err(ApiError(
-                StatusCode::NOT_FOUND,
-                format!("{k} record not found"),
-            ))
-        })
-}
-fn list(c: &Connection, k: &str) -> ApiResult<Vec<Value>> {
-    let mut q = c.prepare("SELECT data FROM records WHERE kind=? ORDER BY id")?;
-    let rows = q.query_map([k], |r| r.get::<_, String>(0))?;
-    let mut out = Vec::new();
-    for row in rows {
-        out.push(serde_json::from_str(&row?).map_err(|_| bad("Stored record is invalid"))?);
-    }
-    Ok(out)
 }
 fn reference(c: &Connection, v: &Value, k: &str, collection: &str) -> ApiResult<()> {
     let id = integer(v, k)?;
@@ -933,7 +911,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
                     .collect::<std::collections::BTreeMap<_, _>>()
             );
         }
-        v[*k] = json!(records);
+        v[*k] = Value::Array(records);
     }
     {
         let mut q = c.prepare(
@@ -944,7 +922,7 @@ async fn state(State(db): State<Db>) -> ApiResult<Json<Value>> {
         v["audit"] = if actor.as_ref().is_some_and(|a| a.role != "admin") {
             json!([])
         } else {
-            json!(rows.collect::<Result<Vec<_>, _>>()?)
+            Value::Array(rows.collect::<Result<Vec<_>, _>>()?)
         };
     }
     c.commit()?;
@@ -1523,10 +1501,7 @@ fn asset(mime: &'static str, body: &'static str) -> axum::routing::MethodRouter<
 }
 fn app(db: Db) -> Router {
     Router::new()
-        .route(
-            "/",
-            get(|| async { Html(include_str!("../static/index.html")) }),
-        )
+        .merge(web_assets::routes())
         .route(
             "/app.js",
             asset("text/javascript", include_str!("../static/app.js")),
@@ -1708,7 +1683,7 @@ fn app(db: Db) -> Router {
         .merge(answers::routes())
         .merge(packets::routes())
         .merge(care::routes())
-        .route("/api/state", get(state))
+        .route("/api/state", get(auth::workspace))
         .route("/api/form-templates/create", post(forms::create_template))
         .route(
             "/api/form-templates/{id}/versions",

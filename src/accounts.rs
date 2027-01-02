@@ -196,8 +196,8 @@ pub(super) fn summary(c: &Connection, patient_id: i64, as_of: NaiveDate) -> ApiR
     from_history(
         patient_id,
         as_of,
-        list(c, "ledger")?,
-        list(c, "allocations")?,
+        patient_records(c, "ledger", patient_id)?,
+        patient_records(c, "allocations", patient_id)?,
     )
 }
 
