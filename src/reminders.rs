@@ -1,5 +1,6 @@
 //! Staff-reviewed reminder rules and local correspondence. No external transport.
 use super::*;
+mod wording;
 use chrono::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 use workflow::{check_revision, create, object, on_patient, optional, transition};
@@ -26,6 +27,13 @@ const EVENTS: &[&str] = &[
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .route(
+            "/reminder-languages.js",
+            asset(
+                "text/javascript",
+                include_str!("../static/reminder-languages.js"),
+            ),
+        )
         .route(
             "/reminders.js",
             asset("text/javascript", include_str!("../static/reminders.js")),
@@ -105,6 +113,7 @@ async fn rule(
             "previous_id",
             "revision",
             "skip_confirmed",
+            "language_profile",
             "request_id",
         ],
     )?;
@@ -125,10 +134,8 @@ async fn rule(
             "Use a lead time for appointments, a delay for follow-ups and an eligibility window of 1–720 hours",
         ));
     }
-    let subject = clean(&v, "subject", 160)?;
-    let body = clean(&v, "body", if channel == "text" { 480 } else { 2400 })?;
-    render(&subject, &Value::Null, event)?;
-    render(&body, &Value::Null, event)?;
+    let (subject, body) = wording::copy(&v, event, channel)?;
+    wording::profile(&v["language_profile"], event, channel)?;
     let mut c = lock(&db)?;
     let tx = c.transaction()?;
     if let Some(prior) = cashier::previous(&tx, RULE, &v)? {
@@ -163,7 +170,7 @@ async fn rule(
         &tx,
         RULE,
         json!({"name":name,"channel":channel,"event":event,"offset_hours":offset,"window_hours":length,
-   "skip_confirmed":event=="confirmation" || v["skip_confirmed"]==true,"subject":subject,"body":body,"request":v,
+   "skip_confirmed":event=="confirmation" || v["skip_confirmed"]==true,"subject":subject,"body":body,"language_profile":v["language_profile"],"request":v,
    "family_id":root,"status":"active","events":[]}),
     )?;
     tx.commit()?;
@@ -458,11 +465,13 @@ impl<'a> Review<'a> {
                 .unwrap_or("")
         };
         let practice = self.office["name"].as_str().unwrap_or("Northstar Dental");
-        let fields = json!({"first":first,"name":name,"practice":practice,"date":slot.format("%a, %b %-d, %Y").to_string(),"time":slot.format("%-I:%M %p").to_string(),
+        let selection = wording::select(r, &p)?;
+        let (date, time) = selection.date_time(slot);
+        let fields = json!({"first":first,"name":name,"practice":practice,"date":date,"time":time,
       "provider":source["provider"],"location":site["name"].as_str().unwrap_or(practice),"phone":contact("phone"),"address":contact("address")});
         let event = text(r, "event")?;
-        let subject = render(text(r, "subject")?, &fields, event)?;
-        let body = render(text(r, "body")?, &fields, event)?;
+        let subject = render(text(selection.wording, "subject")?, &fields, event)?;
+        let body = render(text(selection.wording, "body")?, &fields, event)?;
         if subject.chars().count() > 200
             || subject.contains(['\n', '\r'])
             || r["channel"] == "text" && body.chars().count() > 480
@@ -476,12 +485,14 @@ impl<'a> Review<'a> {
         } else {
             (&source["due_date"], &source["revision"])
         };
-        Ok(Some(
-            json!({"key":key,"rule_id":r["id"],"patient_id":pid,"name":name,"preferences_id":prefs["id"],
+        let mut draft = json!({"key":key,"rule_id":r["id"],"patient_id":pid,"name":name,"preferences_id":prefs["id"],
       "source_kind":kind(r),"source_id":id,"source_date":source_day,"source_revision":revision,
       "channel":r["channel"],"due_at":due.format("%Y-%m-%dT%H:%M").to_string(),"subject":subject,"body":body,"destination":destination,
-      "event":event,"preferred":if visit{&p["contact_preference"]}else{&p["recall_preference"]}}),
-        ))
+      "event":event,"preferred":if visit{&p["contact_preference"]}else{&p["recall_preference"]}});
+        if let Some(language) = selection.language {
+            draft["language"] = language;
+        }
+        Ok(Some(draft))
     }
     fn rebuild(&self, draft: &Value, check_duplicate: bool) -> ApiResult<()> {
         let rule = record(self.db, RULE, integer(draft, "rule_id")?)?;
@@ -495,7 +506,7 @@ impl<'a> Review<'a> {
         let next = self.build(&rule, &source, check_duplicate)?;
         if next.as_ref() != Some(draft) {
             return Err(conflict(
-                "The event, timing or recipient changed. Discard and refresh this reminder.",
+                "The event, timing or recipient changed. Check the contact and language, then discard and refresh this reminder.",
             ));
         }
         Ok(())
