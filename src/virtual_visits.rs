@@ -298,6 +298,7 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
     let verb = text(v, "action")?;
     let mut fields = vec!["action", "after"];
     let mut image = Value::Null;
+    let mut chart = Value::Null;
     if staff {
         fields.extend(["visit_id", "patient_id"]);
     }
@@ -307,6 +308,7 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
         "figure" => fields.extend([
             "operation",
             "illustration_id",
+            "reference",
             "receipt",
             "digest",
             "confirm",
@@ -317,6 +319,9 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
     object(v, &fields)?;
     match verb {
         "poll" => {}
+        "chart" if staff => {
+            chart = illustrations::chart(c, &room)?;
+        }
         "admit" if staff => {
             if room["phase"] != "waiting" || v["confirm"] != true {
                 return Err(conflict("Check the waiting visitor before admitting them."));
@@ -355,7 +360,7 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
         }
         _ => return Err(bad("That action is unavailable in this visit.")),
     }
-    if verb == "poll" {
+    if verb == "poll" && !illustrations::withdraw_stale(c, &mut room)? {
         let field = if staff { "host_seen" } else { "guest_seen" };
         c.execute(
             &format!("UPDATE temp.virtual_rooms SET {field}=?1 WHERE id=?2 AND {field}<?1"),
@@ -374,6 +379,9 @@ fn update(c: &Connection, mut room: Value, v: &Value, staff: bool) -> ApiResult<
     let mut out = public_view(&room, staff, after);
     if !image.is_null() {
         out["image"] = image;
+    }
+    if staff && !chart.is_null() {
+        out["chart"] = chart;
     }
     Ok(out)
 }

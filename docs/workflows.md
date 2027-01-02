@@ -727,6 +727,19 @@ A match requires a documented tooth or a link to a specific record for the same 
 
 The design follows [Open Dental selected-tooth chart views and date filters](https://www.opendental.com/manual/showtabchart.html) and [Dentrix Ascend progress note filters](https://hsps.pro/DentrixAscend/Help/Filtering_the_progress_notes.htm).
 
+## Clinical photography
+
+[Open Dental video capture](https://www.opendental.com/manual/videocapture.html) and [Dentrix Ascend acquisition sequences](https://hsps.pro/DentrixAscend/Help/Acquiring_intraoral_and_extraoral_photos.htm) informed **Imaging → Camera**. Clinical photography is separate from a chart identification picture. Use fictional subjects, simulated devices and sample files only.
+
+1. Choose an active patient. Select a single photo, intraoral, extraoral, orthodontic, quadrant or published mount sequence. From Documents or Image series, **Take photos** opens the same workspace. A clinician or administrator with clinical and document permissions can file photos.
+2. In a supported browser **Start camera** requests video access without a microphone. After initial permission, stop the camera to choose among [available video inputs](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/enumerateDevices) or change the preferred resolution. **Use photo file** works independently with a JPEG or PNG up to 10 MiB and 24 megapixels, including in the desktop app. For byte-for-byte preservation of an existing file, use **Import documents** instead.
+3. **Freeze frame** and **Keep photo** select a still and advance to the next empty position. Space works in the focused preview. Select a retained position and choose **Retake**. Discarding that new frame restores the retained image. **Remove** clears the position. Set the type, optional Universal tooth for intraoral photos and individual note. Mirroring and rotation affect the mount only.
+4. The capture is an RGB still up to 1.6 megapixels and 2,560 pixels per side. A reduced frame is marked in the preview. If camera input is active, it stops at the last filled position, after two minutes without camera activity, when the page becomes hidden or on closing the session. Patient switches and sign-out discard unfiled views.
+5. Confirm permission and the complete set. Optionally link a same-day appointment. **File photos** uploads only retained frames for the selected chart. A check against prior originals requires explicit approval for duplicate bytes. Temporary uploads expire in five minutes and are excluded from practice backups. The originals, acquisition receipt and draft series save together. Filing creates no procedure or charge.
+6. Open **Review series** to check placement and sign a report. Empty positions are retained. Use **Camera → View details** to review the filing snapshot, dimensions and original document numbers. **Open series** follows later report versions.
+
+Browser camera availability and resolution depend on the device and its permissions. The demo does not control X-ray exposures, acquire from proprietary sensors, certify image quality or validate a particular camera model.
+
 ## DICOM studies
 
 - In **Imaging → DICOM studies**, an administrator or clinician can review one fictional dental X-ray at a time. Check the chart, file name and birth details, preview and image date, then confirm the image label and optional tooth. A conflicting name or birth date blocks import. If only one field matches, independently verify the external patient ID. For an absent image and study date supply a reviewed date. Changes to chart identity, file or prior assignment require another review.
@@ -862,9 +875,15 @@ The media connection uses [WebRTC signaling](https://developer.mozilla.org/en-US
 
 ### Reviewing a virtual visit
 
-[CareStack describes showing patients their clinical material in a consultation](https://carestack.com/dental-software/features/teledentistry). Enamel supports a narrower, item-by-item review. Before the visit, file an illustration with **Chart → 3D chart → Save to Imaging**. After admission the host can choose an illustration from that chart, preview the stored PNG, confirm the visitor and image, and select **Show to visitor**. The patient screen offers **Open illustration** and **Enlarge**. The guest receives only the image and a temporary reference. A staff review note, source chart and file addresses stay private. The guest does not receive the staff desktop. The record distinguishes sharing and opening. Neither event confirms understanding.
+[CareStack describes showing patients their clinical material in a consultation](https://carestack.com/dental-software/features/teledentistry). Enamel supports a narrower, item-by-item review. On the host side **Review chart** opens a private panel for this appointment’s patient. It shows the visit reason, medical alerts, latest health review, active medical entries and treatment history including proposed and accepted services. **Refresh chart** retrieves changes. **Hide chart** removes the panel contents. Use the main chart for complete clinical history and documentation. The guest never receives this panel or a feed of the staff desktop.
 
-**Stop sharing** withdraws access in the room. The guest screen clears the image on its next update. Withdrawal cannot recall screenshots. Closing the room also invalidates access. Saved illustrations are schematic training material.
+After admission select a single item, inspect the exact preview, check the visitor’s authority to see the information and choose **Show to visitor**. The guest chooses whether to open it. Sharing and opening are recorded separately. Neither event confirms understanding or consent to treatment.
+
+- **Illustration** uses the reviewed schematic from **Chart → 3D chart → Save to Imaging**.
+- **Photo** uses one original from **Imaging → Camera** in its filed orientation. **X-ray display** uses the verified display PNG from a DICOM import or saved window. Check for identifiers visible in the actual pixels before sharing. The guest receives no raw DICOM header, staff note, file address, camera session or other image.
+- **Estimate** presents current open options, services, fees and available estimates. A treatment permission restriction also blocks this action. A changed or decided case is unavailable and is withdrawn on the next successful room check. Record choices separately.
+
+**Stop sharing** withdraws access in the room. The guest screen clears the shared item on its next update. Withdrawal cannot recall screenshots. Closing the room also invalidates access. Saved illustrations are schematic training material.
 
 1. Return to **Schedule → Virtual visits** and open **Record outcome** for the original scheduled date. The room must close or expire first. Record a consultation, interruption, rescheduling need or missed contact. Recording a consultation requires an admission. If there is no recorded exit, check the visit history before signing.
 2. Use **Write progress note** to chart care separately. A signed note from the same patient and appointment can be linked when the time and provider still match. The consultation entry records the outcome and optional follow-up. It does not reschedule the patient.

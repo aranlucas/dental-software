@@ -5,9 +5,9 @@ use workflow::{create, object, optional, past_day, signed_attempt};
 mod pixels;
 mod reader;
 mod window;
-const VIEW: &str = "dicom_views";
+pub(crate) const VIEW: &str = "dicom_views";
 
-const INSTANCE: &str = "dicom_instances";
+pub(crate) const INSTANCE: &str = "dicom_instances";
 pub(super) const RECORDS: &[&str] = &[INSTANCE, VIEW];
 const MAX: usize = 5 * 1024 * 1024;
 const IO: &str = "1.2.840.10008.5.1.4.1.1.1.3";

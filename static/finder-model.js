@@ -68,6 +68,7 @@ window.enamelSearchModel = (() => {
     "Day close": "closeout closing reconcile bank cash register",
     Books: "accounting journal trial balance",
     "Compare & measure": "side by side annotations measurements x ray radiograph",
+    "Camera": "clinical photography capture intraoral extraoral pictures photos live retake snapshot",
     "Image series": "radiographs x rays reports",
     "Prior care": "history historical completed procedures",
     Implants: "implant register lot abutment fixture device passport graft UDI",
