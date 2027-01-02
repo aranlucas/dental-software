@@ -23,6 +23,8 @@ fn measured(t: &Value) -> bool {
             [
                 "probing_depth_mm",
                 "gingival_margin_mm",
+                "mgj_mm",
+                "furcation_grade",
                 "bleeding",
                 "suppuration",
                 "plaque",
@@ -255,6 +257,8 @@ mod tests {
     #[test]
     fn sites_ignore_empty_perio_rows_but_preserve_skips_zero_and_negative_findings() {
         let mut f = Filter::parse(Some("1,2,3,4,5,6,7,8")).unwrap_or_else(|e| panic!("{}", e.1));
+        let new_sites = json!({"teeth":[{"tooth":"1","sites":[{"site":"B","mgj_mm":0}]},{"tooth":"2","sites":[{"site":"L","furcation_grade":0}]},{"tooth":"3","sites":[{"site":"B","mgj_mm":null,"furcation_grade":null}]}]});
+        assert_eq!(f.index("perio_exams", &new_sites), ["1", "2"]);
         let v = json!({"teeth":[{"tooth":"1","sites":[{"site":"B","bleeding":null}]},
             {"tooth":"2","missing":true},{"tooth":"3","skip_reason":"Not examined"},
             {"tooth":"4","sites":[{"site":"B","bleeding":false}]},{"tooth":"5","mobility":0},

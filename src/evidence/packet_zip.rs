@@ -20,7 +20,7 @@ fn measurements(chart: &Value) -> String {
         return String::new();
     }
     let mut s = format!(
-        "<section><h2>Periodontal measurements · {}</h2><p>{} · {}</p><table><thead><tr><th>Tooth</th><th>Site</th><th>Depth (mm)</th><th>Margin (mm)</th><th>Bleeding</th><th>Suppuration</th><th>Plaque</th><th>Calculus</th></tr></thead>",
+        "<section><h2>Periodontal measurements · {}</h2><p>{} · {}</p><table><thead><tr><th>Tooth</th><th>Site</th><th>Depth (mm)</th><th>Margin (mm)</th><th>Bleeding</th><th>Suppuration</th><th>Plaque</th><th>Calculus</th><th>MGJ (mm)</th><th>Site furcation grade</th></tr></thead>",
         value(&chart["date"]),
         value(&chart["provider"]),
         if chart["margin_convention"] == "coronal_positive" {
@@ -30,7 +30,7 @@ fn measurements(chart: &Value) -> String {
         }
     );
     for t in chart["teeth"].as_array().into_iter().flatten() {
-        s.push_str(&format!("<tbody><tr><th>{}</th><td colspan=7>{} · Mobility {} · Furcation {} · Implant {}</td></tr>",value(&t["tooth"]),value(&t["status"]),value(&t["mobility"]),value(&t["furcation"]),value(&t["implant"])));
+        s.push_str(&format!("<tbody><tr><th>{}</th><td colspan=9>{} · Mobility {} · Furcation {} · Implant {}</td></tr>",value(&t["tooth"]),value(&t["status"]),value(&t["mobility"]),value(&t["furcation"]),value(&t["implant"])));
         for x in t["sites"].as_array().into_iter().flatten() {
             s.push_str("<tr><td></td>");
             for k in [
@@ -41,6 +41,8 @@ fn measurements(chart: &Value) -> String {
                 "suppuration",
                 "plaque",
                 "calculus",
+                "mgj_mm",
+                "furcation_grade",
             ] {
                 s.push_str(&format!("<td>{}</td>", value(&x[k])));
             }

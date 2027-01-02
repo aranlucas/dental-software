@@ -2,11 +2,17 @@
 // Each phrase is a transaction on an independent draft. Only complete,
 // unambiguous phrases advance the pointer. A phrase cannot sign or save.
 const perioCommands = ((M) => {
+  const G =
+    typeof module === "object" && module.exports
+      ? require("./perio-path-model.js")
+      : perioPathModel;
   const numbers =
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(
       " ",
     );
   const keys = new Map(M.names.map((n, i) => [n.toLowerCase(), M.keys[i]]));
+  keys.set("grade", "furcation_grade");
+  keys.set("junction", "mgj_mm");
   const faces = new Map([
     ["facial", "B"],
     ["buccal", "B"],
@@ -42,12 +48,17 @@ const perioCommands = ((M) => {
     }
     return whole(token);
   }
-  function selectTooth(work, parts) {
+  function selectTooth(work, parts, frame) {
     const tooth = String(toothNumber(parts));
     if (!M.numbers.includes(tooth)) throw Error("Select a tooth from 1 to 32.");
     if (M.inactive(M.find(work, tooth)))
       throw Error("This tooth is missing or skipped. Select a present tooth.");
     const side = parts.join(" ") || "buccal";
+    if (frame.guide) {
+      if (!parts.length || faces.has(side))
+        return G.tooth(frame, tooth, parts.length ? faces.get(side) : undefined);
+      return G.select(frame, { tooth, site: siteName(side) }, frame.key);
+    }
     if (faces.has(side))
       return M.order.find((p) => p.tooth === tooth && p.site.endsWith(faces.get(side)));
     return { tooth, site: siteName(side) };
@@ -58,7 +69,7 @@ const perioCommands = ((M) => {
     let pos = frame.pos;
     if (frame.ended && back && !byTooth) return pos;
     do {
-      pos = M.step(frame.work, pos, back ? -1 : 1);
+      pos = M.step(frame.work, pos, back ? -1 : 1, false, frame.key);
       if (!pos) throw Error("End of this path. Select a tooth or change direction.");
     } while (byTooth && pos.tooth === frame.pos.tooth);
     return pos;
@@ -70,7 +81,7 @@ const perioCommands = ((M) => {
     return { ...work, teeth };
   }
   function reading(words, key) {
-    const flag = M.keys.indexOf(key) >= 2,
+    const flag = M.flags.includes(key),
       token = words.shift();
     if (token === "clear") return null;
     if (flag) {
@@ -102,6 +113,8 @@ const perioCommands = ((M) => {
       .replace(/^(?:select|go to) tooth /, "tooth ")
       .replace(/^(?:probing depth|pocket depth|depths)\b/, "depth")
       .replace(/^(?:gingival margin|margins)\b/, "margin")
+      .replace(/^(?:site grade|site furcation)\b/, "grade")
+      .replace(/^(?:m g j|mucogingival junction)\b/, "mgj")
       .replace(/^tooth (twenty|thirty)-(?=[a-z])/, "tooth $1 ")
       .replace(/\u2212/g, "-")
       .replace(/,\s+/g, " ")
@@ -120,8 +133,12 @@ const perioCommands = ((M) => {
     ) {
       return { action: raw.startsWith("undo") ? "undo" : raw === "read back" ? "read" : "pause" };
     }
-    let { work, pos, key, ended = false } = frame;
-    const updated = () => ({ next: { work, pos, key, ended }, action: "entry", changes });
+    let { work, pos, key, ended = false, guide } = frame;
+    const updated = () => ({
+      next: { work, pos, key, ended, ...(guide ? { guide } : {}) },
+      action: "entry",
+      changes,
+    });
     const changes = [];
     if (
       raw.startsWith("tooth ") ||
@@ -136,16 +153,43 @@ const perioCommands = ((M) => {
         "previous tooth",
       ].includes(raw)
     ) {
-      if (parts[0] === "tooth") pos = selectTooth(work, parts.slice(1));
+      if (guide) {
+        let target;
+        if (parts[0] === "tooth") target = selectTooth(work, parts.slice(1), frame);
+        else if (parts[0] === "site")
+          target = G.select(
+            frame,
+            { tooth: pos.tooth, site: siteName(parts.slice(1).join(" ")) },
+            key,
+          );
+        else {
+          const back = raw.startsWith("previous") || raw === "back";
+          target = frame;
+          do {
+            target = G.advance({ ...frame, ...target }, back ? -1 : 1);
+            if (!target) throw Error("End of this path. Select a tooth or change direction.");
+          } while (
+            raw.endsWith("tooth")
+              ? target.pos.tooth === pos.tooth
+              : raw.endsWith("site") && same(target.pos, pos)
+          );
+        }
+        ({ pos, key, ended } = target);
+        return updated();
+      }
+      if (parts[0] === "tooth") pos = selectTooth(work, parts.slice(1), frame);
       else if (parts[0] === "site")
         pos = { tooth: pos.tooth, site: siteName(parts.slice(1).join(" ")) };
       else pos = go(frame, raw);
+      if (!M.allowed(pos, key))
+        throw Error("MGJ skips upper lingual sites. Choose a different measurement first.");
       ended = false;
       return updated();
     }
     if (ended) throw Error("The final site is complete. Choose a tooth or say previous.");
     if (M.inactive(M.find(work, pos.tooth)))
       throw Error("Choose a present tooth before entering measurements.");
+    if (guide) G.select(frame, pos, key);
     if (grades.includes(parts[0])) {
       const name = parts[0],
         value = parts[1] === "clear" ? null : whole(parts[1]);
@@ -160,7 +204,11 @@ const perioCommands = ((M) => {
       work = change(work, M.entry(work, pos, type, value));
       changes.push({ ...pos, key: type, before, after: value });
       if (advance) {
-        const next = M.step(work, pos, 1);
+        if (guide) {
+          ({ pos, key, ended } = G.next({ work, pos, key, guide }));
+          return;
+        }
+        const next = M.step(work, pos, 1, false, type);
         if (!next) ended = true;
         else pos = next;
       }
@@ -168,7 +216,7 @@ const perioCommands = ((M) => {
     if (
       ["mark", "no", "clear"].includes(parts[0]) &&
       parts.length === 2 &&
-      M.keys.indexOf(keys.get(parts[1])) >= 2
+      M.flags.includes(keys.get(parts[1]))
     ) {
       set(parts[0] === "clear" ? null : parts[0] === "mark", keys.get(parts[1]), false);
       return updated();
@@ -177,13 +225,24 @@ const perioCommands = ((M) => {
       set(null, key, false);
       return updated();
     }
-    if (keys.has(parts[0])) {
+    let named = null;
+    if (guide && parts[0] === "values") parts.shift();
+    else if (keys.has(parts[0])) {
+      named = keys.get(parts[0]);
+      if (guide && named !== key)
+        throw Error("This step expects " + G.label(key) + ". Say values to follow the path.");
       key = keys.get(parts.shift());
+      if (!M.allowed(pos, key)) throw Error("Choose a buccal or lower lingual site for MGJ.");
       if (!parts.length) return updated();
-    }
+    } else if (guide && guide.path.keys.length > 1)
+      throw Error("Start with values to follow the active path, or name the current measurement.");
     while (parts.length) {
       if (ended)
         throw Error("The group goes past the final site. No readings from this phrase were added.");
+      if (guide && named && named !== key)
+        throw Error(
+          "The next step uses " + G.label(key) + ". Start with values for a mixed group.",
+        );
       if (changes.length >= 12) throw Error("Use at most 12 readings in a phrase.");
       set(reading(parts, key), key, true);
     }

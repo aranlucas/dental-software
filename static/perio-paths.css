@@ -1,0 +1,151 @@
+.pp-bar,
+.pp-preview {
+  background: #edf7f3;
+  border: 1px solid #c8ded4;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #20463e;
+  font-size: 13px;
+}
+.pp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 14px 3px;
+}
+.pp-bar > div,
+.pp-editor,
+.pp-editor > *,
+.pp-pair > * {
+  min-width: 0;
+}
+.pp-bar b,
+.pp-preview b {
+  overflow-wrap: anywhere;
+}
+.pp-bar span,
+.pp-preview span {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.pp-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin: 8px 0;
+}
+.pp-editor p {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.pp-lists section {
+  border: 1px solid #dfe5e2;
+  padding: 10px;
+  border-radius: 10px;
+}
+.pp-lists h4 {
+  margin: 0 0 7px;
+  font-size: 14px;
+}
+.pp-lists [data-group] {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+#fields .pp-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-top: 1px solid #eef1ef;
+  padding-top: 4px;
+  margin: 0;
+  color: #3c514a;
+  font-size: 13px;
+}
+#fields .pp-item:has(input:checked) span {
+  font-weight: 620;
+  color: #064539;
+}
+#fields .pp-item input {
+  width: 17px;
+  min-width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.pp-item span {
+  flex: 1;
+}
+.pp-item button {
+  font-size: 16px;
+  padding: 2px 6px;
+  min-width: 28px;
+  min-height: 30px;
+}
+.pp-item:first-child [data-action-path="up"],
+.pp-item:last-child [data-action-path="down"] {
+  visibility: hidden;
+}
+.pp-editor small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #54665c;
+  margin-bottom: 12px;
+}
+.pp-table {
+  max-height: 50vh;
+  overflow: auto;
+  margin-top: 16px;
+}
+.pp-table table {
+  width: 100%;
+}
+.pp-table table td,
+.pp-table table th {
+  padding: 8px;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .pp-pair {
+    grid-template-columns: 1fr;
+  }
+  .pp-lists .pp-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pp-bar {
+    margin: 10px 8px 3px;
+  }
+  .pp-item button {
+    min-height: 36px;
+    min-width: 32px;
+  }
+}
+.pp-ended {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  color: #426559;
+  font-size: 13px;
+}
+#fields .pp-item input {
+  accent-color: #086a58;
+}
+#pd-chart button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#pd-chart .pd-grid-row button:disabled {
+  opacity: 1;
+  background: #f6f7f6;
+  color: #767c79;
+}
+@media (max-width: 760px) {
+  .pd-scroll {
+    scroll-padding-inline-start: 91px;
+  }
+}

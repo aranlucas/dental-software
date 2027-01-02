@@ -89,3 +89,58 @@ test("Series compares named sites across different tooth and site order, and CSV
   assert.equal(csv[1][9], "Yes");
   assert.equal(csv.find((l) => l[14] === "DB")[15], "0");
 });
+test("MGJ skips upper lingual sites and records nullable millimeters independently of furcation and flags", () => {
+  const legacy = m.empty(16);
+  for (const s of legacy.sites) {
+    delete s.mgj_mm;
+    delete s.furcation_grade;
+  }
+  legacy.furcation = 2;
+  const e = exam({ teeth: [legacy] }),
+    p = m.order[47],
+    below = m.order[96],
+    upper = m.order[48];
+  assert.equal(m.order.filter((pos) => m.allowed(pos, "mgj_mm")).length, 144);
+  assert.deepEqual(m.step(e, p, 1, false, "mgj_mm"), below);
+  assert.deepEqual(m.step(e, below, -1, false, "mgj_mm"), p);
+  for (const [pos, key, val] of [
+    [upper, "mgj_mm", 0],
+    [below, "mgj_mm", -1],
+    [p, "mgj_mm", 21],
+    [p, "mgj_mm", true],
+    [p, "furcation_grade", 4],
+    [p, "furcation_grade", 2.5],
+    [upper, "furcation_grade", false],
+  ])
+    assert.throws(() => m.entry(e, pos, key, val));
+  const r = exam({ teeth: [m.entry(e, p, "mgj_mm", 0)] });
+  const q = exam({ teeth: [m.entry(r, p, "furcation_grade", 3)] });
+  const s = m.at(q, p.tooth, p.site);
+  assert.equal(s.furcation_grade, 3);
+  assert.equal(m.find(q, 16).furcation, 2);
+  assert.equal(s.mgj_mm, 0);
+  assert.equal(m.summary(q).stats.mgj_mm.count, 1);
+  assert.equal(m.summary(e).stats.mgj_mm.count, 0);
+  const z = exam({ teeth: [m.entry(q, p, "mgj_mm", 2)] });
+  const difference = (a, b) => m.series(a, b).find((x) => x.site === p.site).changes;
+  assert.equal(difference(z, q).mgj_mm, 2);
+  assert.equal(difference(z, e).mgj_mm, null);
+  const [head, ...data] = m.csv([z, e]),
+    matching = data.filter((xs) => xs[head.indexOf("Site")] === p.site);
+  assert.deepEqual(
+    matching.map((xs) => xs[head.indexOf("Site grade")]),
+    ["3", "—"],
+  );
+  assert.deepEqual(
+    matching.map((xs) => xs[head.indexOf("MGJ")]),
+    ["2", "—"],
+  );
+  assert.equal(
+    m.entry(q, p, "furcation_grade", null).sites.find((x) => x.site === p.site).furcation_grade,
+    null,
+  );
+  assert.deepEqual(
+    m.step(exam({ teeth: [{ tooth: "17", missing: true, sites: [] }] }), p, 1, false, "mgj_mm"),
+    m.order[99],
+  );
+});

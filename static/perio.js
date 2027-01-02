@@ -16,7 +16,9 @@
     notice,
     summary,
   } = workspace;
-  const M = perioModel;
+  const M = perioModel,
+    G = perioPathModel,
+    paths = window.enamelPerioPaths;
   const allowed = () => role("admin", "clinician", "read_only"),
     write = () => role("admin", "clinician");
   const label = (e) => `${e.exam_date} · ${e.provider} · #${e.id} · ${e.status}`;
@@ -241,6 +243,11 @@
     const e = s.work,
       base = old(s);
     const teeth = M.numbers.slice(origin, origin + 8);
+    const guided = s.guide ? G.status(s).list : null;
+    const address = (pos, key) => pos.tooth + "." + pos.site + "." + key;
+    const cells = new Set(guided?.map((step) => address(step.pos, step.key)));
+    const targets = new Set(guided?.map((step) => step.pos.tooth));
+    const toothDisabled = (n) => (guided && !targets.has(n) ? "disabled" : "");
     const stateCell = (n) => {
       const t = M.find(e, n);
       const complete = t?.sites.filter((v) => v.probing_depth_mm != null).length;
@@ -255,7 +262,7 @@
               : complete
                 ? "•"
                 : "";
-      return `<button type="button" data-work="pd-tooth:${n}" aria-pressed="${n === s.pos.tooth}" aria-label="Tooth ${n}" title="Tooth ${n} · ${esc(status(t))}" class="pd-nav ${M.inactive(t) ? "pd-skip" : complete === 6 ? "pd-done" : ""}">${n}<small>${adorn}</small></button>`;
+      return `<button type="button" ${toothDisabled(n)} data-work="pd-tooth:${n}" aria-pressed="${n === s.pos.tooth}" aria-label="Tooth ${n}" title="Tooth ${n} · ${esc(status(t))}" class="pd-nav ${M.inactive(t) ? "pd-skip" : complete === 6 ? "pd-done" : ""}">${n}<small>${adorn}</small></button>`;
     };
     const selector = [M.numbers.slice(0, 16), M.numbers.slice(16).reverse()]
       .map((part) => `<div class="pd-arch">${part.map((n) => stateCell(n)).join("")}</div>`)
@@ -266,6 +273,9 @@
         site = M.at(e, p.tooth, p.site),
         v = key === "cal" ? M.cal(e, site) : site?.[key];
       if (M.inactive(tooth)) return `<span class="pd-off" title="${esc(status(tooth))}">·</span>`;
+
+      if (!M.allowed(p, key))
+        return `<span class="pd-off" title="MGJ is not recorded on upper lingual sites" aria-label="Tooth ${p.tooth} ${p.site} MGJ unavailable">–</span>`;
       const text = v == null ? "·" : typeof v === "boolean" ? (v ? "Y" : "N") : v;
       const label = `Tooth ${p.tooth} ${p.site} ${keyLabel}`;
       if (key === "cal")
@@ -280,7 +290,7 @@
       const detail = base
         ? ` · Prior ${M.name(oldValue)}${change == null ? "" : ` · Change ${diff(change)}`}`
         : "";
-      return `<button class="pd-cell ${v === true ? "pd-yes" : v == null ? "pd-blank" : ""}" data-work="pd-pos:${p.tooth}:${p.site}:${key}" aria-label="${label}" title="${label} · ${M.name(v)}${detail}" tabindex="${active ? 0 : -1}" aria-pressed="${active}">${text}</button>`;
+      return `<button ${guided && !cells.has(address(p, key)) ? "disabled" : ""} class="pd-cell ${v === true ? "pd-yes" : v == null ? "pd-blank" : ""}" data-work="pd-pos:${p.tooth}:${p.site}:${key}" aria-label="${label}" title="${label} · ${M.name(v)}${detail}" tabindex="${active ? 0 : -1}" aria-pressed="${active}">${text}</button>`;
     };
     const face = (f) => {
       const labels = pos.map((items) =>
@@ -301,7 +311,7 @@
     const nums = teeth
       .map(
         (n) =>
-          `<button class="pd-head" type="button" data-work="pd-tooth:${n}" aria-pressed="${s.pos.tooth === n}">${n}</button>`,
+          `<button class="pd-head" ${toothDisabled(n)} aria-label="Jump to tooth ${n}" type="button" data-work="pd-tooth:${n}" aria-pressed="${s.pos.tooth === n}">${n}</button>`,
       )
       .join("");
     return `<div class="pd-selector">${selector}</div><div class="pd-scroll"><div class="pd-measures" role="group" aria-label="Measurements for teeth ${teeth[0]}–${teeth[7]}"><div class="pd-grid-row pd-nums"><span>Tooth</span>${nums}</div>${face("B")}${face("L")}</div></div>`;
@@ -320,19 +330,44 @@
         heading +
         notice("Use Tooth status to resume measuring this tooth or select a different tooth.")
       );
-    const numeric = M.keys.indexOf(s.key) < 2;
+    if (s.guide && s.ended)
+      return (
+        heading +
+        '<div class="pd-pad pp-ended">' +
+        b("Back", "pd-back") +
+        "<span>At the end of this path. Select a step to resume entry.</span></div>"
+      );
+    const numeric = !M.flags.includes(s.key),
+      grade = s.key === "furcation_grade";
     const toggle = (title, name, yes) => b(title, name, "secondary", `aria-pressed="${yes}"`);
-    const which = M.names.map((n, i) => toggle(n, "pd-key:" + i, M.keys[i] === s.key)).join("");
-    const digits = Array.from({ length: 10 }, (_, i) => b(`${i}`, `pd-add:${i}`)).join("");
-    const input = numeric
-      ? digits +
-        toggle("10+", "pd-ten", s.tens) +
-        b("20", "pd-add:20") +
-        (s.key === M.keys[1] ? toggle("−", "pd-sign", s.negative) : "")
-      : b("Yes", "pd-flag:true") + b("No", "pd-flag:false");
+    const which = M.names
+      .map((n, i) =>
+        s.guide && !s.guide.path.keys.includes(M.keys[i])
+          ? b(n, "pd-key:" + i, "secondary", 'disabled title="Not in this entry path"')
+          : M.allowed(s.pos, M.keys[i])
+            ? toggle(n, "pd-key:" + i, M.keys[i] === s.key)
+            : b(
+                n,
+                "pd-key:" + i,
+                "secondary",
+                'disabled title="Choose an upper buccal or lower site for MGJ"',
+              ),
+      )
+      .join("");
+    const digits = Array.from({ length: grade ? 4 : 10 }, (_, i) => b(`${i}`, `pd-add:${i}`)).join(
+      "",
+    );
+    const input = grade
+      ? digits
+      : numeric
+        ? digits +
+          toggle("10+", "pd-ten", s.tens) +
+          b("20", "pd-add:20") +
+          (s.key === M.keys[1] ? toggle("−", "pd-sign", s.negative) : "")
+        : b("Yes", "pd-flag:true") + b("No", "pd-flag:false");
     const preview = (s.negative ? "−" : "") + (s.tens ? "1_" : "");
     const description =
-      `${M.names[M.keys.indexOf(s.key)]} · ${M.name(point?.[s.key])}` +
+      `${grade ? "Site furcation grade · 0–3" : s.key === "mgj_mm" ? "Mucogingival junction · mm" : M.names[M.keys.indexOf(s.key)]} · ${M.name(point?.[s.key])}` +
       (previous
         ? ` · Previous ${M.name(M.at(previous, t?.tooth || s.pos.tooth, s.pos.site)?.[s.key])}`
         : "");
@@ -388,7 +423,7 @@
         .join("");
       if (!part.some((p) => value(current, p) != null || value(previous, p) != null)) continue;
       rows.push(
-        `<div class="pd-curve"><b>${title}</b><svg viewBox="0 0 710 120" role="img" aria-label="${title}, ${field === "cal" ? "CAL" : "depth"} in millimeters">${grid}${guides}${previous ? `<g stroke="#ba7126" stroke-dasharray="5 3" fill="#fff">${path(previous, part)}</g>` : ""}<g stroke="#117466" fill="#117466">${path(current, part)}</g></svg></div>`,
+        `<div class="pd-curve"><b>${title}</b><svg viewBox="0 0 710 120" role="img" aria-label="${title}, ${field === "cal" ? "CAL" : field === "mgj_mm" ? "MGJ" : "depth"} in millimeters">${grid}${guides}${previous ? `<g stroke="#ba7126" stroke-dasharray="5 3" fill="#fff">${path(previous, part)}</g>` : ""}<g stroke="#117466" fill="#117466">${path(current, part)}</g></svg></div>`,
       );
     }
     return `<div class="pd-lines"><div class="pd-legend"><b>● Current · #${current.id} · ${current.exam_date}</b>${previous ? `<span>○ Earlier · #${previous.id} · ${previous.exam_date}</span>` : ""}<span>mm · gaps are unrecorded</span></div>${rows.join("")}</div>`;
@@ -401,17 +436,17 @@
       if (scope === "differences")
         return (
           Object.values(d).some((ch) => ch != null && ch !== 0) ||
-          M.keys.slice(2).some((k) => a?.[k] != null && z?.[k] != null && a[k] !== z[k])
+          M.flags.some((k) => a?.[k] != null && z?.[k] != null && a[k] !== z[k])
         );
       if (scope === "both") return a?.probing_depth_mm != null && z?.probing_depth_mm != null;
       return measured;
     });
     const abbreviated = (s, k) => (s?.[k] == null ? "—" : s[k] ? "Y" : "N");
+    const extras = ["mgj_mm", "furcation_grade"].filter((k) =>
+      rows.some(({ after: a, before: z }) => a?.[k] != null || z?.[k] != null),
+    );
     const observation = (a, z) =>
-      M.keys
-        .slice(2)
-        .map((k) => (base ? abbreviated(z, k) + "→" : "") + abbreviated(a, k))
-        .join(" · ");
+      M.flags.map((k) => (base ? abbreviated(z, k) + "→" : "") + abbreviated(a, k)).join(" · ");
     if (!rows.length) return notice("No sites in this selection.");
     return `<div class="pd-changes">${table(
       [
@@ -419,6 +454,7 @@
         ...(base
           ? ["Prior", "Now", "Δ PD", "Prior GM", "GM", "Δ GM", "Prior CAL", "CAL", "Δ CAL"]
           : ["Depth", "Margin", "CAL"]),
+        ...extras.map((k) => (k === "mgj_mm" ? "MGJ" : "Site grade")),
         "B · S · P · C",
       ],
       rows.map(({ tooth, site, before: z, after: a, changes: d }) =>
@@ -437,6 +473,7 @@
                 changeLabel(d.cal),
               ]
             : [M.name(a?.probing_depth_mm), M.name(a?.gingival_margin_mm), M.name(M.cal(e, a))]),
+          ...extras.map((k) => (base ? M.name(z?.[k]) + "→" : "") + M.name(a?.[k])),
           observation(a, z),
         ]),
       ),
@@ -457,7 +494,7 @@
     );
   }
   const keyInfo =
-    "PD is probing depth. GM is gingival margin. CAL is attachment level. B, S, P, C indicate bleeding, suppuration, plaque and calculus. Y means yes, N means no, a dash means unrecorded.";
+    "PD is probing depth. GM is gingival margin. CAL is attachment level. MGJ is the mucogingival junction in mm. Site grade records furcation at this site separately from the tooth grade. B, S, P, C indicate bleeding, suppuration, plaque and calculus. Y means yes, N means no, a dash means unrecorded.";
   function compare(s) {
     const e = s.work,
       base = old(s);
@@ -475,6 +512,7 @@
         [
           ["probing_depth_mm", "Probing depth"],
           ["cal", "Attachment level"],
+          ["mgj_mm", "Mucogingival junction"],
         ],
         s.metric || M.keys[0],
         'id="pd-metric"',
@@ -515,6 +553,7 @@
     const info = `${esc(current().name)} · ${esc(e.provider)} · ${e.status} · #${e.id} · Revision ${e.revision}${dirty ? " · Unsaved changes" : ""}${s.busy ? " · Saving…" : ""}`;
     const buttons = actions(
       b("Exams", "pd-grid"),
+      b("Graphic chart", "pd-picture"),
       dirty && !s.busy ? b("Revert edits", "pd-revert") : "",
       isEditable(s) ? b("Details", "pd-details") : "",
       isEditable(s)
@@ -531,6 +570,7 @@
     );
     const controls = isEditable(s)
       ? actions(
+          !stale ? b("Entry path", "pp-path") : "",
           window.enamelSpeech.activeRole() && !stale ? b("Voice & commands", "pd-voice") : "",
           b("Undo", "pd-undo", "secondary", s.past.length ? "" : "disabled"),
           b("Redo", "pd-redo", "secondary", s.future.length ? "" : "disabled"),
@@ -549,11 +589,12 @@
           "The saved exam has changed. Export any unsaved work for reference, then revert and review the latest revision.",
         )
       : "";
+    if (s.graphic?.visible) return window.enamelPerioGraphic.draw(s, { info, warn, stale });
     const instructions =
       write() && e.status === "draft"
-        ? `<details class="work-details"><summary>Keyboard entry and measurement reference</summary><p>Select a site. Digits 0–9 enter a reading and move in chart order. Press + before the last digit for 10–19, or use the 20 button. For margins, press − before a negative value. B, S, P, C toggle flags on the selected site. Use Y or N in a flag row for consecutive entry. Arrow left or right moves to the previous or next site. Arrow up or down changes the measurement. Delete clears only this reading. Missing and skipped teeth are bypassed.</p><p>${convention(e)} Save before reloading the app or signing out. Unsaved edits are held separately per exam for this session.</p></details>`
+        ? `<details class="work-details"><summary>Keyboard entry and measurement reference</summary><p>Select a site. Digits 0–9 enter a reading and move in chart order. Press + before the last digit for 10–19, or use the 20 button. For margins, press − before a negative value. B, S, P, C toggle flags on the selected site. Use Y or N in a flag row for consecutive entry. Arrow left or right moves to the previous or next site. Arrow up or down changes the measurement. Delete clears only this reading. Missing and skipped teeth are bypassed. MGJ (mucogingival junction in mm) skips upper lingual sites. Site grade (furcation 0–3) records one site independently of the tooth grade.</p><p>${convention(e)} Save before reloading the app or signing out. Unsaved edits are held separately per exam for this session.</p></details>`
         : "";
-    const group = `<div id="pd-chart" data-id="${e.id}">${keypad(s)}${groups(s)}</div>`;
+    const group = `<div id="pd-chart" data-id="${e.id}">${isEditable(s) ? paths.bar(s) : ""}${keypad(s)}${groups(s)}</div>`;
     return `<div class="pd-wrap">${header}${warn}${overview(e)}${savedBy}${infoLine}${panel("Six-site chart", group + instructions, controls)}${notice(convention(e))}${compare(s)}</div>`;
   }
   section("Chart", "Chart & history", "Periodontal", draw, allowed);
@@ -576,10 +617,27 @@
     if ($(".pd-scroll")) $(".pd-scroll").scrollLeft = x;
     if (focus) {
       const node = $('.pd-cell[aria-pressed="true"]') || $('.pd-nav[aria-pressed="true"]');
-      node?.focus({ preventScroll: true });
+      const modal = $("#dialog");
+      if (node && modal?.open)
+        modal.addEventListener(
+          "close",
+          () => {
+            if (!modal.open && node.isConnected) node.focus({ preventScroll: true });
+          },
+          { once: true },
+        );
+      else node?.focus({ preventScroll: true });
       if (node) {
         window.scrollTo(0, top);
         node.scrollIntoView({ block: "nearest", inline: "nearest" });
+        const scroller = $(".pd-scroll"),
+          row = node.closest(".pd-grid-row"),
+          label = row?.firstElementChild;
+        if (label && scroller && getComputedStyle(label).position === "sticky") {
+          const offset =
+            node.getBoundingClientRect().left - label.getBoundingClientRect().right - 3;
+          if (offset < 0) scroller.scrollLeft += offset;
+        }
       }
     }
   }
@@ -599,7 +657,7 @@
       isEditable(s) &&
       work.revision === saved(work.id)?.revision;
     window.enamelPerioVoice.open({
-      initial: { work, pos: s.pos, key: s.key },
+      initial: { work, pos: s.pos, key: s.key, guide: s.guide, ended: !!(s.guide && s.ended) },
       current,
       convention: convention(work),
       apply(frame) {
@@ -608,21 +666,30 @@
         s.work = frame.work;
         s.pos = frame.pos;
         s.key = frame.key;
+        s.ended = !!(s.guide && frame.ended);
         reset(s);
-        refresh(false);
+        refresh(!!s.guide);
         notify("Readings applied. Save the draft after reviewing the chart.");
       },
     });
   });
   function move(direction) {
-    const s = focused(),
-      next = M.step(s.work, s.pos, direction);
+    const s = focused();
+    if (s.guide) {
+      const next = G.advance(s, direction);
+      if (next) Object.assign(s, next);
+      else if (direction === 1) s.ended = true;
+      else notify("Start of entry path.");
+      reset(s);
+      return;
+    }
+    const next = M.step(s.work, s.pos, direction, false, s.key);
     if (next) s.pos = next;
     else notify(direction === 1 ? "End of chart." : "Start of chart.");
     reset(s);
   }
   function remember(s) {
-    s.past.push({ work: s.work, pos: s.pos, key: s.key });
+    s.past.push({ work: s.work, pos: s.pos, key: s.key, guide: s.guide, ended: s.ended });
     if (s.past.length > 200) s.past.shift();
     s.future = [];
     s.dirty = true;
@@ -630,7 +697,7 @@
   function undo(s, reverse) {
     const [from, to] = reverse ? [s.future, s.past] : [s.past, s.future];
     if (!from.length) return;
-    to.push({ work: s.work, pos: s.pos, key: s.key });
+    to.push({ work: s.work, pos: s.pos, key: s.key, guide: s.guide, ended: s.ended });
     Object.assign(s, from.pop());
     s.dirty = !!s.past.length || s.work !== s.initial;
     reset(s);
@@ -646,6 +713,11 @@
     };
   }
   function put(s, value, key = s.key, advance = true) {
+    if (s.guide) {
+      if (s.ended)
+        throw Error("End of path. Go back or select a step before entering more readings.");
+      G.select(s, s.pos, s.key);
+    }
     replace(s, M.entry(s.work, s.pos, key, value));
     reset(s);
     if (advance) move(1);
@@ -653,7 +725,7 @@
   }
   function digit(n) {
     const s = edit();
-    if (M.keys.indexOf(s.key) >= 2) throw Error("Use Y, N or Clear on flag rows.");
+    if (M.flags.includes(s.key)) throw Error("Use Y, N or Clear on flag rows.");
     const value = (s.negative ? -1 : 1) * (n === 20 ? 20 : (s.tens ? 10 : 0) + n);
     put(s, value);
   }
@@ -665,7 +737,8 @@
   }
   function setKey(i) {
     const s = focused();
-    s.key = M.keys[i];
+    if (!M.allowed(s.pos, M.keys[i])) return;
+    Object.assign(s, G.select(s, s.pos, M.keys[i]));
     reset(s);
     refresh();
   }
@@ -677,7 +750,8 @@
   }
   function plus() {
     const s = edit();
-    if (M.keys.indexOf(s.key) > 1) throw Error("Choose a measurement row.");
+    if (M.flags.includes(s.key) || s.key === "furcation_grade")
+      throw Error("Choose a measurement row.");
     s.tens = !s.tens;
     refresh();
   }
@@ -696,14 +770,14 @@
   });
   action("pd-tooth", (n) => {
     const s = focused();
-    s.pos = M.order.find((p) => p.tooth === n);
+    if (s.guide) Object.assign(s, G.tooth(s, n));
+    else s.pos = M.order.find((p) => p.tooth === n);
     reset(s);
     refresh();
   });
   action("pd-pos", (tooth, site, key) => {
     const s = focused();
-    s.pos = { tooth, site };
-    s.key = key;
+    Object.assign(s, G.select(s, { tooth, site }, key));
     reset(s);
     refresh();
   });
@@ -717,13 +791,26 @@
       i = M.keys.indexOf(s.key);
     const meta = event.ctrlKey || event.metaKey;
     if (meta && k !== "z") return;
+
+    const shiftRow = (direction) => {
+      if (s.guide) {
+        const matches = s.guide.path.keys.filter((key) => M.allowed(s.pos, key));
+        const change =
+          matches[(matches.indexOf(s.key) + direction + matches.length) % matches.length];
+        return setKey(M.keys.indexOf(change));
+      }
+      let target = i;
+      do target = (target + direction + M.keys.length) % M.keys.length;
+      while (!M.allowed(s.pos, M.keys[target]));
+      setKey(target);
+    };
     const run = meta
       ? () => undo(edit(), event.shiftKey)
       : /^\d$/.test(k)
         ? () => digit(+k)
         : /^[bspc]$/.test(k)
           ? () => toggleFlag(k)
-          : /^[yn]$/.test(k) && i > 1
+          : /^[yn]$/.test(k) && M.flags.includes(s.key)
             ? () => put(edit(), k === "y")
             : {
                 arrowleft: () => {
@@ -738,8 +825,8 @@
                   move(1);
                   refresh();
                 },
-                arrowup: () => setKey((i + M.keys.length - 1) % M.keys.length),
-                arrowdown: () => setKey((i + 1) % M.keys.length),
+                arrowup: () => shiftRow(-1),
+                arrowdown: () => shiftRow(1),
                 delete: () => put(edit(), null, undefined, false),
                 backspace: () => put(edit(), null, undefined, false),
                 "-": minus,
@@ -819,7 +906,10 @@
                 furcation: value(d.furcation),
               },
         );
-        if (omit) move(1);
+        if (omit || (s.guide && s.guide.path.exclude_implants && d.entry === "implant")) {
+          s.ended = false;
+          move(1);
+        }
         reset(s);
         render();
         return { skipReload: true };
@@ -902,7 +992,7 @@
       drafts.delete(e.id);
       if ($("#pd-chart") && selected === updated.id && patientId === e.patient_id) {
         const next = buffer();
-        Object.assign(next, { pos, key, previous: s.previous });
+        Object.assign(next, { pos, key, previous: s.previous, guide: s.guide, ended: s.ended });
         render();
         notify(`Draft saved · Revision ${updated.revision}`);
       }
@@ -957,6 +1047,8 @@
       "csv",
     );
   });
+  paths.initialize({ edit, reset, refresh });
+  window.enamelPerioGraphic.initialize({ exams, focused, label, refresh, reset, status, saved });
   window.addEventListener("beforeunload", (e) => {
     if ([...drafts.values()].some((v) => v.dirty)) {
       e.preventDefault();
