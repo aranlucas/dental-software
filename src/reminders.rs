@@ -1,5 +1,6 @@
 //! Staff-reviewed reminder rules and local correspondence. No external transport.
 use super::*;
+mod households;
 mod wording;
 use chrono::Duration;
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,8 +11,9 @@ pub(super) const RECORDS: &[&str] = &[
     "reminder_settings",
     "reminder_runs",
     "reminder_items",
+    households::RECEIPT,
 ];
-pub(super) const GLOBAL: &[&str] = &["reminder_rules", "reminder_runs"];
+pub(super) const GLOBAL: &[&str] = &["reminder_rules", "reminder_runs", households::RECEIPT];
 const RULE: &str = "reminder_rules";
 const SETTINGS: &str = "reminder_settings";
 const RUNS: &str = "reminder_runs";
@@ -27,6 +29,7 @@ const EVENTS: &[&str] = &[
 
 pub(super) fn routes() -> Router<Db> {
     Router::new()
+        .merge(households::routes())
         .route(
             "/reminder-languages.js",
             asset(
@@ -243,6 +246,7 @@ async fn settings(
             "prior_id",
             "blocked_channels",
             "blocked_events",
+            "household",
             "pause_through",
             "note",
             "confirm",
@@ -263,10 +267,11 @@ async fn settings(
     if current(&tx, pid)?["id"] != v["prior_id"] {
         return Err(conflict("Reminder choices changed. Refresh first."));
     }
+    let household = households::permission(&tx, pid, &v["household"], &disabled)?;
     let item = create(
         &tx,
         SETTINGS,
-        json!({"patient_id":pid,"prior_id":v["prior_id"],"blocked_channels":disabled,"blocked_events":excluded,"pause_through":pause,"note":clean(&v,"note",500)?}),
+        json!({"patient_id":pid,"prior_id":v["prior_id"],"blocked_channels":disabled,"blocked_events":excluded,"household":household,"pause_through":pause,"note":clean(&v,"note",500)?}),
     )?;
     tx.commit()?;
     Ok(Json(item))

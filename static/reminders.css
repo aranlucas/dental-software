@@ -208,3 +208,44 @@
     padding: 10px;
   }
 }
+.rh-settings {
+  border: 1px solid var(--line, #d8e3df);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #f5f9f7;
+  color: var(--ink, #183e38);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rh-settings > summary {
+  font-weight: 700;
+  color: #115b50;
+  cursor: pointer;
+}
+.rh-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 4px 14px;
+  margin-bottom: 12px;
+}
+.rh-settings > .work-check {
+  margin-top: 12px;
+}
+.rh-paper section,
+.rh-review {
+  line-height: 1.65;
+  padding: 14px 0;
+  border-block: 1px solid #d7e4df;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.rh-paper h3 {
+  margin: 0.5em 0;
+}
+.rh-paper {
+  overflow-wrap: anywhere;
+}
+.rh-stats {
+  color: #46645e;
+  font-size: 0.9em;
+}
