@@ -254,7 +254,8 @@
         (services
           ? `<details class="wide pn-link" ${selection.length ? "open" : ""}><summary>Linked procedures</summary>${services}</details>`
           : "") +
-        `<div class="wide pn-prompts" id="pn-prompts">${promptInputs(template, content.answers)}</div>` +
+        `<div class="wide pn-prompts" id="pn-prompts" data-template="${tid||""}">${promptInputs(template, content.answers)}</div>` +
+        window.enamelDictation.button("progress") +
         field("pn_body", "Note text", "textarea", content.body, 'maxlength="20000"'),
       (data) => {
         const id = d ? tid : +data.pn_template || null,

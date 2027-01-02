@@ -531,6 +531,7 @@
     );
     const controls = isEditable(s)
       ? actions(
+          window.enamelSpeech.activeRole() && !stale ? b("Voice & commands", "pd-voice") : "",
           b("Undo", "pd-undo", "secondary", s.past.length ? "" : "disabled"),
           b("Redo", "pd-redo", "secondary", s.future.length ? "" : "disabled"),
         )
@@ -586,6 +587,33 @@
     s.negative = false;
     s.tens = false;
   }
+  action("pd-voice", () => {
+    const s = edit(),
+      work = s.work,
+      starting = state;
+    const current = () =>
+      state === starting &&
+      work.patient_id === patientId &&
+      s.work === work &&
+      Number($("#pd-chart")?.dataset.id) === work.id &&
+      isEditable(s) &&
+      work.revision === saved(work.id)?.revision;
+    window.enamelPerioVoice.open({
+      initial: { work, pos: s.pos, key: s.key },
+      current,
+      convention: convention(work),
+      apply(frame) {
+        if (!current()) throw Error("The exam changed. Reopen the draft.");
+        remember(s);
+        s.work = frame.work;
+        s.pos = frame.pos;
+        s.key = frame.key;
+        reset(s);
+        refresh(false);
+        notify("Readings applied. Save the draft after reviewing the chart.");
+      },
+    });
+  });
   function move(direction) {
     const s = focused(),
       next = M.step(s.work, s.pos, direction);

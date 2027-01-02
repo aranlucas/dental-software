@@ -1,0 +1,193 @@
+.dict-controls,
+.vc-context,
+.vc-position,
+.vc-tools,
+.vc-entry,
+.dict-mic {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dict-controls {
+  background: #f6f9f7;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+}
+.dict-controls .dict-mic button[hidden],
+.vc-tools button[hidden] {
+  display: none;
+}
+.dict-controls [data-mic-stop] {
+  color: #962d17;
+  border-color: #e1aa9a;
+  background: white;
+}
+.dict-controls [data-mic-status] {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.dict-controls .mic-active {
+  color: #006452;
+}
+.dict-controls .mic-active:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: #a83725;
+  margin-right: 7px;
+}
+.dict-controls small,
+#vc-root small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #50645d;
+  display: block;
+}
+#vc-root {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  color: #183e35;
+}
+.vc-context {
+  font-size: 13px;
+  justify-content: space-between;
+  color: #566a63;
+  overflow-wrap: anywhere;
+}
+.vc-context b {
+  color: #183e35;
+}
+.vc-position {
+  justify-content: space-between;
+  color: #fff;
+  background: #113f36;
+  font-size: 14px;
+  padding: 12px 15px;
+  border-radius: 9px;
+}
+.vc-position b {
+  font-size: 20px;
+  font-weight: 650;
+}
+.vc-position span {
+  border-radius: 6px;
+  background: #ffffff20;
+  padding: 5px 10px;
+}
+.vc-entry {
+  align-items: flex-end;
+}
+.vc-entry label {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+.vc-entry input {
+  min-width: 0;
+  width: 100%;
+}
+.vc-feedback {
+  font-size: 13px;
+  color: #296456;
+  background: #eaf5f0;
+  padding: 9px 11px;
+  border-radius: 7px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-height: 110px;
+  overflow: auto;
+}
+.vc-feedback.vc-error {
+  color: #823816;
+  background: #fff3e0;
+}
+.dict-help {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dict-help summary {
+  color: #006656;
+  cursor: pointer;
+  font-weight: 600;
+}
+.dict-help p {
+  margin: 7px 0;
+}
+.vc-total {
+  font-size: 13px;
+  color: #405850;
+  font-weight: 600;
+  margin: 0;
+}
+.vc-queue {
+  position: relative;
+  max-height: 213px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  min-width: 0;
+}
+.vc-queue p {
+  font-size: 13px;
+  padding: 16px;
+  margin: 0;
+  color: #5f706b;
+}
+.vc-queue table {
+  min-width: 0;
+  width: 100%;
+}
+.vc-queue table :is(td, th) {
+  padding: 8px;
+  font-size: 13px;
+  text-align: left;
+}
+.vc-queue th {
+  position: sticky;
+  top: 0;
+  background: #edf4f1;
+}
+.vc-queue tr.vc-replace {
+  background: #fff7e7;
+}
+.vc-queue td:last-child {
+  font-weight: 700;
+  color: #005844;
+}
+@media (max-width: 650px) {
+  .vc-tools,
+  .dict-mic,
+  .vc-entry {
+    gap: 7px;
+  }
+  #vc-root button,
+  .dict-controls button {
+    font-size: 12px;
+    padding: 8px;
+    min-height: 38px;
+  }
+  .vc-queue table :is(td, th) {
+    font-size: 11px;
+    padding: 8px 4px;
+  }
+  .vc-queue table th {
+    letter-spacing: 0.05px;
+  }
+  .vc-queue table td {
+    overflow-wrap: anywhere;
+  }
+  .vc-position b {
+    font-size: 16px;
+  }
+  .vc-context {
+    gap: 5px;
+  }
+}
